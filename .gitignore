@@ -1,0 +1,122 @@
+# Gradle
+.gradle/
+**/build/
+!**/src/**/build/
+gradle-app.setting
+!gradle/wrapper/gradle-wrapper.jar
+!gradle/wrapper/gradle-wrapper.properties
+
+# Kotlin & JVM
+.kotlin/
+*.kotlin_module
+*.class
+hs_err_pid*.log
+replay_pid*.log
+
+# Android
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.ap_
+*.aab
+*.dex
+proguard/
+lint-results*.html
+lint-results*.xml
+
+# Compose / Hot Reload
+.hotswan/
+compose-reports/
+compose-metrics/
+
+# Desktop JVM installers / packages
+*.dmg
+*.msi
+*.exe
+*.deb
+*.rpm
+*.AppImage
+
+# iOS / Xcode / SwiftPM / CocoaPods
+**/*.xcodeproj/*
+!**/*.xcodeproj/project.pbxproj
+!**/*.xcodeproj/xcshareddata/
+!**/*.xcodeproj/project.xcworkspace/
+**/*.xcodeproj/project.xcworkspace/*
+!**/*.xcodeproj/project.xcworkspace/contents.xcworkspacedata
+!**/*.xcodeproj/project.xcworkspace/xcshareddata/
+**/xcshareddata/WorkspaceSettings.xcsettings
+**/xcuserdata/
+**/DerivedData/
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+*.xccheckout
+*.moved-aside
+*.pbxuser
+!default.pbxuser
+*.mode1v3
+!default.mode1v3
+*.mode2v3
+!default.mode2v3
+*.perspectivev3
+!default.perspectivev3
+timeline.xctimeline
+*.xcscmblueprint
+.swiftpm/
+iosApp/.build/
+iosApp/Pods/
+iosApp/Configuration/Local.xcconfig
+
+# Profiling, coverage & static analysis dumps
+*.hprof
+*.trace
+*.perfetto-trace
+*.ec
+*.exec
+*.ic
+
+# Secrets, signing & local environment
+.env
+.env.local
+.env.*.local
+mise.local.toml
+.mise.local.toml
+hk.local.pkl
+keystore.properties
+signing.properties
+*.jks
+*.keystore
+!**/debug.keystore
+!**/debug.jks
+!**/dev.keystore
+!**/dev.jks
+*.pepk
+*.p12
+*.mobileprovision
+
+# IDEs & editors
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.fleet/
+*.swp
+*.swo
+*~
+
+# OS metadata
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Node / JS tooling (if used for docs/scripts)
+node_modules/

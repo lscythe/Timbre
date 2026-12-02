@@ -1,0 +1,78 @@
+amends "hk:/Config.pkl"
+
+import "hk:/Builtins.pkl"
+
+local linters = new Mapping<String, Step | Group> {
+  // Fast built-in file hygiene checks
+  ["trailing-whitespace"] = (Builtins.trailing_whitespace) {
+    exclude = List("**/*.md", "gradlew.bat")
+  }
+  ["newlines"] = (Builtins.newlines) {
+    exclude = List("gradlew.bat", "config/spotless/**")
+  }
+  ["mixed-line-ending"] = (Builtins.mixed_line_ending) {
+    exclude = List("gradlew.bat")
+  }
+  ["check-merge-conflict"] = Builtins.check_merge_conflict
+  ["check-case-conflict"] = Builtins.check_case_conflict
+  ["check-added-large-files"] = (Builtins.check_added_large_files) {
+    exclude = List("gradle/wrapper/gradle-wrapper.jar", "**/*.png")
+  }
+  ["detect-private-key"] = Builtins.detect_private_key
+  ["pkl-format"] = Builtins.pkl_format
+  ["hk-validate"] = Builtins.hk_validate
+
+  // Gradle quality checks (exclusive to avoid concurrent Gradle wrapper contention)
+  ["ktfmt"] = new Step {
+    glob = List("**/*.kt", "**/*.kts")
+    check = "./gradlew ktfmtCheck"
+    fix = "./gradlew ktfmtFormat"
+    exclusive = true
+  }
+  ["spotless"] = new Step {
+    glob = List("**/*.kt", "**/*.kts", "**/*.xml")
+    check = "./gradlew :spotlessCheck"
+    fix = "./gradlew :spotlessApply"
+    exclusive = true
+  }
+  ["detekt"] = new Step {
+    glob = List("**/*.kt", "config/detekt/detekt.yml")
+    check = "./gradlew detekt"
+    exclusive = true
+  }
+}
+
+hooks {
+  ["pre-commit"] {
+    fix = true
+    stash = "git"
+    steps = linters
+  }
+  ["commit-msg"] {
+    steps {
+      ["conventional-commit"] = Builtins.check_conventional_commit
+    }
+  }
+  ["pre-push"] {
+    steps {
+      ["detekt-types"] = new Step {
+        glob = List("**/*.kt", "config/detekt/detekt.yml")
+        check =
+          "./gradlew :shared:detektMainJvm :shared:detektMainAndroid :shared:detektTestJvm :shared:detektHostTestAndroid :androidApp:detektPlaystoreDebug :desktopApp:detektMain"
+        exclusive = true
+      }
+      ["unit-tests"] = new Step {
+        glob = List("**/*.kt", "**/*.kts")
+        check = "./gradlew :shared:jvmTest :shared:testAndroidHostTest"
+        exclusive = true
+      }
+    }
+  }
+  ["check"] {
+    steps = linters
+  }
+  ["fix"] {
+    fix = true
+    steps = linters
+  }
+}

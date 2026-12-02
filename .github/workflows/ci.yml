@@ -1,0 +1,139 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Quality & Static Analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup mise
+        uses: jdx/mise-action@v5
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          validate-wrappers: true
+
+      - name: Run hk checks (formatting, Spotless, Detekt)
+        run: hk check --all --github-annotations --no-progress
+
+      - name: Run Detekt with type resolution
+        run: mise run lint:types
+
+      - name: Upload Detekt reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: detekt-reports
+          path: "**/build/reports/detekt/**"
+          if-no-files-found: ignore
+          retention-days: 7
+
+  test:
+    name: Unit Tests & Coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup mise
+        uses: jdx/mise-action@v5
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Run JVM & Android host tests + Kover report
+        run: |
+          ./gradlew \
+            :shared:jvmTest \
+            :shared:testAndroidHostTest \
+            :androidApp:testPlaystoreDebugUnitTest \
+            :androidApp:testFossDebugUnitTest \
+            koverXmlReport
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: "**/build/reports/tests/**"
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload Kover coverage reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: kover-reports
+          path: "**/build/reports/kover/report.xml"
+          if-no-files-found: ignore
+          retention-days: 7
+
+  build-android:
+    name: Build Android (Playstore & FOSS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup mise
+        uses: jdx/mise-action@v5
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Assemble debug APKs & run Android Lint
+        run: |
+          ./gradlew \
+            :androidApp:assemblePlaystoreDebug \
+            :androidApp:assembleFossDebug \
+            :androidApp:lintPlaystoreDebug
+
+      - name: Upload Android Lint reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-lint-reports
+          path: "**/build/reports/lint-results-*.html"
+          if-no-files-found: ignore
+          retention-days: 7
+
+  build-desktop:
+    name: Build Desktop (JVM)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup mise
+        uses: jdx/mise-action@v5
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Compile & package Desktop JAR
+        run: ./gradlew :desktopApp:compileKotlin :desktopApp:jar

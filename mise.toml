@@ -1,0 +1,192 @@
+[tools]
+java = "temurin-21"
+hk = "2.15.0"
+pkl = "0.33.1"
+
+[env]
+HK_MISE = "1"
+# libgit2 does not support SHA-256 Git repositories; use the system git CLI
+HK_LIBGIT2 = "0"
+
+[hooks]
+postinstall = '[ -e .git ] && hk install --mise || true'
+enter = '[ -e .git ] && [ ! -f "$(git rev-parse --git-path hooks/pre-commit 2>/dev/null)" ] && hk install --mise || true'
+
+# ---------------------------------------------------------------------------
+# Bootstrap & Workspace
+# ---------------------------------------------------------------------------
+
+[tasks.setup]
+description = "Install mise tools and configure hk git hooks"
+run = """
+mise install
+hk install --mise
+"""
+
+[tasks.clean]
+description = "Clean all Gradle build outputs"
+run = "./gradlew clean"
+
+[tasks."gradle:stop"]
+description = "Stop all running Gradle daemons"
+run = "./gradlew --stop"
+
+# ---------------------------------------------------------------------------
+# Formatting, Linting & Hooks
+# ---------------------------------------------------------------------------
+
+[tasks.format]
+alias = "fmt"
+description = "Format Kotlin sources (ktfmt) and apply Spotless license headers"
+run = "./gradlew ktfmtFormat :spotlessApply"
+
+[tasks."format:check"]
+description = "Verify ktfmt formatting and Spotless license headers"
+run = "./gradlew ktfmtCheck :spotlessCheck"
+
+[tasks.lint]
+description = "Run Detekt, ktfmtCheck, and Spotless checks"
+run = "./gradlew detekt ktfmtCheck :spotlessCheck"
+
+[tasks."lint:detekt"]
+description = "Run Detekt across all modules and KMP source sets"
+run = "./gradlew detekt"
+
+[tasks."lint:types"]
+description = "Run Detekt with Kotlin Analysis API type resolution across all targets"
+run = "./gradlew :shared:detektMainJvm :shared:detektMainAndroid :shared:detektTestJvm :shared:detektHostTestAndroid :androidApp:detektPlaystoreDebug :desktopApp:detektMain"
+
+[tasks."lint:android"]
+description = "Run Android Lint on the Playstore debug variant"
+run = "./gradlew :androidApp:lintPlaystoreDebug"
+
+[tasks.check]
+description = "Run all hk checks across the entire repository"
+run = "hk check --all"
+
+[tasks.fix]
+description = "Auto-fix all hk checks across the entire repository"
+run = "hk fix --all"
+
+[tasks.ci]
+description = "Run full local CI suite (hk check, type-resolved Detekt, unit tests, and builds)"
+run = """
+hk check --all
+./gradlew \
+  :shared:detektMainJvm :shared:detektMainAndroid :shared:detektTestJvm :shared:detektHostTestAndroid \
+  :androidApp:detektPlaystoreDebug :desktopApp:detektMain \
+  :shared:jvmTest :shared:testAndroidHostTest \
+  :androidApp:assemblePlaystoreDebug :androidApp:assembleFossDebug :desktopApp:compileKotlin
+"""
+
+# ---------------------------------------------------------------------------
+# Testing & Coverage
+# ---------------------------------------------------------------------------
+
+[tasks.test]
+description = "Run shared JVM and Android host unit tests"
+run = "./gradlew :shared:jvmTest :shared:testAndroidHostTest"
+
+[tasks."test:jvm"]
+description = "Run shared JVM unit tests"
+run = "./gradlew :shared:jvmTest"
+
+[tasks."test:android"]
+description = "Run Android host unit tests across shared and androidApp"
+run = "./gradlew :shared:testAndroidHostTest :androidApp:testPlaystoreDebugUnitTest"
+
+[tasks."test:ios"]
+description = "Run iOS Simulator (arm64) Kotlin/Native unit tests"
+run = "./gradlew :shared:iosSimulatorArm64Test"
+
+[tasks."test:all"]
+description = "Run all JVM, Android host, and iOS Simulator unit tests"
+run = "./gradlew :shared:jvmTest :shared:testAndroidHostTest :shared:iosSimulatorArm64Test :androidApp:testPlaystoreDebugUnitTest"
+
+[tasks.coverage]
+description = "Generate Kover HTML coverage reports"
+run = "./gradlew koverHtmlReport"
+
+[tasks."coverage:xml"]
+description = "Generate Kover XML coverage reports"
+run = "./gradlew koverXmlReport"
+
+[tasks."coverage:log"]
+description = "Print Kover coverage summary to stdout"
+run = "./gradlew koverLog"
+
+# ---------------------------------------------------------------------------
+# Compose Compiler
+# ---------------------------------------------------------------------------
+
+[tasks."compose:metrics"]
+description = "Generate Compose Compiler metrics and reports into build/compose-{metrics,reports}"
+run = "./gradlew :shared:compileKotlinJvm :shared:compileAndroidMain :androidApp:compilePlaystoreDebugKotlin :desktopApp:compileKotlin -PenableComposeCompilerMetrics=true -PenableComposeCompilerReports=true --rerun-tasks"
+
+# ---------------------------------------------------------------------------
+# Android (playstore & foss flavors)
+# ---------------------------------------------------------------------------
+
+[tasks."android:build"]
+description = "Assemble Android Playstore debug APK"
+run = "./gradlew :androidApp:assemblePlaystoreDebug"
+
+[tasks."android:build:foss"]
+description = "Assemble Android FOSS debug APK"
+run = "./gradlew :androidApp:assembleFossDebug"
+
+[tasks."android:build:release"]
+description = "Assemble Android Playstore release APK"
+run = "./gradlew :androidApp:assemblePlaystoreRelease"
+
+[tasks."android:build:foss:release"]
+description = "Assemble Android FOSS release APK"
+run = "./gradlew :androidApp:assembleFossRelease"
+
+[tasks."android:bundle"]
+description = "Build Android Playstore release App Bundle (AAB)"
+run = "./gradlew :androidApp:bundlePlaystoreRelease"
+
+[tasks."android:install"]
+description = "Install Android Playstore debug APK on connected device"
+run = "./gradlew :androidApp:installPlaystoreDebug"
+
+[tasks."android:install:foss"]
+description = "Install Android FOSS debug APK on connected device"
+run = "./gradlew :androidApp:installFossDebug"
+
+# ---------------------------------------------------------------------------
+# Desktop (JVM)
+# ---------------------------------------------------------------------------
+
+[tasks."desktop:run"]
+description = "Run Desktop JVM application"
+run = "./gradlew :desktopApp:run"
+
+[tasks."desktop:build"]
+description = "Compile Desktop JVM application"
+run = "./gradlew :desktopApp:compileKotlin"
+
+[tasks."desktop:package"]
+description = "Package Desktop native installer for the current OS (DMG/MSI/DEB)"
+run = "./gradlew :desktopApp:packageDistributionForCurrentOS"
+
+[tasks."desktop:package:release"]
+description = "Package release Desktop native installer for the current OS"
+run = "./gradlew :desktopApp:packageReleaseDistributionForCurrentOS"
+
+# ---------------------------------------------------------------------------
+# iOS (macOS / Xcode)
+# ---------------------------------------------------------------------------
+
+[tasks."ios:framework"]
+description = "Build shared iOS Simulator (arm64) framework binary"
+run = "./gradlew :shared:iosSimulatorArm64MainBinaries"
+
+[tasks."ios:framework:arm64"]
+description = "Build shared iOS device (arm64) framework binary"
+run = "./gradlew :shared:iosArm64MainBinaries"
+
+[tasks."ios:open"]
+description = "Open the iOS Xcode project"
+run = "open iosApp/iosApp.xcodeproj"
