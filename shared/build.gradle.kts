@@ -24,7 +24,7 @@ plugins {
 }
 
 kotlin {
-    targets.withType(KotlinNativeTarget::class.java).configureEach {
+    targets.withType<KotlinNativeTarget>().configureEach {
         binaries.framework {
             baseName = "Shared"
             isStatic = true
@@ -37,7 +37,18 @@ kotlin {
     }
 
     sourceSets {
-        commonMain.dependencies { implementation(libs.bundles.lifecycle.compose) }
+        commonMain.dependencies {
+            api(project(":core:common"))
+            api(project(":core:database"))
+            api(project(":core:designsystem"))
+            api(project(":core:model"))
+            api(project(":core:navigation"))
+            api(project(":core:preferences"))
+            api(project(":core:resources"))
+            api(project(":core:source"))
+            api(project(":extension-api"))
+            implementation(libs.bundles.lifecycle.compose)
+        }
         getByName("androidDeviceTest").dependencies { implementation(libs.androidx.testRunner) }
     }
 }

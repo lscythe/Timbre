@@ -18,5 +18,52 @@
 package dev.lscythe.app.timbre
 
 import androidx.compose.ui.window.ComposeUIViewController
+import dev.lscythe.app.timbre.core.common.BuildCapabilities
+import dev.lscythe.app.timbre.core.common.DistributionChannel
+import dev.lscythe.app.timbre.core.database.IosDatabaseDriverFactory
+import dev.lscythe.app.timbre.core.preferences.IosSecureCredentialStore
+import dev.lscythe.app.timbre.core.source.NoOpExternalExtensionLoader
+import dev.lscythe.app.timbre.di.PlatformDependencies
+import dev.lscythe.app.timbre.di.createTimbreAppGraph
+import dev.lscythe.app.timbre.ui.TimbreApp
+import kotlinx.cinterop.ExperimentalForeignApi
+import okio.FileSystem
+import okio.Path.Companion.toPath
+import platform.Foundation.NSDocumentDirectory
+import platform.Foundation.NSFileManager
+import platform.Foundation.NSUserDomainMask
 
-@Suppress("FunctionNaming") fun MainViewController() = ComposeUIViewController { App() }
+@OptIn(ExperimentalForeignApi::class)
+fun mainViewController() =
+    createTimbreAppGraph(
+            PlatformDependencies(
+                buildCapabilities =
+                    BuildCapabilities(
+                        distribution = DistributionChannel.IOS_APPSTORE,
+                        isFoss = false,
+                        isExternalExtensionsSupported = false,
+                        isGoogleCastSupported = false,
+                        isDlnaCastSupported = true,
+                        isCrashReportingSupported = true,
+                    ),
+                externalExtensionLoader = NoOpExternalExtensionLoader,
+                databaseDriverFactory = IosDatabaseDriverFactory(),
+                credentialStore = IosSecureCredentialStore(),
+                fileSystem = FileSystem.SYSTEM,
+                settingsPath = {
+                    val documentsDir =
+                        NSFileManager.defaultManager
+                            .URLForDirectory(
+                                directory = NSDocumentDirectory,
+                                inDomain = NSUserDomainMask,
+                                appropriateForURL = null,
+                                create = true,
+                                error = null,
+                            )
+                            ?.path
+                            .orEmpty()
+                    "$documentsDir/timbre_settings.json".toPath()
+                },
+            ),
+        )
+        .let { appGraph -> ComposeUIViewController { TimbreApp(appGraph = appGraph) } }
