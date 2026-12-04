@@ -15,15 +15,11 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package dev.lscythe.app.timbre
+import dev.lscythe.app.timbre.convention.libs
+import org.gradle.api.Plugin
+import org.gradle.api.Project
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
-
-class SharedLogicIOSTest {
-
-    @Test
-    fun example() {
-        assertEquals(3, 1 + 2)
-    }
+class MetroConventionPlugin : Plugin<Project> {
+    override fun apply(target: Project) =
+        with(target) { pluginManager.apply(libs.plugins.metro.get().pluginId) }
 }

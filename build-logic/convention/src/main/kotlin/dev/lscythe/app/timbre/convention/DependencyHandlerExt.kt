@@ -15,15 +15,18 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package dev.lscythe.app.timbre
+package dev.lscythe.app.timbre.convention
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
+import org.gradle.api.artifacts.dsl.DependencyHandler
 
-class SharedLogicDesktopTest {
+internal fun DependencyHandler.implementation(dependencyNotation: Any) {
+    add("implementation", dependencyNotation)
+}
 
-    @Test
-    fun example() {
-        assertEquals(3, 1 + 2)
-    }
+internal fun DependencyHandler.debugImplementation(dependencyNotation: Any) {
+    add("debugImplementation", dependencyNotation)
+}
+
+internal fun DependencyHandler.testImplementation(dependencyNotation: Any) {
+    add("testImplementation", dependencyNotation)
 }

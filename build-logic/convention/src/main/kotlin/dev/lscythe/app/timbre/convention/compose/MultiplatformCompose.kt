@@ -20,6 +20,8 @@ package dev.lscythe.app.timbre.convention.compose
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
 import com.android.build.api.dsl.LibraryExtension
+import dev.lscythe.app.timbre.convention.debugImplementation
+import dev.lscythe.app.timbre.convention.implementation
 import dev.lscythe.app.timbre.convention.libs
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
@@ -38,8 +40,8 @@ internal fun Project.configureAndroidCompose() {
     }
 
     dependencies {
-        add("implementation", libs.compose.uiToolingPreview)
-        add("debugImplementation", libs.compose.uiTooling)
+        implementation(libs.compose.uiToolingPreview)
+        debugImplementation(libs.compose.uiTooling)
     }
 }
 
@@ -56,12 +58,7 @@ internal fun Project.configureMultiplatformCompose() {
 
     extensions.configure<KotlinMultiplatformExtension> {
         sourceSets.commonMain.dependencies {
-            implementation(libs.compose.runtime)
-            implementation(libs.compose.foundation)
-            implementation(libs.compose.material3)
-            implementation(libs.compose.ui)
-            implementation(libs.compose.components.resources)
-            implementation(libs.compose.uiToolingPreview)
+            implementation(libs.bundles.compose.common)
         }
     }
 
@@ -70,13 +67,10 @@ internal fun Project.configureMultiplatformCompose() {
             extensions.configure<KotlinMultiplatformAndroidLibraryTarget> {
                 androidResources.enable = true
             }
-            sourceSets.findByName("androidMain")?.dependencies {
-                implementation(libs.compose.uiToolingPreview)
-                implementation(libs.compose.uiTooling)
+            sourceSets.androidMain.dependencies {
+                implementation(libs.bundles.compose.android.tooling)
             }
         }
-        dependencies {
-            add("androidRuntimeClasspath", libs.compose.uiTooling)
-        }
+        dependencies { add("androidRuntimeClasspath", libs.compose.uiTooling) }
     }
 }

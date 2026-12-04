@@ -15,8 +15,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import dev.lscythe.app.timbre.convention.kotlin.configureKmpBaseLibrary
 import dev.lscythe.app.timbre.convention.kotlin.configureKotlinToolchain
-import dev.lscythe.app.timbre.convention.kotlin.configureMultiplatformLibrary
 import dev.lscythe.app.timbre.convention.libs
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -25,10 +25,12 @@ class KotlinMultiplatformLibraryPlugin : Plugin<Project> {
     override fun apply(target: Project) =
         with(target) {
             pluginManager.apply(libs.plugins.kotlinMultiplatform.get().pluginId)
-            pluginManager.apply(libs.plugins.androidMultiplatformLibrary.get().pluginId)
+            pluginManager.apply(libs.plugins.kotlinSerialization.get().pluginId)
+            pluginManager.apply(libs.plugins.ksp.get().pluginId)
+            pluginManager.apply(libs.plugins.kotest.get().pluginId)
             pluginManager.apply(libs.plugins.timbre.quality.get().pluginId)
 
             configureKotlinToolchain()
-            configureMultiplatformLibrary()
+            configureKmpBaseLibrary()
         }
 }

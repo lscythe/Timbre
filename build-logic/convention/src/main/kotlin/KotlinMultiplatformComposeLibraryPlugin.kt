@@ -16,17 +16,9 @@
  */
 
 import dev.lscythe.app.timbre.convention.compose.configureMultiplatformCompose
-import dev.lscythe.app.timbre.convention.libs
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 
-class KotlinMultiplatformLibraryComposePlugin : Plugin<Project> {
-    override fun apply(target: Project) =
-        with(target) {
-            pluginManager.apply(
-                libs.plugins.timbre.kotlin.multiplatform.library.asProvider().get().pluginId
-            )
-
-            configureMultiplatformCompose()
-        }
+class KotlinMultiplatformComposeLibraryPlugin : Plugin<Project> {
+    override fun apply(target: Project) = with(target) { configureMultiplatformCompose() }
 }

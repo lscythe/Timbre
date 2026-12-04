@@ -16,6 +16,7 @@
  */
 
 import dev.lscythe.app.timbre.convention.compose.configureDesktopCompose
+import dev.lscythe.app.timbre.convention.implementation
 import dev.lscythe.app.timbre.convention.kotlin.configureKotlinToolchain
 import dev.lscythe.app.timbre.convention.libs
 import org.gradle.api.Plugin
@@ -32,9 +33,9 @@ class DesktopApplicationConventionPlugin : Plugin<Project> {
             configureDesktopCompose()
 
             dependencies {
-                add("implementation", libs.compose.ui)
-                add("implementation", libs.kotlinx.coroutinesSwing)
-                add("implementation", libs.compose.uiToolingPreview)
+                implementation(libs.compose.ui)
+                implementation(libs.kotlinx.coroutinesSwing)
+                implementation(libs.compose.uiToolingPreview)
             }
         }
 }

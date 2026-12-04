@@ -18,11 +18,13 @@
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 
 plugins {
-    alias(libs.plugins.timbre.kotlin.multiplatform.library.compose)
+    alias(libs.plugins.timbre.kmp.library.android)
+    alias(libs.plugins.timbre.kmp.compose)
+    alias(libs.plugins.timbre.di)
 }
 
 kotlin {
-    targets.withType<KotlinNativeTarget>().configureEach {
+    targets.withType(KotlinNativeTarget::class.java).configureEach {
         binaries.framework {
             baseName = "Shared"
             isStatic = true
@@ -30,21 +32,12 @@ kotlin {
     }
 
     android {
-        withDeviceTestBuilder {
-            sourceSetTreeName = "test"
-        }
-            .configure {
-                instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-            }
+        withDeviceTestBuilder { sourceSetTreeName = "test" }
+            .configure { instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
     }
 
     sourceSets {
-        commonMain.dependencies {
-            implementation(libs.androidx.lifecycle.viewmodelCompose)
-            implementation(libs.androidx.lifecycle.runtimeCompose)
-        }
-        getByName("androidDeviceTest").dependencies {
-            implementation(libs.androidx.testRunner)
-        }
+        commonMain.dependencies { implementation(libs.bundles.lifecycle.compose) }
+        getByName("androidDeviceTest").dependencies { implementation(libs.androidx.testRunner) }
     }
 }
