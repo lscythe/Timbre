@@ -1,0 +1,104 @@
+/*
+ * Copyright (C) 2026 Lscythe
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package dev.lscythe.app.timbre.core.preferences
+
+import dev.lscythe.app.timbre.core.common.AppError
+import dev.lscythe.app.timbre.core.common.CrashReporter
+import dev.lscythe.app.timbre.core.common.NoOpCrashReporter
+import dev.lscythe.app.timbre.core.model.AudioQuality
+import io.kotest.assertions.arrow.core.shouldBeRight
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
+import java.nio.file.Files
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import okio.FileSystem
+import okio.Path.Companion.toOkioPath
+
+class TimbreSettingsRepositoryTest :
+    FunSpec({
+        test("emits default settings with LOSSLESS quality and persists updates") {
+            runTest {
+                val tempDir = Files.createTempDirectory("timbre-prefs-test")
+                val path = tempDir.resolve("settings.json").toOkioPath()
+                val repo =
+                    TimbreSettingsRepository(
+                        createTimbreSettingsDataStore(
+                            fileSystem = FileSystem.SYSTEM,
+                            producePath = { path },
+                            crashReporter = NoOpCrashReporter,
+                        ),
+                    )
+
+                val initial = repo.settings.first()
+                initial.audioQuality.streamingQuality shouldBe AudioQuality.LOSSLESS
+                initial.audioQuality.isDataSaverEnabled shouldBe false
+
+                val updated =
+                    repo
+                        .update { current ->
+                            current.copy(
+                                audioQuality =
+                                    current.audioQuality.copy(
+                                        streamingQuality = AudioQuality.HI_RES_LOSSLESS,
+                                        isDataSaverEnabled = true,
+                                    ),
+                                themeMode = ThemeMode.DARK,
+                            )
+                        }
+                        .shouldBeRight()
+
+                updated.audioQuality.streamingQuality shouldBe AudioQuality.HI_RES_LOSSLESS
+                updated.audioQuality.isDataSaverEnabled shouldBe true
+                updated.themeMode shouldBe ThemeMode.DARK
+                repo.settings.first() shouldBe updated
+            }
+        }
+
+        test("recovers to defaults and reports non-fatal error when settings JSON is corrupted") {
+            runTest {
+                val tempDir = Files.createTempDirectory("timbre-prefs-corrupt")
+                val file = tempDir.resolve("settings.json")
+                Files.writeString(file, "{not valid json")
+                val recordedErrors = mutableListOf<AppError>()
+                val reporter =
+                    object : CrashReporter {
+                        override fun recordNonFatal(error: AppError) {
+                            recordedErrors += error
+                        }
+
+                        override fun recordException(throwable: Throwable) = Unit
+
+                        override fun setTag(key: String, value: String) = Unit
+                    }
+
+                val repo =
+                    TimbreSettingsRepository(
+                        createTimbreSettingsDataStore(
+                            fileSystem = FileSystem.SYSTEM,
+                            producePath = { file.toOkioPath() },
+                            crashReporter = reporter,
+                        ),
+                    )
+
+                repo.settings.first() shouldBe TimbreSettings()
+                recordedErrors.shouldHaveSize(1)
+            }
+        }
+    })
