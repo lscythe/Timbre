@@ -20,23 +20,15 @@ package dev.lscythe.app.timbre
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.view.WindowCompat
+import dev.lscythe.app.timbre.ui.TimbreApp
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         WindowCompat.enableEdgeToEdge(window)
         super.onCreate(savedInstanceState)
 
-        setContent {
-            App()
-        }
+        val appGraph = (application as TimbreApplication).appGraph
+        setContent { TimbreApp(appGraph = appGraph) }
     }
-}
-
-@Preview
-@Composable
-private fun AppAndroidPreview() {
-    App()
 }
