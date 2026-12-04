@@ -54,11 +54,11 @@ run = "./gradlew detekt"
 
 [tasks."lint:types"]
 description = "Run Detekt with Kotlin Analysis API type resolution across all targets"
-run = "./gradlew :shared:detektMainJvm :shared:detektMainAndroid :shared:detektTestJvm :shared:detektHostTestAndroid :androidApp:detektPlaystoreDebug :desktopApp:detektMain"
+run = "./gradlew detektMainJvm detektMainAndroid detektTestJvm detektHostTestAndroid :app:android:detektPlaystoreDebug :app:android:detektFossDebug :app:desktop:detektMain"
 
 [tasks."lint:android"]
 description = "Run Android Lint on the Playstore debug variant"
-run = "./gradlew :androidApp:lintPlaystoreDebug"
+run = "./gradlew :app:android:lintPlaystoreDebug"
 
 [tasks.check]
 description = "Run all hk checks across the entire repository"
@@ -73,10 +73,11 @@ description = "Run full local CI suite (hk check, type-resolved Detekt, unit tes
 run = """
 hk check --all
 ./gradlew \
-  :shared:detektMainJvm :shared:detektMainAndroid :shared:detektTestJvm :shared:detektHostTestAndroid \
-  :androidApp:detektPlaystoreDebug :desktopApp:detektMain \
-  :shared:jvmTest :shared:testAndroidHostTest \
-  :androidApp:assemblePlaystoreDebug :androidApp:assembleFossDebug :desktopApp:compileKotlin
+  detektMainJvm detektMainAndroid detektTestJvm detektHostTestAndroid \
+  :app:android:detektPlaystoreDebug :app:android:detektFossDebug :app:desktop:detektMain \
+  jvmTest testAndroidHostTest \
+  :app:android:testPlaystoreDebugUnitTest :app:android:testFossDebugUnitTest \
+  :app:android:assemblePlaystoreDebug :app:android:assembleFossDebug :app:desktop:compileKotlin
 """
 
 # ---------------------------------------------------------------------------
@@ -84,24 +85,24 @@ hk check --all
 # ---------------------------------------------------------------------------
 
 [tasks.test]
-description = "Run shared JVM and Android host unit tests"
-run = "./gradlew :shared:jvmTest :shared:testAndroidHostTest"
+description = "Run JVM and Android host unit tests across all modules"
+run = "./gradlew jvmTest testAndroidHostTest :app:android:testPlaystoreDebugUnitTest :app:android:testFossDebugUnitTest"
 
 [tasks."test:jvm"]
-description = "Run shared JVM unit tests"
-run = "./gradlew :shared:jvmTest"
+description = "Run JVM unit tests across all modules"
+run = "./gradlew jvmTest"
 
 [tasks."test:android"]
-description = "Run Android host unit tests across shared and androidApp"
-run = "./gradlew :shared:testAndroidHostTest :androidApp:testPlaystoreDebugUnitTest"
+description = "Run Android host unit tests across all modules"
+run = "./gradlew testAndroidHostTest :app:android:testPlaystoreDebugUnitTest :app:android:testFossDebugUnitTest"
 
 [tasks."test:ios"]
 description = "Run iOS Simulator (arm64) Kotlin/Native unit tests"
-run = "./gradlew :shared:iosSimulatorArm64Test"
+run = "./gradlew iosSimulatorArm64Test"
 
 [tasks."test:all"]
 description = "Run all JVM, Android host, and iOS Simulator unit tests"
-run = "./gradlew :shared:jvmTest :shared:testAndroidHostTest :shared:iosSimulatorArm64Test :androidApp:testPlaystoreDebugUnitTest"
+run = "./gradlew jvmTest testAndroidHostTest iosSimulatorArm64Test :app:android:testPlaystoreDebugUnitTest :app:android:testFossDebugUnitTest"
 
 [tasks.coverage]
 description = "Generate Kover HTML coverage reports"
@@ -121,7 +122,7 @@ run = "./gradlew koverLog"
 
 [tasks."compose:metrics"]
 description = "Generate Compose Compiler metrics and reports into build/compose-{metrics,reports}"
-run = "./gradlew :shared:compileKotlinJvm :shared:compileAndroidMain :androidApp:compilePlaystoreDebugKotlin :desktopApp:compileKotlin -PenableComposeCompilerMetrics=true -PenableComposeCompilerReports=true --rerun-tasks"
+run = "./gradlew :app:shared:compileKotlinJvm :app:shared:compileAndroidMain :app:android:compilePlaystoreDebugKotlin :app:desktop:compileKotlin -PenableComposeCompilerMetrics=true -PenableComposeCompilerReports=true --rerun-tasks"
 
 # ---------------------------------------------------------------------------
 # Android (playstore & foss flavors)
@@ -129,31 +130,31 @@ run = "./gradlew :shared:compileKotlinJvm :shared:compileAndroidMain :androidApp
 
 [tasks."android:build"]
 description = "Assemble Android Playstore debug APK"
-run = "./gradlew :androidApp:assemblePlaystoreDebug"
+run = "./gradlew :app:android:assemblePlaystoreDebug"
 
 [tasks."android:build:foss"]
 description = "Assemble Android FOSS debug APK"
-run = "./gradlew :androidApp:assembleFossDebug"
+run = "./gradlew :app:android:assembleFossDebug"
 
 [tasks."android:build:release"]
 description = "Assemble Android Playstore release APK"
-run = "./gradlew :androidApp:assemblePlaystoreRelease"
+run = "./gradlew :app:android:assemblePlaystoreRelease"
 
 [tasks."android:build:foss:release"]
 description = "Assemble Android FOSS release APK"
-run = "./gradlew :androidApp:assembleFossRelease"
+run = "./gradlew :app:android:assembleFossRelease"
 
 [tasks."android:bundle"]
 description = "Build Android Playstore release App Bundle (AAB)"
-run = "./gradlew :androidApp:bundlePlaystoreRelease"
+run = "./gradlew :app:android:bundlePlaystoreRelease"
 
 [tasks."android:install"]
 description = "Install Android Playstore debug APK on connected device"
-run = "./gradlew :androidApp:installPlaystoreDebug"
+run = "./gradlew :app:android:installPlaystoreDebug"
 
 [tasks."android:install:foss"]
 description = "Install Android FOSS debug APK on connected device"
-run = "./gradlew :androidApp:installFossDebug"
+run = "./gradlew :app:android:installFossDebug"
 
 # ---------------------------------------------------------------------------
 # Desktop (JVM)
@@ -161,19 +162,19 @@ run = "./gradlew :androidApp:installFossDebug"
 
 [tasks."desktop:run"]
 description = "Run Desktop JVM application"
-run = "./gradlew :desktopApp:run"
+run = "./gradlew :app:desktop:run"
 
 [tasks."desktop:build"]
 description = "Compile Desktop JVM application"
-run = "./gradlew :desktopApp:compileKotlin"
+run = "./gradlew :app:desktop:compileKotlin"
 
 [tasks."desktop:package"]
 description = "Package Desktop native installer for the current OS (DMG/MSI/DEB)"
-run = "./gradlew :desktopApp:packageDistributionForCurrentOS"
+run = "./gradlew :app:desktop:packageDistributionForCurrentOS"
 
 [tasks."desktop:package:release"]
 description = "Package release Desktop native installer for the current OS"
-run = "./gradlew :desktopApp:packageReleaseDistributionForCurrentOS"
+run = "./gradlew :app:desktop:packageReleaseDistributionForCurrentOS"
 
 # ---------------------------------------------------------------------------
 # iOS (macOS / Xcode)
@@ -181,12 +182,12 @@ run = "./gradlew :desktopApp:packageReleaseDistributionForCurrentOS"
 
 [tasks."ios:framework"]
 description = "Build shared iOS Simulator (arm64) framework binary"
-run = "./gradlew :shared:iosSimulatorArm64MainBinaries"
+run = "./gradlew :app:shared:iosSimulatorArm64MainBinaries"
 
 [tasks."ios:framework:arm64"]
 description = "Build shared iOS device (arm64) framework binary"
-run = "./gradlew :shared:iosArm64MainBinaries"
+run = "./gradlew :app:shared:iosArm64MainBinaries"
 
 [tasks."ios:open"]
 description = "Open the iOS Xcode project"
-run = "open iosApp/iosApp.xcodeproj"
+run = "open app/ios/iosApp.xcodeproj"

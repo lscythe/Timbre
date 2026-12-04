@@ -15,25 +15,20 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-plugins { alias(libs.plugins.timbre.android.application) }
+import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
-dependencies {
-    implementation(project(":shared"))
-    implementation(libs.androidx.activity.compose)
-}
+plugins { alias(libs.plugins.timbre.desktop.application) }
 
-android {
-    defaultConfig {
-        versionCode = 1
-        versionName = "1.0"
-    }
-    buildTypes {
-        release {
-            isMinifyEnabled = false
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro",
-            )
+dependencies { implementation(project(":app:shared")) }
+
+compose.desktop {
+    application {
+        mainClass = "dev.lscythe.app.timbre.MainKt"
+
+        nativeDistributions {
+            targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
+            packageName = "dev.lscythe.app.timbre"
+            packageVersion = "1.0.0"
         }
     }
 }
