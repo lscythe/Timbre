@@ -4,10 +4,12 @@ A Kotlin Multiplatform & Compose Multiplatform application targeting Android, De
 
 ## Project Structure
 
-- [`androidApp/`](./androidApp) — Android app entry point (`playstore` and `foss` flavors)
-- [`desktopApp/`](./desktopApp) — Desktop (JVM) app entry point
-- [`iosApp/`](./iosApp) — iOS Xcode project entry point
-- [`shared/`](./shared) — Shared KMP & Compose Multiplatform UI and logic
+- [`app/android/`](./app/android) — Android app entry point (`playstore` and `foss` flavors)
+- [`app/desktop/`](./app/desktop) — Desktop (JVM) app entry point
+- [`app/ios/`](./app/ios) — iOS Xcode project entry point
+- [`app/shared/`](./app/shared) — Shared root shell and Metro DI graph
+- [`extension-api/`](./extension-api) — Standalone KMP music source contract
+- [`core/`](./core) — Shared KMP core modules (`model`, `common`, `navigation`, `preferences`, `database`, `designsystem`)
 - [`build-logic/`](./build-logic) — Gradle convention plugins
 
 ## Development
