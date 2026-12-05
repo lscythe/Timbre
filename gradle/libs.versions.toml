@@ -95,7 +95,6 @@ spotless-gradlePlugin = { module = "com.diffplug.spotless:spotless-plugin-gradle
 
 [bundles]
 arrow = ["arrow-core", "arrow-fx-coroutines"]
-compose-android-tooling = ["compose-uiToolingPreview", "compose-uiTooling"]
 compose-common = [
     "compose-runtime",
     "compose-foundation",

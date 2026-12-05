@@ -67,9 +67,6 @@ internal fun Project.configureMultiplatformCompose() {
             extensions.configure<KotlinMultiplatformAndroidLibraryTarget> {
                 androidResources.enable = true
             }
-            sourceSets.androidMain.dependencies {
-                implementation(libs.bundles.compose.android.tooling)
-            }
         }
         dependencies { add("androidRuntimeClasspath", libs.compose.uiTooling) }
     }

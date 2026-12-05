@@ -44,12 +44,20 @@ android {
 dependencyGuard {
     configuration("playstoreReleaseRuntimeClasspath") {
         modules = true
-        allowedFilter = { !it.contains("extension-loader") }
+        allowedFilter = { dep ->
+            !dep.contains(":ui-tooling:") &&
+                !dep.contains(":ui-tooling-android:") &&
+                !dep.contains(":ui-tooling-data") &&
+                !dep.contains("extension-loader")
+        }
     }
     configuration("fossReleaseRuntimeClasspath") {
         modules = true
         allowedFilter = { dep ->
-            !dep.startsWith("com.google.android.gms:") &&
+            !dep.contains(":ui-tooling:") &&
+                !dep.contains(":ui-tooling-android:") &&
+                !dep.contains(":ui-tooling-data") &&
+                !dep.startsWith("com.google.android.gms:") &&
                 !dep.startsWith("com.google.firebase:") &&
                 !dep.startsWith("com.google.android.play:") &&
                 !dep.startsWith("io.sentry:")
