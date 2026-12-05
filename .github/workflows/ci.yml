@@ -41,6 +41,9 @@ jobs:
       - name: Run Detekt with type resolution
         run: mise run lint:types
 
+      - name: Verify Dependency Guard baselines
+        run: mise run deps:check
+
       - name: Upload Detekt reports
         if: failure()
         uses: actions/upload-artifact@v7
@@ -69,6 +72,7 @@ jobs:
           ./gradlew \
             jvmTest \
             testAndroidHostTest \
+            :architecture-tests:test \
             :app:android:testPlaystoreDebugUnitTest \
             :app:android:testFossDebugUnitTest \
             koverXmlReport
