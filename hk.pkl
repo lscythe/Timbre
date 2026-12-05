@@ -55,16 +55,21 @@ hooks {
   }
   ["pre-push"] {
     steps {
+      ["dependency-guard"] = new Step {
+        glob = List("**/*.kts", "gradle/libs.versions.toml", "**/dependencies/*.txt")
+        check = "./gradlew dependencyGuard"
+        exclusive = true
+      }
       ["detekt-types"] = new Step {
         glob = List("**/*.kt", "config/detekt/detekt.yml")
         check =
-          "./gradlew detektMainJvm detektMainAndroid detektTestJvm detektHostTestAndroid :app:android:detektPlaystoreDebug :app:android:detektFossDebug :app:desktop:detektMain"
+          "./gradlew detektMainJvm detektMainAndroid detektTestJvm detektHostTestAndroid :app:android:detektPlaystoreDebug :app:android:detektFossDebug :app:desktop:detektMain :architecture-tests:detektTest"
         exclusive = true
       }
       ["unit-tests"] = new Step {
         glob = List("**/*.kt", "**/*.kts")
         check =
-          "./gradlew jvmTest testAndroidHostTest :app:android:testPlaystoreDebugUnitTest :app:android:testFossDebugUnitTest"
+          "./gradlew jvmTest testAndroidHostTest :architecture-tests:test :app:android:testPlaystoreDebugUnitTest :app:android:testFossDebugUnitTest"
         exclusive = true
       }
     }

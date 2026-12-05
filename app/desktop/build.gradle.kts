@@ -17,7 +17,10 @@
 
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
-plugins { alias(libs.plugins.timbre.desktop.application) }
+plugins {
+    alias(libs.plugins.timbre.desktop.application)
+    alias(libs.plugins.dependencyGuard)
+}
 
 dependencies { implementation(project(":app:shared")) }
 
@@ -33,6 +36,18 @@ compose.desktop {
             macOS { iconFile.set(project.file("src/main/resources/icon.icns")) }
             windows { iconFile.set(project.file("src/main/resources/icon.ico")) }
             linux { iconFile.set(project.file("src/main/resources/icon.png")) }
+        }
+    }
+}
+
+dependencyGuard {
+    configuration("runtimeClasspath") {
+        modules = true
+        allowedFilter = { dep ->
+            !dep.startsWith("com.google.android.gms:") &&
+                !dep.startsWith("com.google.firebase:") &&
+                !dep.startsWith("com.google.android.play:") &&
+                !dep.startsWith("io.sentry:")
         }
     }
 }

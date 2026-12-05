@@ -15,7 +15,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-plugins { alias(libs.plugins.timbre.android.application) }
+plugins {
+    alias(libs.plugins.timbre.android.application)
+    alias(libs.plugins.dependencyGuard)
+}
 
 dependencies {
     implementation(project(":app:shared"))
@@ -34,6 +37,22 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+        }
+    }
+}
+
+dependencyGuard {
+    configuration("playstoreReleaseRuntimeClasspath") {
+        modules = true
+        allowedFilter = { !it.contains("extension-loader") }
+    }
+    configuration("fossReleaseRuntimeClasspath") {
+        modules = true
+        allowedFilter = { dep ->
+            !dep.startsWith("com.google.android.gms:") &&
+                !dep.startsWith("com.google.firebase:") &&
+                !dep.startsWith("com.google.android.play:") &&
+                !dep.startsWith("io.sentry:")
         }
     }
 }

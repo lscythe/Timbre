@@ -54,11 +54,19 @@ run = "./gradlew detekt"
 
 [tasks."lint:types"]
 description = "Run Detekt with Kotlin Analysis API type resolution across all targets"
-run = "./gradlew detektMainJvm detektMainAndroid detektTestJvm detektHostTestAndroid :app:android:detektPlaystoreDebug :app:android:detektFossDebug :app:desktop:detektMain"
+run = "./gradlew detektMainJvm detektMainAndroid detektTestJvm detektHostTestAndroid :app:android:detektPlaystoreDebug :app:android:detektFossDebug :app:desktop:detektMain :architecture-tests:detektTest"
 
 [tasks."lint:android"]
 description = "Run Android Lint on the Playstore debug variant"
 run = "./gradlew :app:android:lintPlaystoreDebug"
+
+[tasks."deps:check"]
+description = "Verify Android (playstore/foss) and Desktop runtime classpaths against Dependency Guard baselines"
+run = "./gradlew dependencyGuard"
+
+[tasks."deps:baseline"]
+description = "Regenerate Dependency Guard classpath baselines"
+run = "./gradlew dependencyGuardBaseline"
 
 [tasks.check]
 description = "Run all hk checks across the entire repository"
@@ -69,13 +77,14 @@ description = "Auto-fix all hk checks across the entire repository"
 run = "hk fix --all"
 
 [tasks.ci]
-description = "Run full local CI suite (hk check, type-resolved Detekt, unit tests, and builds)"
+description = "Run full local CI suite (hk check, Dependency Guard, type-resolved Detekt, unit & architecture tests, and builds)"
 run = """
 hk check --all
 ./gradlew \
+  dependencyGuard \
   detektMainJvm detektMainAndroid detektTestJvm detektHostTestAndroid \
-  :app:android:detektPlaystoreDebug :app:android:detektFossDebug :app:desktop:detektMain \
-  jvmTest testAndroidHostTest \
+  :app:android:detektPlaystoreDebug :app:android:detektFossDebug :app:desktop:detektMain :architecture-tests:detektTest \
+  jvmTest testAndroidHostTest :architecture-tests:test \
   :app:android:testPlaystoreDebugUnitTest :app:android:testFossDebugUnitTest \
   :app:android:assemblePlaystoreDebug :app:android:assembleFossDebug :app:desktop:compileKotlin
 """
@@ -85,8 +94,12 @@ hk check --all
 # ---------------------------------------------------------------------------
 
 [tasks.test]
-description = "Run JVM and Android host unit tests across all modules"
-run = "./gradlew jvmTest testAndroidHostTest :app:android:testPlaystoreDebugUnitTest :app:android:testFossDebugUnitTest"
+description = "Run JVM, Android host, and Konsist architecture tests across all modules"
+run = "./gradlew jvmTest testAndroidHostTest :architecture-tests:test :app:android:testPlaystoreDebugUnitTest :app:android:testFossDebugUnitTest"
+
+[tasks."test:arch"]
+description = "Run Konsist architecture guardrail tests"
+run = "./gradlew :architecture-tests:test"
 
 [tasks."test:jvm"]
 description = "Run JVM unit tests across all modules"
@@ -101,8 +114,8 @@ description = "Run iOS Simulator (arm64) Kotlin/Native unit tests"
 run = "./gradlew iosSimulatorArm64Test"
 
 [tasks."test:all"]
-description = "Run all JVM, Android host, and iOS Simulator unit tests"
-run = "./gradlew jvmTest testAndroidHostTest iosSimulatorArm64Test :app:android:testPlaystoreDebugUnitTest :app:android:testFossDebugUnitTest"
+description = "Run all JVM, Android host, architecture, and iOS Simulator unit tests"
+run = "./gradlew jvmTest testAndroidHostTest :architecture-tests:test iosSimulatorArm64Test :app:android:testPlaystoreDebugUnitTest :app:android:testFossDebugUnitTest"
 
 [tasks.coverage]
 description = "Generate Kover HTML coverage reports"
