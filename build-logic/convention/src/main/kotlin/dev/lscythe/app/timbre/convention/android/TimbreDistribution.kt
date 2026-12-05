@@ -18,7 +18,6 @@
 package dev.lscythe.app.timbre.convention.android
 
 import com.android.build.api.dsl.ApplicationExtension
-import com.android.build.api.dsl.LibraryExtension
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
 

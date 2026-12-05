@@ -17,9 +17,7 @@
 
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-plugins {
-    `kotlin-dsl`
-}
+plugins { `kotlin-dsl` }
 
 group = "dev.lscythe.app.timbre.buildlogic"
 
@@ -28,11 +26,7 @@ java {
     targetCompatibility = JavaVersion.VERSION_21
 }
 
-kotlin {
-    compilerOptions {
-        jvmTarget = JvmTarget.JVM_21
-    }
-}
+kotlin { compilerOptions { jvmTarget = JvmTarget.JVM_21 } }
 
 dependencies {
     compileOnly(files(libs.javaClass.superclass.protectionDomain.codeSource.location))
@@ -40,7 +34,11 @@ dependencies {
     compileOnly(libs.android.gradleApiPlugin)
     compileOnly(libs.compose.gradlePlugin)
     compileOnly(libs.composeCompiler.gradlePlugin)
+    compileOnly(libs.kotest.gradlePlugin)
     compileOnly(libs.kotlin.gradlePlugin)
+    compileOnly(libs.kotlinSerialization.gradlePlugin)
+    compileOnly(libs.ksp.gradlePlugin)
+    compileOnly(libs.metro.gradlePlugin)
     implementation(libs.detekt.gradlePlugin)
     implementation(libs.kover.gradlePlugin)
     implementation(libs.ktfmt.gradlePlugin)
@@ -68,13 +66,21 @@ gradlePlugin {
             id = libs.plugins.timbre.desktop.application.get().pluginId
             implementationClass = "DesktopApplicationConventionPlugin"
         }
-        register("kotlinMultiplatformLibrary") {
-            id = libs.plugins.timbre.kotlin.multiplatform.library.asProvider().get().pluginId
+        register("di") {
+            id = libs.plugins.timbre.di.get().pluginId
+            implementationClass = "MetroConventionPlugin"
+        }
+        register("kmpLibrary") {
+            id = libs.plugins.timbre.kmp.library.asProvider().get().pluginId
             implementationClass = "KotlinMultiplatformLibraryPlugin"
         }
-        register("kotlinMultiplatformLibraryCompose") {
-            id = libs.plugins.timbre.kotlin.multiplatform.library.compose.get().pluginId
-            implementationClass = "KotlinMultiplatformLibraryComposePlugin"
+        register("kmpAndroidLibrary") {
+            id = libs.plugins.timbre.kmp.library.android.get().pluginId
+            implementationClass = "KotlinMultiplatformAndroidLibraryPlugin"
+        }
+        register("kmpCompose") {
+            id = libs.plugins.timbre.kmp.compose.get().pluginId
+            implementationClass = "KotlinMultiplatformComposeLibraryPlugin"
         }
         register("quality") {
             id = libs.plugins.timbre.quality.get().pluginId

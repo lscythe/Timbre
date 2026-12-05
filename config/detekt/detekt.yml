@@ -103,6 +103,8 @@ coroutines:
     active: true
   InjectDispatcher:
     active: true
+    excludes:
+      - '**/AppDispatchers.kt'
   RedundantSuspendModifier:
     active: true
   SleepInsteadOfDelay:
@@ -202,6 +204,10 @@ potential-bugs:
     active: true
   UnnecessaryNotNullCheck:
     active: true
+  UnsafeCallOnNullableType:
+    active: true
+    excludes:
+      - '**/core/resources/**'
 
 standard-library:
   active: true
@@ -268,6 +274,7 @@ style:
       - '**/nativeTest/**'
       - '**/androidHostTest/**'
       - '**/androidDeviceTest/**'
+      - '**/core/resources/**'
       - '**/*.kts'
     ignorePropertyDeclaration: true
     ignoreCompanionObjectPropertyDeclaration: true
@@ -321,6 +328,10 @@ style:
     active: true
   UnnecessaryParentheses:
     active: true
+  UnusedImport:
+    active: true
+    excludes:
+      - '**/AppDispatchers.kt'
   UnusedPrivateFunction:
     active: true
     ignoreAnnotated:
@@ -420,8 +431,7 @@ Compose:
   UnnecessaryLaunchedEffect:
     active: true
   UnstableCollections:
-    # Strong Skipping Mode is enabled by default in Compose Compiler 2.x; enable if adopting kotlinx.collections.immutable
-    active: false
+    active: true
   VarsWithoutStateBacking:
     active: true
   ViewModelForwarding:
