@@ -46,7 +46,12 @@ internal fun Project.configureDetekt() {
 
     tasks.withType<Detekt>().configureEach {
         jvmTarget = jvmTargetVersion.toString()
-        exclude("**/build/**", "**/generated/**", "**/composeResources/**")
+        exclude { element ->
+            val path = element.file.invariantSeparatorsPath
+            path.contains("/build/") ||
+                path.contains("/generated/") ||
+                path.contains("/composeResources/")
+        }
         reports {
             html.required = true
             sarif.required = true

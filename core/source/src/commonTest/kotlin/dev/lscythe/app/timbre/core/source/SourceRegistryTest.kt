@@ -1,0 +1,137 @@
+/*
+ * Copyright (C) 2026 Lscythe
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package dev.lscythe.app.timbre.core.source
+
+import arrow.core.Either
+import arrow.core.right
+import dev.lscythe.app.timbre.core.model.AudioQuality
+import dev.lscythe.app.timbre.core.model.SourceId
+import dev.lscythe.app.timbre.core.model.TrackSource
+import dev.lscythe.app.timbre.extension.api.ExtensionCapability
+import dev.lscythe.app.timbre.extension.api.ExtensionError
+import dev.lscythe.app.timbre.extension.api.ExtensionManifest
+import dev.lscythe.app.timbre.extension.api.MusicSource
+import dev.lscythe.app.timbre.extension.api.SourceAudioQuality
+import dev.lscythe.app.timbre.extension.api.SourceTrack
+import dev.lscythe.app.timbre.extension.api.StreamCandidate
+import io.kotest.assertions.arrow.core.shouldBeLeft
+import io.kotest.assertions.arrow.core.shouldBeRight
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.test.runTest
+
+class SourceRegistryTest :
+    FunSpec({
+        fun fakeSource(id: String, isBuiltIn: Boolean): MusicSource =
+            object : MusicSource {
+                override val manifest =
+                    ExtensionManifest(
+                        id = id,
+                        name = id,
+                        version = "1.0.0",
+                        author = "Test",
+                        capabilities = setOf(ExtensionCapability.STREAM_AUDIO),
+                        isBuiltIn = isBuiltIn,
+                    )
+
+                override suspend fun search(
+                    query: String,
+                    limit: Int,
+                ): Either<ExtensionError, List<SourceTrack>> = emptyList<SourceTrack>().right()
+
+                override suspend fun resolveStreams(
+                    providerTrackId: String,
+                    requestedQuality: SourceAudioQuality,
+                ): Either<ExtensionError, List<StreamCandidate>> =
+                    emptyList<StreamCandidate>().right()
+            }
+
+        test("combines built-in and external sources while preventing external ID override") {
+            runTest {
+                val externalFlow =
+                    MutableStateFlow(
+                        listOf(
+                            fakeSource("builtin.local", isBuiltIn = false),
+                            fakeSource("ext.demo", isBuiltIn = false),
+                        ),
+                    )
+                val loader =
+                    object : ExternalExtensionLoader {
+                        override val isSupported: Boolean = true
+                        override val externalSources: StateFlow<List<MusicSource>> = externalFlow
+                    }
+                val registry =
+                    SourceRegistry(
+                        builtInSources = setOf(fakeSource("builtin.local", isBuiltIn = true)),
+                        externalExtensionLoader = loader,
+                        scope = backgroundScope,
+                    )
+
+                registry.sources.value
+                    .map { it.manifest.id }
+                    .shouldContainExactly(
+                        "builtin.local",
+                        "ext.demo",
+                    )
+                val local = registry.findById(SourceId("builtin.local")).shouldBeRight()
+                local.manifest.isBuiltIn shouldBe true
+                registry.findById(SourceId("missing")).shouldBeLeft()
+            }
+        }
+
+        test("orders candidate track sources by provider order then fallback priority") {
+            runTest {
+                val registry =
+                    SourceRegistry(
+                        builtInSources = emptySet(),
+                        externalExtensionLoader = NoOpExternalExtensionLoader,
+                        scope = backgroundScope,
+                    )
+                val candidates =
+                    listOf(
+                        TrackSource(SourceId("radio"), "1", "http://a", priority = 1),
+                        TrackSource(SourceId("local"), "2", "file://b", priority = 5),
+                        TrackSource(SourceId("subsonic"), "3", "http://c", priority = 2),
+                        TrackSource(SourceId("other"), "4", "http://d", priority = 0),
+                    )
+                val ordered =
+                    registry.orderTrackSources(
+                        candidates = candidates,
+                        providerOrder = listOf(SourceId("local"), SourceId("subsonic")),
+                    )
+
+                ordered
+                    .map(TrackSource::sourceId)
+                    .shouldContainExactly(
+                        SourceId("local"),
+                        SourceId("subsonic"),
+                        SourceId("other"),
+                        SourceId("radio"),
+                    )
+            }
+        }
+
+        test("maps AudioQuality and SourceAudioQuality exhaustively") {
+            AudioQuality.entries.forEach { quality ->
+                quality.toSourceQuality().toDomainQuality() shouldBe quality
+            }
+        }
+    })

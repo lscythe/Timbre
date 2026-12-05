@@ -67,10 +67,10 @@ jobs:
       - name: Run JVM & Android host tests + Kover report
         run: |
           ./gradlew \
-            :shared:jvmTest \
-            :shared:testAndroidHostTest \
-            :androidApp:testPlaystoreDebugUnitTest \
-            :androidApp:testFossDebugUnitTest \
+            jvmTest \
+            testAndroidHostTest \
+            :app:android:testPlaystoreDebugUnitTest \
+            :app:android:testFossDebugUnitTest \
             koverXmlReport
 
       - name: Upload test reports
@@ -108,9 +108,9 @@ jobs:
       - name: Assemble debug APKs & run Android Lint
         run: |
           ./gradlew \
-            :androidApp:assemblePlaystoreDebug \
-            :androidApp:assembleFossDebug \
-            :androidApp:lintPlaystoreDebug
+            :app:android:assemblePlaystoreDebug \
+            :app:android:assembleFossDebug \
+            :app:android:lintPlaystoreDebug
 
       - name: Upload Android Lint reports
         if: failure()
@@ -136,4 +136,4 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       - name: Compile & package Desktop JAR
-        run: ./gradlew :desktopApp:compileKotlin :desktopApp:jar
+        run: ./gradlew :app:desktop:compileKotlin :app:desktop:jar

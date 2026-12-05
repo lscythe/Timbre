@@ -26,11 +26,41 @@ import dev.lscythe.app.timbre.convention.libs
 import dev.lscythe.app.timbre.convention.minSdk
 import dev.lscythe.app.timbre.convention.warningsAsErrors
 import org.gradle.api.Project
+import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.assign
 import org.gradle.kotlin.dsl.configure
+import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
-internal fun Project.configureMultiplatformTargets() {
+internal fun Project.configureKmpBaseLibrary() {
+    val allWarnings = warningsAsErrors()
+
+    extensions.configure<KotlinMultiplatformExtension> {
+        applyDefaultHierarchyTemplate()
+
+        jvm()
+        iosArm64()
+        iosSimulatorArm64()
+
+        compilerOptions { allWarningsAsErrors = allWarnings }
+
+        sourceSets.commonMain.dependencies {
+            implementation(libs.bundles.kmp.common)
+        }
+
+        sourceSets.commonTest.dependencies {
+            implementation(libs.bundles.kotest.common)
+        }
+
+        sourceSets.jvmTest.dependencies {
+            implementation(libs.kotest.runner.junit5)
+        }
+    }
+
+    tasks.withType<Test>().configureEach { useJUnitPlatform() }
+}
+
+internal fun Project.configureKmpAndroidTarget() {
     val compileSdkMajor = compileSdk
     val compileSdkMinorLevel = compileSdkMinor
     val minSdkVersion = minSdk
@@ -38,8 +68,6 @@ internal fun Project.configureMultiplatformTargets() {
     val moduleNamespace = defaultNamespace()
 
     extensions.configure<KotlinMultiplatformExtension> {
-        applyDefaultHierarchyTemplate()
-
         extensions.configure<KotlinMultiplatformAndroidLibraryTarget> {
             namespace = moduleNamespace
             compileSdk {
@@ -47,28 +75,11 @@ internal fun Project.configureMultiplatformTargets() {
             }
             minSdk = minSdkVersion
             compilerOptions { jvmTarget = targetJvm }
-        }
-
-        jvm()
-        iosArm64()
-        iosSimulatorArm64()
-    }
-}
-
-internal fun Project.configureMultiplatformLibrary() {
-    configureMultiplatformTargets()
-
-    val allWarnings = warningsAsErrors()
-
-    extensions.configure<KotlinMultiplatformExtension> {
-        extensions.configure<KotlinMultiplatformAndroidLibraryTarget> {
             withHostTestBuilder {}.configure { isIncludeAndroidResources = true }
         }
 
-        compilerOptions { allWarningsAsErrors = allWarnings }
-
-        sourceSets.commonTest.dependencies {
-            implementation(libs.kotlin.test)
+        sourceSets.findByName("androidHostTest")?.dependencies {
+            implementation(libs.kotest.runner.junit5)
         }
     }
 }

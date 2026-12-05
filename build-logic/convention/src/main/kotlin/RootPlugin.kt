@@ -15,7 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import dev.lscythe.app.timbre.convention.quality.configureSpotless
+import dev.lscythe.app.timbre.convention.quality.configureRootSpotless
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 
@@ -23,6 +23,6 @@ class RootPlugin : Plugin<Project> {
     override fun apply(target: Project) =
         with(target) {
             require(this == rootProject) { "RootPlugin must only be applied to the root project." }
-            configureSpotless()
+            configureRootSpotless()
         }
 }

@@ -20,8 +20,10 @@ import dev.lscythe.app.timbre.convention.android.configureAndroidFlavors
 import dev.lscythe.app.timbre.convention.compose.configureAndroidCompose
 import dev.lscythe.app.timbre.convention.kotlin.configureKotlinToolchain
 import dev.lscythe.app.timbre.convention.libs
+import dev.lscythe.app.timbre.convention.testImplementation
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.kotlin.dsl.dependencies
 
 class AndroidApplicationConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) =
@@ -33,5 +35,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             configureAndroidFlavors()
             configureKotlinToolchain()
             configureAndroidCompose()
+
+            dependencies { testImplementation(libs.bundles.kotest.junit5) }
         }
 }

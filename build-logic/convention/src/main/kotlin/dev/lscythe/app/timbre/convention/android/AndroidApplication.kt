@@ -52,10 +52,13 @@ internal fun Project.configureAndroidApplication() {
             targetCompatibility = java
         }
 
-        packaging {
-            resources {
-                excludes += "/META-INF/{AL2.0,LGPL2.1}"
-            }
+        dependenciesInfo {
+            includeInApk = false
+            includeInBundle = false
         }
+
+        testOptions { unitTests.all { it.useJUnitPlatform() } }
+
+        packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
     }
 }

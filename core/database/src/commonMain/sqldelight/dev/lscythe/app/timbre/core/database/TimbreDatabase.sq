@@ -1,0 +1,226 @@
+CREATE TABLE artist (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    sort_name TEXT,
+    artwork_uri TEXT,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE album (
+    id TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    artist_id TEXT REFERENCES artist(id) ON DELETE SET NULL,
+    artist_name TEXT NOT NULL,
+    release_year INTEGER,
+    artwork_uri TEXT,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE track (
+    id TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    album_id TEXT REFERENCES album(id) ON DELETE SET NULL,
+    artist_display_name TEXT NOT NULL,
+    track_number INTEGER,
+    disc_number INTEGER,
+    duration_ms INTEGER NOT NULL,
+    release_year INTEGER,
+    artwork_uri TEXT,
+    is_favorite INTEGER NOT NULL DEFAULT 0,
+    added_at INTEGER NOT NULL
+);
+
+CREATE TABLE track_artist (
+    track_id TEXT NOT NULL REFERENCES track(id) ON DELETE CASCADE,
+    artist_id TEXT NOT NULL REFERENCES artist(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL,
+    PRIMARY KEY (track_id, artist_id)
+);
+
+CREATE TABLE track_source (
+    id TEXT NOT NULL PRIMARY KEY,
+    track_id TEXT NOT NULL REFERENCES track(id) ON DELETE CASCADE,
+    source_id TEXT NOT NULL,
+    provider_track_id TEXT NOT NULL,
+    uri TEXT NOT NULL,
+    mime_type TEXT,
+    available_qualities_json TEXT NOT NULL,
+    priority INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX idx_track_source_track_id ON track_source(track_id);
+
+CREATE TABLE genre (
+    id TEXT NOT NULL PRIMARY KEY,
+    primary_genre TEXT NOT NULL,
+    subgenre TEXT,
+    everynoise_slug TEXT
+);
+
+CREATE TABLE track_genre (
+    track_id TEXT NOT NULL REFERENCES track(id) ON DELETE CASCADE,
+    genre_id TEXT NOT NULL REFERENCES genre(id) ON DELETE CASCADE,
+    PRIMARY KEY (track_id, genre_id)
+);
+
+CREATE TABLE playlist (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    description TEXT,
+    artwork_uri TEXT,
+    primary_genre TEXT,
+    subgenre TEXT,
+    is_smart INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE playlist_track (
+    playlist_id TEXT NOT NULL REFERENCES playlist(id) ON DELETE CASCADE,
+    track_id TEXT NOT NULL REFERENCES track(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL,
+    added_at INTEGER NOT NULL,
+    PRIMARY KEY (playlist_id, track_id, position)
+);
+
+CREATE TABLE queue_item (
+    position INTEGER NOT NULL PRIMARY KEY,
+    track_id TEXT NOT NULL REFERENCES track(id) ON DELETE CASCADE,
+    source_id TEXT NOT NULL,
+    added_at INTEGER NOT NULL
+);
+
+CREATE TABLE play_event (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    track_id TEXT NOT NULL REFERENCES track(id) ON DELETE CASCADE,
+    source_id TEXT NOT NULL,
+    started_at INTEGER NOT NULL,
+    played_duration_ms INTEGER NOT NULL,
+    is_completed INTEGER NOT NULL DEFAULT 0,
+    is_skipped INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX idx_play_event_started_at ON play_event(started_at);
+
+CREATE TABLE download_item (
+    id TEXT NOT NULL PRIMARY KEY,
+    track_id TEXT NOT NULL REFERENCES track(id) ON DELETE CASCADE,
+    source_id TEXT NOT NULL,
+    requested_quality TEXT NOT NULL,
+    status TEXT NOT NULL,
+    bytes_downloaded INTEGER NOT NULL DEFAULT 0,
+    total_bytes INTEGER,
+    local_file_path TEXT,
+    failure_reason TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX idx_download_item_status ON download_item(status);
+
+CREATE TABLE server_account (
+    id TEXT NOT NULL PRIMARY KEY,
+    source_id TEXT NOT NULL,
+    display_name TEXT NOT NULL,
+    base_url TEXT NOT NULL,
+    username TEXT NOT NULL,
+    credential_id TEXT NOT NULL,
+    is_enabled INTEGER NOT NULL DEFAULT 1,
+    created_at INTEGER NOT NULL
+);
+
+CREATE VIRTUAL TABLE track_fts USING fts5(
+    track_id UNINDEXED,
+    title,
+    artist_display_name,
+    album_title,
+    genres
+);
+
+upsertArtist:
+INSERT OR REPLACE INTO artist(id, name, sort_name, artwork_uri, updated_at)
+VALUES (?, ?, ?, ?, ?);
+
+upsertAlbum:
+INSERT OR REPLACE INTO album(id, title, artist_id, artist_name, release_year, artwork_uri, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+upsertTrack:
+INSERT OR REPLACE INTO track(
+    id, title, album_id, artist_display_name, track_number, disc_number,
+    duration_ms, release_year, artwork_uri, is_favorite, added_at
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+selectAllTracks:
+SELECT * FROM track ORDER BY added_at DESC;
+
+deleteTrackById:
+DELETE FROM track WHERE id = ?;
+
+upsertTrackSource:
+INSERT OR REPLACE INTO track_source(
+    id, track_id, source_id, provider_track_id, uri, mime_type, available_qualities_json, priority
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+selectTrackSourcesByTrackId:
+SELECT * FROM track_source WHERE track_id = ? ORDER BY priority ASC;
+
+upsertPlaylist:
+INSERT OR REPLACE INTO playlist(
+    id, name, description, artwork_uri, primary_genre, subgenre, is_smart, created_at, updated_at
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+selectPlaylistsGroupedByGenre:
+SELECT * FROM playlist
+ORDER BY
+    CASE WHEN primary_genre IS NULL THEN 1 ELSE 0 END ASC,
+    primary_genre ASC,
+    subgenre ASC,
+    name ASC;
+
+insertPlayEvent:
+INSERT INTO play_event(track_id, source_id, started_at, played_duration_ms, is_completed, is_skipped)
+VALUES (?, ?, ?, ?, ?, ?);
+
+selectRecentPlayEvents:
+SELECT * FROM play_event ORDER BY started_at DESC LIMIT ?;
+
+upsertDownloadItem:
+INSERT OR REPLACE INTO download_item(
+    id, track_id, source_id, requested_quality, status,
+    bytes_downloaded, total_bytes, local_file_path, failure_reason, created_at, updated_at
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updateDownloadProgress:
+UPDATE download_item
+SET status = ?, bytes_downloaded = ?, total_bytes = ?, local_file_path = ?, failure_reason = ?, updated_at = ?
+WHERE id = ?;
+
+selectDownloadById:
+SELECT * FROM download_item WHERE id = ?;
+
+selectDownloadsByStatus:
+SELECT * FROM download_item WHERE status = ? ORDER BY created_at ASC;
+
+upsertServerAccount:
+INSERT OR REPLACE INTO server_account(
+    id, source_id, display_name, base_url, username, credential_id, is_enabled, created_at
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+selectEnabledServerAccounts:
+SELECT * FROM server_account WHERE is_enabled = 1 ORDER BY display_name ASC;
+
+upsertTrackFts:
+INSERT INTO track_fts(track_id, title, artist_display_name, album_title, genres)
+VALUES (?, ?, ?, ?, ?);
+
+deleteTrackFts:
+DELETE FROM track_fts WHERE track_id = ?;
+
+searchTrackIdsFts:
+SELECT track_id FROM track_fts WHERE track_fts MATCH ?;

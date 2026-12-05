@@ -58,12 +58,13 @@ hooks {
       ["detekt-types"] = new Step {
         glob = List("**/*.kt", "config/detekt/detekt.yml")
         check =
-          "./gradlew :shared:detektMainJvm :shared:detektMainAndroid :shared:detektTestJvm :shared:detektHostTestAndroid :androidApp:detektPlaystoreDebug :desktopApp:detektMain"
+          "./gradlew detektMainJvm detektMainAndroid detektTestJvm detektHostTestAndroid :app:android:detektPlaystoreDebug :app:android:detektFossDebug :app:desktop:detektMain"
         exclusive = true
       }
       ["unit-tests"] = new Step {
         glob = List("**/*.kt", "**/*.kts")
-        check = "./gradlew :shared:jvmTest :shared:testAndroidHostTest"
+        check =
+          "./gradlew jvmTest testAndroidHostTest :app:android:testPlaystoreDebugUnitTest :app:android:testFossDebugUnitTest"
         exclusive = true
       }
     }
