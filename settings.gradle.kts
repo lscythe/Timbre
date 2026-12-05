@@ -49,15 +49,27 @@ plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
-include(":app:android")
-include(":app:desktop")
-include(":app:shared")
-include(":core:common")
-include(":core:database")
-include(":core:designsystem")
-include(":core:model")
-include(":core:navigation")
-include(":core:preferences")
-include(":core:resources")
-include(":core:source")
+// Applications
+include(
+    ":app:android",
+    ":app:desktop",
+    ":app:shared",
+)
+
+// Core
+include(
+    ":core:common",
+    ":core:database",
+    ":core:designsystem",
+    ":core:model",
+    ":core:navigation",
+    ":core:preferences",
+    ":core:resources",
+    ":core:source",
+)
+
+// Extension API
 include(":extension-api")
+
+// Architecture & Verification
+include(":architecture-tests")
