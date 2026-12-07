@@ -164,17 +164,156 @@ class TimbreDatabaseTest :
             queries.selectDownloadById("dl-1").executeAsOne().status shouldBe
                 DownloadStatus.COMPLETED.name
 
-            queries.upsertTrackFts(
-                track_id = "track-2",
-                title = "Experience",
-                artist_display_name = "Ludovico Einaudi",
-                album_title = "In a Time Lapse",
-                genres = "Classical Neoclassical",
-            )
+            queries.rebuildTrackFts()
             queries
                 .searchTrackIdsFts("einaudi*")
                 .executeAsList()
                 .map { it.track_id }
                 .shouldContainExactly("track-2")
+        }
+
+        test("queries albums, artists, ordered album tracks, favorites, and artist tracks") {
+            val database = createTimbreDatabase(JvmDatabaseDriverFactory.inMemory())
+            val queries = database.timbreDatabaseQueries
+
+            queries.upsertArtist("artist-b", "The Beatles", "Beatles, The", null, 1_000L)
+            queries.upsertArtist("artist-a", "Adele", null, null, 1_000L)
+            queries.upsertAlbum("album-2", "Abbey Road", "artist-b", "The Beatles", 1969L, null, 1L)
+            queries.upsertAlbum("album-1", "21", "artist-a", "Adele", 2011L, null, 1L)
+
+            queries
+                .selectAllArtists()
+                .executeAsList()
+                .map { it.id }
+                .shouldContainExactly("artist-a", "artist-b")
+            queries
+                .selectAllAlbums()
+                .executeAsList()
+                .map { it.id }
+                .shouldContainExactly("album-1", "album-2")
+
+            queries.upsertTrack(
+                id = "t-d2-1",
+                title = "Disc 2 Track 1",
+                album_id = "album-2",
+                artist_display_name = "The Beatles",
+                track_number = 1L,
+                disc_number = 2L,
+                duration_ms = 200_000L,
+                release_year = 1969L,
+                artwork_uri = null,
+                is_favorite = 0L,
+                added_at = 1_000L,
+            )
+            queries.upsertTrack(
+                id = "t-d1-2",
+                title = "Something",
+                album_id = "album-2",
+                artist_display_name = "The Beatles",
+                track_number = 2L,
+                disc_number = 1L,
+                duration_ms = 183_000L,
+                release_year = 1969L,
+                artwork_uri = null,
+                is_favorite = 0L,
+                added_at = 2_000L,
+            )
+            queries.upsertTrack(
+                id = "t-d1-1",
+                title = "Come Together",
+                album_id = "album-2",
+                artist_display_name = "The Beatles",
+                track_number = 1L,
+                disc_number = 1L,
+                duration_ms = 259_000L,
+                release_year = 1969L,
+                artwork_uri = null,
+                is_favorite = 0L,
+                added_at = 3_000L,
+            )
+            queries.upsertTrackArtist("t-d1-1", "artist-b", 0L)
+            queries.upsertTrackArtist("t-d1-2", "artist-b", 0L)
+
+            queries
+                .selectTracksByAlbumId("album-2")
+                .executeAsList()
+                .map { it.id }
+                .shouldContainExactly("t-d1-1", "t-d1-2", "t-d2-1")
+            queries
+                .selectTracksByArtistId("artist-b")
+                .executeAsList()
+                .map { it.id }
+                .shouldContainExactly("t-d1-1", "t-d1-2")
+
+            queries.updateTrackFavorite(1L, "t-d1-1")
+            queries.selectTrackById("t-d1-1").executeAsOne().is_favorite shouldBe 1L
+        }
+
+        test("updates existing rows without cascading deletes and prunes orphaned catalog rows") {
+            val database = createTimbreDatabase(JvmDatabaseDriverFactory.inMemory())
+            val queries = database.timbreDatabaseQueries
+
+            queries.upsertArtist("a-1", "Artist One", null, null, 1_000L)
+            queries.upsertAlbum("alb-1", "Album One", "a-1", "Artist One", 2020L, null, 1_000L)
+            queries.upsertTrack(
+                id = "tr-1",
+                title = "Track One",
+                album_id = "alb-1",
+                artist_display_name = "Artist One",
+                track_number = 1L,
+                disc_number = 1L,
+                duration_ms = 180_000L,
+                release_year = 2020L,
+                artwork_uri = null,
+                is_favorite = 1L,
+                added_at = 1_000L,
+            )
+            queries.upsertTrackArtist("tr-1", "a-1", 0L)
+            queries.upsertTrackSource(
+                id = "src-1",
+                track_id = "tr-1",
+                source_id = "builtin.local",
+                provider_track_id = "p-1",
+                uri = "file:///one.flac",
+                mime_type = "audio/flac",
+                available_qualities_json = "[]",
+                priority = 0L,
+            )
+            queries.insertQueueItemIfTrackExists(0L, "builtin.local", 1_500L, 1L, "tr-1")
+            queries.insertPlayEvent("tr-1", "builtin.local", 1_600L, 180_000L, 1L, 0L)
+
+            // Re-upserting artist, album, and track preserves dependent rows.
+            queries.upsertArtist("a-1", "Artist One", null, null, 2_000L)
+            queries.upsertAlbum("alb-1", "Album One", "a-1", "Artist One", 2020L, null, 2_000L)
+            queries.upsertTrack(
+                id = "tr-1",
+                title = "Track One (Remastered)",
+                album_id = "alb-1",
+                artist_display_name = "Artist One",
+                track_number = 1L,
+                disc_number = 1L,
+                duration_ms = 180_000L,
+                release_year = 2020L,
+                artwork_uri = null,
+                is_favorite = 1L,
+                added_at = 1_000L,
+            )
+
+            queries.selectTrackById("tr-1").executeAsOne().album_id shouldBe "alb-1"
+            queries.selectQueueItems().executeAsList().map { it.track_id } shouldBe listOf("tr-1")
+            queries.selectRecentPlayEvents(10L).executeAsList().map { it.track_id } shouldBe
+                listOf("tr-1")
+
+            // Deleting the sole track source orphans track, album, and artist.
+            queries.deleteTrackSourceById("src-1")
+            queries.deleteOrphanTracks()
+            queries.deleteOrphanAlbums()
+            queries.deleteOrphanArtists()
+
+            queries.selectAllTracks().executeAsList().shouldBeEmpty()
+            queries.selectAllAlbums().executeAsList().shouldBeEmpty()
+            queries.selectAllArtists().executeAsList().shouldBeEmpty()
+            queries.clearQueueItems()
+            queries.selectQueueItems().executeAsList().shouldBeEmpty()
         }
     })
