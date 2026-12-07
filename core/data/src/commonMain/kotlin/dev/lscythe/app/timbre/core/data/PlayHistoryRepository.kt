@@ -1,0 +1,81 @@
+/*
+ * Copyright (C) 2026 Lscythe
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package dev.lscythe.app.timbre.core.data
+
+import app.cash.sqldelight.coroutines.asFlow
+import app.cash.sqldelight.coroutines.mapToList
+import arrow.core.Either
+import dev.lscythe.app.timbre.core.common.AppDispatchers
+import dev.lscythe.app.timbre.core.common.AppError
+import dev.lscythe.app.timbre.core.database.TimbreDatabase
+import dev.lscythe.app.timbre.core.model.PlayEvent
+import dev.lscythe.app.timbre.core.model.SourceId
+import dev.lscythe.app.timbre.core.model.TrackId
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+
+class PlayHistoryRepository(
+    database: TimbreDatabase,
+    private val dispatchers: AppDispatchers,
+) : PlayHistoryStore {
+    private val queries = database.timbreDatabaseQueries
+
+    override suspend fun recordPlayEvent(event: PlayEvent): Either<AppError.Storage, Unit> =
+        withContext(dispatchers.io) {
+            Either.catch {
+                    queries.transaction {
+                        queries.insertPlayEvent(
+                            track_id = event.trackId.value,
+                            source_id = event.sourceId.value,
+                            started_at = event.startedAtEpochMs,
+                            played_duration_ms = event.playedDurationMs,
+                            is_completed = if (event.isCompleted) SQLITE_TRUE else SQLITE_FALSE,
+                            is_skipped = if (event.isSkipped) SQLITE_TRUE else SQLITE_FALSE,
+                        )
+                    }
+                }
+                .mapLeft { throwable ->
+                    AppError.Storage.DatabaseFailure(
+                        message = "Failed to record play event for track '${event.trackId.value}'",
+                        cause = throwable,
+                    )
+                }
+        }
+
+    fun observeRecentPlayEvents(limit: Long = DEFAULT_RECENT_LIMIT): Flow<List<PlayEvent>> =
+        queries.selectRecentPlayEvents(limit).asFlow().mapToList(dispatchers.io).map { rows ->
+            rows.map { row ->
+                PlayEvent(
+                    id = row.id,
+                    trackId = TrackId(row.track_id),
+                    sourceId = SourceId(row.source_id),
+                    startedAtEpochMs = row.started_at,
+                    playedDurationMs = row.played_duration_ms,
+                    isCompleted = row.is_completed != SQLITE_FALSE,
+                    isSkipped = row.is_skipped != SQLITE_FALSE,
+                )
+            }
+        }
+
+    companion object {
+        const val DEFAULT_RECENT_LIMIT: Long = 50L
+        private const val SQLITE_FALSE = 0L
+        private const val SQLITE_TRUE = 1L
+    }
+}
