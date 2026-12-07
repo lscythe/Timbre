@@ -36,10 +36,19 @@ data class SourceTrack(
     val title: String,
     val artistName: String,
     val albumTitle: String? = null,
+    val albumArtistName: String? = null,
+    val trackNumber: Int? = null,
+    val discNumber: Int? = null,
     val durationMs: Long,
     val releaseYear: Int? = null,
     val artworkUri: String? = null,
     val genres: List<String> = emptyList(),
+    val uri: String? = null,
+    val mimeType: String? = null,
+    val sampleRateHz: Int? = null,
+    val bitrateKbps: Int? = null,
+    val bitDepth: Int? = null,
+    val fileSizeBytes: Long? = null,
 )
 
 @Serializable
