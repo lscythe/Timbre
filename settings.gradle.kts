@@ -58,7 +58,9 @@ include(
 
 // Core
 include(
+    ":core:audio",
     ":core:common",
+    ":core:data",
     ":core:database",
     ":core:designsystem",
     ":core:model",
@@ -66,10 +68,23 @@ include(
     ":core:preferences",
     ":core:resources",
     ":core:source",
+    ":core:ui",
 )
 
 // Extension API
 include(":extension-api")
 
+// Sources
+include(":source:local")
+
+// Features
+include(
+    ":feature:library",
+    ":feature:player",
+)
+
 // Architecture & Verification
-include(":architecture-tests")
+include(
+    ":architecture-tests",
+    ":benchmarks",
+)

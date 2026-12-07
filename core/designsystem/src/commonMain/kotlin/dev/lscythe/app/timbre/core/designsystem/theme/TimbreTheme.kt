@@ -35,6 +35,7 @@ fun TimbreTheme(
     isAnimated: Boolean = true,
     content: @Composable () -> Unit,
 ) {
+    val typography = rememberTimbreTypography()
     DynamicMaterialTheme(
         seedColor = seedColor,
         isDark = isDarkTheme,
@@ -42,6 +43,8 @@ fun TimbreTheme(
         style = style,
         specVersion = ColorSpec.SpecVersion.SPEC_2025,
         animate = isAnimated,
+        shapes = TimbreShapes,
+        typography = typography,
         content = content,
     )
 }

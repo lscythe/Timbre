@@ -51,7 +51,6 @@ import dev.lscythe.app.timbre.core.model.StreamInfoTokenFormatter
 import dev.lscythe.app.timbre.core.navigation.DiscoverRoute
 import dev.lscythe.app.timbre.core.navigation.EntryProviderInstaller
 import dev.lscythe.app.timbre.core.navigation.HomeRoute
-import dev.lscythe.app.timbre.core.navigation.LibraryRoute
 import dev.lscythe.app.timbre.core.navigation.SettingsRoute
 import dev.lscythe.app.timbre.core.preferences.TimbreSettings
 import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
@@ -82,9 +81,6 @@ internal fun corePlaceholderEntries(
     buildCapabilities: BuildCapabilities,
 ): EntryProviderInstaller = { _ ->
     entry<HomeRoute> { PlaceholderDestinationScreen("Home", "Recent listening and quick resumes") }
-    entry<LibraryRoute> {
-        PlaceholderDestinationScreen("Library", "Tracks, albums, artists, and genre playlists")
-    }
     entry<DiscoverRoute> {
         PlaceholderDestinationScreen("Discover", "Radio, genre exploration, and Local Rewind")
     }
