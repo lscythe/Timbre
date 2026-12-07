@@ -34,6 +34,7 @@ data class TimbreSettings(
     val isDynamicColorEnabled: Boolean = true,
     val activeSduiTemplateId: String? = null,
     val streamInfoBadgeTemplate: String = DEFAULT_STREAM_INFO_BADGE_TEMPLATE,
+    val localMusicFolders: List<String> = emptyList(),
 ) {
     companion object {
         const val DEFAULT_STREAM_INFO_BADGE_TEMPLATE: String = "{codec} · {bits} · {khz}"

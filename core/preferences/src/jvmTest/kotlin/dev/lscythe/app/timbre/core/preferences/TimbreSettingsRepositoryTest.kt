@@ -23,6 +23,8 @@ import dev.lscythe.app.timbre.core.common.NoOpCrashReporter
 import dev.lscythe.app.timbre.core.model.AudioQuality
 import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import java.nio.file.Files
@@ -49,6 +51,7 @@ class TimbreSettingsRepositoryTest :
                 val initial = repo.settings.first()
                 initial.audioQuality.streamingQuality shouldBe AudioQuality.LOSSLESS
                 initial.audioQuality.isDataSaverEnabled shouldBe false
+                initial.localMusicFolders.shouldBeEmpty()
 
                 val updated =
                     repo
@@ -68,6 +71,68 @@ class TimbreSettingsRepositoryTest :
                 updated.audioQuality.isDataSaverEnabled shouldBe true
                 updated.themeMode shouldBe ThemeMode.DARK
                 repo.settings.first() shouldBe updated
+            }
+        }
+
+        test("persists and reloads localMusicFolders") {
+            runTest {
+                val tempDir = Files.createTempDirectory("timbre-prefs-folders")
+                val path = tempDir.resolve("settings.json")
+                val reloadedPath = tempDir.resolve("settings-reloaded.json")
+                val folders = listOf("/Users/test/Music", "/Volumes/FLAC")
+                val repo =
+                    TimbreSettingsRepository(
+                        createTimbreSettingsDataStore(
+                            fileSystem = FileSystem.SYSTEM,
+                            producePath = { path.toOkioPath() },
+                            crashReporter = NoOpCrashReporter,
+                        ),
+                    )
+
+                val updated =
+                    repo
+                        .update { current -> current.copy(localMusicFolders = folders) }
+                        .shouldBeRight()
+
+                updated.localMusicFolders.shouldContainExactly(folders)
+                repo.settings.first().localMusicFolders.shouldContainExactly(folders)
+
+                Files.copy(path, reloadedPath)
+                val reloadedRepo =
+                    TimbreSettingsRepository(
+                        createTimbreSettingsDataStore(
+                            fileSystem = FileSystem.SYSTEM,
+                            producePath = { reloadedPath.toOkioPath() },
+                            crashReporter = NoOpCrashReporter,
+                        ),
+                    )
+
+                reloadedRepo.settings.first().localMusicFolders.shouldContainExactly(folders)
+            }
+        }
+
+        test("deserializes legacy settings JSON without localMusicFolders") {
+            runTest {
+                val tempDir = Files.createTempDirectory("timbre-prefs-legacy")
+                val file = tempDir.resolve("settings.json")
+                Files.writeString(
+                    file,
+                    """{"themeMode":"DARK","isDynamicColorEnabled":false}""",
+                )
+
+                val repo =
+                    TimbreSettingsRepository(
+                        createTimbreSettingsDataStore(
+                            fileSystem = FileSystem.SYSTEM,
+                            producePath = { file.toOkioPath() },
+                            crashReporter = NoOpCrashReporter,
+                        ),
+                    )
+
+                val loaded = repo.settings.first()
+                loaded.themeMode shouldBe ThemeMode.DARK
+                loaded.isDynamicColorEnabled shouldBe false
+                loaded.localMusicFolders.shouldBeEmpty()
             }
         }
 
