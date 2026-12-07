@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
+import dev.lscythe.app.timbre.core.audio.JvmAudioEngine
+import dev.lscythe.app.timbre.core.audio.PlatformAudioEngine
 import dev.lscythe.app.timbre.core.common.BuildCapabilities
 import dev.lscythe.app.timbre.core.common.DefaultAppDispatchers
 import dev.lscythe.app.timbre.core.common.DistributionChannel
@@ -30,15 +32,21 @@ import dev.lscythe.app.timbre.core.source.ExternalExtensionLoader
 import dev.lscythe.app.timbre.di.PlatformDependencies
 import dev.lscythe.app.timbre.di.createTimbreAppGraph
 import dev.lscythe.app.timbre.extension.api.MusicSource
+import dev.lscythe.app.timbre.source.local.JvmLocalAudioScanner
 import dev.lscythe.app.timbre.ui.TimbreApp
 import java.awt.Taskbar
 import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import okio.FileSystem
 import okio.Path.Companion.toOkioPath
+
+private const val STATE_STORE_FILE_NAME = "timbre_state_store.preferences_pb"
 
 fun main() {
     val dataDir = resolveDesktopDataDir().apply { mkdirs() }
@@ -47,33 +55,20 @@ fun main() {
         applyTaskbarIcon(desktopIcon)
     }
     val windowIcon = desktopIcon?.let { BitmapPainter(it.toComposeImageBitmap()) }
+    val engineScope = CoroutineScope(SupervisorJob() + DefaultAppDispatchers.default)
+    val audioEngine = JvmAudioEngine(dispatchers = DefaultAppDispatchers, scope = engineScope)
     val appGraph =
         createTimbreAppGraph(
-            PlatformDependencies(
-                buildCapabilities =
-                    BuildCapabilities(
-                        distribution = DistributionChannel.DESKTOP,
-                        isFoss = true,
-                        isExternalExtensionsSupported = true,
-                        isGoogleCastSupported = false,
-                        isDlnaCastSupported = true,
-                        isCrashReportingSupported = false,
-                    ),
-                externalExtensionLoader = DesktopExternalExtensionLoader(),
-                databaseDriverFactory = JvmDatabaseDriverFactory(File(dataDir, "timbre.db")),
-                credentialStore =
-                    JvmSecureCredentialStore(
-                        storeDir = File(dataDir, "credentials"),
-                        ioDispatcher = DefaultAppDispatchers.io,
-                    ),
-                fileSystem = FileSystem.SYSTEM,
-                settingsPath = { File(dataDir, "timbre_settings.json").toOkioPath() },
-            ),
+            createDesktopPlatformDependencies(dataDir = dataDir, audioEngine = audioEngine),
         )
 
     application {
         Window(
-            onCloseRequest = ::exitApplication,
+            onCloseRequest = {
+                audioEngine.release()
+                engineScope.cancel()
+                exitApplication()
+            },
             title = "Timbre",
             icon = windowIcon,
         ) {
@@ -81,6 +76,38 @@ fun main() {
         }
     }
 }
+
+private fun createDesktopPlatformDependencies(
+    dataDir: File,
+    audioEngine: PlatformAudioEngine,
+): PlatformDependencies =
+    PlatformDependencies(
+        buildCapabilities =
+            BuildCapabilities(
+                distribution = DistributionChannel.DESKTOP,
+                isFoss = true,
+                isExternalExtensionsSupported = true,
+                isGoogleCastSupported = false,
+                isDlnaCastSupported = true,
+                isCrashReportingSupported = false,
+            ),
+        externalExtensionLoader = DesktopExternalExtensionLoader(),
+        databaseDriverFactory = JvmDatabaseDriverFactory(File(dataDir, "timbre.db")),
+        credentialStore =
+            JvmSecureCredentialStore(
+                storeDir = File(dataDir, "credentials"),
+                ioDispatcher = DefaultAppDispatchers.io,
+            ),
+        fileSystem = FileSystem.SYSTEM,
+        settingsPath = { File(dataDir, "timbre_settings.json").toOkioPath() },
+        stateStorePath = { File(dataDir, STATE_STORE_FILE_NAME).toOkioPath() },
+        localAudioScanner =
+            JvmLocalAudioScanner(
+                artworkCacheDir = File(dataDir, "artwork"),
+                ioDispatcher = DefaultAppDispatchers.io,
+            ),
+        audioEngine = audioEngine,
+    )
 
 private class DesktopExternalExtensionLoader : ExternalExtensionLoader {
     override val isSupported: Boolean = true
