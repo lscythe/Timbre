@@ -39,6 +39,21 @@ class DecoderSelectionResolverTest :
                 DecoderKind.PLATFORM_NATIVE
         }
 
+        test("matches MIME type aliases reported by MediaStore to the native codec names") {
+            val nativeOnly = standardPhone.copy(isBuiltinFfmpegAvailable = false)
+            listOf("audio/x-flac", "AUDIO/FLAC", "audio/x-opus").forEach { alias ->
+                val format = StreamFormat(codec = "FLAC", mimeType = alias, sampleRateHz = 44_100)
+                DecoderSelectionResolver.selectDecoder(format, nativeOnly) shouldBeRight
+                    DecoderKind.PLATFORM_NATIVE
+            }
+            val mp3Phone = nativeOnly.copy(nativeCodecs = setOf("audio/mpeg", "audio/wav"))
+            listOf("audio/mp3", "audio/x-mp3", "audio/vnd.wave", "audio/x-wav").forEach { alias ->
+                val format = StreamFormat(codec = "MP3", mimeType = alias, sampleRateHz = 44_100)
+                DecoderSelectionResolver.selectDecoder(format, mp3Phone) shouldBeRight
+                    DecoderKind.PLATFORM_NATIVE
+            }
+        }
+
         test("falls back to built-in FFmpeg for ALAC on devices without native ALAC") {
             val alac = StreamFormat(codec = "ALAC", mimeType = "audio/alac", sampleRateHz = 44_100)
             DecoderSelectionResolver.selectDecoder(alac, standardPhone) shouldBeRight

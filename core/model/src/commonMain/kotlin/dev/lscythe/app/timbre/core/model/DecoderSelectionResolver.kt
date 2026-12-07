@@ -31,20 +31,37 @@ object DecoderSelectionResolver {
             "audio/opus",
             "audio/vorbis",
             "audio/wav",
-            "audio/x-wav",
             "audio/aiff",
             "audio/dsf",
         )
+
+    private val ALIASES_BY_CANONICAL_MIME_TYPE: Map<String, Set<String>> =
+        mapOf(
+            "audio/flac" to setOf("audio/x-flac"),
+            "audio/mpeg" to setOf("audio/mp3", "audio/x-mp3", "audio/mpeg3", "audio/x-mpeg"),
+            "audio/opus" to setOf("audio/x-opus"),
+            "audio/ogg" to setOf("application/ogg", "audio/x-ogg"),
+            "audio/wav" to setOf("audio/x-wav", "audio/wave", "audio/vnd.wave"),
+            "audio/aac" to setOf("audio/aacp", "audio/x-aac"),
+            "audio/mp4" to setOf("audio/x-m4a", "audio/m4a"),
+            "audio/aiff" to setOf("audio/x-aiff"),
+        )
+
+    private val CANONICAL_MIME_TYPE_BY_ALIAS: Map<String, String> =
+        ALIASES_BY_CANONICAL_MIME_TYPE.flatMap { (canonical, aliases) ->
+                aliases.map { alias -> alias to canonical }
+            }
+            .toMap()
 
     fun selectDecoder(
         format: StreamFormat,
         capabilities: AudioDeviceCapabilities,
     ): Either<UnsupportedStreamFormat, DecoderKind> {
-        val normalizedMime = format.mimeType.lowercase()
+        val mime = canonicalMimeType(format.mimeType)
         val isNativeSampleRateSupported =
             format.sampleRateHz == null || format.sampleRateHz <= capabilities.maxNativeSampleRateHz
         val isNativeCodecSupported =
-            normalizedMime in capabilities.nativeCodecs &&
+            capabilities.nativeCodecs.matches(mime) &&
                 isNativeSampleRateSupported &&
                 (!format.isDolbyAtmos || capabilities.isDolbyAtmosSupported)
 
@@ -52,8 +69,8 @@ object DecoderSelectionResolver {
             isNativeCodecSupported -> DecoderKind.PLATFORM_NATIVE.right()
             capabilities.isBuiltinFfmpegAvailable &&
                 !format.isDolbyAtmos &&
-                normalizedMime in FFMPEG_SUPPORTED_MIME_TYPES -> DecoderKind.BUILTIN_FFMPEG.right()
-            normalizedMime in capabilities.thirdPartyDecoderCodecs ->
+                FFMPEG_SUPPORTED_MIME_TYPES.matches(mime) -> DecoderKind.BUILTIN_FFMPEG.right()
+            capabilities.thirdPartyDecoderCodecs.matches(mime) ->
                 DecoderKind.THIRD_PARTY_MODULE.right()
             else ->
                 UnsupportedStreamFormat(
@@ -63,5 +80,14 @@ object DecoderSelectionResolver {
                     )
                     .left()
         }
+    }
+
+    private fun canonicalMimeType(mimeType: String): String =
+        mimeType.trim().lowercase().let { normalized ->
+            CANONICAL_MIME_TYPE_BY_ALIAS[normalized] ?: normalized
+        }
+
+    private fun Set<String>.matches(canonicalMime: String): Boolean = any { supported ->
+        canonicalMimeType(supported) == canonicalMime
     }
 }
