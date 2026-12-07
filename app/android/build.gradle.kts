@@ -17,12 +17,14 @@
 
 plugins {
     alias(libs.plugins.timbre.android.application)
+    alias(libs.plugins.androidxBaselineProfile)
     alias(libs.plugins.dependencyGuard)
 }
 
 dependencies {
     implementation(project(":app:shared"))
     implementation(libs.androidx.activity.compose)
+    baselineProfile(project(":benchmarks"))
 }
 
 android {
@@ -30,15 +32,30 @@ android {
         versionCode = 1
         versionName = "1.0"
     }
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
         }
     }
+}
+
+baselineProfile {
+    automaticGenerationDuringBuild = false
+    dexLayoutOptimization = true
+    mergeIntoMain = false
 }
 
 dependencyGuard {

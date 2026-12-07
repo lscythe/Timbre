@@ -86,7 +86,7 @@
         android:fillColor="#F5F5F5"/>
     <path
         android:pathData="M512,512m-28,0a28,28 0,1 1,56 0a28,28 0,1 1,-56 0"
-        android:fillColor="#FF3B30"/>
+        android:fillColor="@color/ic_launcher_accent"/>
     <path
         android:pathData="M588,512m-28,0a28,28 0,1 1,56 0a28,28 0,1 1,-56 0"
         android:fillColor="#F5F5F5"/>

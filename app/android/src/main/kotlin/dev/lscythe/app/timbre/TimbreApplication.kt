@@ -18,17 +18,30 @@
 package dev.lscythe.app.timbre
 
 import android.app.Application
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import coil3.memory.MemoryCache
+import coil3.request.allowRgb565
+import dev.lscythe.app.timbre.core.audio.Media3AudioEngine
 import dev.lscythe.app.timbre.core.common.DefaultAppDispatchers
 import dev.lscythe.app.timbre.core.database.AndroidDatabaseDriverFactory
 import dev.lscythe.app.timbre.core.preferences.AndroidSecureCredentialStore
 import dev.lscythe.app.timbre.di.PlatformDependencies
 import dev.lscythe.app.timbre.di.TimbreAppGraph
 import dev.lscythe.app.timbre.di.createTimbreAppGraph
+import dev.lscythe.app.timbre.diagnostics.PlatformDiagnostics
+import dev.lscythe.app.timbre.source.local.AndroidLocalAudioScanner
 import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 
-class TimbreApplication : Application() {
+class TimbreApplication : Application(), SingletonImageLoader.Factory {
+    private val engineScope: CoroutineScope =
+        CoroutineScope(SupervisorJob() + DefaultAppDispatchers.default)
+
     val appGraph: TimbreAppGraph by lazy {
         createTimbreAppGraph(
             PlatformDependencies(
@@ -42,11 +55,41 @@ class TimbreApplication : Application() {
                     ),
                 fileSystem = FileSystem.SYSTEM,
                 settingsPath = { File(filesDir, SETTINGS_FILE_NAME).toOkioPath() },
+                stateStorePath = { File(filesDir, STATE_STORE_FILE_NAME).toOkioPath() },
+                localAudioScanner =
+                    AndroidLocalAudioScanner(
+                        context = applicationContext,
+                        ioDispatcher = DefaultAppDispatchers.io,
+                    ),
+                audioEngine =
+                    Media3AudioEngine(
+                        context = applicationContext,
+                        dispatchers = DefaultAppDispatchers,
+                        scope = engineScope,
+                    ),
             ),
         )
     }
 
+    override fun onCreate() {
+        super.onCreate()
+        PlatformDiagnostics.onApplicationCreate(
+            context = this,
+            crashReporter = appGraph.crashReporter,
+        )
+    }
+
+    override fun newImageLoader(context: PlatformContext): ImageLoader =
+        ImageLoader.Builder(context)
+            .memoryCache {
+                MemoryCache.Builder().maxSizePercent(context, ARTWORK_MEMORY_CACHE_PERCENT).build()
+            }
+            .allowRgb565(true)
+            .build()
+
     private companion object {
+        const val ARTWORK_MEMORY_CACHE_PERCENT = 0.25
         const val SETTINGS_FILE_NAME = "timbre_settings.json"
+        const val STATE_STORE_FILE_NAME = "timbre_state_store.preferences_pb"
     }
 }
