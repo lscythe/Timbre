@@ -21,6 +21,42 @@ import com.lemonappdev.konsist.api.verify.assertFalse
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import java.io.File
+
+private val NonUiCoreModules =
+    listOf("core/database", "core/preferences", "core/source", "core/data", "core/audio")
+
+private val NonUiForbiddenProjectDeps = setOf(":core:designsystem", ":core:ui", ":core:resources")
+
+private val NonUiForbiddenImports =
+    listOf(
+        "androidx.compose",
+        "org.jetbrains.compose",
+        "com.materialkolor",
+        "dev.lscythe.app.timbre.core.designsystem",
+        "dev.lscythe.app.timbre.core.ui",
+        "dev.lscythe.app.timbre.core.resources",
+    )
+
+private val DesignSystemForbiddenImports =
+    listOf(
+        "io.coil3",
+        "androidx.metrics",
+        "androidx.appstate",
+        "dev.lscythe.app.timbre.core.ui",
+    )
+
+private val SourceForbiddenProjectDeps =
+    setOf(":core:database", ":core:designsystem", ":core:ui", ":core:resources")
+
+private val SourceForbiddenImports =
+    NonUiForbiddenImports +
+        listOf(
+            "dev.lscythe.app.timbre.core.database",
+            "dev.lscythe.app.timbre.di",
+            "dev.lscythe.app.timbre.ui",
+            "dev.lscythe.app.timbre.feature",
+        )
 
 class ModuleBoundaryArchitectureTest :
     FunSpec({
@@ -106,27 +142,29 @@ class ModuleBoundaryArchitectureTest :
         }
 
         context("core layer boundaries") {
-            test("core:database, core:preferences, and core:source never depend on Compose or UI") {
-                val nonUiCoreModules = listOf("core/database", "core/preferences", "core/source")
-                nonUiCoreModules.forEach { modulePath ->
+            test("non-UI core modules never depend on Compose or UI modules") {
+                val existingModules = NonUiCoreModules.filter { modulePath ->
+                    File(ArchitectureScopes.rootDir, modulePath).exists()
+                }
+                existingModules.shouldNotBeEmpty()
+                existingModules.forEach { modulePath ->
                     val projectDeps = ArchitectureScopes.gradleProjectDependencies(modulePath)
-                    projectDeps
-                        .filter { it == ":core:designsystem" || it == ":core:resources" }
-                        .shouldBeEmpty()
+                    projectDeps.filter { it in NonUiForbiddenProjectDeps }.shouldBeEmpty()
 
                     val files = ArchitectureScopes.productionFilesIn(modulePath)
                     files.shouldNotBeEmpty()
-                    files.assertFalse { file ->
-                        file.hasForbiddenImport(
-                            listOf(
-                                "androidx.compose",
-                                "org.jetbrains.compose",
-                                "com.materialkolor",
-                                "dev.lscythe.app.timbre.core.designsystem",
-                                "dev.lscythe.app.timbre.core.resources",
-                            ),
-                        )
-                    }
+                    files.assertFalse { file -> file.hasForbiddenImport(NonUiForbiddenImports) }
+                }
+            }
+
+            test("core:designsystem never depends on core:ui or UI-layer libraries") {
+                val projectDeps = ArchitectureScopes.gradleProjectDependencies("core/designsystem")
+                projectDeps.filter { it == ":core:ui" }.shouldBeEmpty()
+
+                val files = ArchitectureScopes.productionFilesIn("core/designsystem")
+                files.shouldNotBeEmpty()
+                files.assertFalse { file ->
+                    file.hasForbiddenImport(DesignSystemForbiddenImports)
                 }
             }
 
@@ -158,6 +196,24 @@ class ModuleBoundaryArchitectureTest :
                             "dev.lscythe.app.timbre.feature",
                         ),
                     )
+                }
+            }
+
+            test("source modules never depend on database, UI, app, or feature layers") {
+                val sourceModules = ArchitectureScopes.discoverModulesUnder("source")
+                sourceModules.forEach { modulePath ->
+                    val projectDeps = ArchitectureScopes.gradleProjectDependencies(modulePath)
+                    projectDeps
+                        .filter { dep ->
+                            dep in SourceForbiddenProjectDeps ||
+                                dep.startsWith(":app:") ||
+                                dep.startsWith(":feature:")
+                        }
+                        .shouldBeEmpty()
+
+                    val files = ArchitectureScopes.productionFilesIn(modulePath)
+                    files.shouldNotBeEmpty()
+                    files.assertFalse { file -> file.hasForbiddenImport(SourceForbiddenImports) }
                 }
             }
 
