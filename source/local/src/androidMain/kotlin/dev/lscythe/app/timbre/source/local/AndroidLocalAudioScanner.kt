@@ -121,6 +121,7 @@ class AndroidLocalAudioScanner(
                     add(MediaStore.Audio.Media._ID)
                     add(MediaStore.Audio.Media.MIME_TYPE)
                     add(MediaStore.Audio.Media.SIZE)
+                    add(MediaStore.Audio.Media.DURATION)
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                         add(MediaStore.Audio.Media.BITRATE)
                     }
@@ -151,35 +152,47 @@ class AndroidLocalAudioScanner(
     }
 
     private fun readStreamCandidate(cursor: Cursor, mediaId: Long): StreamCandidate {
-        val mimeIndex = cursor.getColumnIndex(MediaStore.Audio.Media.MIME_TYPE)
-        val sizeIndex = cursor.getColumnIndex(MediaStore.Audio.Media.SIZE)
         val mimeType =
-            readString(cursor, mimeIndex)?.takeIf(String::isNotBlank) ?: DEFAULT_MIME_TYPE
-        val fileSizeBytes = readLong(cursor, sizeIndex)?.takeIf { size -> size > 0L }
-        val bitrateKbps =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                val bitrateIndex = cursor.getColumnIndex(MediaStore.Audio.Media.BITRATE)
-                readInt(cursor, bitrateIndex)
-                    ?.let { bps -> bps / BITS_PER_KILOBIT }
-                    ?.takeIf { kbps -> kbps > 0 }
-            } else {
-                null
-            }
+            readString(cursor, cursor.getColumnIndex(MediaStore.Audio.Media.MIME_TYPE))
+                ?.takeIf(String::isNotBlank) ?: DEFAULT_MIME_TYPE
+        val fileSizeBytes =
+            readLong(cursor, cursor.getColumnIndex(MediaStore.Audio.Media.SIZE))
+                ?.takeIf { size -> size > 0L }
+        val durationMs =
+            readLong(cursor, cursor.getColumnIndex(MediaStore.Audio.Media.DURATION))
+                ?.takeIf { duration -> duration > 0L }
         val codec = inferCodecFromMimeType(mimeType)
+        val contentUri =
+            ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaId)
+        val probed =
+            AndroidAudioStreamProber.probe(
+                context = context,
+                request =
+                    StreamProbeRequest(
+                        uri = contentUri,
+                        codec = codec,
+                        mimeType = mimeType,
+                        fileSizeBytes = fileSizeBytes,
+                        durationMs = durationMs,
+                        fallbackBitrateKbps = cursor.readMediaStoreBitrateKbps(),
+                    ),
+            )
         return StreamCandidate(
-            url =
-                ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaId)
-                    .toString(),
+            url = contentUri.toString(),
             codec = codec,
             mimeType = mimeType,
-            bitrateKbps = bitrateKbps,
+            sampleRateHz = probed.sampleRateHz,
+            bitrateKbps = probed.bitrateKbps,
+            bitDepth = probed.bitDepth,
+            channelCount = probed.channelCount,
+            containerFormat = probed.containerFormat,
             fileSizeBytes = fileSizeBytes,
             quality =
                 AudioQualityInferrer.infer(
                     codec = codec,
-                    sampleRateHz = null,
-                    bitDepth = null,
-                    bitrateKbps = bitrateKbps,
+                    sampleRateHz = probed.sampleRateHz,
+                    bitDepth = probed.bitDepth,
+                    bitrateKbps = probed.bitrateKbps,
                 ),
         )
     }
@@ -394,4 +407,13 @@ class AndroidLocalAudioScanner(
                 null
             }
     }
+}
+
+private const val MEDIA_STORE_BITS_PER_KILOBIT = 1_000
+
+private fun Cursor.readMediaStoreBitrateKbps(): Int? {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+    val index = getColumnIndex(MediaStore.Audio.Media.BITRATE)
+    if (index < 0 || isNull(index)) return null
+    return (getInt(index) / MEDIA_STORE_BITS_PER_KILOBIT).takeIf { kbps -> kbps > 0 }
 }
