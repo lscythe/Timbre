@@ -1,12 +1,14 @@
 ## Summary
 
-<!-- Describe what this PR changes and why. Link any related issues (e.g., Closes #123). -->
+<!-- What this PR changes and why. Link related issues (e.g., Closes #123). -->
 
 ## Type of Change
 
 - [ ] Feature (`feat`)
 - [ ] Bug fix (`fix`)
 - [ ] Refactor (`refactor`)
+- [ ] Performance (`perf`)
+- [ ] Tests (`test`)
 - [ ] Build / CI / Tooling (`build`, `ci`, `chore`)
 - [ ] Documentation (`docs`)
 
@@ -16,24 +18,36 @@
 - [ ] `:app:desktop`
 - [ ] `app/ios`
 - [ ] `:app:shared`
+- [ ] `:feature:*`
 - [ ] `:core:*`
+- [ ] `:source:*`
 - [ ] `:extension-api`
+- [ ] `:benchmarks` / Baseline & Startup Profiles
+- [ ] `:architecture-tests`
 - [ ] `build-logic` / CI / Config
 
 ## Changes
 
-<!-- Summarize the key changes in this PR. -->
+<!-- The key changes, grouped by module or area. -->
 
 -
 
 ## Verification
 
-- [ ] `hk check --all` (ktfmt, Spotless GPLv3 headers, Detekt, file hygiene)
+- [ ] `mise run lint` (ktfmt, Spotless GPLv3 headers, Detekt)
 - [ ] `mise run lint:types` (type-resolved Detekt)
-- [ ] `mise run test` (JVM, Android host, `playstore` & `foss` unit tests)
+- [ ] `mise run test` (JVM, Android host, Konsist architecture, `playstore` & `foss` unit tests)
+- [ ] `mise run deps:check` (Dependency Guard baselines; run `deps:baseline` and review the diff if the classpath changed on purpose)
 - [ ] Platform builds verified (`playstore`, `foss`, Desktop, iOS as applicable)
-- [ ] Flavor isolation preserved (no Play Services/Sentry in `foss`; no external extension loader in `playstore`)
+- [ ] Checked on a device or emulator (for UI, playback or platform changes)
+- [ ] Flavor isolation preserved (no Play Services, Firebase or Sentry in `foss`; no external extension loader in `playstore`)
+
+### If applicable
+
+- [ ] Database schema change ships a `.sqm` migration for existing installs
+- [ ] Foreground service or manifest change documented in `docs/foreground-services.md`
+- [ ] New or changed architecture rules covered in `:architecture-tests` and `AGENTS.md`
 
 ## Screenshots / Recordings
 
-<!-- Optional: attach before/after screenshots or recordings for UI changes. -->
+<!-- Optional: before/after screenshots or recordings for UI changes. -->
