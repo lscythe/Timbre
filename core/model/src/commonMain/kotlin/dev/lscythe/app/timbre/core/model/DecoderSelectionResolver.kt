@@ -48,7 +48,7 @@ object DecoderSelectionResolver {
         )
 
     private val CANONICAL_MIME_TYPE_BY_ALIAS: Map<String, String> =
-        ALIASES_BY_CANONICAL_MIME_TYPE.flatMap { (canonical, aliases) ->
+        ALIASES_BY_CANONICAL_MIME_TYPE.flatMap { [canonical, aliases] ->
                 aliases.map { alias -> alias to canonical }
             }
             .toMap()

@@ -18,6 +18,7 @@
 package dev.lscythe.app.timbre.core.audio
 
 import dev.lscythe.app.timbre.core.data.SavedQueue
+import dev.lscythe.app.timbre.core.model.PlaybackOrigin
 import dev.lscythe.app.timbre.core.model.PlaybackQueue
 import dev.lscythe.app.timbre.core.model.QueueItem
 import dev.lscythe.app.timbre.core.model.RepeatMode
@@ -35,6 +36,11 @@ internal data class RestoredTrackEntry(
     val track: Track,
     val addedAtEpochMs: Long,
 )
+
+internal enum class QueuePlacement {
+    AFTER_CURRENT,
+    LAST,
+}
 
 internal data class QueueRemovalResult(
     val isRemovedActiveTrack: Boolean,
@@ -55,6 +61,9 @@ internal class PlaybackQueueState {
     var isShuffled: Boolean = false
         private set
 
+    var origin: PlaybackOrigin = PlaybackOrigin.LibrarySongs
+        private set
+
     val isEmpty: Boolean
         get() = activeEntries.isEmpty()
 
@@ -68,7 +77,9 @@ internal class PlaybackQueueState {
         startIndex: Int,
         addedAtEpochMs: Long,
         random: Random,
+        origin: PlaybackOrigin = PlaybackOrigin.LibrarySongs,
     ): Int {
+        this.origin = origin
         if (tracks.isEmpty()) {
             originalEntries = emptyList()
             activeEntries = emptyList()
@@ -92,22 +103,40 @@ internal class PlaybackQueueState {
         return currentIndex
     }
 
-    fun restore(entries: List<RestoredTrackEntry>, startIndex: Int) {
+    fun restore(
+        entries: List<RestoredTrackEntry>,
+        startIndex: Int,
+        restoredOrigin: PlaybackOrigin,
+    ) {
         val assigned = entries.map { item ->
             QueueEntry(nextEntryId++, item.track, item.addedAtEpochMs)
         }
         originalEntries = assigned
         activeEntries = assigned
         isShuffled = false
+        origin = restoredOrigin
         currentIndex =
             if (assigned.isEmpty()) NO_ACTIVE_INDEX else startIndex.coerceIn(assigned.indices)
     }
 
-    fun append(track: Track, addedAtEpochMs: Long) {
+    fun insert(track: Track, addedAtEpochMs: Long, placement: QueuePlacement): Int {
         val entry =
             QueueEntry(entryId = nextEntryId++, track = track, addedAtEpochMs = addedAtEpochMs)
-        originalEntries = originalEntries + entry
-        activeEntries = activeEntries + entry
+        val currentEntryId = activeEntries.getOrNull(currentIndex)?.entryId
+        val activeIndex =
+            when (placement) {
+                QueuePlacement.LAST -> activeEntries.size
+                QueuePlacement.AFTER_CURRENT -> (currentIndex + 1).coerceIn(0, activeEntries.size)
+            }
+        val originalIndex =
+            when (placement) {
+                QueuePlacement.LAST -> originalEntries.size
+                QueuePlacement.AFTER_CURRENT ->
+                    originalEntries.indexOfFirst { it.entryId == currentEntryId } + 1
+            }
+        activeEntries = activeEntries.toMutableList().apply { add(activeIndex, entry) }
+        originalEntries = originalEntries.toMutableList().apply { add(originalIndex, entry) }
+        return activeIndex
     }
 
     fun removeAt(index: Int): QueueRemovalResult? {
@@ -155,6 +184,31 @@ internal class PlaybackQueueState {
             return false
         }
         currentIndex = index
+        return true
+    }
+
+    fun move(fromIndex: Int, toIndex: Int): Boolean {
+        if (
+            fromIndex !in activeEntries.indices ||
+                toIndex !in activeEntries.indices ||
+                fromIndex == toIndex
+        ) {
+            return false
+        }
+        val updatedActive = activeEntries.toMutableList()
+        val moved = updatedActive.removeAt(fromIndex)
+        updatedActive.add(toIndex, moved)
+        activeEntries = updatedActive
+        if (!isShuffled) {
+            originalEntries = updatedActive
+        }
+        currentIndex =
+            when {
+                currentIndex == fromIndex -> toIndex
+                fromIndex < currentIndex && toIndex >= currentIndex -> currentIndex - 1
+                fromIndex > currentIndex && toIndex <= currentIndex -> currentIndex + 1
+                else -> currentIndex
+            }
         return true
     }
 
@@ -211,24 +265,20 @@ internal class PlaybackQueueState {
         }
     }
 
-    fun toQueueItems(): List<QueueItem> = activeEntries.mapIndexed { position, entry ->
-        QueueItem(
-            position = position,
-            trackId = entry.track.id,
-            sourceId = entry.track.sources.firstOrNull()?.sourceId ?: SourceId(UNKNOWN_SOURCE),
-            addedAtEpochMs = entry.addedAtEpochMs,
-        )
-    }
-
     fun toSavedQueue(): SavedQueue =
-        SavedQueue(items = toQueueItems(), currentPosition = currentIndex.takeIf { it >= 0 })
+        SavedQueue(
+            items = activeEntries.toQueueItems(),
+            currentPosition = currentIndex.takeIf { it >= 0 },
+            origin = origin,
+        )
 
     fun toPlaybackQueue(): PlaybackQueue =
         PlaybackQueue(
-            items = toQueueItems(),
+            items = activeEntries.toQueueItems(),
             currentIndex = currentIndex,
             repeatMode = repeatMode,
             isShuffled = isShuffled,
+            origin = origin,
         )
 
     companion object {
@@ -237,6 +287,18 @@ internal class PlaybackQueueState {
         const val UNKNOWN_SOURCE: String = "unknown"
         private const val FIRST_ENTRY_ID: Long = 1L
     }
+}
+
+private fun List<QueueEntry>.toQueueItems(): List<QueueItem> = mapIndexed { position, entry ->
+    QueueItem(
+        position = position,
+        trackId = entry.track.id,
+        sourceId =
+            entry.track.sources.firstOrNull()?.sourceId
+                ?: SourceId(PlaybackQueueState.UNKNOWN_SOURCE),
+        addedAtEpochMs = entry.addedAtEpochMs,
+        entryId = entry.entryId,
+    )
 }
 
 private fun indexAfterRemoval(

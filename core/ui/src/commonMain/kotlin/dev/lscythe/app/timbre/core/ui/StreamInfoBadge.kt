@@ -22,28 +22,24 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.lscythe.app.timbre.core.model.AudioStreamInfo
-import dev.lscythe.app.timbre.core.model.StreamInfoTokenFormatter
+import dev.lscythe.app.timbre.core.ui.model.AudioStreamUi
 
 private val BadgeHorizontalPadding = 8.dp
 private val BadgeVerticalPadding = 4.dp
 
 /**
- * Displays a compact badge formatted from [streamInfo] using [template] tokens. Emits nothing if
- * the formatted result is blank.
+ * Displays a compact badge formatted from a stable [AudioStreamUi]. Emits nothing if the formatted
+ * label is blank.
  */
 @Composable
 fun StreamInfoBadge(
-    streamInfo: AudioStreamInfo,
-    template: String,
+    stream: AudioStreamUi,
     modifier: Modifier = Modifier,
 ) {
-    val formattedText =
-        remember(template, streamInfo) { StreamInfoTokenFormatter.format(template, streamInfo) }
+    val formattedText = stream.chipLabel
     if (formattedText.isBlank()) return
 
     Surface(

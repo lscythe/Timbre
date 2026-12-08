@@ -17,6 +17,15 @@
 
 package dev.lscythe.app.timbre.ui
 
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.SnackbarHost
@@ -35,6 +44,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import dev.lscythe.app.timbre.core.designsystem.NavigationDestination
 import dev.lscythe.app.timbre.core.designsystem.TimbreAdaptiveScaffold
+import dev.lscythe.app.timbre.core.designsystem.TimbreMotion
 import dev.lscythe.app.timbre.core.designsystem.theme.TimbreTheme
 import dev.lscythe.app.timbre.core.navigation.DiscoverRoute
 import dev.lscythe.app.timbre.core.navigation.HomeRoute
@@ -51,8 +61,10 @@ import dev.lscythe.app.timbre.core.resources.icons.Home
 import dev.lscythe.app.timbre.core.resources.icons.Library
 import dev.lscythe.app.timbre.core.resources.icons.Settings
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
+import dev.lscythe.app.timbre.core.ui.LocalArtworkDisplayStyle
 import dev.lscythe.app.timbre.di.TimbreAppGraph
 import dev.lscythe.app.timbre.feature.player.MiniPlayerBar
+import dev.lscythe.app.timbre.feature.player.NOW_PLAYING_CONTENT_KEY
 import dev.lscythe.app.timbre.feature.player.NowPlayingRoute
 import dev.lscythe.app.timbre.feature.player.PlayerRouteSerializersModule
 import dev.lscythe.app.timbre.feature.player.PlayerViewModel
@@ -60,6 +72,10 @@ import dev.lscythe.app.timbre.feature.player.toUserMessage
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.collections.immutable.toImmutableList
+
+private const val NOW_PLAYING_SHEET_TRANSITION_MS = TimbreMotion.SHEET_TRANSITION_MS
+private const val ROUTE_FADE_TRANSITION_MS = 200
+private const val HOLD_UNDERLAY_ALPHA = 0.99f
 
 @Composable
 fun TimbreApp(
@@ -117,6 +133,10 @@ private fun TimbreAppContent(
                 }
                 .toImmutableList()
         }
+    val isNowPlayingVisible by
+        remember(navigationState) {
+            derivedStateOf { navigationState.currentBackStack.lastOrNull() == NowPlayingRoute }
+        }
     val isMiniPlayerVisible by
         remember(playerViewModel, navigationState) {
             derivedStateOf {
@@ -147,25 +167,67 @@ private fun TimbreAppContent(
         }
 
     TimbreTheme(isDarkTheme = isDarkTheme) {
-        TimbreAdaptiveScaffold(
-            destinations = destinations,
-            modifier = modifier,
-            miniPlayerSlot = miniPlayerSlot,
-        ) {
-            Box {
-                NavDisplay(
-                    backStack = navigationState.currentBackStack,
-                    onBack = { navigator.goBack() },
-                    entryProvider = provider,
-                )
-                SnackbarHost(
-                    hostState = snackbarHostState,
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
+        CompositionLocalProvider(LocalArtworkDisplayStyle provides settings.artworkDisplayStyle) {
+            TimbreAdaptiveScaffold(
+                destinations = destinations,
+                modifier = modifier,
+                showNavigationChrome = !isNowPlayingVisible,
+                miniPlayerSlot = miniPlayerSlot,
+            ) {
+                Box {
+                    NavDisplay(
+                        backStack = navigationState.currentBackStack,
+                        onBack = { navigator.goBack() },
+                        entryProvider = provider,
+                        transitionSpec = { timbreForwardTransition(targetState.key) },
+                        popTransitionSpec = { timbrePopTransition(initialState.key) },
+                    )
+                    SnackbarHost(
+                        hostState = snackbarHostState,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
+                }
             }
         }
     }
 }
+
+private fun timbreForwardTransition(targetKey: Any): ContentTransform =
+    if (isNowPlayingSceneKey(targetKey)) {
+        slideInVertically(
+            animationSpec =
+                tween(
+                    durationMillis = NOW_PLAYING_SHEET_TRANSITION_MS,
+                    easing = FastOutSlowInEasing,
+                ),
+            initialOffsetY = { fullHeight -> fullHeight },
+        ) togetherWith
+            fadeOut(
+                animationSpec = tween(durationMillis = NOW_PLAYING_SHEET_TRANSITION_MS),
+                targetAlpha = HOLD_UNDERLAY_ALPHA,
+            )
+    } else {
+        fadeIn(tween(ROUTE_FADE_TRANSITION_MS)) togetherWith
+            fadeOut(tween(ROUTE_FADE_TRANSITION_MS))
+    }
+
+private fun timbrePopTransition(initialKey: Any): ContentTransform =
+    if (isNowPlayingSceneKey(initialKey)) {
+        EnterTransition.None togetherWith
+            slideOutVertically(
+                animationSpec =
+                    tween(
+                        durationMillis = NOW_PLAYING_SHEET_TRANSITION_MS,
+                        easing = FastOutSlowInEasing,
+                    ),
+                targetOffsetY = { fullHeight -> fullHeight },
+            )
+    } else {
+        fadeIn(tween(ROUTE_FADE_TRANSITION_MS)) togetherWith
+            fadeOut(tween(ROUTE_FADE_TRANSITION_MS))
+    }
+
+private fun isNowPlayingSceneKey(sceneKey: Any): Boolean = sceneKey == NOW_PLAYING_CONTENT_KEY
 
 private fun TopLevelRoute.label(): String =
     when (this) {

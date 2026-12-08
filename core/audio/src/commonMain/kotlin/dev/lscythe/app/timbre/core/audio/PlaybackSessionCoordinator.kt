@@ -20,6 +20,8 @@ package dev.lscythe.app.timbre.core.audio
 import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.common.AppError
 import dev.lscythe.app.timbre.core.data.SavedQueue
+import dev.lscythe.app.timbre.core.model.AudioCodecCatalog
+import dev.lscythe.app.timbre.core.model.AudioStreamInfo
 import dev.lscythe.app.timbre.core.model.PlaybackState
 import dev.lscythe.app.timbre.core.model.PlaybackStatus
 import dev.lscythe.app.timbre.core.model.RepeatMode
@@ -183,6 +185,7 @@ internal class PlaybackSessionCoordinator(
             AudioEngineEvent.Playing -> updateActiveStatus(PlaybackStatus.PLAYING)
             AudioEngineEvent.Paused -> updateActiveStatus(PlaybackStatus.PAUSED)
             is AudioEngineEvent.PositionUpdated -> updatePosition(event)
+            is AudioEngineEvent.StreamTelemetryUpdated -> mutableState.applyStreamTelemetry(event)
             AudioEngineEvent.Ended -> handleTrackEnded()
             is AudioEngineEvent.Error -> reportError(event.error)
         }
@@ -253,3 +256,52 @@ internal class PlaybackSessionCoordinator(
         private const val ERROR_BUFFER_CAPACITY: Int = 16
     }
 }
+
+private fun MutableStateFlow<PlaybackState>.applyStreamTelemetry(
+    event: AudioEngineEvent.StreamTelemetryUpdated,
+) {
+    update { current ->
+        val stream = current.activeStreamInfo ?: return@update current
+        val updated = stream.mergeTelemetry(event)
+        if (updated == stream) current else current.copy(activeStreamInfo = updated)
+    }
+}
+
+internal fun AudioStreamInfo.mergeTelemetry(
+    event: AudioEngineEvent.StreamTelemetryUpdated,
+): AudioStreamInfo {
+    val resolvedCodec = event.codec?.takeIf(String::isNotBlank) ?: codec
+    val resolvedSampleRate = event.sampleRateHz.positiveOr(sampleRateHz)
+    val resolvedBitDepth =
+        AudioCodecCatalog.effectiveBitDepth(resolvedCodec, event.bitDepth ?: bitDepth)
+    val resolvedChannels = event.channelCount.positiveOr(channelCount)
+    val resolvedBitrate = event.bitrateKbps.positiveOr(bitrateKbps)
+    val resolvedLiveBitrate = event.liveBitrateKbps.positiveOr(liveBitrateKbps)
+    val resolvedContainer = event.containerFormat?.takeIf(String::isNotBlank) ?: containerFormat
+    val hasLiveDelta =
+        resolvedLiveBitrate != null &&
+            resolvedBitrate != null &&
+            resolvedLiveBitrate != resolvedBitrate
+    return copy(
+        codec = resolvedCodec,
+        sampleRateHz = resolvedSampleRate,
+        bitDepth = resolvedBitDepth,
+        channelCount = resolvedChannels,
+        bitrateKbps = resolvedBitrate,
+        liveBitrateKbps = resolvedLiveBitrate,
+        isVariableBitrate =
+            isVariableBitrate ||
+                AudioCodecCatalog.isVariableBitrateCodec(resolvedCodec) ||
+                hasLiveDelta,
+        containerFormat = resolvedContainer,
+        quality =
+            AudioCodecCatalog.classifyQuality(
+                codec = resolvedCodec,
+                sampleRateHz = resolvedSampleRate,
+                bitDepth = resolvedBitDepth,
+                bitrateKbps = resolvedBitrate,
+            ),
+    )
+}
+
+private fun Int?.positiveOr(fallback: Int?): Int? = this?.takeIf { it > 0 } ?: fallback

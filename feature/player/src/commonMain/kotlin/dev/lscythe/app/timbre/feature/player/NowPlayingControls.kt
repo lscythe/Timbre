@@ -1,0 +1,396 @@
+/*
+ * Copyright (C) 2026 Lscythe
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package dev.lscythe.app.timbre.feature.player
+
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import dev.lscythe.app.timbre.core.model.RepeatMode
+import dev.lscythe.app.timbre.core.resources.icons.Next
+import dev.lscythe.app.timbre.core.resources.icons.Pause
+import dev.lscythe.app.timbre.core.resources.icons.PlayFilled
+import dev.lscythe.app.timbre.core.resources.icons.Previous
+import dev.lscythe.app.timbre.core.resources.icons.Repeat
+import dev.lscythe.app.timbre.core.resources.icons.RepeatOne
+import dev.lscythe.app.timbre.core.resources.icons.Shuffle
+import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
+
+private val TransportClusterSpacing = 8.dp
+private val TransportSkipWidth = 64.dp
+private val TransportButtonHeight = 66.dp
+private val TransportPlayWidth = 96.dp
+private val TransportSkipOuterRadius = 33.dp
+private val TransportSkipInnerRadius = 16.dp
+private val TransportPlayPlayingRadius = 20.dp
+private val TransportPlayPausedRadius = 33.dp
+private val TransportSkipIconSize = 22.dp
+private val TransportPlayIconSize = 26.dp
+private val TransportOuterActionSize = 44.dp
+private val TransportOuterIconSize = 20.dp
+private val TransportActiveDotSize = 4.dp
+private val TransportActiveDotSpacing = 3.dp
+private val BottomDockSpacing = 10.dp
+private val BottomDockHeight = 52.dp
+private val BottomDockLyricsHorizontalPadding = 20.dp
+private val BottomDockUpNextStartPadding = 16.dp
+private val BottomDockUpNextEndPadding = 10.dp
+private val BottomDockUpNextSpacing = 10.dp
+private val BottomDockCountBadgeSize = 32.dp
+
+private val PrevButtonShape =
+    RoundedCornerShape(
+        topStart = TransportSkipOuterRadius,
+        bottomStart = TransportSkipOuterRadius,
+        topEnd = TransportSkipInnerRadius,
+        bottomEnd = TransportSkipInnerRadius,
+    )
+
+private val NextButtonShape =
+    RoundedCornerShape(
+        topStart = TransportSkipInnerRadius,
+        bottomStart = TransportSkipInnerRadius,
+        topEnd = TransportSkipOuterRadius,
+        bottomEnd = TransportSkipOuterRadius,
+    )
+
+/**
+ * Expressive transport bar with outer Shuffle/Repeat toggles and center asymmetric control cluster.
+ */
+@Composable
+internal fun NowPlayingTransportRow(
+    isPlaying: Boolean,
+    isShuffled: Boolean,
+    repeatMode: RepeatMode,
+    onToggleShuffle: () -> Unit,
+    onSkipPrevious: () -> Unit,
+    onTogglePlayPause: () -> Unit,
+    onSkipNext: () -> Unit,
+    onCycleRepeatMode: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val repeatIcon = if (repeatMode == RepeatMode.ONE) TimbreIcons.RepeatOne else TimbreIcons.Repeat
+
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        TransportModeIconButton(
+            icon = TimbreIcons.Shuffle,
+            contentDescription = if (isShuffled) "Disable shuffle" else "Enable shuffle",
+            isActive = isShuffled,
+            onClick = onToggleShuffle,
+        )
+
+        ExpressiveTransportCluster(
+            isPlaying = isPlaying,
+            onSkipPrevious = onSkipPrevious,
+            onTogglePlayPause = onTogglePlayPause,
+            onSkipNext = onSkipNext,
+        )
+
+        TransportModeIconButton(
+            icon = repeatIcon,
+            contentDescription = repeatModeContentDescription(repeatMode),
+            isActive = repeatMode != RepeatMode.OFF,
+            onClick = onCycleRepeatMode,
+        )
+    }
+}
+
+@Composable
+private fun ExpressiveTransportCluster(
+    isPlaying: Boolean,
+    onSkipPrevious: () -> Unit,
+    onTogglePlayPause: () -> Unit,
+    onSkipNext: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(TransportClusterSpacing),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ExpressiveSkipButton(
+            icon = TimbreIcons.Previous,
+            contentDescription = "Previous track",
+            shape = PrevButtonShape,
+            onClick = onSkipPrevious,
+        )
+
+        ExpressivePlayPauseButton(
+            isPlaying = isPlaying,
+            onClick = onTogglePlayPause,
+        )
+
+        ExpressiveSkipButton(
+            icon = TimbreIcons.Next,
+            contentDescription = "Next track",
+            shape = NextButtonShape,
+            onClick = onSkipNext,
+        )
+    }
+}
+
+@Composable
+private fun ExpressivePlayPauseButton(
+    isPlaying: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val playCornerRadius by
+        animateDpAsState(
+            targetValue = if (isPlaying) TransportPlayPlayingRadius else TransportPlayPausedRadius,
+            animationSpec =
+                spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMediumLow,
+                ),
+            label = "now_playing_play_radius",
+        )
+
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(playCornerRadius),
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        modifier = modifier.size(width = TransportPlayWidth, height = TransportButtonHeight),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = if (isPlaying) TimbreIcons.Pause else TimbreIcons.PlayFilled,
+                contentDescription = if (isPlaying) "Pause" else "Play",
+                modifier = Modifier.size(TransportPlayIconSize),
+            )
+        }
+    }
+}
+
+/** Bottom dock pairing the `LYRICS` trigger with the `UP NEXT` queue pill and count badge. */
+@Composable
+internal fun NowPlayingBottomDock(
+    nextTrackTitle: String?,
+    queueBadgeCount: Int,
+    onOpenLyrics: () -> Unit,
+    onOpenQueue: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(BottomDockSpacing),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LyricsDockPill(onClick = onOpenLyrics)
+        UpNextQueuePill(
+            nextTrackTitle = nextTrackTitle,
+            queueBadgeCount = queueBadgeCount,
+            onClick = onOpenQueue,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun LyricsDockPill(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier.height(BottomDockHeight),
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = BottomDockLyricsHorizontalPadding),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = "LYRICS",
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun UpNextQueuePill(
+    nextTrackTitle: String?,
+    queueBadgeCount: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier.height(BottomDockHeight),
+    ) {
+        Row(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .padding(
+                        start = BottomDockUpNextStartPadding,
+                        end = BottomDockUpNextEndPadding,
+                    ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BottomDockUpNextSpacing),
+        ) {
+            Text(
+                text = "UP NEXT",
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+            )
+            Text(
+                text = nextTrackTitle ?: "End of queue",
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                color =
+                    if (nextTrackTitle != null) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            QueueCountBadge(count = queueBadgeCount)
+        }
+    }
+}
+
+@Composable
+private fun QueueCountBadge(
+    count: Int,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.size(BottomDockCountBadgeSize),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = count.toString(),
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExpressiveSkipButton(
+    icon: ImageVector,
+    contentDescription: String,
+    shape: Shape,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier.size(width = TransportSkipWidth, height = TransportButtonHeight),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                modifier = Modifier.size(TransportSkipIconSize),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TransportModeIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    isActive: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val activeColor = MaterialTheme.colorScheme.primary
+    val inactiveColor = MaterialTheme.colorScheme.onSurfaceVariant
+    Box(
+        modifier =
+            modifier
+                .size(TransportOuterActionSize)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(TransportActiveDotSpacing),
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = if (isActive) activeColor else inactiveColor,
+                modifier = Modifier.size(TransportOuterIconSize),
+            )
+            if (isActive) {
+                Canvas(modifier = Modifier.size(TransportActiveDotSize)) {
+                    drawCircle(color = activeColor)
+                }
+            }
+        }
+    }
+}
+
+private fun repeatModeContentDescription(repeatMode: RepeatMode): String =
+    when (repeatMode) {
+        RepeatMode.OFF -> "Enable repeat all"
+        RepeatMode.ALL -> "Enable repeat one"
+        RepeatMode.ONE -> "Disable repeat"
+    }

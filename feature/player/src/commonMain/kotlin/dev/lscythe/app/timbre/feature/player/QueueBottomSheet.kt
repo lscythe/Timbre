@@ -17,64 +17,59 @@
 
 package dev.lscythe.app.timbre.feature.player
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.lscythe.app.timbre.core.ui.TimbreArtwork
-import dev.lscythe.app.timbre.core.ui.TrackRowStyle
+import androidx.compose.ui.zIndex
 import dev.lscythe.app.timbre.core.ui.TrackScrollJank
-import dev.lscythe.app.timbre.core.ui.formatDurationMs
-import dev.lscythe.app.timbre.core.ui.rememberTrackRowStyle
+import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import kotlinx.collections.immutable.ImmutableList
 
-private const val QUEUE_ITEM_CONTENT_TYPE = "queue_item"
-private val QueueArtworkSize = 44.dp
-private val QueueRowMinHeight = 60.dp
-private val QueueRowHorizontalPadding = 16.dp
-private val QueueRowVerticalPadding = 8.dp
-private val QueueRowContentSpacing = 12.dp
-private val QueueMetadataSpacing = 2.dp
-private val QueueHeaderHorizontalPadding = 20.dp
-private val QueueHeaderVerticalPadding = 12.dp
-private val QueueEmptyPadding = 32.dp
-private val QueueBottomPadding = 24.dp
-private val QueueTrailingSpacing = 4.dp
+private const val SECTION_HEADER_CONTENT_TYPE = "queue_section_header"
+private const val NOW_PLAYING_CONTENT_TYPE = "queue_now_playing"
+private const val UPCOMING_ITEM_CONTENT_TYPE = "queue_upcoming_item"
+private const val AUTOPLAY_ITEM_CONTENT_TYPE = "queue_autoplay_item"
 
-/** Modal bottom sheet displaying the active playback queue with track jump and removal actions. */
+private val QueueSheetCornerRadius = 28.dp
+private val QueueHorizontalPadding = 20.dp
+private val QueueTitleBottomPadding = 14.dp
+private val QueueChipsBottomPadding = 16.dp
+private val QueueSectionTopPadding = 18.dp
+private val QueueSectionBottomPadding = 10.dp
+private val QueueEmptyPadding = 28.dp
+private val QueueBottomPadding = 28.dp
+
+/**
+ * Modal bottom sheet presenting the Up Next queue with mood filter chips, active track card,
+ * reorderable upcoming queue items, and autoplay suggestions.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QueueBottomSheet(
-    queueItems: ImmutableList<QueueTrackUi>,
-    onQueueItemSelect: (Int) -> Unit,
-    onQueueItemRemove: (Int) -> Unit,
+    currentTrack: TrackUi?,
+    isPlaying: Boolean,
+    nextFromHeaderLabel: String,
+    upcomingQueueItems: ImmutableList<QueueTrackUi>,
+    selectedAutoplayMood: AutoplayMood,
+    autoplayTracks: ImmutableList<AutoplayTrackUi>,
+    onQueueAction: (QueueSheetAction) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -87,35 +82,44 @@ fun QueueBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        shape =
+            RoundedCornerShape(
+                topStart = QueueSheetCornerRadius,
+                topEnd = QueueSheetCornerRadius,
+            ),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        dragHandle = { PixelSheetDragHandle() },
         modifier = modifier,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = "Up Next (${queueItems.size})",
-                style = MaterialTheme.typography.titleMedium,
+            SheetTitleHeader(
+                title = "UP NEXT",
                 modifier =
                     Modifier.fillMaxWidth()
                         .padding(
-                            horizontal = QueueHeaderHorizontalPadding,
-                            vertical = QueueHeaderVerticalPadding,
+                            start = QueueHorizontalPadding,
+                            end = QueueHorizontalPadding,
+                            bottom = QueueTitleBottomPadding,
                         ),
             )
-            if (queueItems.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxWidth().padding(QueueEmptyPadding),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "Queue is empty",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+
+            AutoplayMoodChipsRow(
+                selectedMood = selectedAutoplayMood,
+                onSelectMood = { mood -> onQueueAction(QueueSheetAction.SelectMood(mood)) },
+                modifier = Modifier.fillMaxWidth().padding(bottom = QueueChipsBottomPadding),
+            )
+
+            if (currentTrack == null && upcomingQueueItems.isEmpty() && autoplayTracks.isEmpty()) {
+                QueueEmptyPlaceholder(modifier = Modifier.fillMaxWidth())
             } else {
-                QueueTrackList(
-                    queueItems = queueItems,
-                    onQueueItemSelect = onQueueItemSelect,
-                    onQueueItemRemove = onQueueItemRemove,
+                QueueSectionsList(
+                    currentTrack = currentTrack,
+                    isPlaying = isPlaying,
+                    nextFromHeaderLabel = nextFromHeaderLabel,
+                    upcomingQueueItems = upcomingQueueItems,
+                    selectedAutoplayMood = selectedAutoplayMood,
+                    autoplayTracks = autoplayTracks,
+                    onQueueAction = onQueueAction,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -124,105 +128,153 @@ fun QueueBottomSheet(
 }
 
 @Composable
-private fun QueueTrackList(
-    queueItems: ImmutableList<QueueTrackUi>,
-    onQueueItemSelect: (Int) -> Unit,
-    onQueueItemRemove: (Int) -> Unit,
+private fun QueueSectionsList(
+    currentTrack: TrackUi?,
+    isPlaying: Boolean,
+    nextFromHeaderLabel: String,
+    upcomingQueueItems: ImmutableList<QueueTrackUi>,
+    selectedAutoplayMood: AutoplayMood,
+    autoplayTracks: ImmutableList<AutoplayTrackUi>,
+    onQueueAction: (QueueSheetAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
-    val trackRowStyle = rememberTrackRowStyle()
-    val colorScheme = MaterialTheme.colorScheme
-    val currentRowColor = colorScheme.surfaceContainerHighest
-    val defaultRowColor = colorScheme.surfaceContainerLow
+    val reorderState =
+        rememberQueueDragReorderState(
+            listState = listState,
+            upcomingItems = upcomingQueueItems,
+            onCommitMove = { from, to -> onQueueAction(QueueSheetAction.Move(from, to)) },
+        )
+    val displayedUpcoming = reorderState.displayedItems(upcomingQueueItems)
     TrackScrollJank(scrollableState = listState, stateName = "player_queue")
 
     LazyColumn(
         state = listState,
+        userScrollEnabled = !reorderState.isDragging,
         modifier = modifier,
         contentPadding = PaddingValues(bottom = QueueBottomPadding),
     ) {
-        items(
-            items = queueItems,
-            key = { item -> "${item.index}_${item.trackId.value}" },
-            contentType = { QUEUE_ITEM_CONTENT_TYPE },
-        ) { item ->
-            QueueTrackRow(
-                item = item,
-                containerColor = if (item.isCurrent) currentRowColor else defaultRowColor,
-                rowStyle = trackRowStyle,
-                onSelect = { onQueueItemSelect(item.index) },
-                onRemove = { onQueueItemRemove(item.index) },
-            )
+        if (currentTrack != null) {
+            nowPlayingSection(currentTrack = currentTrack, isPlaying = isPlaying)
         }
+        upcomingQueueSection(
+            headerLabel = nextFromHeaderLabel,
+            items = displayedUpcoming,
+            reorderState = reorderState,
+            onQueueAction = onQueueAction,
+        )
+        autoplaySuggestionsSection(
+            mood = selectedAutoplayMood,
+            tracks = autoplayTracks,
+            onQueueAction = onQueueAction,
+        )
+    }
+}
+
+private fun LazyListScope.nowPlayingSection(
+    currentTrack: TrackUi,
+    isPlaying: Boolean,
+) {
+    item(key = "now_playing_header", contentType = SECTION_HEADER_CONTENT_TYPE) {
+        AudioSectionCaption(
+            text = "NOW PLAYING",
+            modifier =
+                Modifier.fillMaxWidth()
+                    .padding(
+                        start = QueueHorizontalPadding,
+                        end = QueueHorizontalPadding,
+                        bottom = QueueSectionBottomPadding,
+                    ),
+        )
+    }
+    item(key = "now_playing_card", contentType = NOW_PLAYING_CONTENT_TYPE) {
+        NowPlayingQueueCard(
+            track = currentTrack,
+            isPlaying = isPlaying,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = QueueHorizontalPadding),
+        )
+    }
+}
+
+private fun LazyListScope.upcomingQueueSection(
+    headerLabel: String,
+    items: List<QueueTrackUi>,
+    reorderState: QueueDragReorderState,
+    onQueueAction: (QueueSheetAction) -> Unit,
+) {
+    if (items.isEmpty()) return
+    item(key = "upcoming_header", contentType = SECTION_HEADER_CONTENT_TYPE) {
+        AudioSectionCaption(
+            text = headerLabel,
+            modifier =
+                Modifier.fillMaxWidth()
+                    .padding(
+                        start = QueueHorizontalPadding,
+                        end = QueueHorizontalPadding,
+                        top = QueueSectionTopPadding,
+                        bottom = QueueSectionBottomPadding,
+                    ),
+        )
+    }
+    items(
+        items = items,
+        key = { item -> upcomingQueueItemKey(item.entryKey) },
+        contentType = { UPCOMING_ITEM_CONTENT_TYPE },
+    ) { item ->
+        val isDragged = reorderState.draggedEntryKey == item.entryKey
+        val itemModifier = if (isDragged) Modifier.zIndex(1f) else Modifier.animateItem()
+        UpcomingQueueTrackRow(
+            item = item,
+            reorderState = reorderState,
+            onSelect = { onQueueAction(QueueSheetAction.Select(item.index)) },
+            onRemove = { onQueueAction(QueueSheetAction.Remove(item.index)) },
+            modifier = itemModifier,
+        )
+    }
+}
+
+private fun LazyListScope.autoplaySuggestionsSection(
+    mood: AutoplayMood,
+    tracks: ImmutableList<AutoplayTrackUi>,
+    onQueueAction: (QueueSheetAction) -> Unit,
+) {
+    if (tracks.isEmpty()) return
+    item(key = "autoplay_header", contentType = SECTION_HEADER_CONTENT_TYPE) {
+        AutoplaySectionHeader(
+            mood = mood,
+            modifier =
+                Modifier.fillMaxWidth()
+                    .padding(
+                        start = QueueHorizontalPadding,
+                        end = QueueHorizontalPadding,
+                        top = QueueSectionTopPadding,
+                        bottom = QueueSectionBottomPadding,
+                    ),
+        )
+    }
+    items(
+        items = tracks,
+        key = { track -> "autoplay_${track.trackId.value}" },
+        contentType = { AUTOPLAY_ITEM_CONTENT_TYPE },
+    ) { track ->
+        AutoplaySuggestionRow(
+            track = track,
+            onPlay = { onQueueAction(QueueSheetAction.PlayAutoplay(track.trackId)) },
+            onAddToQueue = { onQueueAction(QueueSheetAction.AddAutoplay(track.trackId)) },
+        )
     }
 }
 
 @Composable
-private fun QueueTrackRow(
-    item: QueueTrackUi,
-    containerColor: Color,
-    rowStyle: TrackRowStyle,
-    onSelect: () -> Unit,
-    onRemove: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val durationLabel = remember(item.durationMs) { formatDurationMs(item.durationMs) }
-
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .height(QueueRowMinHeight)
-                .background(containerColor)
-                .clickable(onClick = onSelect)
-                .padding(
-                    horizontal = QueueRowHorizontalPadding,
-                    vertical = QueueRowVerticalPadding,
-                ),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(QueueRowContentSpacing),
+private fun QueueEmptyPlaceholder(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier.padding(QueueEmptyPadding),
+        contentAlignment = Alignment.Center,
     ) {
-        TimbreArtwork(
-            artworkUri = item.artworkUri,
-            contentDescription = null,
-            modifier = Modifier.size(QueueArtworkSize),
-            defaults = rowStyle.artworkDefaults,
+        Text(
+            text = "Queue is empty",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(QueueMetadataSpacing),
-        ) {
-            BasicText(
-                text = item.title,
-                style = if (item.isCurrent) rowStyle.playingTitleStyle else rowStyle.titleStyle,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (item.artistDisplayName.isNotBlank()) {
-                BasicText(
-                    text = item.artistDisplayName,
-                    style = rowStyle.subtitleStyle,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(QueueTrailingSpacing),
-        ) {
-            BasicText(
-                text = durationLabel,
-                style = rowStyle.durationStyle,
-                maxLines = 1,
-            )
-            TextButton(
-                onClick = onRemove,
-                modifier = Modifier.semantics { contentDescription = "Remove ${item.title}" },
-            ) {
-                Text(text = "×")
-            }
-        }
     }
 }

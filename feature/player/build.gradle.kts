@@ -27,6 +27,7 @@ kotlin {
             api(project(":core:navigation"))
             implementation(project(":core:ui"))
             implementation(project(":core:designsystem"))
+            implementation(project(":core:resources"))
             implementation(project(":core:audio"))
             implementation(project(":core:data"))
             implementation(project(":core:preferences"))

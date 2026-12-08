@@ -18,12 +18,12 @@
 package dev.lscythe.app.timbre.feature.library
 
 import androidx.compose.runtime.Immutable
-import dev.lscythe.app.timbre.core.model.Album
 import dev.lscythe.app.timbre.core.model.AlbumId
-import dev.lscythe.app.timbre.core.model.Artist
 import dev.lscythe.app.timbre.core.model.ArtistId
-import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
+import dev.lscythe.app.timbre.core.ui.model.AlbumUi
+import dev.lscythe.app.timbre.core.ui.model.ArtistUi
+import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -33,10 +33,11 @@ data class LibraryUiState(
     val selectedTab: LibraryTab = LibraryTab.TRACKS,
     val searchQuery: String = "",
     val activeFilter: LibraryFilter = LibraryFilter.None,
-    val tracks: ImmutableList<Track> = persistentListOf(),
-    val albums: ImmutableList<Album> = persistentListOf(),
-    val artists: ImmutableList<Artist> = persistentListOf(),
+    val tracks: ImmutableList<TrackUi> = persistentListOf(),
+    val albums: ImmutableList<AlbumUi> = persistentListOf(),
+    val artists: ImmutableList<ArtistUi> = persistentListOf(),
     val currentlyPlayingTrackId: TrackId? = null,
+    val isPlaybackActive: Boolean = false,
     val localMusicFolders: ImmutableList<String> = persistentListOf(),
     val isScanning: Boolean = false,
     val isPermissionRequired: Boolean = false,
@@ -59,6 +60,8 @@ enum class LibraryTab(val label: String) {
 @Immutable
 sealed interface LibraryFilter {
     data object None : LibraryFilter
+
+    data object LikedSongs : LibraryFilter
 
     data class ByAlbum(val albumId: AlbumId, val title: String) : LibraryFilter
 

@@ -215,6 +215,7 @@ class JvmAudioEngine(
             loadedStream = stream
             hasReachedEnd = false
             activeLine.set(line)
+            eventFlow.tryEmit(opened.sourceFormat.toSourceTelemetryEvent())
             val job =
                 scope.launch(dispatchers.io) { streamPcmAudio(file, streamRef, line, cleanup) }
             job.invokeOnCompletion { cleanup() }
@@ -371,7 +372,7 @@ class JvmAudioEngine(
                 baseFormat.sampleSizeInBits == PCM_SAMPLE_SIZE_BITS &&
                 !baseFormat.isBigEndian
         if (isStandardPcm) {
-            return OpenedPcmStream(null, rawStream, baseFormat, durationMs)
+            return OpenedPcmStream(null, rawStream, baseFormat, baseFormat, durationMs)
         }
         val targetFormat =
             AudioFormat(
@@ -393,7 +394,7 @@ class JvmAudioEngine(
                     }
                 }
                 .getOrElse { throw it }
-        return OpenedPcmStream(rawStream, decodedStream, targetFormat, durationMs)
+        return OpenedPcmStream(rawStream, decodedStream, targetFormat, baseFormat, durationMs)
     }
 
     private fun closeResources(opened: OpenedPcmStream, line: SourceDataLine? = null) {
@@ -424,6 +425,7 @@ class JvmAudioEngine(
         val sourceStream: AudioInputStream?,
         val pcmStream: AudioInputStream,
         val format: AudioFormat,
+        val sourceFormat: AudioFormat,
         val durationMs: Long,
     )
 
@@ -454,4 +456,38 @@ class JvmAudioEngine(
             "Unsupported or unreadable JVM audio stream"
         private const val RELEASED_ERROR_MESSAGE: String = "JvmAudioEngine has been released"
     }
+}
+
+private const val PCM_BITS_PER_KILOBIT: Long = 1_000L
+
+private val UncompressedEncodings =
+    setOf(
+        AudioFormat.Encoding.PCM_SIGNED,
+        AudioFormat.Encoding.PCM_UNSIGNED,
+        AudioFormat.Encoding.PCM_FLOAT,
+    )
+
+internal fun AudioFormat.toSourceTelemetryEvent(): AudioEngineEvent.StreamTelemetryUpdated {
+    val sampleRateHz = sampleRate.toInt().takeIf { it > 0 }
+    val bitDepth = sampleSizeInBits.takeIf { it > 0 }
+    val channels = channels.takeIf { it > 0 }
+    val bitrateKbps =
+        if (encoding in UncompressedEncodings) {
+            pcmBitrateKbps(sampleRateHz, bitDepth, channels)
+        } else {
+            null
+        }
+    return AudioEngineEvent.StreamTelemetryUpdated(
+        sampleRateHz = sampleRateHz,
+        bitDepth = bitDepth,
+        channelCount = channels,
+        bitrateKbps = bitrateKbps,
+    )
+}
+
+private fun pcmBitrateKbps(sampleRateHz: Int?, bitDepth: Int?, channels: Int?): Int? {
+    if (sampleRateHz == null || bitDepth == null || channels == null) {
+        return null
+    }
+    return (sampleRateHz.toLong() * bitDepth * channels / PCM_BITS_PER_KILOBIT).toInt()
 }

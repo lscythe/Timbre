@@ -21,7 +21,9 @@ import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
 import dev.lscythe.app.timbre.core.common.AppError
+import dev.lscythe.app.timbre.core.model.AudioCodecCatalog
 import dev.lscythe.app.timbre.core.model.AudioStreamInfo
+import dev.lscythe.app.timbre.core.model.DecoderKind
 import dev.lscythe.app.timbre.core.model.DecoderSelectionResolver
 import dev.lscythe.app.timbre.core.model.EffectiveQualityResolver
 import dev.lscythe.app.timbre.core.model.StreamFormat
@@ -157,17 +159,7 @@ class StreamResolver(
                 track = context.track,
                 url = candidate.url,
                 headers = candidate.headers,
-                streamInfo =
-                    AudioStreamInfo(
-                        codec = candidate.codec,
-                        sampleRateHz = candidate.sampleRateHz,
-                        bitrateKbps = candidate.bitrateKbps,
-                        bitDepth = candidate.bitDepth,
-                        fileSizeBytes = candidate.fileSizeBytes,
-                        quality = candidate.quality.toDomainQuality(),
-                        decoderKind = decoderKind,
-                        sourceId = trackSource.sourceId,
-                    ),
+                streamInfo = candidate.toAudioStreamInfo(decoderKind, trackSource),
             )
 
         currentCoroutineContext().ensureActive()
@@ -183,6 +175,24 @@ class StreamResolver(
                 ifRight = { resolvedStream },
             )
     }
+
+    private fun StreamCandidate.toAudioStreamInfo(
+        decoderKind: DecoderKind,
+        trackSource: TrackSource,
+    ): AudioStreamInfo =
+        AudioStreamInfo(
+            codec = codec,
+            sampleRateHz = sampleRateHz,
+            bitrateKbps = bitrateKbps,
+            isVariableBitrate = AudioCodecCatalog.isVariableBitrateCodec(codec),
+            bitDepth = AudioCodecCatalog.effectiveBitDepth(codec, bitDepth),
+            fileSizeBytes = fileSizeBytes,
+            quality = quality.toDomainQuality(),
+            decoderKind = decoderKind,
+            sourceId = trackSource.sourceId,
+            containerFormat = containerFormat,
+            channelCount = channelCount,
+        )
 
     private fun buildFailureMessage(track: Track, failures: List<AppError>): String =
         if (failures.isEmpty()) {

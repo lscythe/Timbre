@@ -39,7 +39,7 @@ class JvmLocalAudioScanner(
         configuredFolders: List<String>,
     ): Either<ExtensionError, CatalogScan> =
         withContext(ioDispatcher) {
-            val (reachableRoots, missingRoots) =
+            val [reachableRoots, missingRoots] =
                 resolveScanRoots(configuredFolders).partition(File::isDirectory)
             Either.catch {
                     val discoveredByPath = linkedMapOf<String, File>()
@@ -58,7 +58,7 @@ class JvmLocalAudioScanner(
                     val tracks =
                         discoveredByPath.entries
                             .sortedBy { entry -> entry.key }
-                            .map { (canonicalPath, file) ->
+                            .map { [canonicalPath, file] ->
                                 toSourceTrack(
                                     canonicalPath = canonicalPath,
                                     file = file,
@@ -95,6 +95,7 @@ class JvmLocalAudioScanner(
                         sampleRateHz = metadata.sampleRateHz,
                         bitrateKbps = metadata.bitrateKbps,
                         bitDepth = metadata.bitDepth,
+                        containerFormat = file.extension.uppercase().ifBlank { null },
                         fileSizeBytes = metadata.fileSizeBytes,
                         quality =
                             AudioQualityInferrer.infer(

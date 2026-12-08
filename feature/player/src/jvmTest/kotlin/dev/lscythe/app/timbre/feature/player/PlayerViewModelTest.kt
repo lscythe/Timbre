@@ -35,7 +35,9 @@ import dev.lscythe.app.timbre.core.data.QueueRepository
 import dev.lscythe.app.timbre.core.database.DatabaseDriverFactory
 import dev.lscythe.app.timbre.core.database.JvmDatabaseDriverFactory
 import dev.lscythe.app.timbre.core.database.createTimbreDatabase
+import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.AudioDeviceCapabilities
+import dev.lscythe.app.timbre.core.model.PlaybackOrigin
 import dev.lscythe.app.timbre.core.model.PlaybackStatus
 import dev.lscythe.app.timbre.core.model.RepeatMode
 import dev.lscythe.app.timbre.core.model.SourceId
@@ -44,6 +46,8 @@ import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
 import dev.lscythe.app.timbre.core.preferences.createTimbreSettingsDataStore
 import dev.lscythe.app.timbre.core.source.NoOpExternalExtensionLoader
 import dev.lscythe.app.timbre.core.source.SourceRegistry
+import dev.lscythe.app.timbre.core.ui.createInMemoryTimbreStateStore
+import dev.lscythe.app.timbre.core.ui.model.PlaybackOriginAction
 import dev.lscythe.app.timbre.extension.api.CatalogMusicSource
 import dev.lscythe.app.timbre.extension.api.CatalogScan
 import dev.lscythe.app.timbre.extension.api.ExtensionCapability
@@ -176,12 +180,17 @@ class PlayerViewModelTest :
             }
 
             When("active stream info is present") {
-                Then("populates formattedStreamBadge using TimbreSettings template") {
+                Then(
+                    "populates AudioStreamUi chip, compact label, audioDetails, and template",
+                ) {
                     runTest {
                         val harness = createHarness(tempDirs = tempDirs, drivers = drivers)
                         harness.startSampleQueue()
 
-                        harness.viewModel.uiState.value.activeStreamInfo.shouldNotBeNull()
+                        val stream = harness.viewModel.uiState.value.activeStream.shouldNotBeNull()
+                        stream.chipLabel shouldBe "FLAC · 24/96 · 2,400 KBPS"
+                        stream.compactLabel shouldBe "FLAC 24/96"
+                        harness.viewModel.uiState.value.audioDetails.shouldNotBeNull()
                         harness.viewModel.uiState.value.formattedStreamBadge shouldBe
                             "FLAC · 24-bit · 96 kHz"
 
@@ -189,11 +198,11 @@ class PlayerViewModelTest :
                             current.copy(streamInfoBadgeTemplate = "{codec} ({kbps})")
                         }
                         harness.settleUiState { state ->
-                            state.formattedStreamBadge == "FLAC (2400 kbps)"
+                            state.formattedStreamBadge == "FLAC (2,400 kbps)"
                         }
 
                         harness.viewModel.uiState.value.formattedStreamBadge shouldBe
-                            "FLAC (2400 kbps)"
+                            "FLAC (2,400 kbps)"
                     }
                 }
             }
@@ -219,7 +228,7 @@ class PlayerViewModelTest :
                         harness.viewModel.uiState.value.queueItems[2].isCurrent shouldBe true
                         harness.viewModel.uiState.value.queueItems[0].isCurrent shouldBe false
 
-                        harness.viewModel.onRemoveQueueItem(index = 0)
+                        harness.viewModel.onQueueAction(QueueSheetAction.Remove(index = 0))
                         harness.settleUiState { state ->
                             state.queueItems.size == tracks.size - 1 && state.currentQueueIndex == 1
                         }
@@ -229,6 +238,161 @@ class PlayerViewModelTest :
                             .shouldContainExactly(tracks[1].id, tracks[2].id)
                         harness.viewModel.uiState.value.currentQueueIndex shouldBe 1
                         harness.viewModel.uiState.value.queueItems[1].isCurrent shouldBe true
+                    }
+                }
+            }
+
+            When("reordering queue items and switching autoplay moods") {
+                Then("moves upcoming tracks, updates mood chips, and adds autoplay tracks") {
+                    runTest {
+                        val harness = createHarness(tempDirs = tempDirs, drivers = drivers)
+                        val tracks = harness.startSampleQueue()
+
+                        harness.viewModel.uiState.value.upcomingQueueItems
+                            .map { it.trackId }
+                            .shouldContainExactly(tracks[1].id, tracks[2].id)
+
+                        harness.viewModel.onQueueAction(
+                            QueueSheetAction.Move(fromIndex = 1, toIndex = 2),
+                        )
+                        harness.settleUiState { state ->
+                            state.upcomingQueueItems.firstOrNull()?.trackId == tracks[2].id
+                        }
+                        harness.viewModel.uiState.value.upcomingQueueItems
+                            .map { it.trackId }
+                            .shouldContainExactly(tracks[2].id, tracks[1].id)
+
+                        harness.viewModel.onQueueAction(
+                            QueueSheetAction.SelectMood(AutoplayMood.SAME_MOOD),
+                        )
+                        harness.settleUiState { state ->
+                            state.selectedAutoplayMood == AutoplayMood.SAME_MOOD
+                        }
+                        harness.viewModel.uiState.value.selectedAutoplayMood shouldBe
+                            AutoplayMood.SAME_MOOD
+
+                        harness.viewModel.onQueueAction(QueueSheetAction.Remove(index = 2))
+                        harness.settleUiState { state ->
+                            state.autoplayTracks.any { it.trackId == tracks[1].id }
+                        }
+                        harness.viewModel.onQueueAction(QueueSheetAction.AddAutoplay(tracks[1].id))
+                        harness.settleUiState { state ->
+                            state.upcomingQueueItems.any { it.trackId == tracks[1].id }
+                        }
+                        harness.viewModel.uiState.value.upcomingQueueItems
+                            .map { it.trackId }
+                            .shouldContainExactly(tracks[2].id, tracks[1].id)
+                    }
+                }
+
+                Then("playing an autoplay suggestion keeps the upcoming queue") {
+                    runTest {
+                        val harness = createHarness(tempDirs = tempDirs, drivers = drivers)
+                        val tracks = harness.startSampleQueue()
+
+                        harness.viewModel.onQueueAction(QueueSheetAction.Remove(index = 2))
+                        harness.settleUiState { state ->
+                            state.autoplayTracks.any { it.trackId == tracks[2].id }
+                        }
+                        harness.viewModel.onQueueAction(QueueSheetAction.PlayAutoplay(tracks[2].id))
+                        harness.settleUiState { state -> state.currentTrack?.id == tracks[2].id }
+
+                        harness.viewModel.uiState.value.currentTrack?.id shouldBe tracks[2].id
+                        harness.viewModel.uiState.value.upcomingQueueItems
+                            .map { it.trackId }
+                            .shouldContainExactly(tracks[1].id)
+                    }
+                }
+            }
+        }
+
+        Given("Now Playing artwork presentation mode") {
+            When("switching between DOTS, COVER, and deferred VISUAL") {
+                Then("persists DOTS and COVER while ignoring VISUAL") {
+                    runTest {
+                        val harness = createHarness(tempDirs = tempDirs, drivers = drivers)
+                        harness.settleUiState { it.artworkMode == NowPlayingArtworkMode.DOTS }
+                        harness.viewModel.uiState.value.artworkMode shouldBe
+                            NowPlayingArtworkMode.DOTS
+
+                        harness.viewModel.onSelectArtworkMode(NowPlayingArtworkMode.COVER)
+                        harness.settleUiState { it.artworkMode == NowPlayingArtworkMode.COVER }
+                        harness.viewModel.uiState.value.artworkMode shouldBe
+                            NowPlayingArtworkMode.COVER
+
+                        harness.viewModel.onSelectArtworkMode(NowPlayingArtworkMode.VISUAL)
+                        harness.settleUiState { it.artworkMode == NowPlayingArtworkMode.COVER }
+                        harness.viewModel.uiState.value.artworkMode shouldBe
+                            NowPlayingArtworkMode.COVER
+
+                        harness.viewModel.onSelectArtworkMode(NowPlayingArtworkMode.DOTS)
+                        harness.settleUiState { it.artworkMode == NowPlayingArtworkMode.DOTS }
+                        harness.viewModel.uiState.value.artworkMode shouldBe
+                            NowPlayingArtworkMode.DOTS
+                    }
+                }
+            }
+
+            When("toggling favorite on the current track") {
+                Then("persists and reflects the favorite flag in PlayerUiState") {
+                    runTest {
+                        val harness = createHarness(tempDirs = tempDirs, drivers = drivers)
+                        harness.startSampleQueue()
+
+                        harness.viewModel.uiState.value.isCurrentTrackFavorite shouldBe false
+
+                        harness.viewModel.onToggleFavorite()
+                        harness.settleUiState { state -> state.isCurrentTrackFavorite }
+                        harness.viewModel.uiState.value.isCurrentTrackFavorite shouldBe true
+
+                        harness.viewModel.onToggleFavorite()
+                        harness.settleUiState { state -> !state.isCurrentTrackFavorite }
+                        harness.viewModel.uiState.value.isCurrentTrackFavorite shouldBe false
+                    }
+                }
+            }
+
+            When("playback starts from album, search, or autoplay origins") {
+                Then("exposes matching PlaybackOriginUi header labels and actions") {
+                    runTest {
+                        val harness = createHarness(tempDirs = tempDirs, drivers = drivers)
+                        val tracks = harness.startSampleQueue()
+
+                        harness.viewModel.uiState.value.playbackOrigin.headerLabel shouldBe
+                            "YOUR LIBRARY · SONGS"
+
+                        harness.playbackController.playQueue(
+                            tracks = tracks,
+                            startIndex = 0,
+                            origin = PlaybackOrigin.Album(AlbumId("al-1"), "Low Tide Radio"),
+                        )
+                        harness.settleUiState { state ->
+                            state.playbackOrigin.headerLabel == "ALBUM · LOW TIDE RADIO"
+                        }
+                        harness.viewModel.uiState.value.playbackOrigin.action shouldBe
+                            PlaybackOriginAction.OpenAlbum(AlbumId("al-1"), "Low Tide Radio")
+
+                        harness.playbackController.playQueue(
+                            tracks = tracks,
+                            startIndex = 0,
+                            origin = PlaybackOrigin.Search("Harbour"),
+                        )
+                        harness.settleUiState { state ->
+                            state.playbackOrigin.headerLabel == "SEARCH · \"HARBOUR\""
+                        }
+                        harness.viewModel.uiState.value.playbackOrigin.action shouldBe
+                            PlaybackOriginAction.OpenSearch("Harbour")
+
+                        harness.playbackController.playQueue(
+                            tracks = tracks,
+                            startIndex = 0,
+                            origin = PlaybackOrigin.Autoplay("Same mood"),
+                        )
+                        harness.settleUiState { state ->
+                            state.playbackOrigin.headerLabel == "AUTOPLAY · SAME MOOD"
+                        }
+                        harness.viewModel.uiState.value.playbackOrigin.action shouldBe
+                            PlaybackOriginAction.OpenUpNext
                     }
                 }
             }
@@ -302,7 +466,7 @@ private class PlayerTestHarness(
                 state.currentTrack?.id == tracks.first().id &&
                 state.queueItems.size == tracks.size &&
                 state.queueItems.first().title == tracks.first().title &&
-                state.activeStreamInfo != null
+                state.activeStream != null
         }
         return tracks
     }
@@ -385,6 +549,7 @@ private fun TestScope.createHarness(
         )
     val viewModel =
         PlayerViewModel(
+            stateStore = createInMemoryTimbreStateStore(),
             playbackController = playbackController,
             libraryRepository = libraryRepository,
             settingsRepository = settingsRepository,

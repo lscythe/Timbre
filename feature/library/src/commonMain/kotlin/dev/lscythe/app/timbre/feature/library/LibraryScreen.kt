@@ -38,7 +38,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -71,15 +70,16 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.lscythe.app.timbre.core.model.Album
-import dev.lscythe.app.timbre.core.model.Artist
-import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.ui.ArtworkKind
 import dev.lscythe.app.timbre.core.ui.TimbreArtwork
 import dev.lscythe.app.timbre.core.ui.TimbreArtworkDefaults
+import dev.lscythe.app.timbre.core.ui.TrackPlaybackState
 import dev.lscythe.app.timbre.core.ui.TrackRow
 import dev.lscythe.app.timbre.core.ui.TrackScrollJank
+import dev.lscythe.app.timbre.core.ui.model.AlbumUi
+import dev.lscythe.app.timbre.core.ui.model.ArtistUi
+import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import dev.lscythe.app.timbre.core.ui.rememberTimbreArtworkDefaults
 import dev.lscythe.app.timbre.core.ui.rememberTrackRowStyle
 import kotlinx.collections.immutable.ImmutableList
@@ -112,9 +112,9 @@ fun LibraryScreen(
     onRequestPermission: () -> Unit,
     onPickFolder: (() -> Unit)?,
     onRemoveFolder: (String) -> Unit,
-    onTrackClick: (List<Track>, Int) -> Unit,
-    onAlbumClick: (Album) -> Unit,
-    onArtistClick: (Artist) -> Unit,
+    onTrackClick: (TrackId) -> Unit,
+    onAlbumClick: (AlbumUi) -> Unit,
+    onArtistClick: (ArtistUi) -> Unit,
     onClearFilter: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -191,9 +191,9 @@ private fun LibraryTabBody(
     onRequestScan: () -> Unit,
     onRequestPermission: () -> Unit,
     onPickFolder: (() -> Unit)?,
-    onTrackClick: (List<Track>, Int) -> Unit,
-    onAlbumClick: (Album) -> Unit,
-    onArtistClick: (Artist) -> Unit,
+    onTrackClick: (TrackId) -> Unit,
+    onAlbumClick: (AlbumUi) -> Unit,
+    onArtistClick: (ArtistUi) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (uiState.isPermissionRequired) {
@@ -214,6 +214,7 @@ private fun LibraryTabBody(
             TracksTab(
                 tracks = uiState.tracks,
                 currentlyPlayingTrackId = uiState.currentlyPlayingTrackId,
+                isPlaybackActive = uiState.isPlaybackActive,
                 hasSearchQuery = uiState.searchQuery.isNotBlank(),
                 hasFolders = uiState.localMusicFolders.isNotEmpty(),
                 onTrackClick = onTrackClick,
@@ -387,6 +388,7 @@ private fun LibraryFilterRow(
     val label =
         when (filter) {
             LibraryFilter.None -> ""
+            LibraryFilter.LikedSongs -> "Liked songs"
             is LibraryFilter.ByAlbum -> "Album: ${filter.title}"
             is LibraryFilter.ByArtist -> "Artist: ${filter.name}"
         }
@@ -411,11 +413,12 @@ private fun LibraryFilterRow(
 
 @Composable
 private fun TracksTab(
-    tracks: ImmutableList<Track>,
+    tracks: ImmutableList<TrackUi>,
     currentlyPlayingTrackId: TrackId?,
+    isPlaybackActive: Boolean,
     hasSearchQuery: Boolean,
     hasFolders: Boolean,
-    onTrackClick: (List<Track>, Int) -> Unit,
+    onTrackClick: (TrackId) -> Unit,
     onRequestScan: () -> Unit,
     onPickFolder: (() -> Unit)?,
     modifier: Modifier = Modifier,
@@ -440,15 +443,19 @@ private fun TracksTab(
         modifier = modifier,
         contentPadding = PaddingValues(bottom = 16.dp),
     ) {
-        itemsIndexed(
+        items(
             items = tracks,
-            key = { _, track -> track.id.value },
-            contentType = { _, _ -> TRACK_CONTENT_TYPE },
-        ) { index, track ->
+            key = { track -> track.id.value },
+            contentType = { TRACK_CONTENT_TYPE },
+        ) { track ->
             TrackRow(
                 track = track,
-                isPlaying = track.id == currentlyPlayingTrackId,
-                onClick = { onTrackClick(tracks, index) },
+                playbackState =
+                    TrackPlaybackState.of(
+                        isCurrent = track.id == currentlyPlayingTrackId,
+                        isPlaybackActive = isPlaybackActive,
+                    ),
+                onClick = { onTrackClick(track.id) },
                 style = trackRowStyle,
             )
         }
@@ -457,8 +464,8 @@ private fun TracksTab(
 
 @Composable
 private fun AlbumsTab(
-    albums: ImmutableList<Album>,
-    onAlbumClick: (Album) -> Unit,
+    albums: ImmutableList<AlbumUi>,
+    onAlbumClick: (AlbumUi) -> Unit,
     onRequestScan: () -> Unit,
     onPickFolder: (() -> Unit)?,
     modifier: Modifier = Modifier,
@@ -516,7 +523,7 @@ private fun AlbumsTab(
 
 @Composable
 private fun AlbumCard(
-    album: Album,
+    album: AlbumUi,
     titleStyle: TextStyle,
     artistStyle: TextStyle,
     artworkDefaults: TimbreArtworkDefaults,
@@ -528,6 +535,7 @@ private fun AlbumCard(
             TimbreArtwork(
                 artworkUri = album.artworkUri,
                 contentDescription = null,
+                glyphSeed = album.title,
                 modifier = Modifier.fillMaxWidth().aspectRatio(1f),
                 decodeSizePx = ALBUM_CARD_ARTWORK_DECODE_SIZE_PX,
                 defaults = artworkDefaults,
@@ -555,8 +563,8 @@ private fun AlbumCard(
 
 @Composable
 private fun ArtistsTab(
-    artists: ImmutableList<Artist>,
-    onArtistClick: (Artist) -> Unit,
+    artists: ImmutableList<ArtistUi>,
+    onArtistClick: (ArtistUi) -> Unit,
     onRequestScan: () -> Unit,
     onPickFolder: (() -> Unit)?,
     modifier: Modifier = Modifier,
@@ -606,7 +614,7 @@ private fun ArtistsTab(
 
 @Composable
 private fun ArtistRow(
-    artist: Artist,
+    artist: ArtistUi,
     nameStyle: TextStyle,
     artworkDefaults: TimbreArtworkDefaults,
     onClick: () -> Unit,
@@ -628,6 +636,7 @@ private fun ArtistRow(
         TimbreArtwork(
             artworkUri = artist.artworkUri,
             contentDescription = null,
+            glyphSeed = artist.name,
             modifier = Modifier.size(ArtistArtworkSize),
             defaults = artworkDefaults,
         )

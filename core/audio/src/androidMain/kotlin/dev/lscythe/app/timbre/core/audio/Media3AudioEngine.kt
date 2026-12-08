@@ -26,6 +26,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import arrow.core.Either
@@ -36,11 +37,13 @@ import arrow.core.right
 import com.google.common.util.concurrent.ListenableFuture
 import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.common.AppError
+import dev.lscythe.app.timbre.core.model.AudioCodecCatalog
 import dev.lscythe.app.timbre.core.model.AudioDeviceCapabilities
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executor
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -79,7 +82,9 @@ class Media3AudioEngine(
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
     private var positionTickerJob: Job? = null
+    private var liveBitrateJob: Job? = null
     private var activeCodec: String = UNKNOWN_CODEC
+    private var activeStreamUrl: String? = null
     private var activeSampleRateHz: Int? = null
     private var pendingStart: CompletableDeferred<AppError.Playback?>? = null
     @Volatile private var isReleased: Boolean = false
@@ -89,6 +94,11 @@ class Media3AudioEngine(
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_READY) {
                     pendingStart?.complete(null)
+                    val tracks = controller?.currentTracks
+                    if (tracks != null) {
+                        Media3StreamTelemetry.extractFromTracks(tracks, activeCodec)
+                            ?.let(eventFlow::tryEmit)
+                    }
                 }
                 val isPlayRequested = controller?.playWhenReady == true
                 if (playbackState == Player.STATE_BUFFERING && isPlayRequested) {
@@ -97,6 +107,11 @@ class Media3AudioEngine(
                     stopPositionTicker()
                     eventFlow.tryEmit(AudioEngineEvent.Ended)
                 }
+            }
+
+            override fun onTracksChanged(tracks: Tracks) {
+                Media3StreamTelemetry.extractFromTracks(tracks, activeCodec)
+                    ?.let(eventFlow::tryEmit)
             }
 
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -134,7 +149,9 @@ class Media3AudioEngine(
                 return@withContext AppError.Playback.StreamUnavailable(RELEASED_ERROR_MESSAGE)
                     .left()
             }
+            stopPositionTicker()
             activeCodec = stream.streamInfo.codec
+            activeStreamUrl = stream.url
             activeSampleRateHz = stream.streamInfo.sampleRateHz
             val start = CompletableDeferred<AppError.Playback?>()
             pendingStart = start
@@ -307,31 +324,54 @@ class Media3AudioEngine(
     }
 
     private fun startPositionTicker() {
-        if (positionTickerJob?.isActive == true) {
-            return
+        if (positionTickerJob?.isActive != true) {
+            positionTickerJob =
+                launchMedia3PositionTicker(
+                    scope = scope,
+                    dispatchers = dispatchers,
+                    controllerProvider = { controller },
+                    eventFlow = eventFlow,
+                )
         }
-        positionTickerJob =
-            scope.launch(dispatchers.main) {
-                while (isActive) {
-                    val activeController = controller ?: break
-                    if (activeController.isPlaying) {
-                        eventFlow.tryEmit(
-                            AudioEngineEvent.PositionUpdated(
-                                positionMs =
-                                    activeController.currentPosition.coerceAtLeast(MIN_POSITION_MS),
-                                durationMs =
-                                    activeController.duration.coerceAtLeast(MIN_POSITION_MS),
-                            ),
-                        )
-                    }
-                    delay(POSITION_TICK_INTERVAL_MS)
-                }
-            }
+        val streamUrl = activeStreamUrl
+        if (
+            liveBitrateJob?.isActive != true &&
+                streamUrl != null &&
+                AudioCodecCatalog.shouldSampleLiveBitrate(activeCodec)
+        ) {
+            liveBitrateJob =
+                Media3StreamTelemetry.launchLiveBitrateSampler(
+                    context = context,
+                    config =
+                        LiveBitrateSamplerConfig(
+                            streamUrl = streamUrl,
+                            scope = scope,
+                            dispatchers = dispatchers,
+                            intervalMs = LIVE_BITRATE_SAMPLE_INTERVAL_MS,
+                            readPositionIfActive = {
+                                controller
+                                    ?.takeIf { it.isPlaying && activeStreamUrl == streamUrl }
+                                    ?.currentPosition
+                            },
+                            onSampled = { sampledKbps ->
+                                if (activeStreamUrl == streamUrl) {
+                                    eventFlow.tryEmit(
+                                        AudioEngineEvent.StreamTelemetryUpdated(
+                                            liveBitrateKbps = sampledKbps,
+                                        ),
+                                    )
+                                }
+                            },
+                        ),
+                )
+        }
     }
 
     private fun stopPositionTicker() {
         positionTickerJob?.cancel()
         positionTickerJob = null
+        liveBitrateJob?.cancel()
+        liveBitrateJob = null
     }
 
     companion object {
@@ -361,7 +401,7 @@ class Media3AudioEngine(
             )
         private const val MAX_NATIVE_SAMPLE_RATE_HZ: Int = 192_000
         private const val EVENT_BUFFER_CAPACITY: Int = 64
-        private const val POSITION_TICK_INTERVAL_MS: Long = 250L
+        private const val LIVE_BITRATE_SAMPLE_INTERVAL_MS: Long = 1_500L
         private const val MIN_POSITION_MS: Long = 0L
         private const val UNKNOWN_CODEC: String = "unknown"
         private const val DEFAULT_PLAYBACK_ERROR_MESSAGE: String = "Media3 playback error"
@@ -369,6 +409,29 @@ class Media3AudioEngine(
         private val DIRECT_EXECUTOR: Executor = Executor(Runnable::run)
     }
 }
+
+private const val MEDIA3_POSITION_TICK_INTERVAL_MS: Long = 250L
+
+private fun launchMedia3PositionTicker(
+    scope: CoroutineScope,
+    dispatchers: AppDispatchers,
+    controllerProvider: () -> MediaController?,
+    eventFlow: MutableSharedFlow<AudioEngineEvent>,
+): Job =
+    scope.launch(dispatchers.main) {
+        while (isActive) {
+            val activeController = controllerProvider() ?: break
+            if (activeController.isPlaying) {
+                eventFlow.tryEmit(
+                    AudioEngineEvent.PositionUpdated(
+                        positionMs = activeController.currentPosition.coerceAtLeast(0L),
+                        durationMs = activeController.duration.coerceAtLeast(0L),
+                    ),
+                )
+            }
+            delay(MEDIA3_POSITION_TICK_INTERVAL_MS.milliseconds)
+        }
+    }
 
 private fun ResolvedAudioStream.toMediaItem(): MediaItem {
     val metadataBuilder =

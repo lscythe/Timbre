@@ -18,6 +18,7 @@
 package dev.lscythe.app.timbre.feature.library
 
 import androidx.appstate.statestore.StateStore
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -30,14 +31,20 @@ import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.common.AppError
 import dev.lscythe.app.timbre.core.data.LibraryRepository
 import dev.lscythe.app.timbre.core.data.SyncSummary
-import dev.lscythe.app.timbre.core.model.Album
-import dev.lscythe.app.timbre.core.model.Artist
+import dev.lscythe.app.timbre.core.model.PlaybackOrigin
+import dev.lscythe.app.timbre.core.model.PlaybackStatus
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.Track
+import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.preferences.TimbreSettings
 import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
 import dev.lscythe.app.timbre.core.ui.EffectChannel
+import dev.lscythe.app.timbre.core.ui.LibraryOriginJump
+import dev.lscythe.app.timbre.core.ui.LibraryOriginJumpKey
 import dev.lscythe.app.timbre.core.ui.launchUiStateTransform
+import dev.lscythe.app.timbre.core.ui.model.AlbumUi
+import dev.lscythe.app.timbre.core.ui.model.ArtistUi
+import dev.lscythe.app.timbre.core.ui.model.toUi
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -75,6 +82,7 @@ internal constructor(
     private val scanPendingState = MutableStateFlow(false)
     private val permissionRequiredState = MutableStateFlow(false)
     private val scanErrorState = MutableStateFlow<String?>(null)
+    private val displayedDomainTracks = MutableStateFlow<List<Track>>(emptyList())
 
     val effects: Flow<LibraryEffect> = effectChannel.effects
 
@@ -86,10 +94,21 @@ internal constructor(
             beforeRun = {
                 stateStore.getState(LibraryTabKey)
                 stateStore.getState(LibrarySearchQueryKey)
+                stateStore.getState(LibraryOriginJumpKey)
             },
         ) {
             val selectedTabName by stateStore.getState(LibraryTabKey)
             val searchQuery by stateStore.getState(LibrarySearchQueryKey)
+            val pendingOriginJump = stateStore.getState(LibraryOriginJumpKey).value
+            if (pendingOriginJump != null) {
+                SideEffect {
+                    applyLibraryOriginJump(
+                        jump = pendingOriginJump,
+                        stateStore = stateStore,
+                        activeFilterState = activeFilterState,
+                    )
+                }
+            }
             val activeFilter by activeFilterState.collectAsState()
             val isScanning by scanningState.collectAsState()
             val isPermissionRequired by permissionRequiredState.collectAsState()
@@ -107,6 +126,13 @@ internal constructor(
                             .distinctUntilChanged()
                     }
                     .collectAsState(initial = null)
+            val isPlaybackActive by
+                remember(playbackController) {
+                        playbackController.state
+                            .map { playbackState -> playbackState.status == PlaybackStatus.PLAYING }
+                            .distinctUntilChanged()
+                    }
+                    .collectAsState(initial = false)
             val settings by
                 remember(settingsRepository) { settingsRepository.settings }
                     .collectAsState(initial = TimbreSettings())
@@ -116,9 +142,15 @@ internal constructor(
                     observeFilteredTracks(searchQuery = searchQuery, filter = activeFilter)
                 }
             val tracks by tracksFlow.collectAsState(initial = emptyList())
-            val immutableTracks = remember(tracks) { tracks.toImmutableList() }
-            val immutableAlbums = remember(albums) { albums.toImmutableList() }
-            val immutableArtists = remember(artists) { artists.toImmutableList() }
+            val immutableTracks =
+                remember(tracks) {
+                    displayedDomainTracks.value = tracks
+                    tracks.map { track -> track.toUi() }.toImmutableList()
+                }
+            val immutableAlbums =
+                remember(albums) { albums.map { album -> album.toUi() }.toImmutableList() }
+            val immutableArtists =
+                remember(artists) { artists.map { artist -> artist.toUi() }.toImmutableList() }
             val immutableFolders =
                 remember(settings.localMusicFolders) {
                     settings.localMusicFolders.toImmutableList()
@@ -132,6 +164,7 @@ internal constructor(
                 albums = immutableAlbums,
                 artists = immutableArtists,
                 currentlyPlayingTrackId = currentlyPlayingTrackId,
+                isPlaybackActive = isPlaybackActive,
                 localMusicFolders = immutableFolders,
                 isScanning = isScanning,
                 isPermissionRequired = isPermissionRequired,
@@ -193,19 +226,26 @@ internal constructor(
         }
     }
 
-    fun onTrackClicked(tracks: List<Track>, index: Int) {
-        if (tracks.isEmpty() || index !in tracks.indices) {
+    fun onTrackClicked(trackId: TrackId) {
+        val tracks = displayedDomainTracks.value
+        val index = tracks.indexOfFirst { track -> track.id == trackId }
+        if (index < 0) {
             return
         }
-        playbackController.playQueue(tracks = tracks, startIndex = index)
+        val origin =
+            resolvePlaybackOrigin(
+                searchQuery = uiState.value.searchQuery,
+                activeFilter = activeFilterState.value,
+            )
+        playbackController.playQueue(tracks = tracks, startIndex = index, origin = origin)
     }
 
-    fun onAlbumClicked(album: Album) {
+    fun onAlbumClicked(album: AlbumUi) {
         activeFilterState.value = LibraryFilter.ByAlbum(albumId = album.id, title = album.title)
         stateStore.setState(LibraryTabKey, LibraryTab.TRACKS.name)
     }
 
-    fun onArtistClicked(artist: Artist) {
+    fun onArtistClicked(artist: ArtistUi) {
         activeFilterState.value = LibraryFilter.ByArtist(artistId = artist.id, name = artist.name)
         stateStore.setState(LibraryTabKey, LibraryTab.TRACKS.name)
     }
@@ -263,6 +303,8 @@ internal constructor(
         } else {
             when (filter) {
                 LibraryFilter.None -> libraryRepository.observeTracks()
+                LibraryFilter.LikedSongs ->
+                    libraryRepository.observeTracks().map { list -> list.filter(Track::isFavorite) }
                 is LibraryFilter.ByAlbum -> libraryRepository.observeTracksByAlbum(filter.albumId)
                 is LibraryFilter.ByArtist ->
                     libraryRepository.observeTracksByArtist(filter.artistId)
@@ -294,4 +336,59 @@ internal constructor(
     companion object {
         val DefaultLocalSourceId: SourceId = SourceId("builtin.local")
     }
+}
+
+private fun resolvePlaybackOrigin(
+    searchQuery: String,
+    activeFilter: LibraryFilter,
+): PlaybackOrigin {
+    val cleanQuery = searchQuery.trim()
+    if (cleanQuery.isNotEmpty()) {
+        return PlaybackOrigin.Search(query = cleanQuery)
+    }
+    return when (activeFilter) {
+        LibraryFilter.None -> PlaybackOrigin.LibrarySongs
+        LibraryFilter.LikedSongs -> PlaybackOrigin.LikedSongs
+        is LibraryFilter.ByAlbum ->
+            PlaybackOrigin.Album(albumId = activeFilter.albumId, title = activeFilter.title)
+        is LibraryFilter.ByArtist ->
+            PlaybackOrigin.Artist(artistId = activeFilter.artistId, name = activeFilter.name)
+    }
+}
+
+private fun applyLibraryOriginJump(
+    jump: LibraryOriginJump,
+    stateStore: StateStore,
+    activeFilterState: MutableStateFlow<LibraryFilter>,
+) {
+    when (jump) {
+        LibraryOriginJump.Songs -> {
+            activeFilterState.value = LibraryFilter.None
+            stateStore.setState(LibrarySearchQueryKey, "")
+        }
+
+        LibraryOriginJump.LikedSongs -> {
+            activeFilterState.value = LibraryFilter.LikedSongs
+            stateStore.setState(LibrarySearchQueryKey, "")
+        }
+
+        is LibraryOriginJump.Album -> {
+            activeFilterState.value =
+                LibraryFilter.ByAlbum(albumId = jump.albumId, title = jump.title)
+            stateStore.setState(LibrarySearchQueryKey, "")
+        }
+
+        is LibraryOriginJump.Artist -> {
+            activeFilterState.value =
+                LibraryFilter.ByArtist(artistId = jump.artistId, name = jump.name)
+            stateStore.setState(LibrarySearchQueryKey, "")
+        }
+
+        is LibraryOriginJump.Search -> {
+            activeFilterState.value = LibraryFilter.None
+            stateStore.setState(LibrarySearchQueryKey, jump.query)
+        }
+    }
+    stateStore.setState(LibraryTabKey, LibraryTab.TRACKS.name)
+    stateStore.setState(LibraryOriginJumpKey, null)
 }

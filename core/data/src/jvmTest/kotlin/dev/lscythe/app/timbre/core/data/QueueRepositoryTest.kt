@@ -21,6 +21,8 @@ import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.database.JvmDatabaseDriverFactory
 import dev.lscythe.app.timbre.core.database.TimbreDatabase
 import dev.lscythe.app.timbre.core.database.createTimbreDatabase
+import dev.lscythe.app.timbre.core.model.AlbumId
+import dev.lscythe.app.timbre.core.model.PlaybackOrigin
 import dev.lscythe.app.timbre.core.model.QueueItem
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.TrackId
@@ -100,6 +102,24 @@ class QueueRepositoryTest :
 
                 repo.saveQueue(SavedQueue()).shouldBeRight()
                 repo.loadQueue().shouldBeRight() shouldBe SavedQueue()
+            }
+        }
+
+        test("saves and loads the queue's origin") {
+            runTest {
+                val database = createTimbreDatabase(JvmDatabaseDriverFactory.inMemory())
+                database.seedTrack("track-1")
+                val repo = QueueRepository(database, testDispatchers())
+                val album = PlaybackOrigin.Album(albumId = AlbumId("album-1"), title = "Low Tide")
+
+                val queue = SavedQueue(listOf(item(0, "track-1")), currentPosition = 0, album)
+                repo.saveQueue(queue).shouldBeRight()
+                repo.loadQueue().shouldBeRight().origin shouldBe album
+
+                repo
+                    .saveQueue(queue.copy(origin = PlaybackOrigin.Search("Einaudi")))
+                    .shouldBeRight()
+                repo.loadQueue().shouldBeRight().origin shouldBe PlaybackOrigin.Search("Einaudi")
             }
         }
 

@@ -25,6 +25,9 @@ import kotlinx.serialization.modules.polymorphic
 /** Base marker interface for navigation destinations owned by the player feature. */
 @Serializable sealed interface PlayerRoute : NavKey
 
+/** Stable Bundle-saveable content key used by Navigation 3 for [NowPlayingRoute]. */
+const val NOW_PLAYING_CONTENT_KEY: String = "timbre.now_playing"
+
 /** Full-screen Now Playing navigation route. */
 @Serializable data object NowPlayingRoute : PlayerRoute
 

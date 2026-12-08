@@ -24,6 +24,8 @@ data class AudioStreamInfo(
     val codec: String,
     val sampleRateHz: Int? = null,
     val bitrateKbps: Int? = null,
+    val liveBitrateKbps: Int? = null,
+    val isVariableBitrate: Boolean = false,
     val bitDepth: Int? = null,
     val fileSizeBytes: Long? = null,
     val quality: AudioQuality,
@@ -32,4 +34,13 @@ data class AudioStreamInfo(
     val containerFormat: String? = null,
     val channelCount: Int? = null,
     val diagnostics: String? = null,
-)
+) {
+    val isLossless: Boolean
+        get() = AudioCodecCatalog.isLosslessCodec(codec)
+
+    val effectiveBitDepth: Int?
+        get() = AudioCodecCatalog.effectiveBitDepth(codec, bitDepth)
+
+    val activeBitrateKbps: Int?
+        get() = liveBitrateKbps ?: bitrateKbps
+}
