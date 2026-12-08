@@ -18,6 +18,8 @@
 package dev.lscythe.app.timbre.core.audio
 
 import dev.lscythe.app.timbre.core.data.SavedQueue
+import dev.lscythe.app.timbre.core.model.AlbumId
+import dev.lscythe.app.timbre.core.model.PlaybackOrigin
 import dev.lscythe.app.timbre.core.model.PlaybackStatus
 import dev.lscythe.app.timbre.core.model.QueueItem
 import io.kotest.core.spec.style.FunSpec
@@ -97,6 +99,25 @@ class PlaybackQueueRestoreTest :
                 val restored = afterRestart.controller.state.value
                 restored.currentTrack shouldBe SampleTrack3
                 restored.queue.currentIndex shouldBe 2
+            }
+        }
+
+        test("keeps the queue's origin across a restart") {
+            runTest {
+                val tracks = listOf(SampleTrack1, SampleTrack2)
+                val album = PlaybackOrigin.Album(albumId = AlbumId("album-1"), title = "Low Tide")
+                val beforeRestart = createPlaybackFixture(tracks = tracks)
+                beforeRestart.controller.playQueue(tracks, startIndex = 0, origin = album)
+                testScheduler.runCurrent()
+
+                beforeRestart.queueStore.saved.origin shouldBe album
+
+                val afterRestart = createPlaybackFixture(tracks = tracks)
+                afterRestart.queueStore.saved = beforeRestart.queueStore.saved
+                afterRestart.controller.restoreSavedQueue()
+                testScheduler.runCurrent()
+
+                afterRestart.controller.state.value.queue.origin shouldBe album
             }
         }
 

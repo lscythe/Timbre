@@ -1,0 +1,88 @@
+/*
+ * Copyright (C) 2026 Lscythe
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package dev.lscythe.app.timbre.core.preferences
+
+import dev.lscythe.app.timbre.core.model.ArtworkDisplayStyle
+import dev.lscythe.app.timbre.core.model.AudioQuality
+import dev.lscythe.app.timbre.core.model.AudioQualitySettings
+import dev.lscythe.app.timbre.core.model.SourceId
+import kotlinx.serialization.Serializable
+
+/** Data-layer persistence DTO for [AudioQualitySettings] stored in DataStore JSON. */
+@Serializable
+internal data class AudioQualitySettingsDto(
+    val streamingQuality: String = AudioQuality.LOSSLESS.name,
+    val downloadQuality: String = AudioQuality.LOSSLESS.name,
+    val isDataSaverEnabled: Boolean = false,
+    val isDolbyAtmosPreferred: Boolean = false,
+    val providerOrder: List<String> = emptyList(),
+)
+
+/** Data-layer persistence DTO for [TimbreSettings] stored in DataStore JSON. */
+@Serializable
+internal data class TimbreSettingsDto(
+    val audioQuality: AudioQualitySettingsDto = AudioQualitySettingsDto(),
+    val themeMode: String = ThemeMode.SYSTEM.name,
+    val isDynamicColorEnabled: Boolean = true,
+    val activeSduiTemplateId: String? = null,
+    val streamInfoBadgeTemplate: String = TimbreSettings.DEFAULT_STREAM_INFO_BADGE_TEMPLATE,
+    val localMusicFolders: List<String> = emptyList(),
+    val artworkDisplayStyle: String = ArtworkDisplayStyle.COVER.name,
+)
+
+internal fun TimbreSettingsDto.toDomain(): TimbreSettings =
+    TimbreSettings(
+        audioQuality =
+            AudioQualitySettings(
+                streamingQuality =
+                    AudioQuality.entries.firstOrNull { it.name == audioQuality.streamingQuality }
+                        ?: AudioQuality.LOSSLESS,
+                downloadQuality =
+                    AudioQuality.entries.firstOrNull { it.name == audioQuality.downloadQuality }
+                        ?: AudioQuality.LOSSLESS,
+                isDataSaverEnabled = audioQuality.isDataSaverEnabled,
+                isDolbyAtmosPreferred = audioQuality.isDolbyAtmosPreferred,
+                providerOrder = audioQuality.providerOrder.map(::SourceId),
+            ),
+        themeMode = ThemeMode.entries.firstOrNull { it.name == themeMode } ?: ThemeMode.SYSTEM,
+        isDynamicColorEnabled = isDynamicColorEnabled,
+        activeSduiTemplateId = activeSduiTemplateId,
+        streamInfoBadgeTemplate = streamInfoBadgeTemplate,
+        localMusicFolders = localMusicFolders,
+        artworkDisplayStyle =
+            ArtworkDisplayStyle.entries.firstOrNull { it.name == artworkDisplayStyle }
+                ?: ArtworkDisplayStyle.COVER,
+    )
+
+internal fun TimbreSettings.toDto(): TimbreSettingsDto =
+    TimbreSettingsDto(
+        audioQuality =
+            AudioQualitySettingsDto(
+                streamingQuality = audioQuality.streamingQuality.name,
+                downloadQuality = audioQuality.downloadQuality.name,
+                isDataSaverEnabled = audioQuality.isDataSaverEnabled,
+                isDolbyAtmosPreferred = audioQuality.isDolbyAtmosPreferred,
+                providerOrder = audioQuality.providerOrder.map(SourceId::value),
+            ),
+        themeMode = themeMode.name,
+        isDynamicColorEnabled = isDynamicColorEnabled,
+        activeSduiTemplateId = activeSduiTemplateId,
+        streamInfoBadgeTemplate = streamInfoBadgeTemplate,
+        localMusicFolders = localMusicFolders,
+        artworkDisplayStyle = artworkDisplayStyle.name,
+    )

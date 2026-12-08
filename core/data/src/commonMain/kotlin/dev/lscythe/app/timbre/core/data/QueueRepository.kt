@@ -21,10 +21,12 @@ import arrow.core.Either
 import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.common.AppError
 import dev.lscythe.app.timbre.core.database.TimbreDatabase
+import dev.lscythe.app.timbre.core.model.PlaybackOrigin
 import dev.lscythe.app.timbre.core.model.QueueItem
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.TrackId
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 
 class QueueRepository(
     database: TimbreDatabase,
@@ -48,6 +50,7 @@ class QueueRepository(
                             },
                         currentPosition =
                             rows.firstOrNull { row -> row.is_current != 0L }?.position?.toInt(),
+                        origin = loadOrigin(),
                     )
                 }
                 .mapLeft { throwable ->
@@ -72,6 +75,10 @@ class QueueRepository(
                                 track_id = item.trackId.value,
                             )
                         }
+                        queries.upsertQueueOrigin(
+                            origin_json =
+                                Json.encodeToString(PlaybackOrigin.serializer(), queue.origin),
+                        )
                     }
                 }
                 .mapLeft { throwable ->
@@ -81,4 +88,9 @@ class QueueRepository(
                     )
                 }
         }
+
+    private fun loadOrigin(): PlaybackOrigin =
+        queries.selectQueueOrigin().executeAsOneOrNull()?.let { json ->
+            Either.catch { Json.decodeFromString(PlaybackOrigin.serializer(), json) }.getOrNull()
+        } ?: PlaybackOrigin.LibrarySongs
 }

@@ -17,6 +17,7 @@
 
 package dev.lscythe.app.timbre.feature.player
 
+import androidx.appstate.statestore.StateStore
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -28,20 +29,25 @@ import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.common.AppError
 import dev.lscythe.app.timbre.core.data.LibraryRepository
 import dev.lscythe.app.timbre.core.model.PlaybackQueue
-import dev.lscythe.app.timbre.core.model.StreamInfoTokenFormatter
 import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.preferences.TimbreSettings
 import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
+import dev.lscythe.app.timbre.core.ui.LibraryOriginJump
+import dev.lscythe.app.timbre.core.ui.LibraryOriginJumpKey
 import dev.lscythe.app.timbre.core.ui.launchUiStateTransform
+import dev.lscythe.app.timbre.core.ui.model.toUi
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 
 private const val UNKNOWN_DURATION_MS = 0L
 
@@ -53,13 +59,16 @@ private const val UNKNOWN_DURATION_MS = 0L
 @ViewModelKey
 class PlayerViewModel
 internal constructor(
+    private val stateStore: StateStore,
     private val playbackController: PlaybackController,
-    libraryRepository: LibraryRepository,
+    private val libraryRepository: LibraryRepository,
     settingsRepository: TimbreSettingsRepository,
     dispatchers: AppDispatchers,
     scope: CoroutineScope? = null,
 ) : ViewModel() {
     private val activeScope: CoroutineScope = scope ?: viewModelScope
+    private val autoplayMoodState = MutableStateFlow(AutoplayMood.ALL)
+    private val libraryTracksById = MutableStateFlow<Map<TrackId, Track>>(emptyMap())
 
     val errors: Flow<AppError.Playback> = playbackController.errors
 
@@ -68,15 +77,31 @@ internal constructor(
             initialValue = PlayerUiState(),
             scope = activeScope,
             dispatcher = dispatchers.default,
+            beforeRun = {
+                stateStore.getState(NowPlayingArtworkModeKey)
+                stateStore.getState(BitPerfectModeKey)
+            },
         ) {
             val playbackState by playbackController.state.collectAsState()
+            val storedArtworkModeName by stateStore.getState(NowPlayingArtworkModeKey)
+            val isBitPerfectEnabled by stateStore.getState(BitPerfectModeKey)
+            val artworkMode =
+                NowPlayingArtworkMode.entries.firstOrNull { mode ->
+                    mode.name == storedArtworkModeName && mode != NowPlayingArtworkMode.VISUAL
+                } ?: NowPlayingArtworkMode.DOTS
             val settings by
                 remember(settingsRepository) { settingsRepository.settings }
                     .collectAsState(initial = TimbreSettings())
             val tracks by
                 remember(libraryRepository) { libraryRepository.observeTracks() }
                     .collectAsState(initial = emptyList())
-            val tracksById = remember(tracks) { tracks.associateBy(Track::id) }
+            val selectedAutoplayMood by autoplayMoodState.collectAsState()
+            val tracksById =
+                remember(tracks) {
+                    tracks.associateBy(Track::id).also { mapped ->
+                        libraryTracksById.value = mapped
+                    }
+                }
             val queueItems =
                 remember(playbackState.queue, playbackState.currentTrack, tracksById) {
                     buildQueueTrackUiItems(
@@ -85,46 +110,120 @@ internal constructor(
                         tracksById = tracksById,
                     )
                 }
-            val formattedStreamBadge =
-                remember(settings.streamInfoBadgeTemplate, playbackState.activeStreamInfo) {
-                    playbackState.activeStreamInfo
-                        ?.let { streamInfo ->
-                            StreamInfoTokenFormatter.format(
-                                template = settings.streamInfoBadgeTemplate,
-                                info = streamInfo,
-                            )
-                        }
-                        .orEmpty()
+            val upcomingQueueItems =
+                remember(queueItems, playbackState.queue.currentIndex) {
+                    val start = (playbackState.queue.currentIndex + 1).coerceAtLeast(0)
+                    if (start in queueItems.indices) {
+                        queueItems.subList(start, queueItems.size).toImmutableList()
+                    } else {
+                        persistentListOf()
+                    }
                 }
+            val currentTrack = playbackState.currentTrack
+            val autoplayTracks =
+                remember(tracks, currentTrack, upcomingQueueItems, selectedAutoplayMood) {
+                    val excludedIds = buildSet {
+                        currentTrack?.let { add(it.id) }
+                        upcomingQueueItems.forEach { add(it.trackId) }
+                    }
+                    buildAutoplaySuggestions(
+                        allTracks = tracks,
+                        currentTrack = currentTrack,
+                        excludedIds = excludedIds,
+                        mood = selectedAutoplayMood,
+                    )
+                }
+            val nextFromHeaderLabel =
+                remember(playbackState.queue.origin, upcomingQueueItems.size) {
+                    formatNextFromHeader(
+                        origin = playbackState.queue.origin,
+                        upcomingCount = upcomingQueueItems.size,
+                    )
+                }
+            val isCurrentTrackFavorite =
+                currentTrack?.let { track ->
+                    tracksById[track.id]?.isFavorite ?: track.isFavorite
+                } ?: false
+            val currentTrackUi =
+                remember(currentTrack, isCurrentTrackFavorite) {
+                    currentTrack?.toUi()?.copy(isFavorite = isCurrentTrackFavorite)
+                }
+            val activeStreamUi =
+                remember(settings.streamInfoBadgeTemplate, playbackState.activeStreamInfo) {
+                    playbackState.activeStreamInfo?.toUi(
+                        badgeTemplate = settings.streamInfoBadgeTemplate,
+                    )
+                }
+            val audioDetailsUi =
+                remember(currentTrackUi, activeStreamUi, isBitPerfectEnabled) {
+                    currentTrackUi?.let { trackUi ->
+                        AudioDetailsFormatter.buildUiModel(
+                            track = trackUi,
+                            stream = activeStreamUi,
+                            isBitPerfectEnabled = isBitPerfectEnabled,
+                        )
+                    }
+                }
+            val playbackOriginUi =
+                remember(playbackState.queue.origin) { playbackState.queue.origin.toUi() }
 
             PlayerUiState(
-                currentTrack = playbackState.currentTrack,
+                currentTrack = currentTrackUi,
                 status = playbackState.status,
                 positionMs = playbackState.positionMs,
                 durationMs = playbackState.durationMs,
-                activeStreamInfo = playbackState.activeStreamInfo,
+                activeStream = activeStreamUi,
+                audioDetails = audioDetailsUi,
                 streamInfoBadgeTemplate = settings.streamInfoBadgeTemplate,
-                formattedStreamBadge = formattedStreamBadge,
+                formattedStreamBadge = activeStreamUi?.formattedTemplateLabel.orEmpty(),
                 repeatMode = playbackState.queue.repeatMode,
                 isShuffled = playbackState.queue.isShuffled,
                 queueItems = queueItems,
+                upcomingQueueItems = upcomingQueueItems,
                 currentQueueIndex = playbackState.queue.currentIndex,
+                nextFromHeaderLabel = nextFromHeaderLabel,
+                selectedAutoplayMood = selectedAutoplayMood,
+                autoplayTracks = autoplayTracks,
+                artworkMode = artworkMode,
+                isCurrentTrackFavorite = isCurrentTrackFavorite,
+                isBitPerfectEnabled = isBitPerfectEnabled,
+                playbackOrigin = playbackOriginUi,
             )
         }
 
     @Inject
     constructor(
+        stateStore: StateStore,
         playbackController: PlaybackController,
         libraryRepository: LibraryRepository,
         settingsRepository: TimbreSettingsRepository,
         dispatchers: AppDispatchers,
     ) : this(
+        stateStore = stateStore,
         playbackController = playbackController,
         libraryRepository = libraryRepository,
         settingsRepository = settingsRepository,
         dispatchers = dispatchers,
         scope = null,
     )
+
+    fun onSelectArtworkMode(mode: NowPlayingArtworkMode) {
+        if (mode == NowPlayingArtworkMode.VISUAL) return
+        stateStore.setState(NowPlayingArtworkModeKey, mode.name)
+    }
+
+    fun onToggleFavorite() {
+        val trackId = uiState.value.currentTrack?.id ?: return
+        activeScope.launch { libraryRepository.toggleFavorite(trackId) }
+    }
+
+    fun onToggleBitPerfectMode(enabled: Boolean) {
+        stateStore.setState(BitPerfectModeKey, enabled)
+    }
+
+    fun onRequestLibraryOriginJump(jump: LibraryOriginJump) {
+        stateStore.setState(LibraryOriginJumpKey, jump)
+    }
 
     fun onTogglePlayPause() {
         playbackController.togglePlayPause()
@@ -154,8 +253,27 @@ internal constructor(
         playbackController.jumpToQueueIndex(index)
     }
 
-    fun onRemoveQueueItem(index: Int) {
-        playbackController.removeFromQueue(index)
+    fun onQueueAction(action: QueueSheetAction) {
+        when (action) {
+            is QueueSheetAction.Select -> {
+                playbackController.jumpToQueueIndex(action.index)
+            }
+            is QueueSheetAction.Remove -> {
+                playbackController.removeFromQueue(action.index)
+            }
+            is QueueSheetAction.Move -> {
+                playbackController.moveQueueItem(action.fromIndex, action.toIndex)
+            }
+            is QueueSheetAction.SelectMood -> {
+                autoplayMoodState.value = action.mood
+            }
+            is QueueSheetAction.AddAutoplay -> {
+                libraryTracksById.value[action.trackId]?.let(playbackController::addToQueue)
+            }
+            is QueueSheetAction.PlayAutoplay -> {
+                libraryTracksById.value[action.trackId]?.let(playbackController::playNext)
+            }
+        }
     }
 }
 
@@ -163,9 +281,18 @@ private fun buildQueueTrackUiItems(
     queue: PlaybackQueue,
     currentTrack: Track?,
     tracksById: Map<TrackId, Track>,
-): ImmutableList<QueueTrackUi> =
-    queue.items
+): ImmutableList<QueueTrackUi> {
+    val occurrences = mutableMapOf<TrackId, Int>()
+    return queue.items
         .mapIndexed { index, item ->
+            val occurrence = occurrences.getOrElse(item.trackId) { 0 }
+            occurrences[item.trackId] = occurrence + 1
+            val stableKey =
+                if (item.entryId > 0L) {
+                    "entry_${item.entryId}"
+                } else {
+                    "track_${item.trackId.value}_$occurrence"
+                }
             val resolvedTrack =
                 tracksById[item.trackId]
                     ?: currentTrack?.takeIf { track ->
@@ -176,9 +303,12 @@ private fun buildQueueTrackUiItems(
                 trackId = item.trackId,
                 title = resolvedTrack?.title ?: item.trackId.value,
                 artistDisplayName = resolvedTrack?.artistDisplayName.orEmpty(),
+                albumTitle = resolvedTrack?.albumTitle,
                 artworkUri = resolvedTrack?.artworkUri,
                 durationMs = resolvedTrack?.durationMs ?: UNKNOWN_DURATION_MS,
                 isCurrent = index == queue.currentIndex,
+                entryKey = stableKey,
             )
         }
         .toImmutableList()
+}

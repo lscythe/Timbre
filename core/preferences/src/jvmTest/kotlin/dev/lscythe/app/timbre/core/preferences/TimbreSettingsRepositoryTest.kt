@@ -20,6 +20,7 @@ package dev.lscythe.app.timbre.core.preferences
 import dev.lscythe.app.timbre.core.common.AppError
 import dev.lscythe.app.timbre.core.common.CrashReporter
 import dev.lscythe.app.timbre.core.common.NoOpCrashReporter
+import dev.lscythe.app.timbre.core.model.ArtworkDisplayStyle
 import dev.lscythe.app.timbre.core.model.AudioQuality
 import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.core.spec.style.FunSpec
@@ -133,6 +134,34 @@ class TimbreSettingsRepositoryTest :
                 loaded.themeMode shouldBe ThemeMode.DARK
                 loaded.isDynamicColorEnabled shouldBe false
                 loaded.localMusicFolders.shouldBeEmpty()
+                loaded.artworkDisplayStyle shouldBe ArtworkDisplayStyle.COVER
+            }
+        }
+
+        test("persists artworkDisplayStyle DOTS updates") {
+            runTest {
+                val tempDir = Files.createTempDirectory("timbre-prefs-artwork-style")
+                val file = tempDir.resolve("settings.json")
+                val repo =
+                    TimbreSettingsRepository(
+                        createTimbreSettingsDataStore(
+                            fileSystem = FileSystem.SYSTEM,
+                            producePath = { file.toOkioPath() },
+                            crashReporter = NoOpCrashReporter,
+                        ),
+                    )
+
+                repo.settings.first().artworkDisplayStyle shouldBe ArtworkDisplayStyle.COVER
+
+                val updated =
+                    repo
+                        .update { current ->
+                            current.copy(artworkDisplayStyle = ArtworkDisplayStyle.DOTS)
+                        }
+                        .shouldBeRight()
+
+                updated.artworkDisplayStyle shouldBe ArtworkDisplayStyle.DOTS
+                repo.settings.first().artworkDisplayStyle shouldBe ArtworkDisplayStyle.DOTS
             }
         }
 

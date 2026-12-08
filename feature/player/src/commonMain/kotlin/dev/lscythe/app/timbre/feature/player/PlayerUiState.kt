@@ -18,12 +18,14 @@
 package dev.lscythe.app.timbre.feature.player
 
 import androidx.compose.runtime.Immutable
-import dev.lscythe.app.timbre.core.model.AudioStreamInfo
 import dev.lscythe.app.timbre.core.model.PlaybackStatus
 import dev.lscythe.app.timbre.core.model.RepeatMode
-import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.preferences.TimbreSettings
+import dev.lscythe.app.timbre.core.ui.model.AudioStreamUi
+import dev.lscythe.app.timbre.core.ui.model.PlaybackOriginAction
+import dev.lscythe.app.timbre.core.ui.model.PlaybackOriginUi
+import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -32,23 +34,63 @@ private const val ZERO_DURATION_MS = 0L
 private const val MIN_PROGRESS = 0f
 private const val MAX_PROGRESS = 1f
 
-/** Immutable UI snapshot rendered by the mini-player bar, Now Playing screen, and queue sheet. */
+private val DefaultPlaybackOriginUi =
+    PlaybackOriginUi(
+        headerLabel = "YOUR LIBRARY · SONGS",
+        contentDescription = "Open Library Songs",
+        action = PlaybackOriginAction.OpenLibrarySongs,
+    )
+
+/** Presentation mode for the Now Playing artwork stage. */
+enum class NowPlayingArtworkMode(val label: String) {
+    DOTS("DOTS"),
+    COVER("COVER"),
+    VISUAL("VISUAL"),
+}
+
+/** Immutable UI snapshot rendered by the mini-player bar, Now Playing screen, and sheets. */
 @Immutable
 data class PlayerUiState(
-    val currentTrack: Track? = null,
+    val currentTrack: TrackUi? = null,
     val status: PlaybackStatus = PlaybackStatus.IDLE,
     val positionMs: Long = ZERO_DURATION_MS,
     val durationMs: Long = ZERO_DURATION_MS,
-    val activeStreamInfo: AudioStreamInfo? = null,
+    val activeStream: AudioStreamUi? = null,
+    val audioDetails: AudioDetailsUi? = null,
     val streamInfoBadgeTemplate: String = TimbreSettings.DEFAULT_STREAM_INFO_BADGE_TEMPLATE,
     val formattedStreamBadge: String = "",
     val repeatMode: RepeatMode = RepeatMode.OFF,
     val isShuffled: Boolean = false,
     val queueItems: ImmutableList<QueueTrackUi> = persistentListOf(),
+    val upcomingQueueItems: ImmutableList<QueueTrackUi> = persistentListOf(),
     val currentQueueIndex: Int = NO_QUEUE_INDEX,
+    val nextFromHeaderLabel: String = "NEXT FROM YOUR LIBRARY · 0",
+    val selectedAutoplayMood: AutoplayMood = AutoplayMood.ALL,
+    val autoplayTracks: ImmutableList<AutoplayTrackUi> = persistentListOf(),
+    val artworkMode: NowPlayingArtworkMode = NowPlayingArtworkMode.DOTS,
+    val isCurrentTrackFavorite: Boolean = false,
+    val isBitPerfectEnabled: Boolean = false,
+    val playbackOrigin: PlaybackOriginUi = DefaultPlaybackOriginUi,
 ) {
     val isPlaying: Boolean
         get() = status == PlaybackStatus.PLAYING
+
+    val nextUpTrack: QueueTrackUi?
+        get() =
+            when {
+                queueItems.size <= 1 || currentQueueIndex !in queueItems.indices -> null
+                currentQueueIndex < queueItems.lastIndex -> queueItems[currentQueueIndex + 1]
+                repeatMode == RepeatMode.ALL -> queueItems.first()
+                else -> null
+            }
+
+    val remainingQueueCount: Int
+        get() =
+            if (currentQueueIndex !in queueItems.indices) {
+                queueItems.size
+            } else {
+                (queueItems.lastIndex - currentQueueIndex).coerceAtLeast(0)
+            }
 
     val progressFraction: Float
         get() =
@@ -66,7 +108,9 @@ data class QueueTrackUi(
     val trackId: TrackId,
     val title: String,
     val artistDisplayName: String,
+    val albumTitle: String? = null,
     val artworkUri: String?,
     val durationMs: Long,
     val isCurrent: Boolean,
+    val entryKey: String = "${trackId.value}_$index",
 )

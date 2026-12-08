@@ -20,9 +20,9 @@ package dev.lscythe.app.timbre.source.local
 import dev.lscythe.app.timbre.extension.api.SourceAudioQuality
 
 object AudioQualityInferrer {
-    private val LosslessCodecs = setOf("FLAC", "ALAC", "WAV", "AIFF", "PCM")
-    private const val HI_RES_SAMPLE_RATE_HZ = 96_000
-    private const val HI_RES_BIT_DEPTH = 24
+    private val LosslessCodecs = setOf("FLAC", "ALAC", "WAV", "AIFF", "PCM", "DSD")
+    private const val CD_SAMPLE_RATE_HZ = 44_100
+    private const val CD_BIT_DEPTH = 16
     private const val HIGH_BITRATE_KBPS = 256
     private const val MEDIUM_BITRATE_KBPS = 128
 
@@ -34,8 +34,8 @@ object AudioQualityInferrer {
     ): SourceAudioQuality {
         val normalizedCodec = codec.trim().uppercase()
         return if (normalizedCodec in LosslessCodecs) {
-            val isHiResSampleRate = sampleRateHz != null && sampleRateHz >= HI_RES_SAMPLE_RATE_HZ
-            val isHiResBitDepth = bitDepth != null && bitDepth >= HI_RES_BIT_DEPTH
+            val isHiResSampleRate = sampleRateHz != null && sampleRateHz > CD_SAMPLE_RATE_HZ
+            val isHiResBitDepth = bitDepth != null && bitDepth > CD_BIT_DEPTH
             if (isHiResSampleRate || isHiResBitDepth) {
                 SourceAudioQuality.HI_RES_LOSSLESS
             } else {

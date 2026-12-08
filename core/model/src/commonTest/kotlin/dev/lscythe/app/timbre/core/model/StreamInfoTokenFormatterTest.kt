@@ -37,7 +37,20 @@ class StreamInfoTokenFormatterTest :
         test("formats all six player layout tokens") {
             val template = "{codec} · {bits} · {khz} · {kbps} · {size} · {quality}"
             StreamInfoTokenFormatter.format(template, hiResStream) shouldBe
-                "FLAC · 24-bit · 96 kHz · 2845 kbps · 42.6 MB · Hi-Res Lossless"
+                "FLAC · 24-bit · 96 kHz · 2,845 kbps · 42.6 MB · Hi-Res Lossless"
+        }
+
+        test("omits bit depth token for lossy codecs even when raw bitDepth is set") {
+            val lossy =
+                hiResStream.copy(
+                    codec = "MP3",
+                    sampleRateHz = 44_100,
+                    bitDepth = 16,
+                    bitrateKbps = 320,
+                    quality = AudioQuality.HIGH,
+                )
+            StreamInfoTokenFormatter.format("{codec} · {bits} · {khz} · {kbps}", lossy) shouldBe
+                "MP3 · 44.1 kHz · 320 kbps"
         }
 
         test("formats fractional sample rates cleanly") {

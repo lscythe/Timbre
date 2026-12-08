@@ -19,11 +19,13 @@ package dev.lscythe.app.timbre.core.data
 
 import arrow.core.Either
 import dev.lscythe.app.timbre.core.common.AppError
+import dev.lscythe.app.timbre.core.model.PlaybackOrigin
 import dev.lscythe.app.timbre.core.model.QueueItem
 
 data class SavedQueue(
     val items: List<QueueItem> = emptyList(),
     val currentPosition: Int? = null,
+    val origin: PlaybackOrigin = PlaybackOrigin.LibrarySongs,
 )
 
 interface QueueStore {

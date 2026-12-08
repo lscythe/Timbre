@@ -59,6 +59,8 @@ data class StreamCandidate(
     val sampleRateHz: Int? = null,
     val bitrateKbps: Int? = null,
     val bitDepth: Int? = null,
+    val channelCount: Int? = null,
+    val containerFormat: String? = null,
     val fileSizeBytes: Long? = null,
     val quality: SourceAudioQuality,
     val headers: Map<String, String> = emptyMap(),

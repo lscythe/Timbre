@@ -91,6 +91,11 @@ CREATE TABLE queue_item (
     is_current INTEGER NOT NULL DEFAULT 0
 );
 
+CREATE TABLE queue_meta (
+    id INTEGER NOT NULL PRIMARY KEY CHECK (id = 0),
+    origin_json TEXT NOT NULL
+);
+
 CREATE TABLE play_event (
     id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     track_id TEXT NOT NULL REFERENCES track(id) ON DELETE CASCADE,
@@ -140,49 +145,58 @@ CREATE VIRTUAL TABLE track_fts USING fts4(
     tokenize=unicode61
 );
 
-upsertArtist:
-INSERT INTO artist(id, name, sort_name, artwork_uri, updated_at)
-VALUES (?, ?, ?, ?, ?)
-ON CONFLICT(id) DO UPDATE SET
-    name = excluded.name,
-    sort_name = excluded.sort_name,
-    artwork_uri = excluded.artwork_uri,
-    updated_at = excluded.updated_at;
+upsertArtist {
+    INSERT OR IGNORE INTO artist(id, name, sort_name, artwork_uri, updated_at)
+    VALUES (:id, :name, :sort_name, :artwork_uri, :updated_at);
+    UPDATE artist
+    SET name = :name,
+        sort_name = :sort_name,
+        artwork_uri = :artwork_uri,
+        updated_at = :updated_at
+    WHERE id = :id;
+}
 
 selectAllArtists:
 SELECT * FROM artist ORDER BY COALESCE(sort_name, name) ASC;
 
-upsertAlbum:
-INSERT INTO album(id, title, artist_id, artist_name, release_year, artwork_uri, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?)
-ON CONFLICT(id) DO UPDATE SET
-    title = excluded.title,
-    artist_id = excluded.artist_id,
-    artist_name = excluded.artist_name,
-    release_year = coalesce(excluded.release_year, album.release_year),
-    artwork_uri = coalesce(excluded.artwork_uri, album.artwork_uri),
-    updated_at = excluded.updated_at;
+upsertAlbum {
+    INSERT OR IGNORE INTO album(id, title, artist_id, artist_name, release_year, artwork_uri, updated_at)
+    VALUES (:id, :title, :artist_id, :artist_name, :release_year, :artwork_uri, :updated_at);
+    UPDATE album
+    SET title = :title,
+        artist_id = :artist_id,
+        artist_name = :artist_name,
+        release_year = coalesce(:release_year, release_year),
+        artwork_uri = coalesce(:artwork_uri, artwork_uri),
+        updated_at = :updated_at
+    WHERE id = :id;
+}
 
 selectAllAlbums:
 SELECT * FROM album ORDER BY title ASC;
 
-upsertTrack:
-INSERT INTO track(
-    id, title, album_id, artist_display_name, track_number, disc_number,
-    duration_ms, release_year, artwork_uri, is_favorite, added_at
-)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-ON CONFLICT(id) DO UPDATE SET
-    title = excluded.title,
-    album_id = excluded.album_id,
-    artist_display_name = excluded.artist_display_name,
-    track_number = excluded.track_number,
-    disc_number = excluded.disc_number,
-    duration_ms = excluded.duration_ms,
-    release_year = excluded.release_year,
-    artwork_uri = excluded.artwork_uri,
-    is_favorite = excluded.is_favorite,
-    added_at = excluded.added_at;
+upsertTrack {
+    INSERT OR IGNORE INTO track(
+        id, title, album_id, artist_display_name, track_number, disc_number,
+        duration_ms, release_year, artwork_uri, is_favorite, added_at
+    )
+    VALUES (
+        :id, :title, :album_id, :artist_display_name, :track_number, :disc_number,
+        :duration_ms, :release_year, :artwork_uri, :is_favorite, :added_at
+    );
+    UPDATE track
+    SET title = :title,
+        album_id = :album_id,
+        artist_display_name = :artist_display_name,
+        track_number = :track_number,
+        disc_number = :disc_number,
+        duration_ms = :duration_ms,
+        release_year = :release_year,
+        artwork_uri = :artwork_uri,
+        is_favorite = :is_favorite,
+        added_at = :added_at
+    WHERE id = :id;
+}
 
 selectAllTracks:
 SELECT * FROM track ORDER BY added_at DESC;
@@ -207,11 +221,13 @@ UPDATE track SET is_favorite = ? WHERE id = ?;
 deleteTrackById:
 DELETE FROM track WHERE id = ?;
 
-upsertTrackArtist:
-INSERT INTO track_artist(track_id, artist_id, position)
-VALUES (?, ?, ?)
-ON CONFLICT(track_id, artist_id) DO UPDATE SET
-    position = excluded.position;
+upsertTrackArtist {
+    INSERT OR IGNORE INTO track_artist(track_id, artist_id, position)
+    VALUES (:track_id, :artist_id, :position);
+    UPDATE track_artist
+    SET position = :position
+    WHERE track_id = :track_id AND artist_id = :artist_id;
+}
 
 selectAllTrackArtists:
 SELECT * FROM track_artist ORDER BY position ASC;
@@ -219,19 +235,23 @@ SELECT * FROM track_artist ORDER BY position ASC;
 deleteTrackArtistsByTrackId:
 DELETE FROM track_artist WHERE track_id = ?;
 
-upsertTrackSource:
-INSERT INTO track_source(
-    id, track_id, source_id, provider_track_id, uri, mime_type, available_qualities_json, priority
-)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-ON CONFLICT(id) DO UPDATE SET
-    track_id = excluded.track_id,
-    source_id = excluded.source_id,
-    provider_track_id = excluded.provider_track_id,
-    uri = excluded.uri,
-    mime_type = excluded.mime_type,
-    available_qualities_json = excluded.available_qualities_json,
-    priority = excluded.priority;
+upsertTrackSource {
+    INSERT OR IGNORE INTO track_source(
+        id, track_id, source_id, provider_track_id, uri, mime_type, available_qualities_json, priority
+    )
+    VALUES (
+        :id, :track_id, :source_id, :provider_track_id, :uri, :mime_type, :available_qualities_json, :priority
+    );
+    UPDATE track_source
+    SET track_id = :track_id,
+        source_id = :source_id,
+        provider_track_id = :provider_track_id,
+        uri = :uri,
+        mime_type = :mime_type,
+        available_qualities_json = :available_qualities_json,
+        priority = :priority
+    WHERE id = :id;
+}
 
 selectAllTrackSources:
 SELECT * FROM track_source ORDER BY priority ASC;
@@ -256,13 +276,15 @@ DELETE FROM artist
 WHERE id NOT IN (SELECT DISTINCT artist_id FROM track_artist)
 AND id NOT IN (SELECT DISTINCT artist_id FROM album WHERE artist_id IS NOT NULL);
 
-upsertGenre:
-INSERT INTO genre(id, primary_genre, subgenre, everynoise_slug)
-VALUES (?, ?, ?, ?)
-ON CONFLICT(id) DO UPDATE SET
-    primary_genre = excluded.primary_genre,
-    subgenre = excluded.subgenre,
-    everynoise_slug = excluded.everynoise_slug;
+upsertGenre {
+    INSERT OR IGNORE INTO genre(id, primary_genre, subgenre, everynoise_slug)
+    VALUES (:id, :primary_genre, :subgenre, :everynoise_slug);
+    UPDATE genre
+    SET primary_genre = :primary_genre,
+        subgenre = :subgenre,
+        everynoise_slug = :everynoise_slug
+    WHERE id = :id;
+}
 
 upsertTrackGenre:
 INSERT OR IGNORE INTO track_genre(track_id, genre_id)
@@ -286,6 +308,12 @@ DELETE FROM queue_item;
 insertQueueItemIfTrackExists:
 INSERT INTO queue_item(position, track_id, source_id, added_at, is_current)
 SELECT :position, id, :source_id, :added_at, :is_current FROM track WHERE id = :track_id;
+
+selectQueueOrigin:
+SELECT origin_json FROM queue_meta WHERE id = 0;
+
+upsertQueueOrigin:
+INSERT OR REPLACE INTO queue_meta(id, origin_json) VALUES (0, :origin_json);
 
 upsertPlaylist:
 INSERT OR REPLACE INTO playlist(

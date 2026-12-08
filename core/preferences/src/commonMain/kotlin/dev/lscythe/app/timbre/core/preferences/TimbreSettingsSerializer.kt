@@ -38,7 +38,7 @@ internal object TimbreSettingsSerializer : OkioSerializer<TimbreSettings> {
             return defaultValue
         }
         return try {
-            json.decodeFromString(TimbreSettings.serializer(), raw)
+            json.decodeFromString(TimbreSettingsDto.serializer(), raw).toDomain()
         } catch (exception: SerializationException) {
             throw CorruptionException("Unable to decode TimbreSettings JSON", exception)
         }
@@ -46,6 +46,6 @@ internal object TimbreSettingsSerializer : OkioSerializer<TimbreSettings> {
 
     @Suppress("MissingUseCall")
     override suspend fun writeTo(t: TimbreSettings, sink: BufferedSink) {
-        sink.writeUtf8(json.encodeToString(TimbreSettings.serializer(), t))
+        sink.writeUtf8(json.encodeToString(TimbreSettingsDto.serializer(), t.toDto()))
     }
 }

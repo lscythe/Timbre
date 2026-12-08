@@ -358,6 +358,7 @@ Compose:
     active: true
   CompositionLocalAllowlist:
     active: true
+    allowedCompositionLocals: ['LocalTimbreDarkTheme', 'LocalArtworkDisplayStyle']
   CompositionLocalNaming:
     active: true
   ComputedStateNeverEqualPolicy:

@@ -470,7 +470,7 @@ private fun writeFlacBlock(
 
 private fun buildSyntheticId3v23Mp3(frames: List<Pair<String, String>>): ByteArray {
     val body = ByteArrayOutputStream()
-    frames.forEach { (id, value) ->
+    frames.forEach { [id, value] ->
         val textBytes = value.toByteArray(Charsets.UTF_8)
         val payloadSize = 1 + textBytes.size
         body.write(id.toByteArray(Charsets.ISO_8859_1))

@@ -19,6 +19,7 @@ package dev.lscythe.app.timbre.core.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,7 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.lscythe.app.timbre.core.model.Track
+import dev.lscythe.app.timbre.core.ui.model.TrackUi
 
 private const val MILLIS_PER_SECOND = 1_000L
 private const val SECONDS_PER_MINUTE = 60L
@@ -80,26 +81,18 @@ fun rememberTrackRowStyle(
 }
 
 /**
- * Displays a single [track] row with artwork, title (accented when [isPlaying]), artist and
- * optional album subtitle, and formatted duration.
+ * Displays a single [track] row with artwork, title, artist and optional album subtitle, and
+ * formatted duration. The current track gets an accented title and the [PlayingIndicator] over its
+ * dimmed artwork, animated while [playbackState] is [TrackPlaybackState.PLAYING].
  */
 @Composable
 fun TrackRow(
-    track: Track,
-    isPlaying: Boolean,
+    track: TrackUi,
+    playbackState: TrackPlaybackState,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     style: TrackRowStyle = rememberTrackRowStyle(),
 ) {
-    val subtitle =
-        remember(track.artistDisplayName, track.albumTitle) {
-            buildTrackSubtitle(
-                artistDisplayName = track.artistDisplayName,
-                albumTitle = track.albumTitle,
-            )
-        }
-    val durationLabel = remember(track.durationMs) { formatDurationMs(track.durationMs) }
-
     Row(
         modifier =
             modifier
@@ -113,25 +106,40 @@ fun TrackRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TrackRowContentSpacing),
     ) {
-        TimbreArtwork(
-            artworkUri = track.artworkUri,
-            contentDescription = null,
-            modifier = Modifier.size(TrackArtworkSize),
-            defaults = style.artworkDefaults,
-        )
+        Box(modifier = Modifier.size(TrackArtworkSize), contentAlignment = Alignment.Center) {
+            TimbreArtwork(
+                artworkUri = track.artworkUri,
+                contentDescription = null,
+                glyphSeed = track.glyphSeed,
+                modifier = Modifier.matchParentSize(),
+                defaults = style.artworkDefaults,
+            )
+            if (playbackState != TrackPlaybackState.INACTIVE) {
+                PlayingArtworkOverlay(
+                    isPlaying = playbackState == TrackPlaybackState.PLAYING,
+                    shape = style.artworkDefaults.shape,
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
+        }
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(TrackMetadataSpacing),
         ) {
             BasicText(
                 text = track.title,
-                style = if (isPlaying) style.playingTitleStyle else style.titleStyle,
+                style =
+                    if (playbackState == TrackPlaybackState.INACTIVE) {
+                        style.titleStyle
+                    } else {
+                        style.playingTitleStyle
+                    },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (subtitle.isNotEmpty()) {
+            if (track.subtitle.isNotEmpty()) {
                 BasicText(
-                    text = subtitle,
+                    text = track.subtitle,
                     style = style.subtitleStyle,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -139,7 +147,7 @@ fun TrackRow(
             }
         }
         BasicText(
-            text = durationLabel,
+            text = track.formattedDuration,
             style = style.durationStyle,
             maxLines = 1,
         )
@@ -160,16 +168,6 @@ fun formatDurationMs(durationMs: Long): String {
         "$hours:${minutes.padTwoDigits()}:$paddedSeconds"
     } else {
         "$minutes:$paddedSeconds"
-    }
-}
-
-private fun buildTrackSubtitle(artistDisplayName: String, albumTitle: String?): String {
-    val cleanArtist = artistDisplayName.trim()
-    val cleanAlbum = albumTitle?.trim().orEmpty()
-    return when {
-        cleanArtist.isNotEmpty() && cleanAlbum.isNotEmpty() -> "$cleanArtist · $cleanAlbum"
-        cleanArtist.isNotEmpty() -> cleanArtist
-        else -> cleanAlbum
     }
 }
 

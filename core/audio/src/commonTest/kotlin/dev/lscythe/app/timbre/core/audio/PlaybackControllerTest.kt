@@ -404,4 +404,26 @@ class PlaybackControllerTest :
                     .shouldContainExactly(SampleTrack1.id, SampleTrack2.id, SampleTrack3.id)
             }
         }
+
+        test("playNext plays the track right after the current one and keeps the queue") {
+            runTest {
+                val fixture =
+                    createPlaybackFixture(tracks = listOf(SampleTrack1, SampleTrack2, SampleTrack3))
+                fixture.controller.playQueue(listOf(SampleTrack1, SampleTrack2), startIndex = 0)
+                testScheduler.runCurrent()
+
+                fixture.controller.playNext(SampleTrack3)
+                testScheduler.runCurrent()
+
+                val state = fixture.controller.state.value
+                state.currentTrack shouldBe SampleTrack3
+                state.queue.currentIndex shouldBe 1
+                state.queue.items
+                    .map(QueueItem::trackId)
+                    .shouldContainExactly(SampleTrack1.id, SampleTrack3.id, SampleTrack2.id)
+                fixture.queueStore.saved.items
+                    .map(QueueItem::trackId)
+                    .shouldContainExactly(SampleTrack1.id, SampleTrack3.id, SampleTrack2.id)
+            }
+        }
     })
