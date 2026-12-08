@@ -17,6 +17,7 @@
 
 package dev.lscythe.app.timbre.core.preferences
 
+import dev.lscythe.app.timbre.core.model.ArtworkDisplayStyle
 import dev.lscythe.app.timbre.core.model.AudioQualitySettings
 import kotlinx.serialization.Serializable
 
@@ -35,6 +36,7 @@ data class TimbreSettings(
     val activeSduiTemplateId: String? = null,
     val streamInfoBadgeTemplate: String = DEFAULT_STREAM_INFO_BADGE_TEMPLATE,
     val localMusicFolders: List<String> = emptyList(),
+    val artworkDisplayStyle: ArtworkDisplayStyle = ArtworkDisplayStyle.COVER,
 ) {
     companion object {
         const val DEFAULT_STREAM_INFO_BADGE_TEMPLATE: String = "{codec} · {bits} · {khz}"
