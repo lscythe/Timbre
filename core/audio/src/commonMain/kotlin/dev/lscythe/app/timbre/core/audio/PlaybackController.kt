@@ -20,6 +20,7 @@ package dev.lscythe.app.timbre.core.audio
 import arrow.core.getOrElse
 import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.common.AppError
+import dev.lscythe.app.timbre.core.model.PlaybackOrigin
 import dev.lscythe.app.timbre.core.model.PlaybackState
 import dev.lscythe.app.timbre.core.model.PlaybackStatus
 import dev.lscythe.app.timbre.core.model.QueueItem
@@ -85,7 +86,11 @@ private constructor(
         ),
     )
 
-    fun playQueue(tracks: List<Track>, startIndex: Int = 0) {
+    fun playQueue(
+        tracks: List<Track>,
+        startIndex: Int = 0,
+        origin: PlaybackOrigin = PlaybackOrigin.LibrarySongs,
+    ) {
         coordinator.enqueue {
             if (tracks.isEmpty()) {
                 transport.stopNow()
@@ -94,6 +99,7 @@ private constructor(
                     startIndex = PlaybackQueueState.NO_ACTIVE_INDEX,
                     addedAtEpochMs = coordinator.clockEpochMs(),
                     random = coordinator.random,
+                    origin = origin,
                 )
                 coordinator.syncQueueState()
                 coordinator.persistQueue()
@@ -107,6 +113,7 @@ private constructor(
                     startIndex = startIndex,
                     addedAtEpochMs = coordinator.clockEpochMs(),
                     random = coordinator.random,
+                    origin = origin,
                 )
             coordinator.loadTrackAt(activeIndex, shouldRecordPreviousSkip = false)
         }
@@ -178,12 +185,35 @@ private constructor(
 
     fun addToQueue(track: Track) {
         coordinator.enqueue {
-            coordinator.queueState.append(
+            coordinator.queueState.insert(
                 track = track,
                 addedAtEpochMs = coordinator.clockEpochMs(),
+                placement = QueuePlacement.LAST,
             )
             coordinator.syncQueueState()
             coordinator.persistQueue()
+        }
+    }
+
+    fun playNext(track: Track) {
+        coordinator.enqueue {
+            val index =
+                coordinator.queueState.insert(
+                    track = track,
+                    addedAtEpochMs = coordinator.clockEpochMs(),
+                    placement = QueuePlacement.AFTER_CURRENT,
+                )
+            coordinator.persistQueue()
+            coordinator.loadTrackAt(index, shouldRecordPreviousSkip = true)
+        }
+    }
+
+    fun moveQueueItem(fromIndex: Int, toIndex: Int) {
+        coordinator.enqueue {
+            if (coordinator.queueState.move(fromIndex = fromIndex, toIndex = toIndex)) {
+                coordinator.syncQueueState()
+                coordinator.persistQueue()
+            }
         }
     }
 
@@ -205,7 +235,7 @@ private constructor(
                     coordinator.syncQueueState()
                 }
                 removal.nextActiveIndex == PlaybackQueueState.NO_ACTIVE_INDEX -> {
-                    resetToIdle(nextTrack = null)
+                    coordinator.resetToIdle(nextTrack = null)
                 }
                 isActivePlayback && !removal.hasPassedQueueEnd -> {
                     coordinator.loadTrackAt(
@@ -214,7 +244,7 @@ private constructor(
                     )
                 }
                 else -> {
-                    resetToIdle(nextTrack = coordinator.queueState.currentTrack)
+                    coordinator.resetToIdle(nextTrack = coordinator.queueState.currentTrack)
                 }
             }
         }
@@ -230,13 +260,13 @@ private constructor(
             coordinator.stores.queueStore.loadQueue().getOrElse {
                 return
             }
-        val restored = hydrateSavedItems(saved.items)
+        val restored = coordinator.stores.hydrateSavedItems(saved.items)
         if (restored.isEmpty()) {
             return
         }
         val startIndex =
             restored
-                .indexOfFirst { (item, _) -> item.position == saved.currentPosition }
+                .indexOfFirst { [item, _] -> item.position == saved.currentPosition }
                 .coerceAtLeast(PlaybackQueueState.FIRST_INDEX)
         withContext(coordinator.stateDispatcher) {
             if (!coordinator.queueState.isEmpty) {
@@ -244,10 +274,11 @@ private constructor(
             }
             coordinator.queueState.restore(
                 entries =
-                    restored.map { (item, track) ->
+                    restored.map { [item, track] ->
                         RestoredTrackEntry(track = track, addedAtEpochMs = item.addedAtEpochMs)
                     },
                 startIndex = startIndex,
+                restoredOrigin = saved.origin,
             )
             val currentTrack = restored[startIndex].second
             state.update { current ->
@@ -262,36 +293,38 @@ private constructor(
             }
         }
     }
+}
 
-    private suspend fun hydrateSavedItems(items: List<QueueItem>): List<Pair<QueueItem, Track>> {
-        if (items.isEmpty()) {
-            return emptyList()
-        }
-        val orderedItems = items.sortedBy(QueueItem::position)
-        val tracksById =
-            coordinator.stores.trackLookup
-                .findTracksByIds(orderedItems.map(QueueItem::trackId))
-                .getOrElse {
-                    return emptyList()
-                }
-                .associateBy(Track::id)
-        return orderedItems.mapNotNull { item ->
-            tracksById[item.trackId]?.let { track -> item to track }
-        }
+private fun PlaybackSessionCoordinator.resetToIdle(nextTrack: Track?) {
+    cancelActiveLoad()
+    engine.clear()
+    mutableState.update {
+        PlaybackState(
+            status = PlaybackStatus.IDLE,
+            currentTrack = nextTrack,
+            positionMs = PlaybackSessionCoordinator.START_POSITION_MS,
+            durationMs = nextTrack?.durationMs ?: PlaybackSessionCoordinator.START_POSITION_MS,
+            activeStreamInfo = null,
+            queue = queueState.toPlaybackQueue(),
+        )
     }
+}
 
-    private fun resetToIdle(nextTrack: Track?) {
-        coordinator.cancelActiveLoad()
-        coordinator.engine.clear()
-        state.update {
-            PlaybackState(
-                status = PlaybackStatus.IDLE,
-                currentTrack = nextTrack,
-                positionMs = PlaybackSessionCoordinator.START_POSITION_MS,
-                durationMs = nextTrack?.durationMs ?: PlaybackSessionCoordinator.START_POSITION_MS,
-                activeStreamInfo = null,
-                queue = coordinator.queueState.toPlaybackQueue(),
-            )
-        }
+private suspend fun PlaybackStores.hydrateSavedItems(
+    items: List<QueueItem>,
+): List<Pair<QueueItem, Track>> {
+    if (items.isEmpty()) {
+        return emptyList()
+    }
+    val orderedItems = items.sortedBy(QueueItem::position)
+    val tracksById =
+        trackLookup
+            .findTracksByIds(orderedItems.map(QueueItem::trackId))
+            .getOrElse {
+                return emptyList()
+            }
+            .associateBy(Track::id)
+    return orderedItems.mapNotNull { item ->
+        tracksById[item.trackId]?.let { track -> item to track }
     }
 }

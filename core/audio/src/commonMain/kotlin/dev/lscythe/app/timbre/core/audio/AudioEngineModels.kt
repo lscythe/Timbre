@@ -39,5 +39,15 @@ sealed interface AudioEngineEvent {
 
     data class PositionUpdated(val positionMs: Long, val durationMs: Long) : AudioEngineEvent
 
+    data class StreamTelemetryUpdated(
+        val codec: String? = null,
+        val sampleRateHz: Int? = null,
+        val bitDepth: Int? = null,
+        val channelCount: Int? = null,
+        val bitrateKbps: Int? = null,
+        val liveBitrateKbps: Int? = null,
+        val containerFormat: String? = null,
+    ) : AudioEngineEvent
+
     data class Error(val error: AppError.Playback) : AudioEngineEvent
 }
