@@ -17,6 +17,7 @@
 
 package dev.lscythe.app.timbre
 
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.ReportDrawn
@@ -29,6 +30,18 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         WindowCompat.enableEdgeToEdge(window)
         super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            splashScreen.setOnExitAnimationListener { splashView ->
+                splashView
+                    .animate()
+                    .alpha(0f)
+                    .scaleX(SPLASH_EXIT_SCALE)
+                    .scaleY(SPLASH_EXIT_SCALE)
+                    .setDuration(SPLASH_EXIT_DURATION_MS)
+                    .withEndAction(splashView::remove)
+                    .start()
+            }
+        }
 
         val appGraph = (application as TimbreApplication).appGraph
         PlatformDiagnostics.attachActivity(
@@ -39,5 +52,10 @@ class MainActivity : ComponentActivity() {
             ReportDrawn()
             TimbreApp(appGraph = appGraph)
         }
+    }
+
+    private companion object {
+        const val SPLASH_EXIT_SCALE = 1.15f
+        const val SPLASH_EXIT_DURATION_MS = 220L
     }
 }
