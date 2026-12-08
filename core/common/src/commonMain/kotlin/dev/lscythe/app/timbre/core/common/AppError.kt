@@ -51,7 +51,9 @@ sealed interface AppError {
         ) : Playback
 
         data class AllProvidersExhausted(
+            val trackTitle: String,
             val attemptedSourceIds: List<String>,
+            val failures: List<AppError>,
             override val message: String,
         ) : Playback
     }
@@ -67,6 +69,7 @@ sealed interface AppError {
             override val message: String,
             override val cause: Throwable? = null,
             val isAuthorizationRequired: Boolean = false,
+            val isContentMissing: Boolean = false,
         ) : Source
     }
 

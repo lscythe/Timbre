@@ -176,6 +176,8 @@ class StreamResolverTest :
                         )
                         .shouldBeLeft()
                 noSourcesError.attemptedSourceIds.shouldBeEmpty()
+                noSourcesError.trackTitle shouldBe SampleTrack1.title
+                noSourcesError.failures.shouldBeEmpty()
 
                 val failingTrack =
                     SampleTrack1.copy(
@@ -204,6 +206,18 @@ class StreamResolverTest :
                         )
                         .shouldBeLeft()
                 exhausted.attemptedSourceIds.shouldContainExactly("source.one", "source.missing")
+                exhausted.trackTitle shouldBe SampleTrack1.title
+                exhausted.failures.shouldContainExactly(
+                    AppError.Source.ProviderFailure(
+                        sourceId = "source.one",
+                        message = "Missing",
+                        isContentMissing = true,
+                    ),
+                    AppError.Source.NotFound(
+                        sourceId = "source.missing",
+                        message = "Music source 'source.missing' is not registered",
+                    ),
+                )
             }
         }
 
