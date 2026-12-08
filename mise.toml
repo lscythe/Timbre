@@ -157,6 +157,22 @@ run = "./gradlew :app:android:assemblePlaystoreRelease"
 description = "Assemble Android FOSS release APK"
 run = "./gradlew :app:android:assembleFossRelease"
 
+[tasks."android:benchmark:foss"]
+description = "Run Android Macrobenchmarks on a connected device against the FOSS benchmark build"
+run = "./gradlew :benchmarks:connectedFossBenchmarkReleaseAndroidTest -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=Macrobenchmark"
+
+[tasks."android:benchmark:playstore"]
+description = "Run Android Macrobenchmarks on a connected device against the Playstore benchmark build"
+run = "./gradlew :benchmarks:connectedPlaystoreBenchmarkReleaseAndroidTest -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=Macrobenchmark"
+
+[tasks."android:profile:foss"]
+description = "Generate Baseline & Startup Profiles on a connected device (FOSS)"
+run = "./gradlew :app:android:generateFossReleaseBaselineProfile"
+
+[tasks."android:profile:playstore"]
+description = "Generate Baseline & Startup Profiles on a connected device (Playstore)"
+run = "./gradlew :app:android:generatePlaystoreReleaseBaselineProfile"
+
 [tasks."android:bundle"]
 description = "Build Android Playstore release App Bundle (AAB)"
 run = "./gradlew :app:android:bundlePlaystoreRelease"

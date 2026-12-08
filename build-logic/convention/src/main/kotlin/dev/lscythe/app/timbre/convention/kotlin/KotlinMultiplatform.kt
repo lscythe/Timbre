@@ -42,7 +42,10 @@ internal fun Project.configureKmpBaseLibrary() {
         iosArm64()
         iosSimulatorArm64()
 
-        compilerOptions { allWarningsAsErrors = allWarnings }
+        compilerOptions {
+            allWarningsAsErrors = allWarnings
+            freeCompilerArgs.addAll(KotlinLanguageFeatureFlags)
+        }
 
         sourceSets.commonMain.dependencies {
             implementation(libs.bundles.kmp.common)
@@ -100,6 +103,9 @@ internal fun Project.configureIosApplication(frameworkBaseName: String = "Shared
             }
         }
 
-        compilerOptions { allWarningsAsErrors = allWarnings }
+        compilerOptions {
+            allWarningsAsErrors = allWarnings
+            freeCompilerArgs.addAll(KotlinLanguageFeatureFlags)
+        }
     }
 }

@@ -16,3 +16,9 @@
  */
 
 plugins { alias(libs.plugins.timbre.kmp.library) }
+
+kotlin {
+    sourceSets {
+        commonTest.dependencies { implementation(libs.kotlinx.serialization.json) }
+    }
+}

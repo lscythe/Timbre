@@ -1,0 +1,176 @@
+/*
+ * Copyright (C) 2026 Lscythe
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package dev.lscythe.app.timbre.core.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import dev.lscythe.app.timbre.core.model.Track
+
+private const val MILLIS_PER_SECOND = 1_000L
+private const val SECONDS_PER_MINUTE = 60L
+private const val MINUTES_PER_HOUR = 60L
+private const val TWO_DIGIT_THRESHOLD = 10L
+private val TrackArtworkSize = 48.dp
+private val TrackRowHeight = 64.dp
+private val TrackRowHorizontalPadding = 16.dp
+private val TrackRowVerticalPadding = 8.dp
+private val TrackRowContentSpacing = 16.dp
+private val TrackMetadataSpacing = 2.dp
+
+/**
+ * Pre-resolved text styles and artwork defaults hoisted above lazy lists so each [TrackRow] avoids
+ * per-item Material theme lookups and `TextStyle.merge` allocations during fast scrolling.
+ */
+@Immutable
+class TrackRowStyle(
+    val titleStyle: TextStyle,
+    val playingTitleStyle: TextStyle,
+    val subtitleStyle: TextStyle,
+    val durationStyle: TextStyle,
+    val artworkDefaults: TimbreArtworkDefaults,
+)
+
+/** Remembers [TrackRowStyle] once per list container. */
+@Composable
+fun rememberTrackRowStyle(
+    artworkDefaults: TimbreArtworkDefaults = rememberTimbreArtworkDefaults(),
+): TrackRowStyle {
+    val typography = MaterialTheme.typography
+    val colorScheme = MaterialTheme.colorScheme
+    return remember(typography, colorScheme, artworkDefaults) {
+        TrackRowStyle(
+            titleStyle = typography.bodyLarge.copy(color = colorScheme.onSurface),
+            playingTitleStyle = typography.bodyLarge.copy(color = colorScheme.primary),
+            subtitleStyle = typography.bodyMedium.copy(color = colorScheme.onSurfaceVariant),
+            durationStyle = typography.labelMedium.copy(color = colorScheme.onSurfaceVariant),
+            artworkDefaults = artworkDefaults,
+        )
+    }
+}
+
+/**
+ * Displays a single [track] row with artwork, title (accented when [isPlaying]), artist and
+ * optional album subtitle, and formatted duration.
+ */
+@Composable
+fun TrackRow(
+    track: Track,
+    isPlaying: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    style: TrackRowStyle = rememberTrackRowStyle(),
+) {
+    val subtitle =
+        remember(track.artistDisplayName, track.albumTitle) {
+            buildTrackSubtitle(
+                artistDisplayName = track.artistDisplayName,
+                albumTitle = track.albumTitle,
+            )
+        }
+    val durationLabel = remember(track.durationMs) { formatDurationMs(track.durationMs) }
+
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(TrackRowHeight)
+                .clickable(onClick = onClick)
+                .padding(
+                    horizontal = TrackRowHorizontalPadding,
+                    vertical = TrackRowVerticalPadding,
+                ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(TrackRowContentSpacing),
+    ) {
+        TimbreArtwork(
+            artworkUri = track.artworkUri,
+            contentDescription = null,
+            modifier = Modifier.size(TrackArtworkSize),
+            defaults = style.artworkDefaults,
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(TrackMetadataSpacing),
+        ) {
+            BasicText(
+                text = track.title,
+                style = if (isPlaying) style.playingTitleStyle else style.titleStyle,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (subtitle.isNotEmpty()) {
+                BasicText(
+                    text = subtitle,
+                    style = style.subtitleStyle,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        BasicText(
+            text = durationLabel,
+            style = style.durationStyle,
+            maxLines = 1,
+        )
+    }
+}
+
+/**
+ * Formats [durationMs] into `m:ss` (under one hour) or `h:mm:ss` (one hour or longer). Negative
+ * durations are clamped to `0:00`.
+ */
+fun formatDurationMs(durationMs: Long): String {
+    val totalSeconds = durationMs.coerceAtLeast(0L) / MILLIS_PER_SECOND
+    val hours = totalSeconds / (SECONDS_PER_MINUTE * MINUTES_PER_HOUR)
+    val minutes = totalSeconds / SECONDS_PER_MINUTE % MINUTES_PER_HOUR
+    val seconds = totalSeconds % SECONDS_PER_MINUTE
+    val paddedSeconds = seconds.padTwoDigits()
+    return if (hours > 0L) {
+        "$hours:${minutes.padTwoDigits()}:$paddedSeconds"
+    } else {
+        "$minutes:$paddedSeconds"
+    }
+}
+
+private fun buildTrackSubtitle(artistDisplayName: String, albumTitle: String?): String {
+    val cleanArtist = artistDisplayName.trim()
+    val cleanAlbum = albumTitle?.trim().orEmpty()
+    return when {
+        cleanArtist.isNotEmpty() && cleanAlbum.isNotEmpty() -> "$cleanArtist · $cleanAlbum"
+        cleanArtist.isNotEmpty() -> cleanArtist
+        else -> cleanAlbum
+    }
+}
+
+private fun Long.padTwoDigits(): String = if (this < TWO_DIGIT_THRESHOLD) "0$this" else "$this"

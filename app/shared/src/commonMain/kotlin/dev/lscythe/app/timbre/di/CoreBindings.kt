@@ -17,21 +17,20 @@
 
 package dev.lscythe.app.timbre.di
 
+import androidx.appstate.statestore.StateStore
 import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.common.BuildCapabilities
 import dev.lscythe.app.timbre.core.common.CrashReporter
 import dev.lscythe.app.timbre.core.database.TimbreDatabase
 import dev.lscythe.app.timbre.core.database.createTimbreDatabase
-import dev.lscythe.app.timbre.core.navigation.EntryProviderInstaller
 import dev.lscythe.app.timbre.core.preferences.SecureCredentialStore
 import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
 import dev.lscythe.app.timbre.core.preferences.createTimbreSettingsDataStore
 import dev.lscythe.app.timbre.core.source.SourceRegistry
+import dev.lscythe.app.timbre.core.ui.createTimbreStateStore
 import dev.lscythe.app.timbre.extension.api.MusicSource
-import dev.lscythe.app.timbre.ui.corePlaceholderEntries
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
-import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
@@ -84,6 +83,18 @@ object CoreBindings {
 
     @SingleIn(AppScope::class)
     @Provides
+    fun provideStateStore(
+        platform: PlatformDependencies,
+        appScope: CoroutineScope,
+    ): StateStore =
+        createTimbreStateStore(
+            fileSystem = platform.fileSystem,
+            producePath = platform.stateStorePath,
+            scope = appScope,
+        )
+
+    @SingleIn(AppScope::class)
+    @Provides
     fun provideSourceRegistry(
         builtInSources: Set<MusicSource>,
         platform: PlatformDependencies,
@@ -94,11 +105,4 @@ object CoreBindings {
             externalExtensionLoader = platform.externalExtensionLoader,
             scope = appScope,
         )
-
-    @Provides
-    @IntoSet
-    fun provideCorePlaceholderEntries(
-        settingsRepository: TimbreSettingsRepository,
-        buildCapabilities: BuildCapabilities,
-    ): EntryProviderInstaller = corePlaceholderEntries(settingsRepository, buildCapabilities)
 }

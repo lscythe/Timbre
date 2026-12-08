@@ -33,6 +33,11 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
+internal val KotlinLanguageFeatureFlags: List<String> =
+    listOf(
+        "-Xfull-value-classes",
+    )
+
 internal fun Project.configureKotlinToolchain() {
     val toolchain = jvmToolchainVersion
     val target = jvmTarget
@@ -60,6 +65,7 @@ internal fun Project.configureKotlinToolchain() {
             compilerOptions {
                 jvmTarget = target
                 allWarningsAsErrors = allWarnings
+                freeCompilerArgs.addAll(KotlinLanguageFeatureFlags)
             }
         }
     }
@@ -72,6 +78,9 @@ internal fun Project.configureKotlinToolchain() {
             }
         }
         extensions.findByType(KotlinBaseExtension::class.java)?.jvmToolchain(toolchain)
+        tasks.withType<KotlinJvmCompile>().configureEach {
+            compilerOptions { freeCompilerArgs.addAll(KotlinLanguageFeatureFlags) }
+        }
     }
 
     pluginManager.withPlugin("com.android.library") {
@@ -82,6 +91,9 @@ internal fun Project.configureKotlinToolchain() {
             }
         }
         extensions.findByType(KotlinBaseExtension::class.java)?.jvmToolchain(toolchain)
+        tasks.withType<KotlinJvmCompile>().configureEach {
+            compilerOptions { freeCompilerArgs.addAll(KotlinLanguageFeatureFlags) }
+        }
     }
 
     tasks.withType<KotlinJvmCompile>().configureEach {

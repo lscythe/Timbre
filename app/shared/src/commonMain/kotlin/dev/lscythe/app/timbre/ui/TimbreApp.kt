@@ -18,9 +18,16 @@
 package dev.lscythe.app.timbre.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -39,12 +46,18 @@ import dev.lscythe.app.timbre.core.navigation.TopLevelRoutes
 import dev.lscythe.app.timbre.core.navigation.rememberNavigationState
 import dev.lscythe.app.timbre.core.preferences.ThemeMode
 import dev.lscythe.app.timbre.core.preferences.TimbreSettings
-import dev.lscythe.app.timbre.core.resources.Discover
-import dev.lscythe.app.timbre.core.resources.Home
-import dev.lscythe.app.timbre.core.resources.Library
-import dev.lscythe.app.timbre.core.resources.Settings
-import dev.lscythe.app.timbre.core.resources.TimbreIcons
+import dev.lscythe.app.timbre.core.resources.icons.Discover
+import dev.lscythe.app.timbre.core.resources.icons.Home
+import dev.lscythe.app.timbre.core.resources.icons.Library
+import dev.lscythe.app.timbre.core.resources.icons.Settings
+import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import dev.lscythe.app.timbre.di.TimbreAppGraph
+import dev.lscythe.app.timbre.feature.player.MiniPlayerBar
+import dev.lscythe.app.timbre.feature.player.NowPlayingRoute
+import dev.lscythe.app.timbre.feature.player.PlayerRouteSerializersModule
+import dev.lscythe.app.timbre.feature.player.PlayerViewModel
+import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.collections.immutable.toImmutableList
 
 @Composable
@@ -52,6 +65,26 @@ fun TimbreApp(
     appGraph: TimbreAppGraph,
     modifier: Modifier = Modifier,
 ) {
+    CompositionLocalProvider(
+        LocalMetroViewModelFactory provides appGraph.metroViewModelFactory,
+    ) {
+        TimbreAppContent(appGraph = appGraph, modifier = modifier)
+    }
+}
+
+@Composable
+private fun TimbreAppContent(
+    appGraph: TimbreAppGraph,
+    modifier: Modifier = Modifier,
+    playerViewModel: PlayerViewModel = metroViewModel(),
+) {
+    LaunchedEffect(appGraph) { appGraph.playbackController.restoreSavedQueue() }
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(playerViewModel) {
+        playerViewModel.errors.collect { error -> snackbarHostState.showSnackbar(error.message) }
+    }
+
     val settings by
         appGraph.settingsRepository.settings.collectAsStateWithLifecycle(TimbreSettings())
     val isDarkTheme =
@@ -60,7 +93,8 @@ fun TimbreApp(
             ThemeMode.LIGHT -> false
             ThemeMode.DARK -> true
         }
-    val navigationState = rememberNavigationState()
+    val navigationState =
+        rememberNavigationState(additionalSerializers = PlayerRouteSerializersModule)
     val navigator = remember(navigationState) { Navigator(navigationState) }
     val provider =
         remember(appGraph, navigator) {
@@ -80,17 +114,52 @@ fun TimbreApp(
                 }
                 .toImmutableList()
         }
+    val isMiniPlayerVisible by
+        remember(playerViewModel, navigationState) {
+            derivedStateOf {
+                playerViewModel.uiState.value.currentTrack != null &&
+                    navigationState.currentBackStack.lastOrNull() != NowPlayingRoute
+            }
+        }
+    val openNowPlaying =
+        remember(navigationState, navigator) {
+            {
+                if (navigationState.currentBackStack.lastOrNull() != NowPlayingRoute) {
+                    navigator.navigate(NowPlayingRoute)
+                }
+            }
+        }
+    val miniPlayerSlot: (@Composable () -> Unit)? =
+        if (isMiniPlayerVisible) {
+            {
+                MiniPlayerBar(
+                    state = playerViewModel.uiState.value,
+                    onTogglePlayPause = playerViewModel::onTogglePlayPause,
+                    onSkipNext = playerViewModel::onSkipNext,
+                    onOpenNowPlaying = openNowPlaying,
+                )
+            }
+        } else {
+            null
+        }
 
     TimbreTheme(isDarkTheme = isDarkTheme) {
         TimbreAdaptiveScaffold(
             destinations = destinations,
             modifier = modifier,
+            miniPlayerSlot = miniPlayerSlot,
         ) {
-            NavDisplay(
-                backStack = navigationState.currentBackStack,
-                onBack = { navigator.goBack() },
-                entryProvider = provider,
-            )
+            Box {
+                NavDisplay(
+                    backStack = navigationState.currentBackStack,
+                    onBack = { navigator.goBack() },
+                    entryProvider = provider,
+                )
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
         }
     }
 }
@@ -98,15 +167,15 @@ fun TimbreApp(
 private fun TopLevelRoute.label(): String =
     when (this) {
         HomeRoute -> "Home"
-        LibraryRoute -> "Library"
         DiscoverRoute -> "Discover"
+        LibraryRoute -> "Library"
         SettingsRoute -> "Settings"
     }
 
 private fun TopLevelRoute.icon(): ImageVector =
     when (this) {
         HomeRoute -> TimbreIcons.Home
-        LibraryRoute -> TimbreIcons.Library
         DiscoverRoute -> TimbreIcons.Discover
+        LibraryRoute -> TimbreIcons.Library
         SettingsRoute -> TimbreIcons.Settings
     }

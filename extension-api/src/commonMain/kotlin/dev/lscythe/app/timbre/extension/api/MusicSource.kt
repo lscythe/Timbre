@@ -29,3 +29,7 @@ interface MusicSource {
         requestedQuality: SourceAudioQuality,
     ): Either<ExtensionError, List<StreamCandidate>>
 }
+
+interface CatalogMusicSource : MusicSource {
+    suspend fun scanCatalog(): Either<ExtensionError, CatalogScan>
+}

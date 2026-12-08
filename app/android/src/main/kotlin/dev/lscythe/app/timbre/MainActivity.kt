@@ -19,8 +19,10 @@ package dev.lscythe.app.timbre
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.ReportDrawn
 import androidx.activity.compose.setContent
 import androidx.core.view.WindowCompat
+import dev.lscythe.app.timbre.diagnostics.PlatformDiagnostics
 import dev.lscythe.app.timbre.ui.TimbreApp
 
 class MainActivity : ComponentActivity() {
@@ -29,6 +31,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         val appGraph = (application as TimbreApplication).appGraph
-        setContent { TimbreApp(appGraph = appGraph) }
+        PlatformDiagnostics.attachActivity(
+            activity = this,
+            crashReporter = appGraph.crashReporter,
+        )
+        setContent {
+            ReportDrawn()
+            TimbreApp(appGraph = appGraph)
+        }
     }
 }

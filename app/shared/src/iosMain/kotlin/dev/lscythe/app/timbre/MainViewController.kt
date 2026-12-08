@@ -18,6 +18,7 @@
 package dev.lscythe.app.timbre
 
 import androidx.compose.ui.window.ComposeUIViewController
+import dev.lscythe.app.timbre.core.audio.IosAudioEngine
 import dev.lscythe.app.timbre.core.common.BuildCapabilities
 import dev.lscythe.app.timbre.core.common.DistributionChannel
 import dev.lscythe.app.timbre.core.database.IosDatabaseDriverFactory
@@ -25,6 +26,7 @@ import dev.lscythe.app.timbre.core.preferences.IosSecureCredentialStore
 import dev.lscythe.app.timbre.core.source.NoOpExternalExtensionLoader
 import dev.lscythe.app.timbre.di.PlatformDependencies
 import dev.lscythe.app.timbre.di.createTimbreAppGraph
+import dev.lscythe.app.timbre.source.local.IosLocalAudioScanner
 import dev.lscythe.app.timbre.ui.TimbreApp
 import kotlinx.cinterop.ExperimentalForeignApi
 import okio.FileSystem
@@ -33,7 +35,9 @@ import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSUserDomainMask
 
-@OptIn(ExperimentalForeignApi::class)
+private const val SETTINGS_FILE_NAME = "timbre_settings.json"
+private const val STATE_STORE_FILE_NAME = "timbre_state_store.preferences_pb"
+
 fun mainViewController() =
     createTimbreAppGraph(
             PlatformDependencies(
@@ -50,20 +54,23 @@ fun mainViewController() =
                 databaseDriverFactory = IosDatabaseDriverFactory(),
                 credentialStore = IosSecureCredentialStore(),
                 fileSystem = FileSystem.SYSTEM,
-                settingsPath = {
-                    val documentsDir =
-                        NSFileManager.defaultManager
-                            .URLForDirectory(
-                                directory = NSDocumentDirectory,
-                                inDomain = NSUserDomainMask,
-                                appropriateForURL = null,
-                                create = true,
-                                error = null,
-                            )
-                            ?.path
-                            .orEmpty()
-                    "$documentsDir/timbre_settings.json".toPath()
-                },
+                settingsPath = { "${resolveDocumentsDir()}/$SETTINGS_FILE_NAME".toPath() },
+                stateStorePath = { "${resolveDocumentsDir()}/$STATE_STORE_FILE_NAME".toPath() },
+                localAudioScanner = IosLocalAudioScanner(),
+                audioEngine = IosAudioEngine(),
             ),
         )
         .let { appGraph -> ComposeUIViewController { TimbreApp(appGraph = appGraph) } }
+
+@OptIn(ExperimentalForeignApi::class)
+private fun resolveDocumentsDir(): String =
+    NSFileManager.defaultManager
+        .URLForDirectory(
+            directory = NSDocumentDirectory,
+            inDomain = NSUserDomainMask,
+            appropriateForURL = null,
+            create = true,
+            error = null,
+        )
+        ?.path
+        .orEmpty()

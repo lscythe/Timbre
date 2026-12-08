@@ -17,11 +17,15 @@
 
 package dev.lscythe.app.timbre.di
 
+import androidx.appstate.statestore.StateStore
+import dev.lscythe.app.timbre.core.audio.PlatformAudioEngine
+import dev.lscythe.app.timbre.core.audio.PlaybackController
 import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.common.BuildCapabilities
 import dev.lscythe.app.timbre.core.common.CrashReporter
 import dev.lscythe.app.timbre.core.common.DefaultAppDispatchers
 import dev.lscythe.app.timbre.core.common.NoOpCrashReporter
+import dev.lscythe.app.timbre.core.data.LibraryRepository
 import dev.lscythe.app.timbre.core.database.DatabaseDriverFactory
 import dev.lscythe.app.timbre.core.database.TimbreDatabase
 import dev.lscythe.app.timbre.core.navigation.EntryProviderInstaller
@@ -30,12 +34,14 @@ import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
 import dev.lscythe.app.timbre.core.source.ExternalExtensionLoader
 import dev.lscythe.app.timbre.core.source.SourceRegistry
 import dev.lscythe.app.timbre.extension.api.MusicSource
+import dev.lscythe.app.timbre.source.local.LocalAudioScanner
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Multibinds
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metro.createGraphFactory
+import dev.zacsweers.metrox.viewmodel.ViewModelGraph
 import okio.FileSystem
 import okio.Path
 
@@ -46,6 +52,9 @@ data class PlatformDependencies(
     val credentialStore: SecureCredentialStore,
     val fileSystem: FileSystem,
     val settingsPath: () -> Path,
+    val stateStorePath: () -> Path,
+    val localAudioScanner: LocalAudioScanner,
+    val audioEngine: PlatformAudioEngine,
     val crashReporter: CrashReporter = NoOpCrashReporter,
     val dispatchers: AppDispatchers = DefaultAppDispatchers,
 )
@@ -53,9 +62,9 @@ data class PlatformDependencies(
 @SingleIn(AppScope::class)
 @DependencyGraph(
     scope = AppScope::class,
-    bindingContainers = [CoreBindings::class],
+    bindingContainers = [CoreBindings::class, FeatureBindings::class],
 )
-interface TimbreAppGraph {
+interface TimbreAppGraph : ViewModelGraph {
     @Multibinds(allowEmpty = true) val builtInSources: Set<MusicSource>
     val buildCapabilities: BuildCapabilities
     val crashReporter: CrashReporter
@@ -63,8 +72,11 @@ interface TimbreAppGraph {
     val database: TimbreDatabase
     val dispatchers: AppDispatchers
     val entryProviderInstallers: Set<EntryProviderInstaller>
+    val libraryRepository: LibraryRepository
+    val playbackController: PlaybackController
     val settingsRepository: TimbreSettingsRepository
     val sourceRegistry: SourceRegistry
+    val stateStore: StateStore
 
     @DependencyGraph.Factory
     interface Factory {

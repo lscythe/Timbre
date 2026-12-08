@@ -38,7 +38,9 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            api(project(":core:audio"))
             api(project(":core:common"))
+            api(project(":core:data"))
             api(project(":core:database"))
             api(project(":core:designsystem"))
             api(project(":core:model"))
@@ -46,8 +48,14 @@ kotlin {
             api(project(":core:preferences"))
             api(project(":core:resources"))
             api(project(":core:source"))
+            api(project(":core:ui"))
             api(project(":extension-api"))
+            api(project(":feature:library"))
+            api(project(":feature:player"))
+            api(project(":source:local"))
+            api(libs.metrox.viewmodel)
             implementation(libs.bundles.lifecycle.compose)
+            implementation(libs.metrox.viewmodel.compose)
         }
         getByName("androidDeviceTest").dependencies { implementation(libs.androidx.testRunner) }
     }

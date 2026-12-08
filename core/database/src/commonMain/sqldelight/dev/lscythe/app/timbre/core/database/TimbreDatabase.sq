@@ -87,7 +87,8 @@ CREATE TABLE queue_item (
     position INTEGER NOT NULL PRIMARY KEY,
     track_id TEXT NOT NULL REFERENCES track(id) ON DELETE CASCADE,
     source_id TEXT NOT NULL,
-    added_at INTEGER NOT NULL
+    added_at INTEGER NOT NULL,
+    is_current INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE play_event (
@@ -129,43 +130,162 @@ CREATE TABLE server_account (
     created_at INTEGER NOT NULL
 );
 
-CREATE VIRTUAL TABLE track_fts USING fts5(
-    track_id UNINDEXED,
+CREATE VIRTUAL TABLE track_fts USING fts4(
+    track_id,
     title,
     artist_display_name,
     album_title,
-    genres
+    genres,
+    notindexed=track_id,
+    tokenize=unicode61
 );
 
 upsertArtist:
-INSERT OR REPLACE INTO artist(id, name, sort_name, artwork_uri, updated_at)
-VALUES (?, ?, ?, ?, ?);
+INSERT INTO artist(id, name, sort_name, artwork_uri, updated_at)
+VALUES (?, ?, ?, ?, ?)
+ON CONFLICT(id) DO UPDATE SET
+    name = excluded.name,
+    sort_name = excluded.sort_name,
+    artwork_uri = excluded.artwork_uri,
+    updated_at = excluded.updated_at;
+
+selectAllArtists:
+SELECT * FROM artist ORDER BY COALESCE(sort_name, name) ASC;
 
 upsertAlbum:
-INSERT OR REPLACE INTO album(id, title, artist_id, artist_name, release_year, artwork_uri, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?);
+INSERT INTO album(id, title, artist_id, artist_name, release_year, artwork_uri, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT(id) DO UPDATE SET
+    title = excluded.title,
+    artist_id = excluded.artist_id,
+    artist_name = excluded.artist_name,
+    release_year = coalesce(excluded.release_year, album.release_year),
+    artwork_uri = coalesce(excluded.artwork_uri, album.artwork_uri),
+    updated_at = excluded.updated_at;
+
+selectAllAlbums:
+SELECT * FROM album ORDER BY title ASC;
 
 upsertTrack:
-INSERT OR REPLACE INTO track(
+INSERT INTO track(
     id, title, album_id, artist_display_name, track_number, disc_number,
     duration_ms, release_year, artwork_uri, is_favorite, added_at
 )
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT(id) DO UPDATE SET
+    title = excluded.title,
+    album_id = excluded.album_id,
+    artist_display_name = excluded.artist_display_name,
+    track_number = excluded.track_number,
+    disc_number = excluded.disc_number,
+    duration_ms = excluded.duration_ms,
+    release_year = excluded.release_year,
+    artwork_uri = excluded.artwork_uri,
+    is_favorite = excluded.is_favorite,
+    added_at = excluded.added_at;
 
 selectAllTracks:
 SELECT * FROM track ORDER BY added_at DESC;
 
+selectTrackById:
+SELECT * FROM track WHERE id = ?;
+
+selectTracksByAlbumId:
+SELECT * FROM track
+WHERE album_id = ?
+ORDER BY COALESCE(disc_number, 1) ASC, COALESCE(track_number, 9999) ASC, title ASC;
+
+selectTracksByArtistId:
+SELECT t.* FROM track t
+INNER JOIN track_artist ta ON t.id = ta.track_id
+WHERE ta.artist_id = ?
+ORDER BY t.title ASC;
+
+updateTrackFavorite:
+UPDATE track SET is_favorite = ? WHERE id = ?;
+
 deleteTrackById:
 DELETE FROM track WHERE id = ?;
 
+upsertTrackArtist:
+INSERT INTO track_artist(track_id, artist_id, position)
+VALUES (?, ?, ?)
+ON CONFLICT(track_id, artist_id) DO UPDATE SET
+    position = excluded.position;
+
+selectAllTrackArtists:
+SELECT * FROM track_artist ORDER BY position ASC;
+
+deleteTrackArtistsByTrackId:
+DELETE FROM track_artist WHERE track_id = ?;
+
 upsertTrackSource:
-INSERT OR REPLACE INTO track_source(
+INSERT INTO track_source(
     id, track_id, source_id, provider_track_id, uri, mime_type, available_qualities_json, priority
 )
-VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT(id) DO UPDATE SET
+    track_id = excluded.track_id,
+    source_id = excluded.source_id,
+    provider_track_id = excluded.provider_track_id,
+    uri = excluded.uri,
+    mime_type = excluded.mime_type,
+    available_qualities_json = excluded.available_qualities_json,
+    priority = excluded.priority;
+
+selectAllTrackSources:
+SELECT * FROM track_source ORDER BY priority ASC;
 
 selectTrackSourcesByTrackId:
 SELECT * FROM track_source WHERE track_id = ? ORDER BY priority ASC;
+
+selectTrackSourcesBySourceId:
+SELECT * FROM track_source WHERE source_id = ?;
+
+deleteTrackSourceById:
+DELETE FROM track_source WHERE id = ?;
+
+deleteOrphanTracks:
+DELETE FROM track WHERE id NOT IN (SELECT DISTINCT track_id FROM track_source);
+
+deleteOrphanAlbums:
+DELETE FROM album WHERE id NOT IN (SELECT DISTINCT album_id FROM track WHERE album_id IS NOT NULL);
+
+deleteOrphanArtists:
+DELETE FROM artist
+WHERE id NOT IN (SELECT DISTINCT artist_id FROM track_artist)
+AND id NOT IN (SELECT DISTINCT artist_id FROM album WHERE artist_id IS NOT NULL);
+
+upsertGenre:
+INSERT INTO genre(id, primary_genre, subgenre, everynoise_slug)
+VALUES (?, ?, ?, ?)
+ON CONFLICT(id) DO UPDATE SET
+    primary_genre = excluded.primary_genre,
+    subgenre = excluded.subgenre,
+    everynoise_slug = excluded.everynoise_slug;
+
+upsertTrackGenre:
+INSERT OR IGNORE INTO track_genre(track_id, genre_id)
+VALUES (?, ?);
+
+selectAllTrackGenres:
+SELECT tg.track_id, g.primary_genre, g.subgenre, g.everynoise_slug
+FROM track_genre tg
+INNER JOIN genre g ON tg.genre_id = g.id
+ORDER BY g.primary_genre ASC;
+
+deleteTrackGenresByTrackId:
+DELETE FROM track_genre WHERE track_id = ?;
+
+selectQueueItems:
+SELECT * FROM queue_item ORDER BY position ASC;
+
+clearQueueItems:
+DELETE FROM queue_item;
+
+insertQueueItemIfTrackExists:
+INSERT INTO queue_item(position, track_id, source_id, added_at, is_current)
+SELECT :position, id, :source_id, :added_at, :is_current FROM track WHERE id = :track_id;
 
 upsertPlaylist:
 INSERT OR REPLACE INTO playlist(
@@ -215,12 +335,27 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?);
 selectEnabledServerAccounts:
 SELECT * FROM server_account WHERE is_enabled = 1 ORDER BY display_name ASC;
 
-upsertTrackFts:
-INSERT INTO track_fts(track_id, title, artist_display_name, album_title, genres)
-VALUES (?, ?, ?, ?, ?);
+clearTrackFts:
+DELETE FROM track_fts;
 
-deleteTrackFts:
-DELETE FROM track_fts WHERE track_id = ?;
+rebuildTrackFts:
+INSERT INTO track_fts(track_id, title, artist_display_name, album_title, genres)
+SELECT
+    t.id,
+    t.title,
+    t.artist_display_name,
+    COALESCE(a.title, ''),
+    COALESCE(
+        (
+            SELECT group_concat(g.primary_genre, ' ')
+            FROM track_genre tg
+            INNER JOIN genre g ON tg.genre_id = g.id
+            WHERE tg.track_id = t.id
+        ),
+        ''
+    )
+FROM track t
+LEFT JOIN album a ON t.album_id = a.id;
 
 searchTrackIdsFts:
 SELECT track_id FROM track_fts WHERE track_fts MATCH ?;

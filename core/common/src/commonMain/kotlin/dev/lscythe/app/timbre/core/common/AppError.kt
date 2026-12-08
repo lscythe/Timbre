@@ -46,6 +46,10 @@ sealed interface AppError {
             override val message: String,
         ) : Playback
 
+        data class StreamUnavailable(
+            override val message: String,
+        ) : Playback
+
         data class AllProvidersExhausted(
             val attemptedSourceIds: List<String>,
             override val message: String,
@@ -62,6 +66,7 @@ sealed interface AppError {
             val sourceId: String,
             override val message: String,
             override val cause: Throwable? = null,
+            val isAuthorizationRequired: Boolean = false,
         ) : Source
     }
 

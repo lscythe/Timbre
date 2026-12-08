@@ -29,25 +29,25 @@ import kotlinx.serialization.modules.subclass
 
 @Serializable data object HomeRoute : TopLevelRoute
 
-@Serializable data object LibraryRoute : TopLevelRoute
-
 @Serializable data object DiscoverRoute : TopLevelRoute
+
+@Serializable data object LibraryRoute : TopLevelRoute
 
 @Serializable data object SettingsRoute : TopLevelRoute
 
 val TopLevelRoutes: ImmutableList<TopLevelRoute> =
     persistentListOf(
         HomeRoute,
-        LibraryRoute,
         DiscoverRoute,
+        LibraryRoute,
         SettingsRoute,
     )
 
 val TopLevelRouteSerializersModule: SerializersModule = SerializersModule {
     polymorphic(NavKey::class) {
         subclass(HomeRoute::class)
-        subclass(LibraryRoute::class)
         subclass(DiscoverRoute::class)
+        subclass(LibraryRoute::class)
         subclass(SettingsRoute::class)
     }
 }
