@@ -74,4 +74,50 @@ class ConventionsArchitectureTest :
                 .filterNot { it.name.endsWith("ViewModelTest") }
                 .assertTrue { koClass -> koClass.hasParentWithName("FunSpec") }
         }
+
+        test("UI models (*Ui and *UiState) in core:ui and feature modules are Compose-stable") {
+            val uiModelClasses =
+                (ArchitectureScopes.productionFilesIn("core/ui") +
+                        ArchitectureScopes.productionFilesIn("feature"))
+                    .flatMap { it.classes() }
+                    .filter { koClass ->
+                        koClass.name.endsWith("Ui") || koClass.name.endsWith("UiState")
+                    }
+
+            uiModelClasses.shouldNotBeEmpty()
+            uiModelClasses.assertTrue { koClass ->
+                koClass.hasAnnotationWithName("Immutable") ||
+                    koClass.hasAnnotationWithName("Stable")
+            }
+        }
+
+        test(
+            "screens, sheets, and core:ui composables take UI models, not domain entities",
+        ) {
+            val forbiddenDomainModelImports =
+                listOf(
+                    "dev.lscythe.app.timbre.core.model.Track",
+                    "dev.lscythe.app.timbre.core.model.Album",
+                    "dev.lscythe.app.timbre.core.model.Artist",
+                    "dev.lscythe.app.timbre.core.model.AudioStreamInfo",
+                    "dev.lscythe.app.timbre.core.model.PlaybackState",
+                    "dev.lscythe.app.timbre.core.model.PlaybackQueue",
+                )
+            val uiFiles =
+                ArchitectureScopes.productionFilesIn("core/ui").filterNot { file ->
+                    file.path.replace('\\', '/').contains("/core/ui/model/")
+                } +
+                    ArchitectureScopes.productionFilesIn("feature").filter { file ->
+                        val name = file.name
+                        name.endsWith("Screen") ||
+                            name.endsWith("Sheet") ||
+                            name.endsWith("Bar") ||
+                            name.endsWith("UiState")
+                    }
+
+            uiFiles.shouldNotBeEmpty()
+            uiFiles.assertFalse { file ->
+                file.imports.any { importDecl -> importDecl.name in forbiddenDomainModelImports }
+            }
+        }
     })
