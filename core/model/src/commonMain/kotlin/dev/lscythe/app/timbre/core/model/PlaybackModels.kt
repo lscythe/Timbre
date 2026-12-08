@@ -42,6 +42,7 @@ data class QueueItem(
     val trackId: TrackId,
     val sourceId: SourceId,
     val addedAtEpochMs: Long = 0L,
+    val entryId: Long = 0L,
 )
 
 @Serializable
@@ -50,6 +51,7 @@ data class PlaybackQueue(
     val currentIndex: Int = -1,
     val repeatMode: RepeatMode = RepeatMode.OFF,
     val isShuffled: Boolean = false,
+    val origin: PlaybackOrigin = PlaybackOrigin.LibrarySongs,
 )
 
 @Serializable
