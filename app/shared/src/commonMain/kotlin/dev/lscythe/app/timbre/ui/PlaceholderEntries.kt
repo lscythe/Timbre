@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.lscythe.app.timbre.core.common.BuildCapabilities
+import dev.lscythe.app.timbre.core.model.ArtworkDisplayStyle
 import dev.lscythe.app.timbre.core.model.AudioDeviceCapabilities
 import dev.lscythe.app.timbre.core.model.AudioQuality
 import dev.lscythe.app.timbre.core.model.AudioStreamInfo
@@ -172,6 +173,36 @@ private fun SettingsPreviewScreen(
                 }
             },
         )
+        Text(
+            text = "Artwork Style",
+            style = MaterialTheme.typography.titleMedium,
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ArtworkDisplayStyle.entries.forEach { style ->
+                FilterChip(
+                    selected = settings.artworkDisplayStyle == style,
+                    onClick = {
+                        coroutineScope.launch {
+                            settingsRepository.update { current ->
+                                current.copy(artworkDisplayStyle = style)
+                            }
+                        }
+                    },
+                    label = {
+                        Text(
+                            text =
+                                when (style) {
+                                    ArtworkDisplayStyle.COVER -> "Cover"
+                                    ArtworkDisplayStyle.DOTS -> "Dots"
+                                },
+                        )
+                    },
+                )
+            }
+        }
         Card(modifier = Modifier.fillMaxWidth()) {
             val isExternalSupported = buildCapabilities.isExternalExtensionsSupported
             val distributionSummary =
