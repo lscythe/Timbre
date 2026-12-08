@@ -36,11 +36,15 @@ import dev.lscythe.app.timbre.core.data.QueueRepository
 import dev.lscythe.app.timbre.core.database.JvmDatabaseDriverFactory
 import dev.lscythe.app.timbre.core.database.createTimbreDatabase
 import dev.lscythe.app.timbre.core.model.AudioDeviceCapabilities
+import dev.lscythe.app.timbre.core.model.PlaybackOrigin
 import dev.lscythe.app.timbre.core.model.SourceId
+import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.preferences.TimbreSettings
 import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
 import dev.lscythe.app.timbre.core.source.NoOpExternalExtensionLoader
 import dev.lscythe.app.timbre.core.source.SourceRegistry
+import dev.lscythe.app.timbre.core.ui.LibraryOriginJump
+import dev.lscythe.app.timbre.core.ui.LibraryOriginJumpKey
 import dev.lscythe.app.timbre.core.ui.createInMemoryTimbreStateStore
 import dev.lscythe.app.timbre.extension.api.CatalogMusicSource
 import dev.lscythe.app.timbre.extension.api.CatalogScan
@@ -51,6 +55,7 @@ import dev.lscythe.app.timbre.extension.api.SourceAudioQuality
 import dev.lscythe.app.timbre.extension.api.SourceTrack
 import dev.lscythe.app.timbre.extension.api.StreamCandidate
 import io.kotest.core.spec.style.BehaviorSpec
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldHaveSize
@@ -130,11 +135,9 @@ class LibraryViewModelTest :
                         val harness = createHarness()
                         harness.scanAndSettle(expectedTrackCount = SampleTracks.size)
 
-                        val tracks = harness.viewModel.uiState.value.tracks
-                        val targetIndex = 1
-                        val targetTrack = tracks[targetIndex]
+                        val targetTrack = harness.viewModel.uiState.value.tracks[1]
 
-                        harness.viewModel.onTrackClicked(tracks = tracks, index = targetIndex)
+                        harness.viewModel.onTrackClicked(trackId = targetTrack.id)
                         harness.settleUiState { state ->
                             state.currentlyPlayingTrackId == targetTrack.id
                         }
@@ -143,7 +146,86 @@ class LibraryViewModelTest :
                             targetTrack.id
                         harness.playbackController.state.value.currentTrack?.id shouldBe
                             targetTrack.id
+                        harness.playbackController.state.value.queue.origin shouldBe
+                            PlaybackOrigin.LibrarySongs
                         harness.engine.loadedStreams.shouldHaveSize(1)
+                    }
+                }
+
+                Then("a track that is no longer listed starts nothing") {
+                    runTest {
+                        val harness = createHarness()
+                        harness.scanAndSettle(expectedTrackCount = SampleTracks.size)
+
+                        harness.viewModel.onTrackClicked(trackId = TrackId("removed-track"))
+                        harness.settleUiState { true }
+
+                        harness.playbackController.state.value.currentTrack shouldBe null
+                        harness.engine.loadedStreams.shouldBeEmpty()
+                    }
+                }
+
+                Then("uiState reports whether playback is running for the playing indicator") {
+                    runTest {
+                        val harness = createHarness()
+                        harness.scanAndSettle(expectedTrackCount = SampleTracks.size)
+
+                        harness.viewModel.onTrackClicked(
+                            trackId = harness.viewModel.uiState.value.tracks.first().id,
+                        )
+                        harness.settleUiState { state -> state.isPlaybackActive }
+                        harness.viewModel.uiState.value.isPlaybackActive shouldBe true
+
+                        harness.playbackController.pause()
+                        harness.settleUiState { state -> !state.isPlaybackActive }
+                        harness.viewModel.uiState.value.isPlaybackActive shouldBe false
+                    }
+                }
+            }
+
+            When("starting playback from an album filter or search query") {
+                Then("records the matching PlaybackOrigin and applies LibraryOriginJump intents") {
+                    runTest {
+                        val harness = createHarness()
+                        harness.scanAndSettle(expectedTrackCount = SampleTracks.size)
+
+                        val unaMattina =
+                            harness.viewModel.uiState.value.albums.first { album ->
+                                album.title == "Una Mattina"
+                            }
+                        harness.viewModel.onAlbumClicked(unaMattina)
+                        harness.settleUiState { state ->
+                            state.activeFilter is LibraryFilter.ByAlbum && state.tracks.size == 1
+                        }
+                        harness.viewModel.onTrackClicked(
+                            trackId = harness.viewModel.uiState.value.tracks.first().id,
+                        )
+                        harness.settleUiState { state ->
+                            state.currentlyPlayingTrackId == state.tracks.first().id
+                        }
+                        harness.playbackController.state.value.queue.origin shouldBe
+                            PlaybackOrigin.Album(albumId = unaMattina.id, title = unaMattina.title)
+
+                        harness.stateStore.setState(
+                            LibraryOriginJumpKey,
+                            LibraryOriginJump.Search("Einaudi"),
+                        )
+                        harness.settleUiState { state ->
+                            state.searchQuery == "Einaudi" &&
+                                state.activeFilter == LibraryFilter.None &&
+                                state.tracks.size == 2
+                        }
+                        harness.stateStore.getState(LibraryOriginJumpKey).value shouldBe null
+
+                        harness.viewModel.onTrackClicked(
+                            trackId = harness.viewModel.uiState.value.tracks.first().id,
+                        )
+                        harness.settleUiState {
+                            harness.playbackController.state.value.queue.origin ==
+                                PlaybackOrigin.Search("Einaudi")
+                        }
+                        harness.playbackController.state.value.queue.origin shouldBe
+                            PlaybackOrigin.Search("Einaudi")
                     }
                 }
             }
@@ -426,7 +508,6 @@ private data class LibraryTestHarness(
     }
 }
 
-@OptIn(ExperimentalCoroutinesApi::class)
 private fun TestScope.createTestDispatchers(): AppDispatchers {
     val dispatcher = StandardTestDispatcher(testScheduler)
     return object : AppDispatchers {
@@ -446,7 +527,6 @@ private class InMemorySettingsDataStore : DataStore<TimbreSettings> {
     ): TimbreSettings = transform(state.value).also { updated -> state.value = updated }
 }
 
-@OptIn(ExperimentalCoroutinesApi::class)
 private fun TestScope.createHarness(
     scanProvider: suspend () -> Either<ExtensionError, List<SourceTrack>> = {
         SampleTracks.right()

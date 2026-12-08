@@ -32,11 +32,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil3.compose.LocalPlatformContext
+import dev.lscythe.app.timbre.core.designsystem.glyph.DEFAULT_HALFTONE_GRID_SIZE
 import dev.lscythe.app.timbre.core.ui.TimbreArtwork
+import dev.lscythe.app.timbre.core.ui.glyph.prefetchCoverGlyph
 
 private val MiniPlayerElevation = 3.dp
 private val ProgressIndicatorHeight = 2.dp
@@ -60,6 +64,14 @@ fun MiniPlayerBar(
     modifier: Modifier = Modifier,
 ) {
     val currentTrack = state.currentTrack ?: return
+    val platformContext = LocalPlatformContext.current
+    LaunchedEffect(platformContext, currentTrack.artworkUri) {
+        prefetchCoverGlyph(
+            platformContext = platformContext,
+            artworkUri = currentTrack.artworkUri,
+            gridSize = DEFAULT_HALFTONE_GRID_SIZE,
+        )
+    }
 
     Surface(
         onClick = onOpenNowPlaying,
@@ -75,6 +87,7 @@ fun MiniPlayerBar(
                 title = currentTrack.title,
                 artistDisplayName = currentTrack.artistDisplayName,
                 artworkUri = currentTrack.artworkUri,
+                glyphSeed = currentTrack.glyphSeed,
                 isPlaying = state.isPlaying,
                 onTogglePlayPause = onTogglePlayPause,
                 onSkipNext = onSkipNext,
@@ -89,6 +102,7 @@ private fun MiniPlayerContentRow(
     title: String,
     artistDisplayName: String,
     artworkUri: String?,
+    glyphSeed: String,
     isPlaying: Boolean,
     onTogglePlayPause: () -> Unit,
     onSkipNext: () -> Unit,
@@ -106,6 +120,7 @@ private fun MiniPlayerContentRow(
         TimbreArtwork(
             artworkUri = artworkUri,
             contentDescription = title,
+            glyphSeed = glyphSeed,
             modifier = Modifier.size(MiniArtworkSize),
         )
         MiniPlayerTrackMetadata(

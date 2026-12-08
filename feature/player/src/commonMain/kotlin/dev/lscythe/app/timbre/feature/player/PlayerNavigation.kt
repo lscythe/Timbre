@@ -18,8 +18,26 @@
 package dev.lscythe.app.timbre.feature.player
 
 import dev.lscythe.app.timbre.core.navigation.EntryProviderInstaller
+import dev.lscythe.app.timbre.core.navigation.HomeRoute
+import dev.lscythe.app.timbre.core.navigation.LibraryRoute
 
 /** Installs the Navigation 3 entry for [NowPlayingRoute] backed by [PlayerViewModel]. */
 fun playerEntryProviderInstaller(): EntryProviderInstaller = { navigator ->
-    entry<NowPlayingRoute> { NowPlayingRoute(onNavigateBack = { navigator.goBack() }) }
+    entry<NowPlayingRoute>(clazzContentKey = { NOW_PLAYING_CONTENT_KEY }) {
+        NowPlayingRoute(
+            onNavigateBack = { navigator.goBack() },
+            onNavigateToLibrary = {
+                if (navigator.state.currentBackStack.lastOrNull() == NowPlayingRoute) {
+                    navigator.goBack()
+                }
+                navigator.navigateTopLevel(LibraryRoute)
+            },
+            onNavigateToHome = {
+                if (navigator.state.currentBackStack.lastOrNull() == NowPlayingRoute) {
+                    navigator.goBack()
+                }
+                navigator.navigateTopLevel(HomeRoute)
+            },
+        )
+    }
 }
