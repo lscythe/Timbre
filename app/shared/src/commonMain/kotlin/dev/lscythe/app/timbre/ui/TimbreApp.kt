@@ -56,6 +56,7 @@ import dev.lscythe.app.timbre.feature.player.MiniPlayerBar
 import dev.lscythe.app.timbre.feature.player.NowPlayingRoute
 import dev.lscythe.app.timbre.feature.player.PlayerRouteSerializersModule
 import dev.lscythe.app.timbre.feature.player.PlayerViewModel
+import dev.lscythe.app.timbre.feature.player.toUserMessage
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.collections.immutable.toImmutableList
@@ -82,7 +83,9 @@ private fun TimbreAppContent(
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(playerViewModel) {
-        playerViewModel.errors.collect { error -> snackbarHostState.showSnackbar(error.message) }
+        playerViewModel.errors.collect { error ->
+            snackbarHostState.showSnackbar(error.toUserMessage())
+        }
     }
 
     val settings by

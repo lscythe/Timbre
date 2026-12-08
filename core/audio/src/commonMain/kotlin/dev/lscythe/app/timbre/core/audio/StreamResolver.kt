@@ -56,7 +56,9 @@ class StreamResolver(
             )
         if (orderedSources.isEmpty()) {
             return AppError.Playback.AllProvidersExhausted(
+                    trackTitle = track.title,
                     attemptedSourceIds = emptyList(),
+                    failures = emptyList(),
                     message = "No audio sources configured for track '${track.title}'",
                 )
                 .left()
@@ -90,8 +92,10 @@ class StreamResolver(
         }
 
         return AppError.Playback.AllProvidersExhausted(
+                trackTitle = track.title,
                 attemptedSourceIds = attemptedSourceIds.toList(),
-                message = buildFailureMessage(track, context.failureReasons),
+                failures = context.failures.toList(),
+                message = buildFailureMessage(track, context.failures),
             )
             .left()
     }
@@ -103,7 +107,7 @@ class StreamResolver(
         val musicSource =
             sourceRegistry
                 .findById(trackSource.sourceId)
-                .onLeft { notFound -> context.failureReasons += notFound.message }
+                .onLeft { notFound -> context.failures += notFound }
                 .getOrNull() ?: return null
 
         val candidates =
@@ -113,14 +117,16 @@ class StreamResolver(
                     requestedQuality = context.requestedQuality,
                 )
                 .onLeft { extError ->
-                    context.failureReasons += extError.toAppError(trackSource.sourceId).message
+                    context.failures += extError.toAppError(trackSource.sourceId)
                 }
                 .getOrNull() ?: return null
 
         val playableCandidates = candidates.filterNot(StreamCandidate::isDrmProtected)
         if (playableCandidates.isEmpty()) {
-            context.failureReasons +=
-                "Source '${trackSource.sourceId.value}' returned no non-DRM stream candidates"
+            context.failures +=
+                AppError.Playback.StreamUnavailable(
+                    "Source '${trackSource.sourceId.value}' returned no non-DRM stream candidates",
+                )
             return null
         }
 
@@ -143,9 +149,7 @@ class StreamResolver(
             )
         val decoderKind =
             DecoderSelectionResolver.selectDecoder(format, context.engine.capabilities)
-                .onLeft { unsupported ->
-                    context.failureReasons += unsupported.toAppError().message
-                }
+                .onLeft { unsupported -> context.failures += unsupported.toAppError() }
                 .getOrNull() ?: return null
 
         val resolvedStream =
@@ -173,18 +177,19 @@ class StreamResolver(
             .fold(
                 ifLeft = { playbackError ->
                     context.onLoadFailed()
-                    context.failureReasons += playbackError.message
+                    context.failures += playbackError
                     null
                 },
                 ifRight = { resolvedStream },
             )
     }
 
-    private fun buildFailureMessage(track: Track, failureReasons: List<String>): String =
-        if (failureReasons.isEmpty()) {
+    private fun buildFailureMessage(track: Track, failures: List<AppError>): String =
+        if (failures.isEmpty()) {
             "All providers failed to play track '${track.title}'"
         } else {
-            "All providers failed to play track '${track.title}': ${failureReasons.joinToString("; ")}"
+            "All providers failed to play track '${track.title}': " +
+                failures.joinToString("; ", transform = AppError::message)
         }
 
     private class AttemptContext(
@@ -193,6 +198,6 @@ class StreamResolver(
         val engine: PlatformAudioEngine,
         val onBeforeLoad: (ResolvedAudioStream) -> Unit,
         val onLoadFailed: () -> Unit,
-        val failureReasons: MutableList<String> = mutableListOf(),
+        val failures: MutableList<AppError> = mutableListOf(),
     )
 }

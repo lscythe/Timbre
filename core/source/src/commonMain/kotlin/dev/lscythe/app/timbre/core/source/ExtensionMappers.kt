@@ -52,6 +52,7 @@ fun ExtensionError.toAppError(sourceId: SourceId): AppError.Source.ProviderFailu
         message = message,
         cause = cause,
         isAuthorizationRequired = this is ExtensionError.Unauthorized,
+        isContentMissing = this is ExtensionError.NotFound,
     )
 
 fun UnsupportedStreamFormat.toAppError(): AppError.Playback.UnsupportedCodec =
