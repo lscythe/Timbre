@@ -1,0 +1,68 @@
+package dev.lscythe.app.timbre.core.resources.icons
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.unit.dp
+
+val TimbreIcons.FolderPlus: ImageVector
+    get() {
+        if (_FolderPlus != null) {
+            return _FolderPlus!!
+        }
+        _FolderPlus =
+            ImageVector.Builder(
+                    name = "FolderPlus",
+                    defaultWidth = 24.dp,
+                    defaultHeight = 24.dp,
+                    viewportWidth = 24f,
+                    viewportHeight = 24f,
+                )
+                .apply {
+                    path(fill = SolidColor(Color.Black)) {
+                        moveTo(4f, 4f)
+                        horizontalLineToRelative(6f)
+                        verticalLineToRelative(2f)
+                        lineTo(4f, 6f)
+                        close()
+                        moveTo(4f, 18f)
+                        horizontalLineToRelative(10f)
+                        verticalLineToRelative(2f)
+                        lineTo(4f, 20f)
+                        close()
+                        moveTo(20f, 8f)
+                        horizontalLineToRelative(2f)
+                        verticalLineToRelative(6f)
+                        horizontalLineToRelative(-2f)
+                        close()
+                        moveTo(2f, 6f)
+                        horizontalLineToRelative(2f)
+                        verticalLineToRelative(12f)
+                        lineTo(2f, 18f)
+                        close()
+                        moveTo(10f, 6f)
+                        horizontalLineToRelative(10f)
+                        verticalLineToRelative(2f)
+                        lineTo(10f, 8f)
+                        close()
+                        moveTo(22f, 18f)
+                        verticalLineToRelative(2f)
+                        horizontalLineToRelative(-6f)
+                        verticalLineToRelative(-2f)
+                        close()
+                    }
+                    path(fill = SolidColor(Color.Black)) {
+                        moveTo(18f, 16f)
+                        horizontalLineToRelative(2f)
+                        verticalLineToRelative(6f)
+                        horizontalLineToRelative(-2f)
+                        close()
+                    }
+                }
+                .build()
+
+        return _FolderPlus!!
+    }
+
+@Suppress("ObjectPropertyName") private var _FolderPlus: ImageVector? = null
