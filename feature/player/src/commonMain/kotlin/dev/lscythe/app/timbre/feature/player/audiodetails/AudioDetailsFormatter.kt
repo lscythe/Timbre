@@ -15,7 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package dev.lscythe.app.timbre.feature.player
+package dev.lscythe.app.timbre.feature.player.audiodetails
 
 import androidx.compose.runtime.Immutable
 import dev.lscythe.app.timbre.core.model.AudioCodecCatalog
@@ -89,10 +89,6 @@ data class AudioDetailsUi(
     val copyableSummary: String,
 )
 
-/**
- * Formats stable [TrackUi] and [AudioStreamUi] models into an [AudioDetailsUi] snapshot for the
- * Audio Details bottom sheet.
- */
 internal object AudioDetailsFormatter {
     fun buildUiModel(
         track: TrackUi,

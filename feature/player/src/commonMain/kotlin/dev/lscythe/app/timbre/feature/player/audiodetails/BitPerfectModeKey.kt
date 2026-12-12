@@ -15,14 +15,13 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package dev.lscythe.app.timbre.feature.player
+package dev.lscythe.app.timbre.feature.player.audiodetails
 
 import androidx.appstate.datastore.PersistToDataStore
 import androidx.appstate.statestore.StateStoreKey
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.serializer
 
-/** Persists the user's bit-perfect mode preference in Jetpack AppState's StateStore. */
 object BitPerfectModeKey : StateStoreKey<Boolean>(false), PersistToDataStore<Boolean> {
     override val name: String = "player.bit_perfect_mode"
     override val serializer: KSerializer<Boolean> = Boolean.serializer()

@@ -15,7 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package dev.lscythe.app.timbre.feature.player
+package dev.lscythe.app.timbre.feature.player.queue
 
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListItemInfo
@@ -35,6 +35,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
+import dev.lscythe.app.timbre.feature.player.QueueTrackUi
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.delay
 

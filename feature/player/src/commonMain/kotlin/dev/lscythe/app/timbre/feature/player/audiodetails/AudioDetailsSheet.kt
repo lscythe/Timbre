@@ -15,7 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package dev.lscythe.app.timbre.feature.player
+package dev.lscythe.app.timbre.feature.player.audiodetails
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,7 +46,9 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.ui.PixelSheetDragHandle
 import dev.lscythe.app.timbre.core.ui.PlayingIndicator
+import dev.lscythe.app.timbre.feature.player.nowplaying.SheetTitleHeader
 import kotlinx.collections.immutable.ImmutableList
 
 private val DetailsSheetCornerRadius = 28.dp
@@ -69,11 +71,6 @@ private val GuideBadgeHorizontalPadding = 8.dp
 private val GuideBadgeVerticalPadding = 3.dp
 private val CopyButtonHeight = 52.dp
 
-/**
- * Modal bottom sheet presenting the active audio quality summary, bit-perfect mode toggle, signal
- * path timeline, bitrate/delivery telemetry, live output level meter, file specifications,
- * plain-English guide, and copy-to-clipboard action.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AudioDetailsSheet(

@@ -15,7 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package dev.lscythe.app.timbre.feature.player
+package dev.lscythe.app.timbre.feature.player.queue
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,8 +38,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import dev.lscythe.app.timbre.core.ui.PixelSheetDragHandle
 import dev.lscythe.app.timbre.core.ui.TrackScrollJank
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
+import dev.lscythe.app.timbre.feature.player.QueueTrackUi
+import dev.lscythe.app.timbre.feature.player.audiodetails.AudioSectionCaption
+import dev.lscythe.app.timbre.feature.player.nowplaying.SheetTitleHeader
 import kotlinx.collections.immutable.ImmutableList
 
 private const val SECTION_HEADER_CONTENT_TYPE = "queue_section_header"
@@ -56,10 +60,6 @@ private val QueueSectionBottomPadding = 10.dp
 private val QueueEmptyPadding = 28.dp
 private val QueueBottomPadding = 28.dp
 
-/**
- * Modal bottom sheet presenting the Up Next queue with mood filter chips, active track card,
- * reorderable upcoming queue items, and autoplay suggestions.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QueueBottomSheet(
@@ -67,6 +67,7 @@ fun QueueBottomSheet(
     isPlaying: Boolean,
     nextFromHeaderLabel: String,
     upcomingQueueItems: ImmutableList<QueueTrackUi>,
+    isAutoplayEnabled: Boolean,
     selectedAutoplayMood: AutoplayMood,
     autoplayTracks: ImmutableList<AutoplayTrackUi>,
     onQueueAction: (QueueSheetAction) -> Unit,
@@ -103,11 +104,21 @@ fun QueueBottomSheet(
                         ),
             )
 
-            AutoplayMoodChipsRow(
-                selectedMood = selectedAutoplayMood,
-                onSelectMood = { mood -> onQueueAction(QueueSheetAction.SelectMood(mood)) },
+            AutoplayToggleRow(
+                isEnabled = isAutoplayEnabled,
+                onEnabledChange = { isEnabled ->
+                    onQueueAction(QueueSheetAction.SetAutoplayEnabled(isEnabled))
+                },
                 modifier = Modifier.fillMaxWidth().padding(bottom = QueueChipsBottomPadding),
             )
+
+            if (isAutoplayEnabled) {
+                AutoplayMoodChipsRow(
+                    selectedMood = selectedAutoplayMood,
+                    onSelectMood = { mood -> onQueueAction(QueueSheetAction.SelectMood(mood)) },
+                    modifier = Modifier.fillMaxWidth().padding(bottom = QueueChipsBottomPadding),
+                )
+            }
 
             if (currentTrack == null && upcomingQueueItems.isEmpty() && autoplayTracks.isEmpty()) {
                 QueueEmptyPlaceholder(modifier = Modifier.fillMaxWidth())

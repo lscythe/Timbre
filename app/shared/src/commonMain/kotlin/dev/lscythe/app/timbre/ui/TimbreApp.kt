@@ -91,11 +91,12 @@ import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import dev.lscythe.app.timbre.core.ui.LocalArtworkDisplayStyle
 import dev.lscythe.app.timbre.core.ui.LocalSnackbarBottomPadding
 import dev.lscythe.app.timbre.di.TimbreAppGraph
-import dev.lscythe.app.timbre.feature.player.MiniPlayerBar
 import dev.lscythe.app.timbre.feature.player.NOW_PLAYING_CONTENT_KEY
 import dev.lscythe.app.timbre.feature.player.NowPlayingRoute
 import dev.lscythe.app.timbre.feature.player.PlayerRouteSerializersModule
 import dev.lscythe.app.timbre.feature.player.PlayerViewModel
+import dev.lscythe.app.timbre.feature.player.miniplayer.ExpandablePlayerSheet
+import dev.lscythe.app.timbre.feature.player.miniplayer.rememberExpandablePlayerSheetState
 import dev.lscythe.app.timbre.feature.player.toUserMessage
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import dev.zacsweers.metrox.viewmodel.metroViewModel
@@ -167,6 +168,10 @@ private fun TimbreAppContent(
                 }
                 .toImmutableList()
         }
+    val playerSheetState = rememberExpandablePlayerSheetState()
+    LaunchedEffect(appGraph, playerSheetState) {
+        appGraph.playbackController.queuePlayRequests.collect { playerSheetState.expand() }
+    }
     val isNowPlayingRouteVisible by
         remember(navigationState) {
             derivedStateOf { navigationState.currentBackStack.lastOrNull() == NowPlayingRoute }
@@ -181,22 +186,26 @@ private fun TimbreAppContent(
             derivedStateOf { playerViewModel.uiState.value.currentTrack != null }
         }
     val isPlayerOverlayVisible = hasActiveTrack && !isNowPlayingRouteVisible
-    val openNowPlaying =
-        remember(navigationState, navigator) {
-            {
-                if (navigationState.currentBackStack.lastOrNull() != NowPlayingRoute) {
-                    navigator.navigate(NowPlayingRoute)
-                }
-            }
-        }
-    val miniPlayerSlot: (@Composable () -> Unit)? =
+    val playerOverlay: (@Composable (Dp, Dp) -> Unit)? =
         if (isPlayerOverlayVisible) {
-            {
-                MiniPlayerBar(
-                    state = playerViewModel.uiState.value,
-                    onTogglePlayPause = playerViewModel::onTogglePlayPause,
-                    onSkipNext = playerViewModel::onSkipNext,
-                    onOpenNowPlaying = openNowPlaying,
+            { bottomInset, startInset ->
+                ExpandablePlayerSheet(
+                    sheetState = playerSheetState,
+                    collapsedBottomInset = bottomInset,
+                    collapsedStartInset = startInset,
+                    isDocked = !isNavigationChromeVisible,
+                    onNavigateToLibrary = { navigator.navigateTopLevel(LibraryRoute) },
+                    onNavigateToHome = { navigator.navigateTopLevel(HomeRoute) },
+                    onNavigateToArtist = { artistId ->
+                        navigator.navigate(ArtistDetailDestination(artistId.value))
+                    },
+                    onNavigateToAlbum = { albumId ->
+                        navigator.navigate(AlbumDetailDestination(albumId.value))
+                    },
+                    onNavigateToPlaylist = { playlistId ->
+                        navigator.navigate(PlaylistDetailDestination(playlistId.value))
+                    },
+                    onNavigateToLikedSongs = { navigator.navigate(LikedSongsDestination) },
                 )
             }
         } else {
@@ -221,7 +230,8 @@ private fun TimbreAppContent(
                 modifier = modifier,
                 showNavigationChrome = isNavigationChromeVisible,
                 applyTopSafePadding = !isFullBleedHeroRouteVisible,
-                miniPlayerSlot = miniPlayerSlot,
+                navigationChromeSlideProgress = { playerSheetState.fraction },
+                playerOverlay = playerOverlay,
             ) {
                 SharedTransitionLayout {
                     val sharedTransitionScope = this

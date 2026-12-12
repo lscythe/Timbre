@@ -165,6 +165,27 @@ class TimbreSettingsRepositoryTest :
             }
         }
 
+        test("enables autoplay by default and persists turning it off") {
+            runTest {
+                val tempDir = Files.createTempDirectory("timbre-prefs-autoplay")
+                val file = tempDir.resolve("settings.json")
+                val repo =
+                    TimbreSettingsRepository(
+                        createTimbreSettingsDataStore(
+                            fileSystem = FileSystem.SYSTEM,
+                            producePath = { file.toOkioPath() },
+                            crashReporter = NoOpCrashReporter,
+                        ),
+                    )
+
+                repo.settings.first().isAutoplayEnabled shouldBe true
+
+                repo.update { current -> current.copy(isAutoplayEnabled = false) }.shouldBeRight()
+
+                repo.settings.first().isAutoplayEnabled shouldBe false
+            }
+        }
+
         test("recovers to defaults and reports non-fatal error when settings JSON is corrupted") {
             runTest {
                 val tempDir = Files.createTempDirectory("timbre-prefs-corrupt")

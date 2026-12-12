@@ -15,7 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package dev.lscythe.app.timbre.feature.player
+package dev.lscythe.app.timbre.feature.player.audiodetails
 
 import dev.lscythe.app.timbre.core.model.AudioQuality
 import dev.lscythe.app.timbre.core.model.AudioStreamInfo

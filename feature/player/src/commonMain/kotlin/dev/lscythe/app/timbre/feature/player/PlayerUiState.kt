@@ -19,13 +19,18 @@ package dev.lscythe.app.timbre.feature.player
 
 import androidx.compose.runtime.Immutable
 import dev.lscythe.app.timbre.core.model.PlaybackStatus
+import dev.lscythe.app.timbre.core.model.PlaylistId
 import dev.lscythe.app.timbre.core.model.RepeatMode
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.preferences.TimbreSettings
 import dev.lscythe.app.timbre.core.ui.model.AudioStreamUi
 import dev.lscythe.app.timbre.core.ui.model.PlaybackOriginAction
 import dev.lscythe.app.timbre.core.ui.model.PlaybackOriginUi
+import dev.lscythe.app.timbre.core.ui.model.PlaylistUi
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
+import dev.lscythe.app.timbre.feature.player.audiodetails.AudioDetailsUi
+import dev.lscythe.app.timbre.feature.player.queue.AutoplayMood
+import dev.lscythe.app.timbre.feature.player.queue.AutoplayTrackUi
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -65,23 +70,36 @@ data class PlayerUiState(
     val upcomingQueueItems: ImmutableList<QueueTrackUi> = persistentListOf(),
     val currentQueueIndex: Int = NO_QUEUE_INDEX,
     val nextFromHeaderLabel: String = "NEXT FROM YOUR LIBRARY · 0",
+    val isAutoplayEnabled: Boolean = true,
     val selectedAutoplayMood: AutoplayMood = AutoplayMood.ALL,
     val autoplayTracks: ImmutableList<AutoplayTrackUi> = persistentListOf(),
     val artworkMode: NowPlayingArtworkMode = NowPlayingArtworkMode.DOTS,
     val isCurrentTrackFavorite: Boolean = false,
     val isBitPerfectEnabled: Boolean = false,
+    val isLiveStream: Boolean = false,
+    val liveNowPlayingLabel: String? = null,
     val playbackOrigin: PlaybackOriginUi = DefaultPlaybackOriginUi,
+    val playlists: ImmutableList<PlaylistUi> = persistentListOf(),
 ) {
     val isPlaying: Boolean
         get() = status == PlaybackStatus.PLAYING
 
+    /**
+     * True whenever playback is actively playing or preparing/buffering the next track so transport
+     * Play/Pause buttons stay steady on Pause during track swipes without flickering.
+     */
+    val isPlaybackActive: Boolean
+        get() = status == PlaybackStatus.PLAYING || status == PlaybackStatus.BUFFERING
+
     val nextUpTrack: QueueTrackUi?
         get() =
             when {
-                queueItems.size <= 1 || currentQueueIndex !in queueItems.indices -> null
-                currentQueueIndex < queueItems.lastIndex -> queueItems[currentQueueIndex + 1]
-                repeatMode == RepeatMode.ALL -> queueItems.first()
-                else -> null
+                repeatMode == RepeatMode.ONE && currentQueueIndex in queueItems.indices ->
+                    queueItems[currentQueueIndex]
+                currentQueueIndex in queueItems.indices &&
+                    currentQueueIndex < queueItems.lastIndex -> queueItems[currentQueueIndex + 1]
+                queueItems.isNotEmpty() && repeatMode == RepeatMode.ALL -> queueItems.first()
+                else -> autoplayTracks.firstOrNull()?.toPreviewQueueTrackUi(queueItems.size)
             }
 
     val remainingQueueCount: Int
@@ -114,3 +132,30 @@ data class QueueTrackUi(
     val isCurrent: Boolean,
     val entryKey: String = "${trackId.value}_$index",
 )
+
+internal fun AutoplayTrackUi.toPreviewQueueTrackUi(index: Int): QueueTrackUi =
+    QueueTrackUi(
+        index = index,
+        trackId = trackId,
+        title = title,
+        artistDisplayName = artistDisplayName,
+        albumTitle = null,
+        artworkUri = artworkUri,
+        durationMs = ZERO_DURATION_MS,
+        isCurrent = false,
+        entryKey = "autoplay_preview_${trackId.value}",
+    )
+
+sealed interface PlayerPlaylistAction {
+    data class SaveCurrentTrackToPlaylists(
+        val playlistIds: List<PlaylistId>,
+        val onComplete: (String) -> Unit,
+    ) : PlayerPlaylistAction
+
+    data class CreatePlaylistWithCurrentTrack(
+        val name: String,
+        val description: String?,
+        val artworkUri: String?,
+        val onComplete: (String) -> Unit,
+    ) : PlayerPlaylistAction
+}

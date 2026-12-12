@@ -15,7 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package dev.lscythe.app.timbre.feature.player
+package dev.lscythe.app.timbre.feature.player.nowplaying
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -35,14 +35,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.lscythe.app.timbre.core.designsystem.glyph.GlyphPattern
 import dev.lscythe.app.timbre.core.model.RepeatMode
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
+import dev.lscythe.app.timbre.feature.player.NowPlayingArtworkMode
+import dev.lscythe.app.timbre.feature.player.PlayerUiState
+import dev.lscythe.app.timbre.feature.player.components.DotMatrixSeekBarSection
+import dev.lscythe.app.timbre.feature.player.miniplayer.PlayerSheetMorphBridge
 
 private val PlayerContentMaxWidth = 480.dp
 private val PlayerHorizontalPadding = 24.dp
@@ -56,11 +63,8 @@ private val ArtworkMinStageSize = 180.dp
 private val EmptyStatePadding = 24.dp
 private val EmptyStateSpacing = 8.dp
 
-/**
- * Stateless Now Playing screen featuring a context header, `DOTS | COVER | VISUAL` switcher,
- * swipeable artwork stage, dot-matrix seek bar, expressive transport cluster, and bottom dock.
- */
 @Composable
+@NonRestartableComposable
 fun NowPlayingScreen(
     uiState: PlayerUiState,
     coverGlyph: GlyphPattern,
@@ -80,11 +84,66 @@ fun NowPlayingScreen(
     onCycleRepeatMode: () -> Unit,
     onToggleShuffle: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenArtist: (() -> Unit)? = null,
+    onOpenAlbum: (() -> Unit)? = null,
+) {
+    NowPlayingScreenContent(
+        uiState = uiState,
+        coverGlyph = coverGlyph,
+        onSelectArtworkMode = onSelectArtworkMode,
+        onSelectQueueItem = onSelectQueueItem,
+        onNavigateBack = onNavigateBack,
+        onOpenPlaybackOrigin = onOpenPlaybackOrigin,
+        onOpenOptions = onOpenOptions,
+        onOpenAudioDetails = onOpenAudioDetails,
+        onOpenQueue = onOpenQueue,
+        onOpenLyrics = onOpenLyrics,
+        onToggleFavorite = onToggleFavorite,
+        onTogglePlayPause = onTogglePlayPause,
+        onSkipPrevious = onSkipPrevious,
+        onSkipNext = onSkipNext,
+        onSeek = onSeek,
+        onCycleRepeatMode = onCycleRepeatMode,
+        onToggleShuffle = onToggleShuffle,
+        onOpenArtist = onOpenArtist,
+        onOpenAlbum = onOpenAlbum,
+        morphBridge = null,
+        modifier = modifier,
+    )
+}
+
+@Composable
+internal fun NowPlayingScreenContent(
+    uiState: PlayerUiState,
+    coverGlyph: GlyphPattern,
+    onSelectArtworkMode: (NowPlayingArtworkMode) -> Unit,
+    onSelectQueueItem: (Int) -> Unit,
+    onNavigateBack: () -> Unit,
+    onOpenPlaybackOrigin: () -> Unit,
+    onOpenOptions: () -> Unit,
+    onOpenAudioDetails: () -> Unit,
+    onOpenQueue: () -> Unit,
+    onOpenLyrics: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onTogglePlayPause: () -> Unit,
+    onSkipPrevious: () -> Unit,
+    onSkipNext: () -> Unit,
+    onSeek: (Long) -> Unit,
+    onCycleRepeatMode: () -> Unit,
+    onToggleShuffle: () -> Unit,
+    morphBridge: PlayerSheetMorphBridge?,
+    modifier: Modifier = Modifier,
+    onOpenArtist: (() -> Unit)? = null,
+    onOpenAlbum: (() -> Unit)? = null,
 ) {
     val currentTrack = uiState.currentTrack
+    val density = LocalDensity.current
 
     Surface(
-        modifier = modifier.fillMaxSize(),
+        modifier =
+            modifier.fillMaxSize().onGloballyPositioned { coords ->
+                morphBridge?.updateExpandedRoot(coords, density)
+            },
         color = MaterialTheme.colorScheme.background,
     ) {
         Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -116,6 +175,9 @@ fun NowPlayingScreen(
                     onSeek = onSeek,
                     onCycleRepeatMode = onCycleRepeatMode,
                     onToggleShuffle = onToggleShuffle,
+                    onOpenArtist = onOpenArtist,
+                    onOpenAlbum = onOpenAlbum,
+                    morphBridge = morphBridge,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
             }
@@ -140,6 +202,9 @@ private fun NowPlayingBody(
     onSeek: (Long) -> Unit,
     onCycleRepeatMode: () -> Unit,
     onToggleShuffle: () -> Unit,
+    onOpenArtist: (() -> Unit)?,
+    onOpenAlbum: (() -> Unit)?,
+    morphBridge: PlayerSheetMorphBridge?,
     modifier: Modifier = Modifier,
 ) {
     val queueBadgeCount =
@@ -179,6 +244,9 @@ private fun NowPlayingBody(
                 currentQueueIndex = uiState.currentQueueIndex,
                 repeatMode = uiState.repeatMode,
                 onSelectQueueItem = onSelectQueueItem,
+                autoplayNextTrack = uiState.autoplayTracks.firstOrNull(),
+                onSkipNext = onSkipNext,
+                morphBridge = morphBridge,
                 modifier = Modifier.fillMaxWidth().height(artworkHeight),
             )
 
@@ -194,6 +262,8 @@ private fun NowPlayingBody(
                     albumTitle = track.albumTitle,
                     isFavorite = uiState.isCurrentTrackFavorite,
                     onToggleFavorite = onToggleFavorite,
+                    onArtistClick = onOpenArtist,
+                    onAlbumClick = onOpenAlbum,
                     modifier = Modifier.fillMaxWidth(),
                 )
 
@@ -208,7 +278,7 @@ private fun NowPlayingBody(
                 )
 
                 NowPlayingTransportRow(
-                    isPlaying = uiState.isPlaying,
+                    isPlaying = uiState.isPlaybackActive,
                     isShuffled = uiState.isShuffled,
                     repeatMode = uiState.repeatMode,
                     onToggleShuffle = onToggleShuffle,
@@ -216,6 +286,7 @@ private fun NowPlayingBody(
                     onTogglePlayPause = onTogglePlayPause,
                     onSkipNext = onSkipNext,
                     onCycleRepeatMode = onCycleRepeatMode,
+                    morphBridge = morphBridge,
                     modifier = Modifier.fillMaxWidth(),
                 )
 

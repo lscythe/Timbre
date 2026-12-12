@@ -15,14 +15,14 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package dev.lscythe.app.timbre.feature.player
+package dev.lscythe.app.timbre.feature.player.nowplaying
 
 import androidx.appstate.datastore.PersistToDataStore
 import androidx.appstate.statestore.StateStoreKey
+import dev.lscythe.app.timbre.feature.player.NowPlayingArtworkMode
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.serializer
 
-/** Persists the active [NowPlayingArtworkMode] name in Jetpack AppState's StateStore. */
 object NowPlayingArtworkModeKey :
     StateStoreKey<String>(NowPlayingArtworkMode.DOTS.name), PersistToDataStore<String> {
     override val name: String = "player.artwork_mode"
