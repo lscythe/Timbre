@@ -23,7 +23,7 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.serializer
 
 /** Persists the active [LibraryTab] name in Jetpack AppState's DataStore-backed StateStore. */
-object LibraryTabKey : StateStoreKey<String>(LibraryTab.TRACKS.name), PersistToDataStore<String> {
+object LibraryTabKey : StateStoreKey<String>(LibraryTab.ALL.name), PersistToDataStore<String> {
     override val name: String = "library.selected_tab"
     override val serializer: KSerializer<String> = String.serializer()
 }

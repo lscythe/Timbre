@@ -28,8 +28,12 @@ import androidx.lifecycle.viewModelScope
 import arrow.core.Either
 import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.common.AppError
+import dev.lscythe.app.timbre.core.model.Album
+import dev.lscythe.app.timbre.core.model.Artist
+import dev.lscythe.app.timbre.core.model.ArtistId
 import dev.lscythe.app.timbre.core.model.PlaybackOrigin
 import dev.lscythe.app.timbre.core.model.PlaybackStatus
+import dev.lscythe.app.timbre.core.model.Playlist
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
@@ -41,6 +45,9 @@ import dev.lscythe.app.timbre.core.ui.LibraryOriginJumpKey
 import dev.lscythe.app.timbre.core.ui.launchUiStateTransform
 import dev.lscythe.app.timbre.core.ui.model.AlbumUi
 import dev.lscythe.app.timbre.core.ui.model.ArtistUi
+import dev.lscythe.app.timbre.core.ui.model.PlaylistGenreGroupUi
+import dev.lscythe.app.timbre.core.ui.model.PlaylistUi
+import dev.lscythe.app.timbre.core.ui.model.groupPlaylistsByGenre
 import dev.lscythe.app.timbre.core.ui.model.toUi
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
 import dev.lscythe.app.timbre.domain.library.SyncSummary
@@ -49,19 +56,26 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+private const val OVERVIEW_RECENT_SONG_LIMIT = 5
 
 /**
  * Unidirectional data flow ViewModel for the Library screen, deriving [uiState] via Jetpack
- * AppState [transform] from [StateStore], [LibraryRepository], [PlaybackController], and
- * [TimbreSettingsRepository].
+ * AppState [launchUiStateTransform] from [StateStore], [LibraryRepository], [PlaybackController],
+ * and [TimbreSettingsRepository].
  */
 @ContributesIntoMap(AppScope::class)
 @ViewModelKey
@@ -78,11 +92,14 @@ internal constructor(
     private val activeScope: CoroutineScope = scope ?: viewModelScope
     private val effectChannel = EffectChannel<LibraryEffect>()
     private val activeFilterState = MutableStateFlow<LibraryFilter>(LibraryFilter.None)
+    private val filterConfigState = MutableStateFlow(LibraryFilterConfig())
+    private val expandedGenresState = MutableStateFlow<Set<String>?>(null)
     private val scanningState = MutableStateFlow(false)
     private val scanPendingState = MutableStateFlow(false)
     private val permissionRequiredState = MutableStateFlow(false)
     private val scanErrorState = MutableStateFlow<String?>(null)
     private val displayedDomainTracks = MutableStateFlow<List<Track>>(emptyList())
+    private val allDomainTracks = MutableStateFlow<List<Track>>(emptyList())
 
     val effects: Flow<LibraryEffect> = effectChannel.effects
 
@@ -110,14 +127,22 @@ internal constructor(
                 }
             }
             val activeFilter by activeFilterState.collectAsState()
+            val filterConfig by filterConfigState.collectAsState()
+            val rawExpandedGenres by expandedGenresState.collectAsState()
             val isScanning by scanningState.collectAsState()
             val isPermissionRequired by permissionRequiredState.collectAsState()
             val scanError by scanErrorState.collectAsState()
+            val allTracks by
+                remember(libraryRepository) { libraryRepository.observeTracks() }
+                    .collectAsState(initial = emptyList())
             val albums by
                 remember(libraryRepository) { libraryRepository.observeAlbums() }
                     .collectAsState(initial = emptyList())
             val artists by
                 remember(libraryRepository) { libraryRepository.observeArtists() }
+                    .collectAsState(initial = emptyList())
+            val playlists by
+                remember(libraryRepository) { libraryRepository.observePlaylists() }
                     .collectAsState(initial = emptyList())
             val currentlyPlayingTrackId by
                 remember(playbackController) {
@@ -139,18 +164,72 @@ internal constructor(
 
             val tracksFlow =
                 remember(libraryRepository, searchQuery, activeFilter) {
-                    observeFilteredTracks(searchQuery = searchQuery, filter = activeFilter)
+                    observeFilteredTracks(
+                        libraryRepository = libraryRepository,
+                        searchQuery = searchQuery,
+                        filter = activeFilter,
+                    )
                 }
-            val tracks by tracksFlow.collectAsState(initial = emptyList())
+            val filteredTracks by tracksFlow.collectAsState(initial = emptyList())
+            val sortedTracks =
+                remember(filteredTracks, filterConfig, localSourceId) {
+                    filterAndSortTracks(filteredTracks, filterConfig, localSourceId)
+                }
             val immutableTracks =
-                remember(tracks) {
-                    displayedDomainTracks.value = tracks
-                    tracks.map { track -> track.toUi() }.toImmutableList()
+                remember(sortedTracks) {
+                    displayedDomainTracks.value = sortedTracks
+                    sortedTracks.map { track -> track.toUi() }.toImmutableList()
                 }
+            val trimmedQuery = remember(searchQuery) { searchQuery.trim() }
+            val recentTracks =
+                remember(allTracks, immutableTracks, trimmedQuery) {
+                    allDomainTracks.value = allTracks
+                    if (trimmedQuery.isNotEmpty()) {
+                        immutableTracks
+                    } else {
+                        allTracks
+                            .take(OVERVIEW_RECENT_SONG_LIMIT)
+                            .map { track -> track.toUi() }
+                            .toImmutableList()
+                    }
+                }
+            val likedTrackCount = remember(allTracks) { allTracks.count(Track::isFavorite) }
             val immutableAlbums =
-                remember(albums) { albums.map { album -> album.toUi() }.toImmutableList() }
+                remember(albums, allTracks, filterConfig, localSourceId, trimmedQuery) {
+                    buildSortedAlbumUiList(albums, allTracks, filterConfig, localSourceId)
+                        .filter { album ->
+                            trimmedQuery.isEmpty() ||
+                                album.title.contains(trimmedQuery, ignoreCase = true) ||
+                                album.artistName.contains(trimmedQuery, ignoreCase = true)
+                        }
+                        .toImmutableList()
+                }
             val immutableArtists =
-                remember(artists) { artists.map { artist -> artist.toUi() }.toImmutableList() }
+                remember(artists, allTracks, filterConfig, localSourceId, trimmedQuery) {
+                    buildSortedArtistUiList(artists, allTracks, filterConfig, localSourceId)
+                        .filter { artist ->
+                            trimmedQuery.isEmpty() ||
+                                artist.name.contains(trimmedQuery, ignoreCase = true)
+                        }
+                        .toImmutableList()
+                }
+            val flatPlaylists =
+                remember(playlists, filterConfig, trimmedQuery) {
+                    buildFilteredFlatPlaylists(playlists, filterConfig)
+                        .filter { playlist ->
+                            trimmedQuery.isEmpty() ||
+                                playlist.name.contains(trimmedQuery, ignoreCase = true) ||
+                                playlist.primaryGenre?.contains(trimmedQuery, ignoreCase = true) ==
+                                    true ||
+                                playlist.subgenre?.contains(trimmedQuery, ignoreCase = true) == true
+                        }
+                        .toImmutableList()
+                }
+            val playlistGroups = remember(flatPlaylists) { groupPlaylistsByGenre(flatPlaylists) }
+            val expandedGenreKeys =
+                remember(rawExpandedGenres, playlistGroups) {
+                    resolveExpandedGenres(rawExpandedGenres, playlistGroups)
+                }
             val immutableFolders =
                 remember(settings.localMusicFolders) {
                     settings.localMusicFolders.toImmutableList()
@@ -161,8 +240,25 @@ internal constructor(
                 searchQuery = searchQuery,
                 activeFilter = activeFilter,
                 tracks = immutableTracks,
+                recentTracks = recentTracks,
+                totalTrackCount = allTracks.size,
+                likedTrackCount = likedTrackCount,
                 albums = immutableAlbums,
                 artists = immutableArtists,
+                playlistGroups = playlistGroups,
+                flatPlaylists = flatPlaylists,
+                totalPlaylistCount = flatPlaylists.size,
+                expandedGenreKeys = expandedGenreKeys,
+                songSortOrder = filterConfig.songSortOrder,
+                songSourceFilter = filterConfig.songSourceFilter,
+                isSongsDownloadedOnly = filterConfig.isSongsDownloadedOnly,
+                artistSortOrder = filterConfig.artistSortOrder,
+                artistSourceFilter = filterConfig.artistSourceFilter,
+                albumSortOrder = filterConfig.albumSortOrder,
+                albumSourceFilter = filterConfig.albumSourceFilter,
+                isAlbumsDownloadedOnly = filterConfig.isAlbumsDownloadedOnly,
+                playlistSortOrder = filterConfig.playlistSortOrder,
+                playlistMadeByFilter = filterConfig.playlistMadeByFilter,
                 currentlyPlayingTrackId = currentlyPlayingTrackId,
                 isPlaybackActive = isPlaybackActive,
                 localMusicFolders = immutableFolders,
@@ -197,6 +293,40 @@ internal constructor(
         stateStore.setState(LibrarySearchQueryKey, query)
     }
 
+    fun onCatalogAction(action: LibraryCatalogAction) {
+        when (action) {
+            is LibraryCatalogAction.UpdateFilterConfig -> filterConfigState.update(action.transform)
+            is LibraryCatalogAction.ResetFiltersForTab ->
+                filterConfigState.update { current -> resetFilterConfigForTab(current, action.tab) }
+            is LibraryCatalogAction.ToggleGenreExpanded ->
+                toggleGenreKey(
+                    expandedGenresState,
+                    uiState.value.expandedGenreKeys,
+                    action.genreKey,
+                )
+            is LibraryCatalogAction.CreatePlaylist ->
+                launchPlaylistCreation(
+                    scope = activeScope,
+                    dispatchers = dispatchers,
+                    libraryRepository = libraryRepository,
+                    effectChannel = effectChannel,
+                    action = action,
+                )
+            is LibraryCatalogAction.ClickRecentTrack ->
+                playRecentTrack(allDomainTracks.value, action.trackId, playbackController)
+            LibraryCatalogAction.ClickLikedSongs ->
+                selectFilteredSongsTab(LibraryFilter.LikedSongs, activeFilterState, stateStore)
+            is LibraryCatalogAction.ClickPlaylist ->
+                selectFilteredSongsTab(
+                    LibraryFilter.ByPlaylist(action.playlist.id, action.playlist.name),
+                    activeFilterState,
+                    stateStore,
+                )
+            is LibraryCatalogAction.PlayAlbum ->
+                playAlbumTracks(allDomainTracks.value, action.album, playbackController)
+        }
+    }
+
     fun onScanRequested() {
         scanPendingState.value = true
         if (!scanningState.compareAndSet(expect = false, update = true)) {
@@ -206,7 +336,12 @@ internal constructor(
         activeScope.launch(dispatchers.default) {
             try {
                 while (scanPendingState.getAndUpdate { false }) {
-                    handleScanResult(libraryRepository.syncSource(localSourceId))
+                    handleScanResult(
+                        result = libraryRepository.syncSource(localSourceId),
+                        permissionRequiredState = permissionRequiredState,
+                        scanErrorState = scanErrorState,
+                        effectChannel = effectChannel,
+                    )
                 }
             } finally {
                 scanningState.value = false
@@ -294,49 +429,202 @@ internal constructor(
         }
     }
 
-    private fun observeFilteredTracks(
-        searchQuery: String,
-        filter: LibraryFilter,
-    ): Flow<List<Track>> =
-        if (searchQuery.isNotBlank()) {
-            libraryRepository.searchTracks(searchQuery)
-        } else {
-            when (filter) {
-                LibraryFilter.None -> libraryRepository.observeTracks()
-                LibraryFilter.LikedSongs ->
-                    libraryRepository.observeTracks().map { list -> list.filter(Track::isFavorite) }
-                is LibraryFilter.ByAlbum -> libraryRepository.observeTracksByAlbum(filter.albumId)
-                is LibraryFilter.ByArtist ->
-                    libraryRepository.observeTracksByArtist(filter.artistId)
-            }
-        }
-
-    private fun handleScanResult(result: Either<AppError, SyncSummary>) {
-        result.fold(
-            ifLeft = { error ->
-                if (error is AppError.Source.ProviderFailure && error.isAuthorizationRequired) {
-                    permissionRequiredState.value = true
-                    scanErrorState.value = null
-                    effectChannel.send(LibraryEffect.RequestAudioPermission)
-                } else {
-                    scanErrorState.value = error.message
-                    effectChannel.send(LibraryEffect.ShowMessage(error.message))
-                }
-            },
-            ifRight = { summary ->
-                permissionRequiredState.value = false
-                scanErrorState.value = null
-                effectChannel.send(
-                    LibraryEffect.ShowMessage("Synced ${summary.scannedCount} tracks"),
-                )
-            },
-        )
-    }
-
     companion object {
         val DefaultLocalSourceId: SourceId = SourceId("builtin.local")
     }
 }
+
+private fun observeFilteredTracks(
+    libraryRepository: LibraryRepository,
+    searchQuery: String,
+    filter: LibraryFilter,
+): Flow<List<Track>> =
+    if (searchQuery.isNotBlank()) {
+        libraryRepository.searchTracks(searchQuery)
+    } else {
+        when (filter) {
+            LibraryFilter.None -> libraryRepository.observeTracks()
+            LibraryFilter.LikedSongs ->
+                libraryRepository.observeTracks().map { list -> list.filter(Track::isFavorite) }
+            is LibraryFilter.ByAlbum -> libraryRepository.observeTracksByAlbum(filter.albumId)
+            is LibraryFilter.ByArtist -> libraryRepository.observeTracksByArtist(filter.artistId)
+            is LibraryFilter.ByPlaylist ->
+                libraryRepository.observeTracksByPlaylist(filter.playlistId)
+        }
+    }
+
+private fun handleScanResult(
+    result: Either<AppError, SyncSummary>,
+    permissionRequiredState: MutableStateFlow<Boolean>,
+    scanErrorState: MutableStateFlow<String?>,
+    effectChannel: EffectChannel<LibraryEffect>,
+) {
+    result.fold(
+        ifLeft = { error ->
+            if (error is AppError.Source.ProviderFailure && error.isAuthorizationRequired) {
+                permissionRequiredState.value = true
+                scanErrorState.value = null
+                effectChannel.send(LibraryEffect.RequestAudioPermission)
+            } else {
+                scanErrorState.value = error.message
+                effectChannel.send(LibraryEffect.ShowMessage(error.message))
+            }
+        },
+        ifRight = { summary ->
+            permissionRequiredState.value = false
+            scanErrorState.value = null
+            effectChannel.send(LibraryEffect.ShowMessage("Synced ${summary.scannedCount} tracks"))
+        },
+    )
+}
+
+private fun filterAndSortTracks(
+    tracks: List<Track>,
+    config: LibraryFilterConfig,
+    localSourceId: SourceId,
+): List<Track> {
+    val filtered = tracks.filter { track ->
+        val isSourceMatch = track.matchesSourceFilter(config.songSourceFilter, localSourceId)
+        val isDownloadedMatch =
+            !config.isSongsDownloadedOnly || track.sources.any { it.sourceId == localSourceId }
+        isSourceMatch && isDownloadedMatch
+    }
+    return when (config.songSortOrder) {
+        SongSortOrder.ADDED -> filtered
+        SongSortOrder.TITLE -> filtered.sortedBy { it.title.lowercase() }
+        SongSortOrder.ARTIST ->
+            filtered.sortedWith(
+                compareBy<Track> { it.artistDisplayName.lowercase() }
+                    .thenBy {
+                        it.title.lowercase()
+                    },
+            )
+    }
+}
+
+private fun buildSortedAlbumUiList(
+    albums: List<Album>,
+    allTracks: List<Track>,
+    config: LibraryFilterConfig,
+    localSourceId: SourceId,
+): ImmutableList<AlbumUi> {
+    val tracksByAlbum = allTracks.filter { it.albumId != null }.groupBy { it.albumId }
+    val enriched = albums.mapNotNull { album ->
+        val albumTracks = tracksByAlbum[album.id].orEmpty()
+        val isSourceMatch =
+            config.albumSourceFilter == LibrarySourceFilter.ALL ||
+                albumTracks.any { it.matchesSourceFilter(config.albumSourceFilter, localSourceId) }
+        val isSavedLocally = albumTracks.any { track ->
+            track.sources.any { source -> source.sourceId == localSourceId }
+        }
+        if (!isSourceMatch || config.isAlbumsDownloadedOnly && !isSavedLocally) {
+            return@mapNotNull null
+        }
+        val latestAdded = albumTracks.maxOfOrNull(Track::addedAtEpochMs) ?: 0L
+        album.toUi(trackCount = albumTracks.size, isSavedLocally = isSavedLocally) to latestAdded
+    }
+    val sorted =
+        when (config.albumSortOrder) {
+            AlbumSortOrder.ADDED ->
+                enriched.sortedWith(
+                    compareByDescending<Pair<AlbumUi, Long>> { it.second }
+                        .thenBy {
+                            it.first.title.lowercase()
+                        },
+                )
+            AlbumSortOrder.TITLE -> enriched.sortedBy { it.first.title.lowercase() }
+            AlbumSortOrder.YEAR ->
+                enriched.sortedWith(
+                    compareByDescending<Pair<AlbumUi, Long>> {
+                            it.first.releaseYear ?: Int.MIN_VALUE
+                        }
+                        .thenBy { it.first.title.lowercase() },
+                )
+        }
+    return sorted.map { it.first }.toImmutableList()
+}
+
+private fun buildSortedArtistUiList(
+    artists: List<Artist>,
+    allTracks: List<Track>,
+    config: LibraryFilterConfig,
+    localSourceId: SourceId,
+): ImmutableList<ArtistUi> {
+    val tracksByArtist =
+        buildMap<ArtistId, MutableList<Track>> {
+            allTracks.forEach { track ->
+                track.artistIds.forEach { artistId ->
+                    getOrPut(artistId) { mutableListOf() } += track
+                }
+            }
+        }
+    val enriched = artists.mapNotNull { artist ->
+        val artistTracks = tracksByArtist[artist.id].orEmpty()
+        val isSourceMatch =
+            config.artistSourceFilter == LibrarySourceFilter.ALL ||
+                artistTracks.any {
+                    it.matchesSourceFilter(config.artistSourceFilter, localSourceId)
+                }
+        if (!isSourceMatch) {
+            return@mapNotNull null
+        }
+        val latestAdded = artistTracks.maxOfOrNull(Track::addedAtEpochMs) ?: 0L
+        artist.toUi(trackCount = artistTracks.size) to latestAdded
+    }
+    val sorted =
+        when (config.artistSortOrder) {
+            ArtistSortOrder.MOST_PLAYED ->
+                enriched.sortedWith(
+                    compareByDescending<Pair<ArtistUi, Long>> { it.first.trackCount }
+                        .thenBy {
+                            it.first.name.lowercase()
+                        },
+                )
+            ArtistSortOrder.NAME -> enriched.sortedBy { it.first.name.lowercase() }
+            ArtistSortOrder.ADDED ->
+                enriched.sortedWith(
+                    compareByDescending<Pair<ArtistUi, Long>> { it.second }
+                        .thenBy {
+                            it.first.name.lowercase()
+                        },
+                )
+        }
+    return sorted.map { it.first }.toImmutableList()
+}
+
+private fun buildFilteredFlatPlaylists(
+    playlists: List<Playlist>,
+    config: LibraryFilterConfig,
+): ImmutableList<PlaylistUi> {
+    val filtered =
+        playlists
+            .map { playlist -> playlist.toUi() }
+            .filter { playlist ->
+                when (config.playlistMadeByFilter) {
+                    PlaylistMadeByFilter.ALL -> true
+                    PlaylistMadeByFilter.BY_YOU -> playlist.isCreatedByYou
+                    PlaylistMadeByFilter.SAVED -> !playlist.isCreatedByYou
+                }
+            }
+    return when (config.playlistSortOrder) {
+        PlaylistSortOrder.BY_GENRE -> filtered
+        PlaylistSortOrder.TITLE -> filtered.sortedBy { it.name.lowercase() }
+        PlaylistSortOrder.MOST_SONGS ->
+            filtered.sortedWith(
+                compareByDescending<PlaylistUi> { it.songCount }.thenBy { it.name.lowercase() },
+            )
+    }.toImmutableList()
+}
+
+private fun resolveExpandedGenres(
+    rawExpanded: Set<String>?,
+    groups: ImmutableList<PlaylistGenreGroupUi>,
+): ImmutableSet<String> =
+    when {
+        rawExpanded != null -> rawExpanded.toImmutableSet()
+        groups.isNotEmpty() -> persistentSetOf(groups.first().key)
+        else -> persistentSetOf()
+    }
 
 private fun resolvePlaybackOrigin(
     searchQuery: String,
@@ -353,6 +641,11 @@ private fun resolvePlaybackOrigin(
             PlaybackOrigin.Album(albumId = activeFilter.albumId, title = activeFilter.title)
         is LibraryFilter.ByArtist ->
             PlaybackOrigin.Artist(artistId = activeFilter.artistId, name = activeFilter.name)
+        is LibraryFilter.ByPlaylist ->
+            PlaybackOrigin.Playlist(
+                playlistId = activeFilter.playlistId,
+                name = activeFilter.name,
+            )
     }
 }
 

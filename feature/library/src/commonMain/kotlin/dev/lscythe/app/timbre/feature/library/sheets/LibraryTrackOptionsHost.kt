@@ -1,0 +1,52 @@
+/*
+ * Copyright (C) 2026 Lscythe
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package dev.lscythe.app.timbre.feature.library.sheets
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import dev.lscythe.app.timbre.core.model.AlbumId
+import dev.lscythe.app.timbre.core.model.ArtistId
+import dev.lscythe.app.timbre.core.ui.model.TrackUi
+import dev.lscythe.app.timbre.core.ui.trackoptions.TrackOptionsHost
+import dev.zacsweers.metrox.viewmodel.metroViewModel
+
+@Composable
+internal fun LibraryTrackOptionsHost(
+    selectedTrack: TrackUi?,
+    onDismiss: () -> Unit,
+    onShowMessage: (String) -> Unit,
+    onOpenAlbum: ((AlbumId) -> Unit)?,
+    onOpenArtist: ((ArtistId) -> Unit)?,
+    viewModel: LibraryTrackOptionsViewModel = metroViewModel(),
+) {
+    val uiState by viewModel.uiState
+    TrackOptionsHost(
+        selectedTrack = selectedTrack,
+        uiState = uiState,
+        onDismiss = onDismiss,
+        onTrackOption = { action, track -> viewModel.onTrackOption(action, track, onShowMessage) },
+        onSaveToPlaylists = { trackId, playlistIds ->
+            viewModel.saveTrackToPlaylists(trackId, playlistIds, onShowMessage)
+        },
+        onCreatePlaylist = { draft, trackId ->
+            viewModel.createPlaylistWithTrack(draft, trackId, onShowMessage)
+        },
+        onOpenAlbum = onOpenAlbum,
+        onOpenArtist = onOpenArtist,
+    )
+}
