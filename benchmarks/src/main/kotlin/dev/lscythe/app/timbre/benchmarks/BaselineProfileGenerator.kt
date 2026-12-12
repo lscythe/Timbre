@@ -108,9 +108,9 @@ class BaselineProfileGenerator {
         const val STARTUP_MAX_ITERATIONS = 3
         const val BASELINE_MAX_ITERATIONS = 4
         const val STABLE_ITERATIONS = 2
-        const val TRACKS_TAB_LABEL = "Tracks"
-        const val ALBUMS_TAB_LABEL = "Albums"
-        const val ARTISTS_TAB_LABEL = "Artists"
+        const val TRACKS_TAB_LABEL = "SONGS"
+        const val ALBUMS_TAB_LABEL = "ALBUMS"
+        const val ARTISTS_TAB_LABEL = "ARTISTS"
         const val UI_WAIT_TIMEOUT_MS = 5_000L
         const val SETTLE_DELAY_MS = 500L
         const val FLING_SETTLE_MS = 400L

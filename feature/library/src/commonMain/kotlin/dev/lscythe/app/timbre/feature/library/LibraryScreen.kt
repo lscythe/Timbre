@@ -17,6 +17,13 @@
 
 package dev.lscythe.app.timbre.feature.library
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -25,666 +32,558 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.InputChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Tab
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import dev.lscythe.app.timbre.core.model.TrackId
-import dev.lscythe.app.timbre.core.ui.ArtworkKind
-import dev.lscythe.app.timbre.core.ui.TimbreArtwork
-import dev.lscythe.app.timbre.core.ui.TimbreArtworkDefaults
-import dev.lscythe.app.timbre.core.ui.TrackPlaybackState
-import dev.lscythe.app.timbre.core.ui.TrackRow
-import dev.lscythe.app.timbre.core.ui.TrackScrollJank
-import dev.lscythe.app.timbre.core.ui.model.AlbumUi
-import dev.lscythe.app.timbre.core.ui.model.ArtistUi
-import dev.lscythe.app.timbre.core.ui.model.TrackUi
-import dev.lscythe.app.timbre.core.ui.rememberTimbreArtworkDefaults
-import dev.lscythe.app.timbre.core.ui.rememberTrackRowStyle
-import kotlinx.collections.immutable.ImmutableList
+import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
+import dev.lscythe.app.timbre.core.resources.icons.Close
+import dev.lscythe.app.timbre.core.resources.icons.FolderPlus
+import dev.lscythe.app.timbre.core.resources.icons.Scan
+import dev.lscythe.app.timbre.core.resources.icons.Search
+import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
+import dev.lscythe.app.timbre.core.ui.LocalSnackbarBottomPadding
+import dev.lscythe.app.timbre.feature.library.components.ADD_FOLDER_LABEL
+import dev.lscythe.app.timbre.feature.library.components.LibraryEmptyState
+import dev.lscythe.app.timbre.feature.library.components.LibraryFoldersRow
+import dev.lscythe.app.timbre.feature.library.components.LibraryPermissionState
+import dev.lscythe.app.timbre.feature.library.components.SCANNING_LABEL
+import dev.lscythe.app.timbre.feature.library.components.SCAN_LIBRARY_LABEL
+import dev.lscythe.app.timbre.feature.library.sections.LibraryAlbumsSection
+import dev.lscythe.app.timbre.feature.library.sections.LibraryArtistsSection
+import dev.lscythe.app.timbre.feature.library.sections.LibraryOverviewSection
+import dev.lscythe.app.timbre.feature.library.sections.LibraryPlaylistsSection
+import dev.lscythe.app.timbre.feature.library.sections.LibrarySongsSection
 import kotlinx.coroutines.flow.drop
 
-private const val ADD_FOLDER_LABEL = "Add folder"
-private const val SCAN_LIBRARY_LABEL = "Scan library"
-private const val FOLDER_CONTENT_TYPE = "folder"
-private const val TRACK_CONTENT_TYPE = "track"
-private const val ALBUM_CONTENT_TYPE = "album"
-private const val ARTIST_CONTENT_TYPE = "artist"
-private const val ALBUM_CARD_ARTWORK_DECODE_SIZE_PX = 384
-private val AlbumGridMinCellSize = 156.dp
-private val ArtistArtworkSize = 44.dp
-private val ArtistRowMinHeight = 56.dp
-private val ArtistRowVerticalPadding = 8.dp
-private val ArtistRowContentSpacing = 16.dp
 private val ScreenHorizontalPadding = 16.dp
-private val ScreenVerticalSpacing = 8.dp
-private val AlbumGridSpacing = 12.dp
+private val HeaderButtonSize = 44.dp
+private val HeaderIconSize = 20.dp
+private val ActiveChipDotSize = 6.dp
 
-/** Stateless Library screen displaying Tracks, Albums, Artists, full-text search, and scan UI. */
 @Composable
 fun LibraryScreen(
     uiState: LibraryUiState,
     snackbarHostState: SnackbarHostState,
-    onSelectTab: (LibraryTab) -> Unit,
-    onSearchQueryChange: (String) -> Unit,
-    onRequestScan: () -> Unit,
-    onRequestPermission: () -> Unit,
-    onPickFolder: (() -> Unit)?,
-    onRemoveFolder: (String) -> Unit,
-    onTrackClick: (TrackId) -> Unit,
-    onAlbumClick: (AlbumUi) -> Unit,
-    onArtistClick: (ArtistUi) -> Unit,
-    onClearFilter: () -> Unit,
+    actions: LibraryScreenActions,
     modifier: Modifier = Modifier,
+    sharedTransitionHost: SharedTransitionHost? = null,
 ) {
+    var isSearchExpanded by rememberSaveable { mutableStateOf(uiState.searchQuery.isNotEmpty()) }
+    val isSearchFieldVisible = isSearchExpanded || uiState.searchQuery.isNotEmpty()
+
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            LibrarySearchBar(
-                query = uiState.searchQuery,
+            LibraryTopHeader(
                 isScanning = uiState.isScanning,
-                onQueryChange = onSearchQueryChange,
-                onRequestScan = onRequestScan,
-                onPickFolder = onPickFolder,
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .padding(horizontal = ScreenHorizontalPadding, vertical = 12.dp),
+                isSearchExpanded = isSearchFieldVisible,
+                onToggleSearch = {
+                    if (isSearchFieldVisible) {
+                        actions.onSearchQueryChange("")
+                        isSearchExpanded = false
+                    } else {
+                        isSearchExpanded = true
+                    }
+                },
+                onRequestScan = actions.onRequestScan,
+                onPickFolder = actions.onPickFolder,
             )
 
-            if (uiState.isScanning) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            }
-
-            if (onPickFolder != null && uiState.localMusicFolders.isNotEmpty()) {
-                LibraryFoldersRow(
-                    folders = uiState.localMusicFolders,
-                    onRemoveFolder = onRemoveFolder,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-
-            PrimaryTabRow(selectedTabIndex = uiState.selectedTab.ordinal) {
-                LibraryTab.entries.forEach { tab ->
-                    Tab(
-                        selected = uiState.selectedTab == tab,
-                        onClick = { onSelectTab(tab) },
-                        text = { Text(text = tab.label, maxLines = 1) },
-                    )
-                }
-            }
-
-            if (uiState.activeFilter !is LibraryFilter.None) {
-                LibraryFilterRow(
-                    filter = uiState.activeFilter,
-                    onClearFilter = onClearFilter,
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .padding(
-                                horizontal = ScreenHorizontalPadding,
-                                vertical = ScreenVerticalSpacing,
-                            ),
-                )
-            }
-
-            LibraryTabBody(
+            LibrarySearchAndScanChrome(
+                isSearchVisible = isSearchFieldVisible,
                 uiState = uiState,
-                onRequestScan = onRequestScan,
-                onRequestPermission = onRequestPermission,
-                onPickFolder = onPickFolder,
-                onTrackClick = onTrackClick,
-                onAlbumClick = onAlbumClick,
-                onArtistClick = onArtistClick,
+                actions = actions,
+            )
+
+            LibraryCategoryChipRow(
+                selectedTab = uiState.selectedTab,
+                onSelectTab = actions.onSelectTab,
+            )
+
+            LibraryMainContent(
+                uiState = uiState,
+                actions = actions,
+                sharedTransitionHost = sharedTransitionHost,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             )
         }
 
         SnackbarHost(
             hostState = snackbarHostState,
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier =
+                Modifier.align(Alignment.BottomCenter)
+                    .padding(bottom = LocalSnackbarBottomPadding.current),
         )
     }
 }
 
 @Composable
-private fun LibraryTabBody(
+private fun LibrarySearchAndScanChrome(
+    isSearchVisible: Boolean,
     uiState: LibraryUiState,
-    onRequestScan: () -> Unit,
-    onRequestPermission: () -> Unit,
-    onPickFolder: (() -> Unit)?,
-    onTrackClick: (TrackId) -> Unit,
-    onAlbumClick: (AlbumUi) -> Unit,
-    onArtistClick: (ArtistUi) -> Unit,
-    modifier: Modifier = Modifier,
+    actions: LibraryScreenActions,
 ) {
-    if (uiState.isPermissionRequired) {
-        LibraryEmptyState(
-            title = "Audio access needed",
-            body = "Grant audio storage permission so Timbre can index your local music.",
-            primaryActionLabel = "Grant permission",
-            onPrimaryAction = onRequestPermission,
-            secondaryActionLabel = null,
-            onSecondaryAction = null,
-            modifier = modifier,
-        )
-        return
-    }
-
-    when (uiState.selectedTab) {
-        LibraryTab.TRACKS ->
-            TracksTab(
-                tracks = uiState.tracks,
-                currentlyPlayingTrackId = uiState.currentlyPlayingTrackId,
-                isPlaybackActive = uiState.isPlaybackActive,
-                hasSearchQuery = uiState.searchQuery.isNotBlank(),
-                hasFolders = uiState.localMusicFolders.isNotEmpty(),
-                onTrackClick = onTrackClick,
-                onRequestScan = onRequestScan,
-                onPickFolder = onPickFolder,
-                modifier = modifier,
-            )
-
-        LibraryTab.ALBUMS ->
-            AlbumsTab(
-                albums = uiState.albums,
-                onAlbumClick = onAlbumClick,
-                onRequestScan = onRequestScan,
-                onPickFolder = onPickFolder,
-                modifier = modifier,
-            )
-
-        LibraryTab.ARTISTS ->
-            ArtistsTab(
-                artists = uiState.artists,
-                onArtistClick = onArtistClick,
-                onRequestScan = onRequestScan,
-                onPickFolder = onPickFolder,
-                modifier = modifier,
-            )
-    }
-}
-
-@Composable
-private fun EmptyTracksState(
-    hasSearchQuery: Boolean,
-    hasFolders: Boolean,
-    onRequestScan: () -> Unit,
-    onPickFolder: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-) {
-    when {
-        hasSearchQuery ->
-            LibraryEmptyState(
-                title = "No matching tracks",
-                body = "Try a different title, artist, album, or genre query.",
-                primaryActionLabel = null,
-                onPrimaryAction = null,
-                secondaryActionLabel = null,
-                onSecondaryAction = null,
-                modifier = modifier,
-            )
-
-        onPickFolder != null && !hasFolders ->
-            LibraryEmptyState(
-                title = "Your library is empty",
-                body = "Add a local music folder to start scanning your tracks.",
-                primaryActionLabel = ADD_FOLDER_LABEL,
-                onPrimaryAction = onPickFolder,
-                secondaryActionLabel = null,
-                onSecondaryAction = null,
-                modifier = modifier,
-            )
-
-        else ->
-            LibraryEmptyState(
-                title = "Your library is empty",
-                body = "Scan your device to import local audio files.",
-                primaryActionLabel = SCAN_LIBRARY_LABEL,
-                onPrimaryAction = onRequestScan,
-                secondaryActionLabel = if (onPickFolder != null) ADD_FOLDER_LABEL else null,
-                onSecondaryAction = onPickFolder,
-                modifier = modifier,
-            )
-    }
-}
-
-@Composable
-private fun LibrarySearchBar(
-    query: String,
-    isScanning: Boolean,
-    onQueryChange: (String) -> Unit,
-    onRequestScan: () -> Unit,
-    onPickFolder: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-) {
-    val fieldState = rememberTextFieldState(initialText = query)
-    val interactionSource = remember { MutableInteractionSource() }
-    val isFocused by interactionSource.collectIsFocusedAsState()
-    val currentOnQueryChange by rememberUpdatedState(onQueryChange)
-    LaunchedEffect(fieldState) {
-        snapshotFlow { fieldState.text.toString() }
-            .drop(1)
-            .collect { text -> currentOnQueryChange(text) }
-    }
-    val currentQuery by rememberUpdatedState(query)
-    LaunchedEffect(fieldState) {
-        snapshotFlow { currentQuery }
-            .collect { externalQuery ->
-                if (!isFocused && externalQuery != fieldState.text.toString()) {
-                    fieldState.setTextAndPlaceCursorAtEnd(externalQuery)
-                }
-            }
-    }
-
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        OutlinedTextField(
-            state = fieldState,
-            lineLimits = TextFieldLineLimits.SingleLine,
-            placeholder = { Text(text = "Search tracks, artists, albums") },
-            trailingIcon =
-                if (fieldState.text.isNotEmpty()) {
-                    { TextButton(onClick = fieldState::clearText) { Text(text = "Clear") } }
-                } else {
-                    null
-                },
-            interactionSource = interactionSource,
-            modifier = Modifier.weight(1f),
-        )
-
-        FilledTonalButton(
-            onClick = onRequestScan,
-            enabled = !isScanning,
+    Column(modifier = Modifier.fillMaxWidth()) {
+        AnimatedVisibility(
+            visible = isSearchVisible,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut(),
         ) {
-            Text(text = if (isScanning) "Scanning" else "Scan")
-        }
-
-        if (onPickFolder != null) {
-            OutlinedButton(onClick = onPickFolder) { Text(text = ADD_FOLDER_LABEL) }
-        }
-    }
-}
-
-@Composable
-private fun LibraryFoldersRow(
-    folders: ImmutableList<String>,
-    onRemoveFolder: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    LazyRow(
-        modifier = modifier,
-        contentPadding = PaddingValues(horizontal = ScreenHorizontalPadding),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        items(
-            items = folders,
-            key = { folder -> folder },
-            contentType = { FOLDER_CONTENT_TYPE },
-        ) { folder ->
-            InputChip(
-                selected = false,
-                onClick = { onRemoveFolder(folder) },
-                label = {
-                    Text(
-                        text = folder,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+            LibraryInlineSearchField(
+                query = uiState.searchQuery,
+                onQueryChange = { next ->
+                    actions.onSearchQueryChange(next)
+                    if (next.isNotBlank() && uiState.selectedTab != LibraryTab.TRACKS) {
+                        actions.onSelectTab(LibraryTab.TRACKS)
+                    }
                 },
-                trailingIcon = { Text(text = "×") },
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .padding(horizontal = ScreenHorizontalPadding, vertical = 4.dp),
+            )
+        }
+
+        if (uiState.isScanning) {
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+
+        if (actions.onPickFolder != null && uiState.localMusicFolders.isNotEmpty()) {
+            LibraryFoldersRow(
+                folders = uiState.localMusicFolders,
+                onRemoveFolder = actions.onRemoveFolder,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
 }
 
 @Composable
-private fun LibraryFilterRow(
-    filter: LibraryFilter,
-    onClearFilter: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val label =
-        when (filter) {
-            LibraryFilter.None -> ""
-            LibraryFilter.LikedSongs -> "Liked songs"
-            is LibraryFilter.ByAlbum -> "Album: ${filter.title}"
-            is LibraryFilter.ByArtist -> "Artist: ${filter.name}"
-        }
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        InputChip(
-            selected = true,
-            onClick = onClearFilter,
-            label = {
-                Text(
-                    text = label,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            },
-            trailingIcon = { Text(text = "×") },
-        )
-    }
-}
-
-@Composable
-private fun TracksTab(
-    tracks: ImmutableList<TrackUi>,
-    currentlyPlayingTrackId: TrackId?,
-    isPlaybackActive: Boolean,
-    hasSearchQuery: Boolean,
-    hasFolders: Boolean,
-    onTrackClick: (TrackId) -> Unit,
+private fun LibraryTopHeader(
+    isScanning: Boolean,
+    isSearchExpanded: Boolean,
+    onToggleSearch: () -> Unit,
     onRequestScan: () -> Unit,
     onPickFolder: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-) {
-    if (tracks.isEmpty()) {
-        EmptyTracksState(
-            hasSearchQuery = hasSearchQuery,
-            hasFolders = hasFolders,
-            onRequestScan = onRequestScan,
-            onPickFolder = onPickFolder,
-            modifier = modifier,
-        )
-        return
-    }
-
-    val listState = rememberLazyListState()
-    val trackRowStyle = rememberTrackRowStyle()
-    TrackScrollJank(scrollableState = listState, stateName = "library_tracks_scroll")
-
-    LazyColumn(
-        state = listState,
-        modifier = modifier,
-        contentPadding = PaddingValues(bottom = 16.dp),
-    ) {
-        items(
-            items = tracks,
-            key = { track -> track.id.value },
-            contentType = { TRACK_CONTENT_TYPE },
-        ) { track ->
-            TrackRow(
-                track = track,
-                playbackState =
-                    TrackPlaybackState.of(
-                        isCurrent = track.id == currentlyPlayingTrackId,
-                        isPlaybackActive = isPlaybackActive,
-                    ),
-                onClick = { onTrackClick(track.id) },
-                style = trackRowStyle,
-            )
-        }
-    }
-}
-
-@Composable
-private fun AlbumsTab(
-    albums: ImmutableList<AlbumUi>,
-    onAlbumClick: (AlbumUi) -> Unit,
-    onRequestScan: () -> Unit,
-    onPickFolder: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-) {
-    if (albums.isEmpty()) {
-        LibraryEmptyState(
-            title = "No albums yet",
-            body = "Scan your local library to browse albums.",
-            primaryActionLabel = SCAN_LIBRARY_LABEL,
-            onPrimaryAction = onRequestScan,
-            secondaryActionLabel = if (onPickFolder != null) ADD_FOLDER_LABEL else null,
-            onSecondaryAction = onPickFolder,
-            modifier = modifier,
-        )
-        return
-    }
-
-    val gridState = rememberLazyGridState()
-    val artworkDefaults = rememberTimbreArtworkDefaults(ArtworkKind.ALBUM)
-    val typography = MaterialTheme.typography
-    val colorScheme = MaterialTheme.colorScheme
-    val titleStyle =
-        remember(typography, colorScheme) {
-            typography.titleSmall.copy(color = colorScheme.onSurface)
-        }
-    val artistStyle =
-        remember(typography, colorScheme) {
-            typography.bodySmall.copy(color = colorScheme.onSurfaceVariant)
-        }
-    TrackScrollJank(scrollableState = gridState, stateName = "library_albums_scroll")
-
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = AlbumGridMinCellSize),
-        state = gridState,
-        modifier = modifier,
-        contentPadding = PaddingValues(all = ScreenHorizontalPadding),
-        horizontalArrangement = Arrangement.spacedBy(AlbumGridSpacing),
-        verticalArrangement = Arrangement.spacedBy(AlbumGridSpacing),
-    ) {
-        items(
-            items = albums,
-            key = { album -> album.id.value },
-            contentType = { ALBUM_CONTENT_TYPE },
-        ) { album ->
-            AlbumCard(
-                album = album,
-                titleStyle = titleStyle,
-                artistStyle = artistStyle,
-                artworkDefaults = artworkDefaults,
-                onClick = { onAlbumClick(album) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun AlbumCard(
-    album: AlbumUi,
-    titleStyle: TextStyle,
-    artistStyle: TextStyle,
-    artworkDefaults: TimbreArtworkDefaults,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Card(onClick = onClick, modifier = modifier) {
-        Column {
-            TimbreArtwork(
-                artworkUri = album.artworkUri,
-                contentDescription = null,
-                glyphSeed = album.title,
-                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-                decodeSizePx = ALBUM_CARD_ARTWORK_DECODE_SIZE_PX,
-                defaults = artworkDefaults,
-            )
-            Column(
-                modifier = Modifier.padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                BasicText(
-                    text = album.title,
-                    style = titleStyle,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                BasicText(
-                    text = album.artistName,
-                    style = artistStyle,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ArtistsTab(
-    artists: ImmutableList<ArtistUi>,
-    onArtistClick: (ArtistUi) -> Unit,
-    onRequestScan: () -> Unit,
-    onPickFolder: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-) {
-    if (artists.isEmpty()) {
-        LibraryEmptyState(
-            title = "No artists yet",
-            body = "Scan your local library to browse artists.",
-            primaryActionLabel = SCAN_LIBRARY_LABEL,
-            onPrimaryAction = onRequestScan,
-            secondaryActionLabel = if (onPickFolder != null) ADD_FOLDER_LABEL else null,
-            onSecondaryAction = onPickFolder,
-            modifier = modifier,
-        )
-        return
-    }
-
-    val listState = rememberLazyListState()
-    val artworkDefaults = rememberTimbreArtworkDefaults(ArtworkKind.ARTIST)
-    val typography = MaterialTheme.typography
-    val colorScheme = MaterialTheme.colorScheme
-    val artistNameStyle =
-        remember(typography, colorScheme) {
-            typography.bodyLarge.copy(color = colorScheme.onSurface)
-        }
-    TrackScrollJank(scrollableState = listState, stateName = "library_artists_scroll")
-
-    LazyColumn(
-        state = listState,
-        modifier = modifier,
-        contentPadding = PaddingValues(bottom = 16.dp),
-    ) {
-        items(
-            items = artists,
-            key = { artist -> artist.id.value },
-            contentType = { ARTIST_CONTENT_TYPE },
-        ) { artist ->
-            ArtistRow(
-                artist = artist,
-                nameStyle = artistNameStyle,
-                artworkDefaults = artworkDefaults,
-                onClick = { onArtistClick(artist) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun ArtistRow(
-    artist: ArtistUi,
-    nameStyle: TextStyle,
-    artworkDefaults: TimbreArtworkDefaults,
-    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(ArtistRowMinHeight)
-                .clickable(onClick = onClick)
                 .padding(
-                    horizontal = ScreenHorizontalPadding,
-                    vertical = ArtistRowVerticalPadding,
+                    start = ScreenHorizontalPadding,
+                    end = ScreenHorizontalPadding,
+                    top = 12.dp,
+                    bottom = 12.dp,
                 ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(ArtistRowContentSpacing),
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        TimbreArtwork(
-            artworkUri = artist.artworkUri,
-            contentDescription = null,
-            glyphSeed = artist.name,
-            modifier = Modifier.size(ArtistArtworkSize),
-            defaults = artworkDefaults,
-        )
-        BasicText(
-            text = artist.name,
-            style = nameStyle,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = "YOUR COLLECTION",
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+            Text(
+                text = "LIBRARY",
+                style = MaterialTheme.typography.displayMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (onPickFolder != null) {
+                HeaderCircleButton(
+                    icon = TimbreIcons.FolderPlus,
+                    contentDescription = ADD_FOLDER_LABEL,
+                    onClick = onPickFolder,
+                )
+            }
+            HeaderCircleButton(
+                icon = TimbreIcons.Scan,
+                contentDescription = if (isScanning) SCANNING_LABEL else SCAN_LIBRARY_LABEL,
+                isEnabled = !isScanning,
+                onClick = onRequestScan,
+            )
+            HeaderCircleButton(
+                icon = if (isSearchExpanded) TimbreIcons.Close else TimbreIcons.Search,
+                contentDescription = if (isSearchExpanded) "Close search" else "Search library",
+                onClick = onToggleSearch,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HeaderCircleButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    isEnabled: Boolean = true,
+) {
+    Surface(
+        onClick = onClick,
+        enabled = isEnabled,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.size(HeaderButtonSize),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                modifier = Modifier.size(HeaderIconSize),
+            )
+        }
+    }
+}
+
+@Composable
+private fun LibraryCategoryChipRow(
+    selectedTab: LibraryTab,
+    onSelectTab: (LibraryTab) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyRow(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = ScreenHorizontalPadding, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(
+            items = LibraryTab.entries,
+            key = { tab -> tab.name },
+            contentType = { "category_chip" },
+        ) { tab ->
+            LibraryCategoryChip(
+                label = tab.label,
+                isSelected = tab == selectedTab,
+                onClick = { onSelectTab(tab) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun LibraryCategoryChip(
+    label: String,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+) {
+    val containerColor =
+        if (isSelected) {
+            MaterialTheme.colorScheme.onSurface
+        } else {
+            MaterialTheme.colorScheme.background
+        }
+    val contentColor =
+        if (isSelected) {
+            MaterialTheme.colorScheme.surface
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        }
+    val border =
+        if (isSelected) {
+            null
+        } else {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        }
+
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = containerColor,
+        contentColor = contentColor,
+        border = border,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (isSelected) {
+                Box(
+                    modifier =
+                        Modifier.size(ActiveChipDotSize)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary),
+                )
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LibraryMainContent(
+    uiState: LibraryUiState,
+    actions: LibraryScreenActions,
+    sharedTransitionHost: SharedTransitionHost?,
+    modifier: Modifier = Modifier,
+) {
+    val isShowingEmptyCatalog =
+        uiState.isCatalogEmpty() && uiState.selectedTab != LibraryTab.PLAYLISTS
+
+    Box(modifier = modifier) {
+        when {
+            uiState.isPermissionRequired -> {
+                LibraryPermissionState(
+                    onGrantPermission = actions.onRequestPermission,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+
+            isShowingEmptyCatalog -> {
+                LibraryEmptyState(
+                    isScanning = uiState.isScanning,
+                    scanError = uiState.scanError,
+                    onRequestScan = actions.onRequestScan,
+                    onPickFolder = actions.onPickFolder,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+
+            else -> {
+                LibraryTabContent(
+                    uiState = uiState,
+                    actions = actions,
+                    sharedTransitionHost = sharedTransitionHost,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+    }
+}
+
+private fun LibraryUiState.isCatalogEmpty(): Boolean =
+    totalTrackCount == 0 &&
+        albums.isEmpty() &&
+        artists.isEmpty() &&
+        totalPlaylistCount == 0 &&
+        searchQuery.isBlank()
+
+@Composable
+private fun LibraryTabContent(
+    uiState: LibraryUiState,
+    actions: LibraryScreenActions,
+    sharedTransitionHost: SharedTransitionHost?,
+    modifier: Modifier = Modifier,
+) {
+    when (uiState.selectedTab) {
+        LibraryTab.ALL -> {
+            LibraryOverviewSection(
+                uiState = uiState,
+                actions = actions,
+                sharedTransitionHost = sharedTransitionHost,
+                modifier = modifier,
+            )
+        }
+
+        LibraryTab.PLAYLISTS -> {
+            LibraryPlaylistsSection(
+                groups = uiState.playlistGroups,
+                flatPlaylists = uiState.flatPlaylists,
+                totalPlaylistCount = uiState.totalPlaylistCount,
+                sortOrder = uiState.playlistSortOrder,
+                expandedGenreKeys = uiState.expandedGenreKeys,
+                onToggleGenre = actions.onToggleGenreExpanded,
+                onPlaylistClick = actions.onPlaylistClick,
+                onOpenFilter = actions.onOpenFilterSheet,
+                onCreatePlaylist = actions.onOpenCreatePlaylist,
+                sharedTransitionHost = sharedTransitionHost,
+                modifier = modifier,
+            )
+        }
+
+        LibraryTab.TRACKS -> {
+            LibrarySongsSection(
+                uiState = uiState,
+                onTrackClick = actions.onTrackClick,
+                onTrackMoreClick = actions.onTrackMoreClick,
+                onLikedSongsClick = actions.onLikedSongsClick,
+                onClearFilter = actions.onClearFilter,
+                onOpenFilter = actions.onOpenFilterSheet,
+                modifier = modifier,
+            )
+        }
+
+        LibraryTab.ARTISTS -> {
+            LibraryArtistsSection(
+                artists = uiState.artists,
+                sortOrder = uiState.artistSortOrder,
+                onArtistClick = actions.onArtistClick,
+                onOpenFilter = actions.onOpenFilterSheet,
+                sharedTransitionHost = sharedTransitionHost,
+                modifier = modifier,
+            )
+        }
+
+        LibraryTab.ALBUMS -> {
+            LibraryAlbumsSection(
+                albums = uiState.albums,
+                sortOrder = uiState.albumSortOrder,
+                onAlbumClick = actions.onAlbumClick,
+                onPlayAlbum = actions.onPlayAlbum,
+                onOpenFilter = actions.onOpenFilterSheet,
+                sharedTransitionHost = sharedTransitionHost,
+                modifier = modifier,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LibraryInlineSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val textFieldState = rememberTextFieldState(initialText = query)
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
+    val latestOnQueryChange by rememberUpdatedState(onQueryChange)
+    val colorScheme = MaterialTheme.colorScheme
+
+    SideEffect {
+        if (!isFocused && textFieldState.text.toString() != query) {
+            textFieldState.setTextAndPlaceCursorAtEnd(query)
+        }
+    }
+
+    LaunchedEffect(textFieldState) {
+        snapshotFlow { textFieldState.text.toString() }
+            .drop(1)
+            .collect { latest -> latestOnQueryChange(latest) }
+    }
+
+    Surface(
+        shape = CircleShape,
+        color = colorScheme.surface,
+        border = BorderStroke(1.25.dp, colorScheme.onSurface.copy(alpha = 0.65f)),
+        modifier = modifier.height(46.dp),
+    ) {
+        LibrarySearchFieldRow(
+            textFieldState = textFieldState,
+            interactionSource = interactionSource,
+            onClear = {
+                textFieldState.clearText()
+                latestOnQueryChange("")
+            },
         )
     }
 }
 
 @Composable
-private fun LibraryEmptyState(
-    title: String,
-    body: String,
-    primaryActionLabel: String?,
-    onPrimaryAction: (() -> Unit)?,
-    secondaryActionLabel: String?,
-    onSecondaryAction: (() -> Unit)?,
-    modifier: Modifier = Modifier,
+private fun LibrarySearchFieldRow(
+    textFieldState: TextFieldState,
+    interactionSource: MutableInteractionSource,
+    onClear: () -> Unit,
 ) {
-    Box(
-        modifier = modifier.padding(24.dp),
-        contentAlignment = Alignment.Center,
+    val colorScheme = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                textAlign = TextAlign.Center,
+        Icon(
+            imageVector = TimbreIcons.Search,
+            contentDescription = null,
+            tint = colorScheme.onSurface,
+            modifier = Modifier.size(18.dp),
+        )
+        BasicTextField(
+            state = textFieldState,
+            interactionSource = interactionSource,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = colorScheme.onSurface),
+            cursorBrush = SolidColor(colorScheme.primary),
+            modifier = Modifier.weight(1f),
+            decorator = { inner ->
+                LibrarySearchPlaceholderBox(
+                    isEmpty = textFieldState.text.isEmpty(),
+                    innerTextField = inner,
+                )
+            },
+        )
+        if (textFieldState.text.isNotEmpty()) {
+            Icon(
+                imageVector = TimbreIcons.Close,
+                contentDescription = "Clear search",
+                tint = colorScheme.onSurfaceVariant,
+                modifier =
+                    Modifier.size(18.dp)
+                        .clip(CircleShape)
+                        .clickable(
+                            role = Role.Button,
+                            onClick = onClear,
+                        ),
             )
+        }
+    }
+}
+
+@Composable
+private fun LibrarySearchPlaceholderBox(
+    isEmpty: Boolean,
+    innerTextField: @Composable () -> Unit,
+) {
+    Box(modifier = Modifier.fillMaxWidth()) {
+        if (isEmpty) {
             Text(
-                text = body,
+                text = "Search songs, artists, albums, playlists",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
+                maxLines = 1,
             )
-            if (primaryActionLabel != null && onPrimaryAction != null) {
-                Button(onClick = onPrimaryAction) { Text(text = primaryActionLabel) }
-            }
-            if (secondaryActionLabel != null && onSecondaryAction != null) {
-                OutlinedButton(onClick = onSecondaryAction) { Text(text = secondaryActionLabel) }
-            }
         }
+        innerTextField()
     }
 }

@@ -429,6 +429,68 @@ class LibraryViewModelTest :
                     }
                 }
             }
+
+            When("creating genre-grouped playlists and sorting songs") {
+                Then("playlist accordions group by genre and artist song counts reflect tracks") {
+                    runTest {
+                        val harness = createHarness()
+                        harness.scanAndSettle(expectedTrackCount = SampleTracks.size)
+
+                        harness.viewModel.uiState.value.artists
+                            .first { it.name == "Ludovico Einaudi" }
+                            .trackCount shouldBe 2
+
+                        harness.viewModel.onCatalogAction(
+                            LibraryCatalogAction.CreatePlaylist(
+                                name = "Late Bus Home",
+                                primaryGenre = "Pop",
+                                subgenre = "Dream Pop",
+                            ),
+                        )
+                        harness.settleUiState { state -> state.totalPlaylistCount == 1 }
+
+                        val popGroup = harness.viewModel.uiState.value.playlistGroups.single()
+                        popGroup.genreName shouldBe "POP"
+                        popGroup.subgenres.single().label shouldBe "DREAM POP"
+                        ("POP" in harness.viewModel.uiState.value.expandedGenreKeys) shouldBe true
+
+                        harness.viewModel.onCatalogAction(
+                            LibraryCatalogAction.ToggleGenreExpanded("POP"),
+                        )
+                        harness.settleUiState { state -> "POP" !in state.expandedGenreKeys }
+                        ("POP" in harness.viewModel.uiState.value.expandedGenreKeys) shouldBe false
+
+                        harness.viewModel.onCatalogAction(
+                            LibraryCatalogAction.UpdateFilterConfig { config ->
+                                config.copy(songSortOrder = SongSortOrder.TITLE)
+                            },
+                        )
+                        harness.settleUiState { state ->
+                            state.songSortOrder == SongSortOrder.TITLE
+                        }
+                        harness.viewModel.uiState.value.tracks.first().title shouldBe "Divenire"
+
+                        harness.viewModel.onCatalogAction(
+                            LibraryCatalogAction.UpdateFilterConfig { config ->
+                                config.copy(songSourceFilter = LibrarySourceFilter.JELLYFIN)
+                            },
+                        )
+                        harness.settleUiState { state ->
+                            state.songSourceFilter == LibrarySourceFilter.JELLYFIN
+                        }
+                        harness.viewModel.uiState.value.tracks.shouldHaveSize(0)
+
+                        harness.viewModel.onCatalogAction(
+                            LibraryCatalogAction.ResetFiltersForTab(LibraryTab.TRACKS),
+                        )
+                        harness.settleUiState { state ->
+                            state.songSourceFilter == LibrarySourceFilter.ALL &&
+                                state.songSortOrder == SongSortOrder.ADDED
+                        }
+                        harness.viewModel.uiState.value.tracks.shouldHaveSize(SampleTracks.size)
+                    }
+                }
+            }
         }
     })
 
