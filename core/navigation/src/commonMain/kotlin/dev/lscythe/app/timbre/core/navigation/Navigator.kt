@@ -17,19 +17,27 @@
 
 package dev.lscythe.app.timbre.core.navigation
 
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
 import androidx.navigation3.runtime.NavKey
 
-class Navigator(val state: NavigationState) {
+@OptIn(ExperimentalSharedTransitionApi::class)
+class Navigator(
+    val state: NavigationState,
+    val sharedTransitionScope: SharedTransitionScope? = null,
+) {
     fun navigate(route: NavKey) {
         if (route is TopLevelRoute && route in state.backStacks) {
             navigateTopLevel(route)
         } else {
+            state.activeSharedArtworkKey = sharedArtworkKeyFor(route)
             state.currentBackStack.add(route)
         }
     }
 
     fun navigateTopLevel(route: TopLevelRoute) {
         require(route in state.backStacks) { "Unknown top-level route: $route" }
+        state.activeSharedArtworkKey = null
         if (route == state.currentTopLevelRoute) {
             val stack = state.currentBackStack
             while (stack.size > 1) {
@@ -44,10 +52,12 @@ class Navigator(val state: NavigationState) {
         val currentStack = state.currentBackStack
         return when {
             currentStack.size > 1 -> {
+                state.activeSharedArtworkKey = currentStack.lastOrNull()?.let(::sharedArtworkKeyFor)
                 currentStack.removeLastOrNull()
                 true
             }
             state.currentTopLevelRoute != state.startRoute -> {
+                state.activeSharedArtworkKey = null
                 state.currentTopLevelRoute = state.startRoute
                 true
             }
@@ -57,3 +67,11 @@ class Navigator(val state: NavigationState) {
         }
     }
 }
+
+private fun sharedArtworkKeyFor(route: NavKey): String? =
+    when (route) {
+        is ArtistDetailDestination -> artistSharedArtworkKey(route.artistId)
+        is AlbumDetailDestination -> albumSharedArtworkKey(route.albumId)
+        is PlaylistDetailDestination -> playlistSharedArtworkKey(route.playlistId)
+        else -> null
+    }

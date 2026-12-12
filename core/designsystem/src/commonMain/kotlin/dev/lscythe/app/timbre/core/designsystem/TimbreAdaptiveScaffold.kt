@@ -18,6 +18,7 @@
 package dev.lscythe.app.timbre.core.designsystem
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
@@ -37,11 +38,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -49,23 +52,42 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
 import kotlinx.collections.immutable.ImmutableList
 
+private const val NAV_CHROME_FADE_RATE = 1.4f
 private val NavIconSize = 24.dp
+
+private data class ScaffoldChromeConfig(
+    val isNavigationChromeVisible: Boolean,
+    val isTopSafePaddingApplied: Boolean,
+    val slideProgress: () -> Float,
+    val isMiniPlayerVisible: Boolean,
+)
 
 @Composable
 fun TimbreAdaptiveScaffold(
     destinations: ImmutableList<NavigationDestination>,
     modifier: Modifier = Modifier,
     showNavigationChrome: Boolean = true,
+    applyTopSafePadding: Boolean = true,
+    navigationChromeSlideProgress: () -> Float = { 0f },
     miniPlayerSlot: (@Composable () -> Unit)? = null,
+    playerOverlay: (@Composable (collapsedBottomInset: Dp, collapsedStartInset: Dp) -> Unit)? =
+        null,
     content: @Composable () -> Unit,
 ) {
     val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
@@ -81,54 +103,111 @@ fun TimbreAdaptiveScaffold(
     val movableMiniPlayer = remember {
         movableContentOf { retainedMiniPlayer.value?.invoke() }
     }
+    var navBarHeightPx by remember { mutableIntStateOf(0) }
+    var navRailWidthPx by remember { mutableIntStateOf(0) }
+    val chromeConfig =
+        ScaffoldChromeConfig(
+            isNavigationChromeVisible = showNavigationChrome,
+            isTopSafePaddingApplied = applyTopSafePadding,
+            slideProgress = navigationChromeSlideProgress,
+            isMiniPlayerVisible = miniPlayerSlot != null,
+        )
 
-    if (isNavigationRailVisible) {
-        RailScaffoldLayout(
-            destinations = destinations,
-            showNavigationChrome = showNavigationChrome,
-            isMiniPlayerVisible = miniPlayerSlot != null,
-            miniPlayer = movableMiniPlayer,
-            modifier = modifier,
-            content = movableContent,
-        )
-    } else {
-        CompactScaffoldLayout(
-            destinations = destinations,
-            showNavigationChrome = showNavigationChrome,
-            isMiniPlayerVisible = miniPlayerSlot != null,
-            miniPlayer = movableMiniPlayer,
-            modifier = modifier,
-            content = movableContent,
-        )
+    Box(modifier = modifier.fillMaxSize()) {
+        if (isNavigationRailVisible) {
+            RailScaffoldLayout(
+                destinations = destinations,
+                chrome = chromeConfig,
+                miniPlayer = movableMiniPlayer,
+                onRailWidthChange = { navRailWidthPx = it },
+                content = movableContent,
+            )
+        } else {
+            CompactScaffoldLayout(
+                destinations = destinations,
+                chrome = chromeConfig,
+                miniPlayer = movableMiniPlayer,
+                onNavBarHeightChange = { navBarHeightPx = it },
+                content = movableContent,
+            )
+        }
+
+        if (playerOverlay != null) {
+            AdaptivePlayerOverlayHost(
+                isNavigationRailVisible = isNavigationRailVisible,
+                isNavigationChromeVisible = showNavigationChrome,
+                navBarHeightPx = navBarHeightPx,
+                navRailWidthPx = navRailWidthPx,
+                playerOverlay = playerOverlay,
+            )
+        }
     }
+}
+
+@Composable
+private fun AdaptivePlayerOverlayHost(
+    isNavigationRailVisible: Boolean,
+    isNavigationChromeVisible: Boolean,
+    navBarHeightPx: Int,
+    navRailWidthPx: Int,
+    playerOverlay: @Composable (collapsedBottomInset: Dp, collapsedStartInset: Dp) -> Unit,
+) {
+    val density = LocalDensity.current
+    val targetBottomInset =
+        if (isNavigationRailVisible || !isNavigationChromeVisible) {
+            WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+        } else {
+            with(density) { navBarHeightPx.toDp() }
+        }
+    val bottomInset by
+        animateDpAsState(targetValue = targetBottomInset, animationSpec = chromeTween())
+    val targetStartInset =
+        if (isNavigationRailVisible && isNavigationChromeVisible) {
+            with(density) { navRailWidthPx.toDp() }
+        } else {
+            0.dp
+        }
+    val startInset by
+        animateDpAsState(targetValue = targetStartInset, animationSpec = chromeTween())
+    playerOverlay(bottomInset, startInset)
 }
 
 @Composable
 private fun RailScaffoldLayout(
     destinations: ImmutableList<NavigationDestination>,
-    showNavigationChrome: Boolean,
-    isMiniPlayerVisible: Boolean,
+    chrome: ScaffoldChromeConfig,
     miniPlayer: @Composable () -> Unit,
+    onRailWidthChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     val safePadding =
-        animatedSafeDrawingPadding(isApplied = showNavigationChrome || isMiniPlayerVisible)
+        animatedSafeDrawingPadding(
+            isApplied = chrome.isNavigationChromeVisible || chrome.isMiniPlayerVisible,
+            includeTop = chrome.isTopSafePaddingApplied,
+        )
     Surface(modifier = modifier.fillMaxSize()) {
         Row(modifier = Modifier.fillMaxSize().padding(safePadding)) {
             AnimatedVisibility(
-                visible = showNavigationChrome,
+                visible = chrome.isNavigationChromeVisible,
                 enter = expandHorizontally(animationSpec = chromeTween()),
                 exit = shrinkHorizontally(animationSpec = chromeTween()),
             ) {
                 TimbreNavigationRail(
                     destinations = destinations,
-                    modifier = Modifier.fillMaxHeight(),
+                    modifier =
+                        Modifier.fillMaxHeight()
+                            .onSizeChanged { size -> onRailWidthChange(size.width) }
+                            .graphicsLayer {
+                                val fraction = chrome.slideProgress().coerceIn(0f, 1f)
+                                translationX = -size.width * fraction
+                                alpha = (1f - fraction * NAV_CHROME_FADE_RATE).coerceIn(0f, 1f)
+                            },
                 )
             }
             Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
                 Box(modifier = Modifier.weight(1f).fillMaxSize()) { content() }
-                VerticalChromeVisibility(isVisible = isMiniPlayerVisible) { miniPlayer() }
+                VerticalChromeVisibility(isVisible = chrome.isMiniPlayerVisible) { miniPlayer() }
             }
         }
     }
@@ -137,15 +216,16 @@ private fun RailScaffoldLayout(
 @Composable
 private fun CompactScaffoldLayout(
     destinations: ImmutableList<NavigationDestination>,
-    showNavigationChrome: Boolean,
-    isMiniPlayerVisible: Boolean,
+    chrome: ScaffoldChromeConfig,
     miniPlayer: @Composable () -> Unit,
+    onNavBarHeightChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     val safePadding =
         animatedSafeDrawingPadding(
-            isApplied = showNavigationChrome || isMiniPlayerVisible,
+            isApplied = chrome.isNavigationChromeVisible || chrome.isMiniPlayerVisible,
+            includeTop = chrome.isTopSafePaddingApplied,
             includeBottom = false,
         )
     Scaffold(
@@ -153,9 +233,18 @@ private fun CompactScaffoldLayout(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             Column {
-                VerticalChromeVisibility(isVisible = isMiniPlayerVisible) { miniPlayer() }
-                VerticalChromeVisibility(isVisible = showNavigationChrome) {
-                    TimbreNavigationBar(destinations = destinations)
+                VerticalChromeVisibility(isVisible = chrome.isMiniPlayerVisible) { miniPlayer() }
+                VerticalChromeVisibility(isVisible = chrome.isNavigationChromeVisible) {
+                    TimbreNavigationBar(
+                        destinations = destinations,
+                        modifier =
+                            Modifier.onSizeChanged { size -> onNavBarHeightChange(size.height) }
+                                .graphicsLayer {
+                                    val fraction = chrome.slideProgress().coerceIn(0f, 1f)
+                                    translationY = size.height * fraction
+                                    alpha = (1f - fraction * NAV_CHROME_FADE_RATE).coerceIn(0f, 1f)
+                                },
+                    )
                 }
             }
         },
@@ -187,15 +276,21 @@ private fun VerticalChromeVisibility(
 @Composable
 private fun animatedSafeDrawingPadding(
     isApplied: Boolean,
+    includeTop: Boolean = true,
     includeBottom: Boolean = true,
 ): PaddingValues {
     val fraction by
         animateFloatAsState(targetValue = if (isApplied) 1f else 0f, animationSpec = chromeTween())
+    val topFraction by
+        animateFloatAsState(
+            targetValue = if (isApplied && includeTop) 1f else 0f,
+            animationSpec = chromeTween(),
+        )
     val insets = WindowInsets.safeDrawing.asPaddingValues()
     val layoutDirection = LocalLayoutDirection.current
     return PaddingValues(
         start = insets.calculateStartPadding(layoutDirection) * fraction,
-        top = insets.calculateTopPadding() * fraction,
+        top = insets.calculateTopPadding() * topFraction,
         end = insets.calculateEndPadding(layoutDirection) * fraction,
         bottom = if (includeBottom) insets.calculateBottomPadding() * fraction else 0.dp,
     )
@@ -206,13 +301,25 @@ private fun TimbreNavigationRail(
     destinations: ImmutableList<NavigationDestination>,
     modifier: Modifier = Modifier,
 ) {
-    NavigationRail(modifier = modifier) {
+    val itemColors =
+        NavigationRailItemDefaults.colors(
+            selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            selectedTextColor = MaterialTheme.colorScheme.onSurface,
+            indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    NavigationRail(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
         destinations.forEach { destination ->
             NavigationRailItem(
                 selected = destination.isSelected,
                 onClick = destination.onClick,
                 icon = { DestinationIcon(destination = destination) },
-                label = { Text(destination.label) },
+                label = { DestinationLabel(destination = destination) },
+                colors = itemColors,
             )
         }
     }
@@ -223,13 +330,25 @@ private fun TimbreNavigationBar(
     destinations: ImmutableList<NavigationDestination>,
     modifier: Modifier = Modifier,
 ) {
-    NavigationBar(modifier = modifier) {
+    val itemColors =
+        NavigationBarItemDefaults.colors(
+            selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            selectedTextColor = MaterialTheme.colorScheme.onSurface,
+            indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    NavigationBar(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
         destinations.forEach { destination ->
             NavigationBarItem(
                 selected = destination.isSelected,
                 onClick = destination.onClick,
                 icon = { DestinationIcon(destination = destination) },
-                label = { Text(destination.label) },
+                label = { DestinationLabel(destination = destination) },
+                colors = itemColors,
             )
         }
     }
@@ -240,9 +359,30 @@ private fun DestinationIcon(
     destination: NavigationDestination,
     modifier: Modifier = Modifier,
 ) {
-    Icon(
+    val activeColor = MaterialTheme.colorScheme.onSecondaryContainer
+    val inactiveColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val waveAccentColor = MaterialTheme.colorScheme.primary
+    val waveColors =
+        remember(activeColor, inactiveColor, waveAccentColor) {
+            NavIconWaveColors(
+                active = activeColor,
+                inactive = inactiveColor,
+                waveAccent = waveAccentColor,
+            )
+        }
+    RadialWaveNavIcon(
         imageVector = destination.icon,
+        isSelected = destination.isSelected,
+        colors = waveColors,
         contentDescription = destination.label,
         modifier = modifier.size(NavIconSize),
+    )
+}
+
+@Composable
+private fun DestinationLabel(destination: NavigationDestination) {
+    Text(
+        text = destination.label,
+        fontWeight = if (destination.isSelected) FontWeight.Bold else FontWeight.Normal,
     )
 }

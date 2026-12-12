@@ -53,6 +53,7 @@ kotlin {
             api(project(":domain:library"))
             api(project(":domain:playback"))
             api(project(":extension-api"))
+            api(project(":feature:detail"))
             api(project(":feature:library"))
             api(project(":feature:player"))
             api(project(":source:local"))

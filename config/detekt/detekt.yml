@@ -358,7 +358,7 @@ Compose:
     active: true
   CompositionLocalAllowlist:
     active: true
-    allowedCompositionLocals: ['LocalTimbreDarkTheme', 'LocalArtworkDisplayStyle']
+    allowedCompositionLocals: ['LocalTimbreDarkTheme', 'LocalArtworkDisplayStyle', 'LocalSnackbarBottomPadding']
   CompositionLocalNaming:
     active: true
   ComputedStateNeverEqualPolicy:

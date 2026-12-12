@@ -21,13 +21,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.savedstate.serialization.SavedStateConfiguration
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.serialization.modules.SerializersModule
@@ -40,6 +45,13 @@ class NavigationState(
     val backStacks: Map<TopLevelRoute, NavBackStack<NavKey>>,
 ) {
     var currentTopLevelRoute: TopLevelRoute by topLevelRoute
+
+    /**
+     * Single shared-element artwork key authorized for the active forward/pop navigation edge,
+     * preventing unrelated list items (e.g. Fans Also Like or Discography) from animating.
+     */
+    var activeSharedArtworkKey: String? by mutableStateOf(null)
+        internal set
 
     val currentBackStack: NavBackStack<NavKey>
         get() =
@@ -76,4 +88,28 @@ fun rememberNavigationState(
             backStacks = backStacks,
         )
     }
+}
+
+/**
+ * Decorates every back stack, not only the visible one, so switching tabs keeps each entry's saved
+ * state and ViewModels until that entry is popped from its own stack.
+ */
+@Composable
+fun NavigationState.toDecoratedEntries(
+    entryProvider: (NavKey) -> NavEntry<NavKey>,
+): List<NavEntry<NavKey>> {
+    val decoratedEntries = backStacks.mapValues { [route, backStack] ->
+        key(route) {
+            rememberDecoratedNavEntries(
+                backStack = backStack,
+                entryDecorators =
+                    listOf(
+                        rememberSaveableStateHolderNavEntryDecorator(),
+                        rememberViewModelStoreNavEntryDecorator(),
+                    ),
+                entryProvider = entryProvider,
+            )
+        }
+    }
+    return decoratedEntries.getValue(currentTopLevelRoute)
 }

@@ -94,14 +94,14 @@ fun rememberTimbreTypography(): Typography {
     return remember(doto, robotoFlex, spaceMono) {
         Typography(
             displayLarge = style(doto, FontWeight.Bold, 56.sp, 64.sp, (-0.25).sp),
-            displayMedium = style(doto, FontWeight.SemiBold, 32.sp, 40.sp, 0.sp),
-            displaySmall = style(doto, FontWeight.SemiBold, 24.sp, 30.sp, 0.sp),
+            displayMedium = style(doto, FontWeight.Bold, 32.sp, 40.sp, 0.sp),
+            displaySmall = style(doto, FontWeight.Bold, 24.sp, 30.sp, 0.sp),
             headlineLarge = style(robotoFlex, FontWeight.SemiBold, 30.sp, 36.sp, (-0.2).sp),
             headlineMedium = style(robotoFlex, FontWeight.Medium, 26.sp, 32.sp, 0.sp),
             headlineSmall = style(robotoFlex, FontWeight.Medium, 20.sp, 26.sp, 0.sp),
             titleLarge = style(robotoFlex, FontWeight.Medium, 24.sp, 30.sp, 0.sp),
             titleMedium = style(robotoFlex, FontWeight.Medium, 16.sp, 22.sp, 0.1.sp),
-            titleSmall = style(doto, FontWeight.SemiBold, 16.sp, 22.sp, 0.1.sp),
+            titleSmall = style(doto, FontWeight.Bold, 16.sp, 22.sp, 0.1.sp),
             bodyLarge = style(robotoFlex, FontWeight.Normal, 16.sp, 24.sp, 0.15.sp),
             bodyMedium = style(robotoFlex, FontWeight.Normal, 14.sp, 20.sp, 0.15.sp),
             bodySmall = style(robotoFlex, FontWeight.Normal, 12.sp, 16.sp, 0.2.sp),

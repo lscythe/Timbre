@@ -18,20 +18,29 @@
 package dev.lscythe.app.timbre.core.ui.model
 
 import androidx.compose.runtime.Immutable
+import dev.lscythe.app.timbre.core.designsystem.shape.PlaylistArtworkUriCodec
 import dev.lscythe.app.timbre.core.model.Album
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.Artist
 import dev.lscythe.app.timbre.core.model.ArtistId
+import dev.lscythe.app.timbre.core.model.Playlist
+import dev.lscythe.app.timbre.core.model.PlaylistId
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.ui.formatDurationMs
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableSet
 
 /** Compose-stable UI model representing a track across library lists and playback surfaces. */
 @Immutable
 data class TrackUi(
     val id: TrackId,
     val title: String,
+    val primaryArtistId: ArtistId? = null,
     val artistDisplayName: String,
     val albumId: AlbumId? = null,
     val albumTitle: String? = null,
@@ -55,6 +64,8 @@ data class AlbumUi(
     val artistName: String,
     val releaseYear: Int? = null,
     val artworkUri: String? = null,
+    val trackCount: Int = 0,
+    val isSavedLocally: Boolean = false,
 )
 
 /** Compose-stable UI model representing an artist in lists and navigation rows. */
@@ -63,6 +74,36 @@ data class ArtistUi(
     val id: ArtistId,
     val name: String,
     val artworkUri: String? = null,
+    val trackCount: Int = 0,
+)
+
+@Immutable
+data class PlaylistUi(
+    val id: PlaylistId,
+    val name: String,
+    val description: String? = null,
+    val primaryGenre: String?,
+    val subgenre: String?,
+    val songCount: Int,
+    val isCreatedByYou: Boolean,
+    val artworkUri: String? = null,
+    val isPinnedToHome: Boolean = false,
+    val trackIds: ImmutableSet<TrackId> = persistentSetOf(),
+)
+
+@Immutable
+data class PlaylistSubgenreGroupUi(
+    val label: String,
+    val playlists: ImmutableList<PlaylistUi>,
+)
+
+@Immutable
+data class PlaylistGenreGroupUi(
+    val key: String,
+    val genreName: String,
+    val playlistCount: Int,
+    val subgenreCount: Int,
+    val subgenres: ImmutableList<PlaylistSubgenreGroupUi>,
 )
 
 /** Maps a domain [Track] to a Compose-stable [TrackUi]. */
@@ -79,6 +120,7 @@ fun Track.toUi(): TrackUi {
     return TrackUi(
         id = id,
         title = title,
+        primaryArtistId = artistIds.firstOrNull(),
         artistDisplayName = artistDisplayName,
         albumId = albumId,
         albumTitle = albumTitle,
@@ -86,7 +128,7 @@ fun Track.toUi(): TrackUi {
         durationMs = durationMs,
         formattedDuration = formatDurationMs(durationMs),
         artworkUri = artworkUri,
-        glyphSeed = albumTitle?.takeIf(String::isNotBlank) ?: title,
+        glyphSeed = title.takeIf(String::isNotBlank) ?: albumTitle.orEmpty(),
         isFavorite = isFavorite,
         primarySourceId = primarySource?.sourceId,
         primaryMimeType = primarySource?.mimeType,
@@ -95,7 +137,10 @@ fun Track.toUi(): TrackUi {
 }
 
 /** Maps a domain [Album] to a Compose-stable [AlbumUi]. */
-fun Album.toUi(): AlbumUi =
+fun Album.toUi(
+    trackCount: Int = 0,
+    isSavedLocally: Boolean = false,
+): AlbumUi =
     AlbumUi(
         id = id,
         title = title,
@@ -103,12 +148,71 @@ fun Album.toUi(): AlbumUi =
         artistName = artistName,
         releaseYear = releaseYear,
         artworkUri = artworkUri,
+        trackCount = trackCount,
+        isSavedLocally = isSavedLocally,
     )
 
 /** Maps a domain [Artist] to a Compose-stable [ArtistUi]. */
-fun Artist.toUi(): ArtistUi =
+fun Artist.toUi(trackCount: Int = 0): ArtistUi =
     ArtistUi(
         id = id,
         name = name,
         artworkUri = artworkUri,
+        trackCount = trackCount,
     )
+
+fun Playlist.toUi(): PlaylistUi =
+    PlaylistUi(
+        id = id,
+        name = name,
+        description = description,
+        primaryGenre = primaryGenre,
+        subgenre = subgenre,
+        songCount = trackIds.size,
+        isCreatedByYou = !isSmart,
+        artworkUri = artworkUri,
+        isPinnedToHome = PlaylistArtworkUriCodec.decode(artworkUri)?.isPinnedToHome == true,
+        trackIds = trackIds.toImmutableSet(),
+    )
+
+private const val DEFAULT_PLAYLIST_GENRE = "OTHER"
+private const val DEFAULT_PLAYLIST_SUBGENRE = "GENERAL"
+
+fun groupPlaylistsByGenre(playlists: List<PlaylistUi>): ImmutableList<PlaylistGenreGroupUi> {
+    if (playlists.isEmpty()) return emptyList<PlaylistGenreGroupUi>().toImmutableList()
+    return playlists
+        .groupBy { playlist ->
+            playlist.primaryGenre?.trim()?.takeIf(String::isNotEmpty)?.uppercase()
+                ?: DEFAULT_PLAYLIST_GENRE
+        }
+        .entries
+        .sortedWith(
+            compareBy<Map.Entry<String, List<PlaylistUi>>> { it.key == DEFAULT_PLAYLIST_GENRE }
+                .thenBy { it.key },
+        )
+        .map { (genreName, genrePlaylists) ->
+            val subgenres =
+                genrePlaylists
+                    .groupBy { playlist ->
+                        playlist.subgenre?.trim()?.takeIf(String::isNotEmpty)?.uppercase()
+                            ?: DEFAULT_PLAYLIST_SUBGENRE
+                    }
+                    .entries
+                    .sortedBy { it.key }
+                    .map { (subgenreName, subPlaylists) ->
+                        PlaylistSubgenreGroupUi(
+                            label = subgenreName,
+                            playlists = subPlaylists.sortedBy(PlaylistUi::name).toImmutableList(),
+                        )
+                    }
+                    .toImmutableList()
+            PlaylistGenreGroupUi(
+                key = genreName,
+                genreName = genreName,
+                playlistCount = genrePlaylists.size,
+                subgenreCount = subgenres.size,
+                subgenres = subgenres,
+            )
+        }
+        .toImmutableList()
+}
