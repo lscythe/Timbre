@@ -35,6 +35,8 @@ import dev.lscythe.app.timbre.source.local.AndroidLocalAudioScanner
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 
@@ -77,6 +79,7 @@ class TimbreApplication : Application(), SingletonImageLoader.Factory {
             context = this,
             crashReporter = appGraph.crashReporter,
         )
+        engineScope.launch { appGraph.settingsRepository.settings.first() }
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader =

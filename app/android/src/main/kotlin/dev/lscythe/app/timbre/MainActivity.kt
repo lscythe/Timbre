@@ -17,8 +17,11 @@
 
 package dev.lscythe.app.timbre
 
+import android.R
 import android.os.Build
 import android.os.Bundle
+import android.view.View
+import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.ReportDrawn
 import androidx.activity.compose.setContent
@@ -27,9 +30,12 @@ import dev.lscythe.app.timbre.diagnostics.PlatformDiagnostics
 import dev.lscythe.app.timbre.ui.TimbreApp
 
 class MainActivity : ComponentActivity() {
+    @Volatile private var isContentReady = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         WindowCompat.enableEdgeToEdge(window)
         super.onCreate(savedInstanceState)
+        holdFirstDrawUntilContentReady()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             splashScreen.setOnExitAnimationListener { splashView ->
                 splashView
@@ -50,8 +56,21 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             ReportDrawn()
-            TimbreApp(appGraph = appGraph)
+            TimbreApp(appGraph = appGraph, onContentReady = { isContentReady = true })
         }
+    }
+
+    private fun holdFirstDrawUntilContentReady() {
+        val content = findViewById<View>(R.id.content)
+        content.viewTreeObserver.addOnPreDrawListener(
+            object : ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    if (!isContentReady) return false
+                    content.viewTreeObserver.removeOnPreDrawListener(this)
+                    return true
+                }
+            },
+        )
     }
 
     private companion object {

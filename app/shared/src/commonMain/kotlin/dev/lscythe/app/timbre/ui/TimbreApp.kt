@@ -33,6 +33,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -81,17 +82,26 @@ private const val HOLD_UNDERLAY_ALPHA = 0.99f
 fun TimbreApp(
     appGraph: TimbreAppGraph,
     modifier: Modifier = Modifier,
+    onContentReady: () -> Unit = {},
 ) {
+    val loadedSettings by
+        appGraph.settingsRepository.settings.collectAsStateWithLifecycle<TimbreSettings?>(
+            initialValue = null,
+        )
+    val settings = loadedSettings ?: return
+    SideEffect { onContentReady() }
+
     CompositionLocalProvider(
         LocalMetroViewModelFactory provides appGraph.metroViewModelFactory,
     ) {
-        TimbreAppContent(appGraph = appGraph, modifier = modifier)
+        TimbreAppContent(appGraph = appGraph, settings = settings, modifier = modifier)
     }
 }
 
 @Composable
 private fun TimbreAppContent(
     appGraph: TimbreAppGraph,
+    settings: TimbreSettings,
     modifier: Modifier = Modifier,
     playerViewModel: PlayerViewModel = metroViewModel(),
 ) {
@@ -104,8 +114,6 @@ private fun TimbreAppContent(
         }
     }
 
-    val settings by
-        appGraph.settingsRepository.settings.collectAsStateWithLifecycle(TimbreSettings())
     val isDarkTheme =
         when (settings.themeMode) {
             ThemeMode.SYSTEM -> isSystemInDarkTheme()
