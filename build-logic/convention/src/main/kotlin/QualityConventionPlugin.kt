@@ -18,6 +18,7 @@
 import dev.lscythe.app.timbre.convention.quality.configureDetekt
 import dev.lscythe.app.timbre.convention.quality.configureKover
 import dev.lscythe.app.timbre.convention.quality.configureKtfmt
+import dev.lscythe.app.timbre.convention.quality.configureSpotless
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 
@@ -27,5 +28,6 @@ class QualityConventionPlugin : Plugin<Project> {
             configureDetekt()
             configureKtfmt()
             configureKover()
+            configureSpotless()
         }
 }
