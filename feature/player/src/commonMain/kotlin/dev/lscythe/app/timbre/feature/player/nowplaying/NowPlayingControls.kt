@@ -15,7 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package dev.lscythe.app.timbre.feature.player
+package dev.lscythe.app.timbre.feature.player.nowplaying
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -42,7 +42,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,6 +59,7 @@ import dev.lscythe.app.timbre.core.resources.icons.Repeat
 import dev.lscythe.app.timbre.core.resources.icons.RepeatOne
 import dev.lscythe.app.timbre.core.resources.icons.Shuffle
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
+import dev.lscythe.app.timbre.feature.player.miniplayer.PlayerSheetMorphBridge
 
 private val TransportClusterSpacing = 8.dp
 private val TransportSkipWidth = 64.dp
@@ -95,9 +99,6 @@ private val NextButtonShape =
         bottomEnd = TransportSkipOuterRadius,
     )
 
-/**
- * Expressive transport bar with outer Shuffle/Repeat toggles and center asymmetric control cluster.
- */
 @Composable
 internal fun NowPlayingTransportRow(
     isPlaying: Boolean,
@@ -109,6 +110,7 @@ internal fun NowPlayingTransportRow(
     onSkipNext: () -> Unit,
     onCycleRepeatMode: () -> Unit,
     modifier: Modifier = Modifier,
+    morphBridge: PlayerSheetMorphBridge? = null,
 ) {
     val repeatIcon = if (repeatMode == RepeatMode.ONE) TimbreIcons.RepeatOne else TimbreIcons.Repeat
 
@@ -129,6 +131,7 @@ internal fun NowPlayingTransportRow(
             onSkipPrevious = onSkipPrevious,
             onTogglePlayPause = onTogglePlayPause,
             onSkipNext = onSkipNext,
+            morphBridge = morphBridge,
         )
 
         TransportModeIconButton(
@@ -146,6 +149,7 @@ private fun ExpressiveTransportCluster(
     onSkipPrevious: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onSkipNext: () -> Unit,
+    morphBridge: PlayerSheetMorphBridge?,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -163,6 +167,7 @@ private fun ExpressiveTransportCluster(
         ExpressivePlayPauseButton(
             isPlaying = isPlaying,
             onClick = onTogglePlayPause,
+            morphBridge = morphBridge,
         )
 
         ExpressiveSkipButton(
@@ -178,6 +183,7 @@ private fun ExpressiveTransportCluster(
 private fun ExpressivePlayPauseButton(
     isPlaying: Boolean,
     onClick: () -> Unit,
+    morphBridge: PlayerSheetMorphBridge?,
     modifier: Modifier = Modifier,
 ) {
     val playCornerRadius by
@@ -191,12 +197,19 @@ private fun ExpressivePlayPauseButton(
             label = "now_playing_play_radius",
         )
 
+    val density = LocalDensity.current
+    val isHidingSharedPlay = morphBridge?.isHidingSharedElements == true
+
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(playCornerRadius),
         color = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary,
-        modifier = modifier.size(width = TransportPlayWidth, height = TransportButtonHeight),
+        modifier =
+            modifier
+                .size(width = TransportPlayWidth, height = TransportButtonHeight)
+                .onGloballyPositioned { coords -> morphBridge?.updateExpandedPlay(coords, density) }
+                .graphicsLayer { alpha = if (isHidingSharedPlay) 0f else 1f },
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
@@ -208,7 +221,6 @@ private fun ExpressivePlayPauseButton(
     }
 }
 
-/** Bottom dock pairing the `LYRICS` trigger with the `UP NEXT` queue pill and count badge. */
 @Composable
 internal fun NowPlayingBottomDock(
     nextTrackTitle: String?,

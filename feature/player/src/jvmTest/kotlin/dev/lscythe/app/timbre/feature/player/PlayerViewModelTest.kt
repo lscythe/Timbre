@@ -29,6 +29,7 @@ import dev.lscythe.app.timbre.core.common.AppError
 import dev.lscythe.app.timbre.core.common.NoOpCrashReporter
 import dev.lscythe.app.timbre.core.database.DatabaseDriverFactory
 import dev.lscythe.app.timbre.core.database.JvmDatabaseDriverFactory
+import dev.lscythe.app.timbre.core.database.TimbreDatabase
 import dev.lscythe.app.timbre.core.database.createTimbreDatabase
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.AudioDeviceCapabilities
@@ -45,6 +46,7 @@ import dev.lscythe.app.timbre.core.ui.createInMemoryTimbreStateStore
 import dev.lscythe.app.timbre.core.ui.model.PlaybackOriginAction
 import dev.lscythe.app.timbre.data.library.DefaultLibraryRepository
 import dev.lscythe.app.timbre.data.library.DefaultPlayHistoryRepository
+import dev.lscythe.app.timbre.data.library.DefaultPlaylistRepository
 import dev.lscythe.app.timbre.data.playback.DefaultPlaybackController
 import dev.lscythe.app.timbre.data.playback.DefaultQueueRepository
 import dev.lscythe.app.timbre.data.playback.PlaybackStores
@@ -58,6 +60,8 @@ import dev.lscythe.app.timbre.extension.api.ExtensionManifest
 import dev.lscythe.app.timbre.extension.api.SourceAudioQuality
 import dev.lscythe.app.timbre.extension.api.SourceTrack
 import dev.lscythe.app.timbre.extension.api.StreamCandidate
+import dev.lscythe.app.timbre.feature.player.queue.AutoplayMood
+import dev.lscythe.app.timbre.feature.player.queue.QueueSheetAction
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
@@ -220,7 +224,7 @@ class PlayerViewModelTest :
                         harness.viewModel.uiState.value.queueItems[0].isCurrent shouldBe true
                         harness.viewModel.uiState.value.queueItems[0].title shouldBe tracks[0].title
 
-                        harness.viewModel.onQueueItemSelected(index = 2)
+                        harness.viewModel.onQueueAction(QueueSheetAction.Select(index = 2))
                         harness.settleUiState { state ->
                             state.currentQueueIndex == 2 && state.currentTrack?.id == tracks[2].id
                         }
@@ -303,6 +307,30 @@ class PlayerViewModelTest :
                         harness.viewModel.uiState.value.upcomingQueueItems
                             .map { it.trackId }
                             .shouldContainExactly(tracks[1].id)
+                    }
+                }
+            }
+
+            When("autoplay is turned off in the queue sheet") {
+                Then("hides suggestions and stops at the end of the queue") {
+                    runTest {
+                        val harness = createHarness(tempDirs = tempDirs, drivers = drivers)
+                        val tracks = harness.startSampleQueue()
+                        harness.viewModel.onQueueAction(QueueSheetAction.Remove(index = 2))
+                        harness.settleUiState { state -> state.autoplayTracks.isNotEmpty() }
+
+                        harness.viewModel.onQueueAction(QueueSheetAction.SetAutoplayEnabled(false))
+                        harness.settingsRepository.settings.first { !it.isAutoplayEnabled }
+                        harness.settleUiState { state -> !state.isAutoplayEnabled }
+                        harness.viewModel.uiState.value.autoplayTracks shouldHaveSize 0
+
+                        harness.viewModel.onQueueAction(QueueSheetAction.Select(index = 1))
+                        harness.settleUiState { state -> state.currentTrack?.id == tracks[1].id }
+                        harness.engine.emitEvent(AudioEngineEvent.Ended)
+                        harness.settleUiState { state -> state.status == PlaybackStatus.ENDED }
+
+                        harness.viewModel.uiState.value.status shouldBe PlaybackStatus.ENDED
+                        harness.viewModel.uiState.value.queueItems shouldHaveSize 2
                     }
                 }
             }
@@ -511,6 +539,15 @@ private fun createTestSettingsRepository(
     )
 }
 
+private fun createRecordingDatabase(drivers: MutableList<SqlDriver>): TimbreDatabase =
+    createTimbreDatabase(
+        object : DatabaseDriverFactory {
+            private val delegate = JvmDatabaseDriverFactory.inMemory()
+
+            override fun createDriver(): SqlDriver = delegate.createDriver().also(drivers::add)
+        },
+    )
+
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun TestScope.createHarness(
     tempDirs: MutableList<JvmPath>,
@@ -518,13 +555,7 @@ private fun TestScope.createHarness(
 ): PlayerTestHarness {
     val dispatchers = createTestDispatchers()
     val settingsRepository = createTestSettingsRepository(tempDirs)
-    val recordingFactory =
-        object : DatabaseDriverFactory {
-            private val delegate = JvmDatabaseDriverFactory.inMemory()
-
-            override fun createDriver(): SqlDriver = delegate.createDriver().also(drivers::add)
-        }
-    val database = createTimbreDatabase(recordingFactory)
+    val database = createRecordingDatabase(drivers)
     val sourceRegistry =
         SourceRegistry(
             builtInSources = setOf(fakePlayerCatalogSource()),
@@ -533,6 +564,8 @@ private fun TestScope.createHarness(
         )
     val libraryRepository =
         DefaultLibraryRepository(database, sourceRegistry, dispatchers, clockEpochMs = { 1_000L })
+    val playlistRepository =
+        DefaultPlaylistRepository(database, dispatchers, clockEpochMs = { 1_000L })
     val engine = FakePlayerAudioEngine()
     val playbackController =
         DefaultPlaybackController(
@@ -554,6 +587,7 @@ private fun TestScope.createHarness(
             stateStore = createInMemoryTimbreStateStore(),
             playbackController = playbackController,
             libraryRepository = libraryRepository,
+            playlistRepository = playlistRepository,
             settingsRepository = settingsRepository,
             dispatchers = dispatchers,
             scope = backgroundScope,
@@ -647,4 +681,8 @@ private class FakePlayerAudioEngine : PlatformAudioEngine {
     override fun stop() = Unit
 
     override fun release() = Unit
+
+    fun emitEvent(event: AudioEngineEvent) {
+        eventFlow.tryEmit(event)
+    }
 }

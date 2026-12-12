@@ -15,29 +15,26 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package dev.lscythe.app.timbre.feature.player
+package dev.lscythe.app.timbre.feature.player.queue
 
 import androidx.compose.runtime.Immutable
 import dev.lscythe.app.timbre.core.model.PlaybackOrigin
 import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 private const val MAX_AUTOPLAY_SUGGESTIONS = 8
 private const val SCORE_PRIMARY_MATCH = 3
 private const val SCORE_SECONDARY_MATCH = 2
 
-/** Mood filter pills governing the "THEN AUTOPLAY" track suggestions in the Up Next sheet. */
-enum class AutoplayMood(val label: String, val caption: String) {
-    ALL("ALL", "A bit of everything"),
-    SAME_MOOD("SAME MOOD", "Close to this vibe"),
-    NEXT_DOOR("NEXT DOOR", "Adjacent artists & styles"),
-    GO_FAR("GO FAR", "Fresh discoveries"),
+enum class AutoplayMood(val label: String, val caption: String, val originReason: String) {
+    ALL("ALL", "A bit of everything", "Same mood"),
+    SAME_MOOD("SAME MOOD", "Close to this vibe", "Same mood"),
+    NEXT_DOOR("NEXT DOOR", "Adjacent artists & styles", "Next door"),
+    GO_FAR("GO FAR", "Fresh discoveries", "Go far"),
 }
 
-/** Compose-stable UI model for a suggested autoplay track in the Up Next sheet. */
 @Immutable
 data class AutoplayTrackUi(
     val trackId: TrackId,
@@ -47,7 +44,6 @@ data class AutoplayTrackUi(
     val glyphSeed: String,
 )
 
-/** User intents emitted by the Up Next queue bottom sheet. */
 @Immutable
 sealed interface QueueSheetAction {
     data class Select(val index: Int) : QueueSheetAction
@@ -57,6 +53,8 @@ sealed interface QueueSheetAction {
     data class Move(val fromIndex: Int, val toIndex: Int) : QueueSheetAction
 
     data class SelectMood(val mood: AutoplayMood) : QueueSheetAction
+
+    data class SetAutoplayEnabled(val isEnabled: Boolean) : QueueSheetAction
 
     data class AddAutoplay(val trackId: TrackId) : QueueSheetAction
 
@@ -78,15 +76,15 @@ internal fun formatNextFromHeader(origin: PlaybackOrigin, upcomingCount: Int): S
     return "NEXT FROM $sourceName · $upcomingCount"
 }
 
-internal fun buildAutoplaySuggestions(
+internal fun rankAutoplayTracks(
     allTracks: List<Track>,
     currentTrack: Track?,
     excludedIds: Set<TrackId>,
     mood: AutoplayMood,
-): ImmutableList<AutoplayTrackUi> {
-    if (allTracks.isEmpty()) return persistentListOf()
+): List<Track> {
+    if (allTracks.isEmpty()) return emptyList()
     val candidates = allTracks.filterNot { track -> track.id in excludedIds }
-    if (candidates.isEmpty()) return persistentListOf()
+    if (candidates.isEmpty()) return emptyList()
 
     val ranked =
         when (mood) {
@@ -95,19 +93,27 @@ internal fun buildAutoplaySuggestions(
             AutoplayMood.NEXT_DOOR -> rankNextDoor(candidates, currentTrack)
             AutoplayMood.GO_FAR -> rankGoFar(candidates, currentTrack)
         }
-    return ranked
-        .take(MAX_AUTOPLAY_SUGGESTIONS)
-        .map { track ->
-            AutoplayTrackUi(
-                trackId = track.id,
-                title = track.title,
-                artistDisplayName = track.artistDisplayName,
-                artworkUri = track.artworkUri,
-                glyphSeed = track.albumTitle?.takeIf(String::isNotBlank) ?: track.title,
-            )
-        }
-        .toImmutableList()
+    return ranked.take(MAX_AUTOPLAY_SUGGESTIONS)
 }
+
+internal fun buildAutoplaySuggestions(
+    allTracks: List<Track>,
+    currentTrack: Track?,
+    excludedIds: Set<TrackId>,
+    mood: AutoplayMood,
+): ImmutableList<AutoplayTrackUi> =
+    rankAutoplayTracks(allTracks, currentTrack, excludedIds, mood).toAutoplayTrackUiList()
+
+internal fun List<Track>.toAutoplayTrackUiList(): ImmutableList<AutoplayTrackUi> = map { track ->
+    AutoplayTrackUi(
+        trackId = track.id,
+        title = track.title,
+        artistDisplayName = track.artistDisplayName,
+        artworkUri = track.artworkUri,
+        glyphSeed = track.title.ifBlank { track.albumTitle.orEmpty() },
+    )
+}
+    .toImmutableList()
 
 private fun rankSameMood(candidates: List<Track>, currentTrack: Track?): List<Track> {
     if (currentTrack == null) return candidates

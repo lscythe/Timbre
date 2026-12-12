@@ -17,9 +17,15 @@
 
 package dev.lscythe.app.timbre.feature.player
 
+import dev.lscythe.app.timbre.core.navigation.AlbumDetailDestination
+import dev.lscythe.app.timbre.core.navigation.ArtistDetailDestination
 import dev.lscythe.app.timbre.core.navigation.EntryProviderInstaller
 import dev.lscythe.app.timbre.core.navigation.HomeRoute
 import dev.lscythe.app.timbre.core.navigation.LibraryRoute
+import dev.lscythe.app.timbre.core.navigation.LikedSongsDestination
+import dev.lscythe.app.timbre.core.navigation.Navigator
+import dev.lscythe.app.timbre.core.navigation.PlaylistDetailDestination
+import dev.lscythe.app.timbre.feature.player.nowplaying.NowPlayingRoute
 
 /** Installs the Navigation 3 entry for [NowPlayingRoute] backed by [PlayerViewModel]. */
 fun playerEntryProviderInstaller(): EntryProviderInstaller = { navigator ->
@@ -27,17 +33,35 @@ fun playerEntryProviderInstaller(): EntryProviderInstaller = { navigator ->
         NowPlayingRoute(
             onNavigateBack = { navigator.goBack() },
             onNavigateToLibrary = {
-                if (navigator.state.currentBackStack.lastOrNull() == NowPlayingRoute) {
-                    navigator.goBack()
-                }
+                navigator.popNowPlayingIfTop()
                 navigator.navigateTopLevel(LibraryRoute)
             },
             onNavigateToHome = {
-                if (navigator.state.currentBackStack.lastOrNull() == NowPlayingRoute) {
-                    navigator.goBack()
-                }
+                navigator.popNowPlayingIfTop()
                 navigator.navigateTopLevel(HomeRoute)
             },
+            onNavigateToArtist = { artistId ->
+                navigator.popNowPlayingIfTop()
+                navigator.navigate(ArtistDetailDestination(artistId.value))
+            },
+            onNavigateToAlbum = { albumId ->
+                navigator.popNowPlayingIfTop()
+                navigator.navigate(AlbumDetailDestination(albumId.value))
+            },
+            onNavigateToPlaylist = { playlistId ->
+                navigator.popNowPlayingIfTop()
+                navigator.navigate(PlaylistDetailDestination(playlistId.value))
+            },
+            onNavigateToLikedSongs = {
+                navigator.popNowPlayingIfTop()
+                navigator.navigate(LikedSongsDestination)
+            },
         )
+    }
+}
+
+private fun Navigator.popNowPlayingIfTop() {
+    if (state.currentBackStack.lastOrNull() == NowPlayingRoute) {
+        goBack()
     }
 }

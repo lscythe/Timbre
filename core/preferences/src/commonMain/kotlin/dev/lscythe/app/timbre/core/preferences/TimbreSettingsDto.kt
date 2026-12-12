@@ -43,6 +43,7 @@ internal data class TimbreSettingsDto(
     val streamInfoBadgeTemplate: String = TimbreSettings.DEFAULT_STREAM_INFO_BADGE_TEMPLATE,
     val localMusicFolders: List<String> = emptyList(),
     val artworkDisplayStyle: String = ArtworkDisplayStyle.COVER.name,
+    val isAutoplayEnabled: Boolean = true,
 )
 
 internal fun TimbreSettingsDto.toDomain(): TimbreSettings =
@@ -67,6 +68,7 @@ internal fun TimbreSettingsDto.toDomain(): TimbreSettings =
         artworkDisplayStyle =
             ArtworkDisplayStyle.entries.firstOrNull { it.name == artworkDisplayStyle }
                 ?: ArtworkDisplayStyle.COVER,
+        isAutoplayEnabled = isAutoplayEnabled,
     )
 
 internal fun TimbreSettings.toDto(): TimbreSettingsDto =
@@ -85,4 +87,5 @@ internal fun TimbreSettings.toDto(): TimbreSettingsDto =
         streamInfoBadgeTemplate = streamInfoBadgeTemplate,
         localMusicFolders = localMusicFolders,
         artworkDisplayStyle = artworkDisplayStyle.name,
+        isAutoplayEnabled = isAutoplayEnabled,
     )

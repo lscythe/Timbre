@@ -18,6 +18,7 @@
 package dev.lscythe.app.timbre.feature.player
 
 import androidx.navigation3.runtime.NavKey
+import dev.lscythe.app.timbre.feature.player.nowplaying.NowPlayingRoute
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic

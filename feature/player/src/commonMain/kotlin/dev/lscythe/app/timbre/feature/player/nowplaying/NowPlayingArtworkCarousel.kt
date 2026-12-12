@@ -15,14 +15,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package dev.lscythe.app.timbre.feature.player
+package dev.lscythe.app.timbre.feature.player.nowplaying
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
@@ -41,9 +37,13 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.lscythe.app.timbre.core.designsystem.component.RadialReveal
 import dev.lscythe.app.timbre.core.designsystem.glyph.DEFAULT_HALFTONE_GRID_SIZE
 import dev.lscythe.app.timbre.core.designsystem.glyph.GlyphCanvas
 import dev.lscythe.app.timbre.core.designsystem.glyph.GlyphPattern
@@ -52,12 +52,17 @@ import dev.lscythe.app.timbre.core.model.RepeatMode
 import dev.lscythe.app.timbre.core.ui.TimbreArtwork
 import dev.lscythe.app.timbre.core.ui.glyph.rememberCoverGlyph
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
+import dev.lscythe.app.timbre.feature.player.NowPlayingArtworkMode
+import dev.lscythe.app.timbre.feature.player.QueueTrackUi
+import dev.lscythe.app.timbre.feature.player.miniplayer.PlayerSheetMorphBridge
+import dev.lscythe.app.timbre.feature.player.queue.AutoplayTrackUi
+import dev.lscythe.app.timbre.feature.player.toPreviewQueueTrackUi
 import kotlin.math.abs
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 
 private const val ARTWORK_DECODE_SIZE_PX = 768
-private const val ARTWORK_MODE_CROSSFADE_MS = 220
 private const val PENDING_SWIPE_TIMEOUT_MS = 1_500L
 private const val CIRCULAR_SENTINEL_COUNT = 2
 private const val IDLE_OFFSCREEN_THRESHOLD = 0.999f
@@ -84,14 +89,19 @@ internal fun NowPlayingArtworkCarousel(
     repeatMode: RepeatMode,
     onSelectQueueItem: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    autoplayNextTrack: AutoplayTrackUi? = null,
+    onSkipNext: () -> Unit = {},
+    morphBridge: PlayerSheetMorphBridge? = null,
 ) {
-    val dotsAlpha by
-        animateFloatAsState(
-            targetValue = if (artworkMode == NowPlayingArtworkMode.DOTS) 1f else 0f,
-            animationSpec =
-                tween(durationMillis = ARTWORK_MODE_CROSSFADE_MS, easing = FastOutSlowInEasing),
-            label = "now_playing_dots_alpha",
-        )
+    val isDotsMode = artworkMode == NowPlayingArtworkMode.DOTS
+    val density = LocalDensity.current
+    val stageAlpha = if (morphBridge?.isHidingSharedElements == true) 0f else 1f
+    val hasValidQueue = queueItems.isNotEmpty() && currentQueueIndex in queueItems.indices
+    val isCircular = repeatMode == RepeatMode.ALL && queueItems.size > 1
+    val displayItems =
+        remember(queueItems, autoplayNextTrack, isCircular) {
+            buildDisplayQueueItems(queueItems, autoplayNextTrack, isCircular)
+        }
 
     BoxWithConstraints(
         modifier = modifier,
@@ -99,51 +109,74 @@ internal fun NowPlayingArtworkCarousel(
     ) {
         val availableWidth = (maxWidth - ArtworkHorizontalMargin * 2).coerceAtLeast(1.dp)
         val availableHeight =
-            if (maxHeight != Dp.Infinity) maxHeight.coerceAtLeast(1.dp) else ArtworkMaxSize
+            maxHeight.takeIf { it != Dp.Infinity }?.coerceAtLeast(1.dp) ?: ArtworkMaxSize
         val cardSize = minOf(availableWidth, availableHeight, ArtworkMaxSize)
 
-        if (queueItems.isEmpty() || currentQueueIndex !in queueItems.indices) {
+        Box(
+            modifier =
+                Modifier.size(cardSize).onGloballyPositioned { coords ->
+                    morphBridge?.updateExpandedArtwork(coords, density)
+                },
+        )
+
+        val stageModifier = Modifier.graphicsLayer { alpha = stageAlpha }
+        if (!hasValidQueue) {
             SingleTrackArtworkStage(
                 track = track,
                 coverGlyph = coverGlyph,
-                dotsAlpha = dotsAlpha,
+                isDotsMode = isDotsMode,
                 cardSize = cardSize,
+                modifier = stageModifier,
             )
         } else {
-            val isCircular = repeatMode == RepeatMode.ALL && queueItems.size > 1
-            key(isCircular, queueItems.size) {
+            key(isCircular, displayItems.size) {
                 QueueArtworkPager(
-                    queueItems = queueItems,
+                    displayItems = displayItems,
+                    realQueueSize = queueItems.size,
                     currentQueueIndex = currentQueueIndex,
                     isCircular = isCircular,
-                    dotsAlpha = dotsAlpha,
+                    isDotsMode = isDotsMode,
                     cardSize = cardSize,
                     onSelectQueueItem = onSelectQueueItem,
+                    onSkipNext = onSkipNext,
+                    modifier = stageModifier,
                 )
             }
         }
     }
 }
 
+private fun buildDisplayQueueItems(
+    queueItems: ImmutableList<QueueTrackUi>,
+    autoplayNextTrack: AutoplayTrackUi?,
+    isCircular: Boolean,
+): ImmutableList<QueueTrackUi> {
+    if (isCircular || autoplayNextTrack == null) return queueItems
+    return (queueItems + autoplayNextTrack.toPreviewQueueTrackUi(queueItems.size)).toImmutableList()
+}
+
 @Composable
 private fun QueueArtworkPager(
-    queueItems: ImmutableList<QueueTrackUi>,
+    displayItems: ImmutableList<QueueTrackUi>,
+    realQueueSize: Int,
     currentQueueIndex: Int,
     isCircular: Boolean,
-    dotsAlpha: Float,
+    isDotsMode: Boolean,
     cardSize: Dp,
     onSelectQueueItem: (Int) -> Unit,
+    onSkipNext: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val queueSize = queueItems.size
+    val queueSize = displayItems.size
     val pageCount = if (isCircular) queueSize + CIRCULAR_SENTINEL_COUNT else queueSize
     val initialPage = queueIndexToPage(currentQueueIndex, queueSize, isCircular)
     val pagerState = rememberPagerState(initialPage = initialPage) { pageCount }
     val latestCurrentQueueIndex by rememberUpdatedState(currentQueueIndex)
     val latestOnSelectQueueItem by rememberUpdatedState(onSelectQueueItem)
+    val latestOnSkipNext by rememberUpdatedState(onSkipNext)
     var pendingSwipeQueueIndex by remember { mutableStateOf<Int?>(null) }
 
-    LaunchedEffect(pagerState, queueSize, isCircular) {
+    LaunchedEffect(pagerState, queueSize, realQueueSize, isCircular) {
         snapshotFlow { pagerState.settledPage }
             .collect { settledPage ->
                 val resolvedPage =
@@ -159,19 +192,19 @@ private fun QueueArtworkPager(
                         settledQueueIndex != pendingSwipeQueueIndex
                 ) {
                     pendingSwipeQueueIndex = settledQueueIndex
-                    latestOnSelectQueueItem(settledQueueIndex)
+                    dispatchPagerSelection(
+                        settledQueueIndex = settledQueueIndex,
+                        realQueueSize = realQueueSize,
+                        onSelectQueueItem = latestOnSelectQueueItem,
+                        onSkipNext = latestOnSkipNext,
+                    )
                 }
             }
     }
 
     LaunchedEffect(currentQueueIndex) {
-        val pending = pendingSwipeQueueIndex
-        if (pending != null) {
-            if (currentQueueIndex == pending) {
-                pendingSwipeQueueIndex = null
-            }
-            return@LaunchedEffect
-        }
+        pendingSwipeQueueIndex = pendingSwipeQueueIndex?.takeUnless { it == currentQueueIndex }
+        if (pendingSwipeQueueIndex != null) return@LaunchedEffect
         val targetPage = queueIndexToPage(currentQueueIndex, queueSize, isCircular)
         scrollPagerToTarget(pagerState = pagerState, targetPage = targetPage)
     }
@@ -179,11 +212,10 @@ private fun QueueArtworkPager(
     LaunchedEffect(pendingSwipeQueueIndex) {
         val pending = pendingSwipeQueueIndex ?: return@LaunchedEffect
         delay(PENDING_SWIPE_TIMEOUT_MS)
-        if (pendingSwipeQueueIndex == pending) {
-            pendingSwipeQueueIndex = null
-            val actualPage = queueIndexToPage(latestCurrentQueueIndex, queueSize, isCircular)
-            scrollPagerToTarget(pagerState = pagerState, targetPage = actualPage)
-        }
+        if (pendingSwipeQueueIndex != pending) return@LaunchedEffect
+        pendingSwipeQueueIndex = null
+        val actualPage = queueIndexToPage(latestCurrentQueueIndex, queueSize, isCircular)
+        scrollPagerToTarget(pagerState = pagerState, targetPage = actualPage)
     }
 
     HorizontalPager(
@@ -191,15 +223,15 @@ private fun QueueArtworkPager(
         beyondViewportPageCount = 1,
         pageSpacing = PagerSwipePageSpacing,
         userScrollEnabled = queueSize > 1,
-        key = { page -> pagerPageKey(page, queueItems, isCircular) },
+        key = { page -> pagerPageKey(page, displayItems, isCircular) },
         modifier = modifier.fillMaxWidth(),
     ) { page ->
-        val item = queueItems[pageToQueueIndex(page, queueSize, isCircular)]
+        val item = displayItems[pageToQueueIndex(page, queueSize, isCircular)]
         PagerArtworkPage(
             item = item,
             pagerState = pagerState,
             page = page,
-            dotsAlpha = dotsAlpha,
+            isDotsMode = isDotsMode,
             cardSize = cardSize,
         )
     }
@@ -210,13 +242,13 @@ private fun PagerArtworkPage(
     item: QueueTrackUi,
     pagerState: PagerState,
     page: Int,
-    dotsAlpha: Float,
+    isDotsMode: Boolean,
     cardSize: Dp,
     modifier: Modifier = Modifier,
 ) {
     val glyphSeed =
-        remember(item.albumTitle, item.title) {
-            item.albumTitle?.takeIf(String::isNotBlank) ?: item.title
+        remember(item.title, item.albumTitle) {
+            item.title.ifBlank { item.albumTitle.orEmpty() }
         }
     val glyphPattern =
         rememberCoverGlyph(
@@ -235,7 +267,7 @@ private fun PagerArtworkPage(
             title = item.title,
             glyphSeed = glyphSeed,
             glyphPattern = glyphPattern,
-            dotsAlpha = dotsAlpha,
+            isDotsMode = isDotsMode,
             cardSize = cardSize,
             modifier =
                 Modifier.graphicsLayer {
@@ -262,7 +294,7 @@ private fun PagerArtworkPage(
 private fun SingleTrackArtworkStage(
     track: TrackUi,
     coverGlyph: GlyphPattern,
-    dotsAlpha: Float,
+    isDotsMode: Boolean,
     cardSize: Dp,
     modifier: Modifier = Modifier,
 ) {
@@ -275,7 +307,7 @@ private fun SingleTrackArtworkStage(
             title = track.title,
             glyphSeed = track.glyphSeed,
             glyphPattern = coverGlyph,
-            dotsAlpha = dotsAlpha,
+            isDotsMode = isDotsMode,
             cardSize = cardSize,
         )
     }
@@ -287,32 +319,43 @@ private fun ArtworkStageCard(
     title: String,
     glyphSeed: String,
     glyphPattern: GlyphPattern,
-    dotsAlpha: Float,
+    isDotsMode: Boolean,
     cardSize: Dp,
     modifier: Modifier = Modifier,
 ) {
-    Box(
+    RadialReveal(
+        isRevealed = isDotsMode,
         modifier = modifier.size(cardSize).clip(MaterialTheme.shapes.large),
-    ) {
-        if (dotsAlpha < 1f) {
+        base = {
             TimbreArtwork(
                 artworkUri = artworkUri,
                 contentDescription = title,
                 glyphSeed = glyphSeed,
                 displayStyleOverride = ArtworkDisplayStyle.COVER,
                 decodeSizePx = ARTWORK_DECODE_SIZE_PX,
-                modifier = Modifier.fillMaxSize(),
             )
-        }
-        if (dotsAlpha > 0f) {
-            GlyphCanvas(
-                pattern = glyphPattern,
-                dotColor = MaterialTheme.colorScheme.onSurface,
-                accentColor = MaterialTheme.colorScheme.primary,
-                containerColor = MaterialTheme.colorScheme.background,
-                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = dotsAlpha },
-            )
-        }
+        },
+    ) {
+        GlyphCanvas(
+            pattern = glyphPattern,
+            dotColor = MaterialTheme.colorScheme.onSurface,
+            accentColor =
+                glyphPattern.dominantColorArgb?.let(::Color) ?: MaterialTheme.colorScheme.primary,
+            containerColor = MaterialTheme.colorScheme.background,
+        )
+    }
+}
+
+private fun dispatchPagerSelection(
+    settledQueueIndex: Int,
+    realQueueSize: Int,
+    onSelectQueueItem: (Int) -> Unit,
+    onSkipNext: () -> Unit,
+) {
+    if (settledQueueIndex >= realQueueSize) {
+        onSkipNext()
+    } else {
+        onSelectQueueItem(settledQueueIndex)
     }
 }
 

@@ -26,7 +26,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.common.AppError
+import dev.lscythe.app.timbre.core.model.PlaybackOrigin
 import dev.lscythe.app.timbre.core.model.PlaybackQueue
+import dev.lscythe.app.timbre.core.model.Playlist
 import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.preferences.TimbreSettings
@@ -36,8 +38,18 @@ import dev.lscythe.app.timbre.core.ui.LibraryOriginJumpKey
 import dev.lscythe.app.timbre.core.ui.launchUiStateTransform
 import dev.lscythe.app.timbre.core.ui.model.toUi
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
+import dev.lscythe.app.timbre.domain.library.PlaylistRepository
+import dev.lscythe.app.timbre.domain.playback.AutoplayContinuation
 import dev.lscythe.app.timbre.domain.playback.PlaybackController
 import dev.lscythe.app.timbre.domain.playback.addToQueue
+import dev.lscythe.app.timbre.feature.player.audiodetails.AudioDetailsFormatter
+import dev.lscythe.app.timbre.feature.player.audiodetails.BitPerfectModeKey
+import dev.lscythe.app.timbre.feature.player.nowplaying.NowPlayingArtworkModeKey
+import dev.lscythe.app.timbre.feature.player.queue.AutoplayMood
+import dev.lscythe.app.timbre.feature.player.queue.QueueSheetAction
+import dev.lscythe.app.timbre.feature.player.queue.formatNextFromHeader
+import dev.lscythe.app.timbre.feature.player.queue.rankAutoplayTracks
+import dev.lscythe.app.timbre.feature.player.queue.toAutoplayTrackUiList
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -63,15 +75,27 @@ internal constructor(
     private val stateStore: StateStore,
     private val playbackController: PlaybackController,
     private val libraryRepository: LibraryRepository,
-    settingsRepository: TimbreSettingsRepository,
-    dispatchers: AppDispatchers,
+    private val playlistRepository: PlaylistRepository,
+    private val settingsRepository: TimbreSettingsRepository,
+    private val dispatchers: AppDispatchers,
     scope: CoroutineScope? = null,
 ) : ViewModel() {
     private val activeScope: CoroutineScope = scope ?: viewModelScope
     private val autoplayMoodState = MutableStateFlow(AutoplayMood.ALL)
     private val libraryTracksById = MutableStateFlow<Map<TrackId, Track>>(emptyMap())
+    private val latestAutoplayDomainTracks = MutableStateFlow<List<Track>>(emptyList())
 
     val errors: Flow<AppError.Playback> = playbackController.errors
+
+    init {
+        playbackController.autoplayProvider = {
+            buildNextAutoplayContinuation(
+                currentTrackId = playbackController.state.value.currentTrack?.id,
+                autoplayQueueState = latestAutoplayDomainTracks,
+                mood = autoplayMoodState.value,
+            )
+        }
+    }
 
     val uiState: State<PlayerUiState> =
         launchUiStateTransform(
@@ -96,6 +120,11 @@ internal constructor(
             val tracks by
                 remember(libraryRepository) { libraryRepository.observeTracks() }
                     .collectAsState(initial = emptyList())
+            val playlists by
+                remember(libraryRepository) { libraryRepository.observePlaylists() }
+                    .collectAsState(initial = emptyList())
+            val playlistUiItems =
+                remember(playlists) { playlists.map(Playlist::toUi).toImmutableList() }
             val selectedAutoplayMood by autoplayMoodState.collectAsState()
             val tracksById =
                 remember(tracks) {
@@ -121,19 +150,34 @@ internal constructor(
                     }
                 }
             val currentTrack = playbackState.currentTrack
-            val autoplayTracks =
-                remember(tracks, currentTrack, upcomingQueueItems, selectedAutoplayMood) {
+            val isAutoplayEnabled = settings.isAutoplayEnabled
+            val autoplayDomainTracks =
+                remember(
+                    tracks,
+                    currentTrack,
+                    upcomingQueueItems,
+                    selectedAutoplayMood,
+                    isAutoplayEnabled,
+                ) {
                     val excludedIds = buildSet {
                         currentTrack?.let { add(it.id) }
                         upcomingQueueItems.forEach { add(it.trackId) }
                     }
-                    buildAutoplaySuggestions(
-                        allTracks = tracks,
-                        currentTrack = currentTrack,
-                        excludedIds = excludedIds,
-                        mood = selectedAutoplayMood,
-                    )
+                    val ranked =
+                        if (isAutoplayEnabled) {
+                            rankAutoplayTracks(
+                                allTracks = tracks,
+                                currentTrack = currentTrack,
+                                excludedIds = excludedIds,
+                                mood = selectedAutoplayMood,
+                            )
+                        } else {
+                            emptyList()
+                        }
+                    ranked.also { latestAutoplayDomainTracks.value = it }
                 }
+            val autoplayTracks =
+                remember(autoplayDomainTracks) { autoplayDomainTracks.toAutoplayTrackUiList() }
             val nextFromHeaderLabel =
                 remember(playbackState.queue.origin, upcomingQueueItems.size) {
                     formatNextFromHeader(
@@ -183,12 +227,14 @@ internal constructor(
                 upcomingQueueItems = upcomingQueueItems,
                 currentQueueIndex = playbackState.queue.currentIndex,
                 nextFromHeaderLabel = nextFromHeaderLabel,
+                isAutoplayEnabled = isAutoplayEnabled,
                 selectedAutoplayMood = selectedAutoplayMood,
                 autoplayTracks = autoplayTracks,
                 artworkMode = artworkMode,
                 isCurrentTrackFavorite = isCurrentTrackFavorite,
                 isBitPerfectEnabled = isBitPerfectEnabled,
                 playbackOrigin = playbackOriginUi,
+                playlists = playlistUiItems,
             )
         }
 
@@ -197,12 +243,14 @@ internal constructor(
         stateStore: StateStore,
         playbackController: PlaybackController,
         libraryRepository: LibraryRepository,
+        playlistRepository: PlaylistRepository,
         settingsRepository: TimbreSettingsRepository,
         dispatchers: AppDispatchers,
     ) : this(
         stateStore = stateStore,
         playbackController = playbackController,
         libraryRepository = libraryRepository,
+        playlistRepository = playlistRepository,
         settingsRepository = settingsRepository,
         dispatchers = dispatchers,
         scope = null,
@@ -250,8 +298,14 @@ internal constructor(
         playbackController.toggleShuffle()
     }
 
-    fun onQueueItemSelected(index: Int) {
-        playbackController.jumpToQueueIndex(index)
+    fun onPlaylistAction(action: PlayerPlaylistAction) {
+        launchPlayerPlaylistAction(
+            scope = activeScope,
+            dispatchers = dispatchers,
+            playlistRepository = playlistRepository,
+            currentTrackId = uiState.value.currentTrack?.id,
+            action = action,
+        )
     }
 
     fun onQueueAction(action: QueueSheetAction) {
@@ -267,6 +321,13 @@ internal constructor(
             }
             is QueueSheetAction.SelectMood -> {
                 autoplayMoodState.value = action.mood
+            }
+            is QueueSheetAction.SetAutoplayEnabled -> {
+                activeScope.launch {
+                    settingsRepository.update { current ->
+                        current.copy(isAutoplayEnabled = action.isEnabled)
+                    }
+                }
             }
             is QueueSheetAction.AddAutoplay -> {
                 libraryTracksById.value[action.trackId]?.let(playbackController::addToQueue)
@@ -312,4 +373,19 @@ private fun buildQueueTrackUiItems(
             )
         }
         .toImmutableList()
+}
+
+private fun buildNextAutoplayContinuation(
+    currentTrackId: TrackId?,
+    autoplayQueueState: MutableStateFlow<List<Track>>,
+    mood: AutoplayMood,
+): AutoplayContinuation? {
+    val ranked = autoplayQueueState.value
+    val nextTrack =
+        ranked.firstOrNull { candidate -> candidate.id != currentTrackId } ?: return null
+    autoplayQueueState.value = ranked.filterNot { candidate -> candidate.id == nextTrack.id }
+    return AutoplayContinuation(
+        tracks = listOf(nextTrack),
+        origin = PlaybackOrigin.Autoplay(reason = mood.originReason),
+    )
 }

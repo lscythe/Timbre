@@ -15,7 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package dev.lscythe.app.timbre.feature.player
+package dev.lscythe.app.timbre.feature.player.queue
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -39,6 +39,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -61,6 +62,8 @@ import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import dev.lscythe.app.timbre.core.ui.PlayingIndicator
 import dev.lscythe.app.timbre.core.ui.TimbreArtwork
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
+import dev.lscythe.app.timbre.feature.player.QueueTrackUi
+import dev.lscythe.app.timbre.feature.player.audiodetails.AudioSectionCaption
 
 private const val UNSELECTED_DOT_ALPHA = 0.45f
 private const val DRAG_HANDLE_ALPHA = 0.55f
@@ -92,6 +95,33 @@ private val AddButtonSize = 42.dp
 private val AddButtonCornerRadius = 14.dp
 private val QueuePlayingIndicatorSize = 24.dp
 private val AddButtonIconSize = 18.dp
+
+@Composable
+internal fun AutoplayToggleRow(
+    isEnabled: Boolean,
+    onEnabledChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.padding(horizontal = SheetHorizontalPadding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ChipSpacing),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "Autoplay",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = "Keep playing similar songs when the queue ends",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = isEnabled, onCheckedChange = onEnabledChange)
+    }
+}
 
 @Composable
 internal fun AutoplayMoodChipsRow(
@@ -278,7 +308,7 @@ private fun UpcomingQueueTrackRowContent(
         TimbreArtwork(
             artworkUri = item.artworkUri,
             contentDescription = null,
-            glyphSeed = item.albumTitle?.takeIf(String::isNotBlank) ?: item.title,
+            glyphSeed = item.title.ifBlank { item.albumTitle.orEmpty() },
             modifier = Modifier.size(QueueArtworkSize),
         )
         QueueTrackLabels(

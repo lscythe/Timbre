@@ -15,7 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package dev.lscythe.app.timbre.feature.player
+package dev.lscythe.app.timbre.feature.player.nowplaying
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.basicMarquee
@@ -28,13 +28,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -55,6 +55,7 @@ import dev.lscythe.app.timbre.core.resources.icons.Heart
 import dev.lscythe.app.timbre.core.resources.icons.HeartFilled
 import dev.lscythe.app.timbre.core.resources.icons.MoreHorizontal
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
+import dev.lscythe.app.timbre.feature.player.NowPlayingArtworkMode
 
 private const val DISABLED_MODE_ALPHA = 0.42f
 private const val FAVORITE_ACTIVE_CONTAINER_ALPHA = 0.14f
@@ -79,7 +80,6 @@ private val MetadataSubtitleSpacing = 4.dp
 private val TrackTitleSize = 26.sp
 private val TrackTitleLineHeight = 32.sp
 
-/** Top header bar with dismiss button, clickable playback-origin line, and options button. */
 @Composable
 internal fun NowPlayingHeaderBar(
     originLabel: String,
@@ -143,7 +143,6 @@ internal fun NowPlayingHeaderBar(
     }
 }
 
-/** Segmented `DOTS | COVER | VISUAL` pill switcher matching Timbre's hardware aesthetic. */
 @Composable
 internal fun NowPlayingArtworkModeSwitcher(
     selectedMode: NowPlayingArtworkMode,
@@ -181,10 +180,10 @@ private fun ArtworkModePill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val backgroundColor = if (isSelected) MaterialTheme.colorScheme.onSurface else Color.Transparent
+    val backgroundColor = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent
     val contentColor =
         if (isSelected) {
-            MaterialTheme.colorScheme.surface
+            MaterialTheme.colorScheme.onPrimary
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         }
@@ -219,9 +218,6 @@ private fun ArtworkModePill(
     }
 }
 
-/**
- * Left-aligned Doto track title and Space Mono artist/album subtitle paired with favorite toggle.
- */
 @Composable
 internal fun NowPlayingMetadataRow(
     title: String,
@@ -230,11 +226,11 @@ internal fun NowPlayingMetadataRow(
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier,
+    onArtistClick: (() -> Unit)? = null,
+    onAlbumClick: (() -> Unit)? = null,
 ) {
-    val subtitle =
-        remember(artistDisplayName, albumTitle) {
-            formatMetadataSubtitle(artistDisplayName = artistDisplayName, albumTitle = albumTitle)
-        }
+    val cleanArtist = artistDisplayName.trim().uppercase()
+    val cleanAlbum = albumTitle?.trim().orEmpty()
 
     Row(
         modifier = modifier,
@@ -266,19 +262,69 @@ internal fun NowPlayingMetadataRow(
                         ),
                 )
             }
-            if (subtitle.isNotEmpty()) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+            if (cleanArtist.isNotEmpty() || cleanAlbum.isNotEmpty()) {
+                MetadataSubtitleLine(
+                    artist = cleanArtist,
+                    album = cleanAlbum,
+                    onArtistClick = onArtistClick,
+                    onAlbumClick = onAlbumClick,
                 )
             }
         }
 
         FavoriteCircleButton(isFavorite = isFavorite, onToggleFavorite = onToggleFavorite)
     }
+}
+
+@Composable
+private fun MetadataSubtitleLine(
+    artist: String,
+    album: String,
+    onArtistClick: (() -> Unit)?,
+    onAlbumClick: (() -> Unit)?,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (artist.isNotEmpty()) {
+            MetadataSubtitleLink(label = artist, onClick = onArtistClick)
+        }
+        if (artist.isNotEmpty() && album.isNotEmpty()) {
+            Text(
+                text = " · ",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+        if (album.isNotEmpty()) {
+            MetadataSubtitleLink(
+                label = album,
+                onClick = onAlbumClick,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+        }
+    }
+}
+
+@Composable
+private fun MetadataSubtitleLink(
+    label: String,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val clickModifier =
+        if (onClick != null) {
+            modifier.clip(RoundedCornerShape(4.dp)).clickable(role = Role.Button, onClick = onClick)
+        } else {
+            modifier
+        }
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = clickModifier,
+    )
 }
 
 @Composable
@@ -329,18 +375,5 @@ private fun OutlinedCircleIconButton(
                 modifier = Modifier.size(CircleActionIconSize),
             )
         }
-    }
-}
-
-private fun formatMetadataSubtitle(
-    artistDisplayName: String,
-    albumTitle: String?,
-): String {
-    val artist = artistDisplayName.trim().uppercase()
-    val album = albumTitle?.trim().orEmpty()
-    return when {
-        artist.isNotEmpty() && album.isNotEmpty() -> "$artist · $album"
-        artist.isNotEmpty() -> artist
-        else -> album
     }
 }

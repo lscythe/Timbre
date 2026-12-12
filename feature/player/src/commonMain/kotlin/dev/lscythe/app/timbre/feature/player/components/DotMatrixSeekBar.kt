@@ -15,7 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package dev.lscythe.app.timbre.feature.player
+package dev.lscythe.app.timbre.feature.player.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -82,10 +82,6 @@ private val StreamBadgeItemSpacing = 8.dp
 private val StreamBadgeDotSize = 6.dp
 private val TimeMetaHorizontalSpacing = 8.dp
 
-/**
- * Interactive dot-matrix playback scrubber paired with elapsed time, centered pill stream badge,
- * and remaining time countdown.
- */
 @Composable
 internal fun DotMatrixSeekBarSection(
     trackId: TrackId,
