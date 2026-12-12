@@ -24,7 +24,39 @@ import io.kotest.matchers.collections.shouldNotBeEmpty
 import java.io.File
 
 private val NonUiCoreModules =
-    listOf("core/database", "core/preferences", "core/source", "core/data", "core/audio")
+    listOf("core/database", "core/preferences", "core/source", "core/audio")
+
+private val DomainAllowedProjectDeps = setOf(":core:common", ":core:model")
+
+private val DomainForbiddenImports =
+    listOf(
+        "android",
+        "androidx",
+        "org.jetbrains.compose",
+        "com.materialkolor",
+        "app.cash.sqldelight",
+        "dev.zacsweers.metro",
+        "dev.lscythe.app.timbre.core.audio",
+        "dev.lscythe.app.timbre.core.database",
+        "dev.lscythe.app.timbre.core.preferences",
+        "dev.lscythe.app.timbre.core.source",
+        "dev.lscythe.app.timbre.core.designsystem",
+        "dev.lscythe.app.timbre.core.ui",
+        "dev.lscythe.app.timbre.core.resources",
+        "dev.lscythe.app.timbre.extension",
+        "dev.lscythe.app.timbre.data",
+        "dev.lscythe.app.timbre.feature",
+        "dev.lscythe.app.timbre.di",
+        "dev.lscythe.app.timbre.ui",
+    )
+
+private val FeatureForbiddenImports =
+    listOf(
+        "dev.lscythe.app.timbre.data",
+        "dev.lscythe.app.timbre.core.audio",
+        "dev.lscythe.app.timbre.core.database",
+        "dev.lscythe.app.timbre.core.source",
+    )
 
 private val NonUiForbiddenProjectDeps = setOf(":core:designsystem", ":core:ui", ":core:resources")
 
@@ -56,6 +88,14 @@ private val SourceForbiddenImports =
             "dev.lscythe.app.timbre.di",
             "dev.lscythe.app.timbre.ui",
             "dev.lscythe.app.timbre.feature",
+        )
+
+private val DataForbiddenImports =
+    NonUiForbiddenImports +
+        listOf(
+            "dev.lscythe.app.timbre.feature",
+            "dev.lscythe.app.timbre.di",
+            "dev.lscythe.app.timbre.ui",
         )
 
 class ModuleBoundaryArchitectureTest :
@@ -176,13 +216,15 @@ class ModuleBoundaryArchitectureTest :
                 }
             }
 
-            test("no core module depends on app or feature modules") {
+            test("no core module depends on app, feature, domain, or data modules") {
                 val coreModules = ArchitectureScopes.discoverModulesUnder("core")
                 coreModules.shouldNotBeEmpty()
                 coreModules.forEach { modulePath ->
                     val projectDeps = ArchitectureScopes.gradleProjectDependencies(modulePath)
                     projectDeps
-                        .filter { it.startsWith(":app:") || it.startsWith(":feature:") }
+                        .filter { dep ->
+                            listOf(":app:", ":feature:", ":domain:", ":data:").any(dep::startsWith)
+                        }
                         .shouldBeEmpty()
                 }
 
@@ -194,6 +236,8 @@ class ModuleBoundaryArchitectureTest :
                             "dev.lscythe.app.timbre.di",
                             "dev.lscythe.app.timbre.ui",
                             "dev.lscythe.app.timbre.feature",
+                            "dev.lscythe.app.timbre.domain",
+                            "dev.lscythe.app.timbre.data",
                         ),
                     )
                 }
@@ -222,6 +266,48 @@ class ModuleBoundaryArchitectureTest :
                 featureModules.forEach { modulePath ->
                     val projectDeps = ArchitectureScopes.gradleProjectDependencies(modulePath)
                     projectDeps.filter { it.startsWith(":feature:") }.shouldBeEmpty()
+                }
+            }
+
+            test("feature production code reaches data only through domain") {
+                val files = ArchitectureScopes.productionFilesIn("feature")
+                files.shouldNotBeEmpty()
+                files.assertFalse { file -> file.hasForbiddenImport(FeatureForbiddenImports) }
+            }
+        }
+
+        context("domain and data layers") {
+            test("domain modules depend only on core:common, core:model, and other domains") {
+                val domainModules = ArchitectureScopes.discoverModulesUnder("domain")
+                domainModules.shouldNotBeEmpty()
+                domainModules.forEach { modulePath ->
+                    ArchitectureScopes.gradleProjectDependencies(modulePath)
+                        .filterNot { dep ->
+                            dep in DomainAllowedProjectDeps || dep.startsWith(":domain:")
+                        }
+                        .shouldBeEmpty()
+
+                    val files = ArchitectureScopes.productionFilesIn(modulePath)
+                    files.shouldNotBeEmpty()
+                    files.assertFalse { file -> file.hasForbiddenImport(DomainForbiddenImports) }
+                }
+            }
+
+            test("data modules never depend on UI, feature, or app layers") {
+                val dataModules = ArchitectureScopes.discoverModulesUnder("data")
+                dataModules.shouldNotBeEmpty()
+                dataModules.forEach { modulePath ->
+                    ArchitectureScopes.gradleProjectDependencies(modulePath)
+                        .filter { dep ->
+                            dep in NonUiForbiddenProjectDeps ||
+                                dep.startsWith(":app:") ||
+                                dep.startsWith(":feature:")
+                        }
+                        .shouldBeEmpty()
+
+                    val files = ArchitectureScopes.productionFilesIn(modulePath)
+                    files.shouldNotBeEmpty()
+                    files.assertFalse { file -> file.hasForbiddenImport(DataForbiddenImports) }
                 }
             }
         }

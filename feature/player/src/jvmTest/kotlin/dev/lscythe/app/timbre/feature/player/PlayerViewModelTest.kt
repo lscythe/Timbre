@@ -23,15 +23,10 @@ import arrow.core.Either
 import arrow.core.right
 import dev.lscythe.app.timbre.core.audio.AudioEngineEvent
 import dev.lscythe.app.timbre.core.audio.PlatformAudioEngine
-import dev.lscythe.app.timbre.core.audio.PlaybackController
-import dev.lscythe.app.timbre.core.audio.PlaybackStores
 import dev.lscythe.app.timbre.core.audio.ResolvedAudioStream
 import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.common.AppError
 import dev.lscythe.app.timbre.core.common.NoOpCrashReporter
-import dev.lscythe.app.timbre.core.data.LibraryRepository
-import dev.lscythe.app.timbre.core.data.PlayHistoryRepository
-import dev.lscythe.app.timbre.core.data.QueueRepository
 import dev.lscythe.app.timbre.core.database.DatabaseDriverFactory
 import dev.lscythe.app.timbre.core.database.JvmDatabaseDriverFactory
 import dev.lscythe.app.timbre.core.database.createTimbreDatabase
@@ -48,6 +43,13 @@ import dev.lscythe.app.timbre.core.source.NoOpExternalExtensionLoader
 import dev.lscythe.app.timbre.core.source.SourceRegistry
 import dev.lscythe.app.timbre.core.ui.createInMemoryTimbreStateStore
 import dev.lscythe.app.timbre.core.ui.model.PlaybackOriginAction
+import dev.lscythe.app.timbre.data.library.DefaultLibraryRepository
+import dev.lscythe.app.timbre.data.library.DefaultPlayHistoryRepository
+import dev.lscythe.app.timbre.data.playback.DefaultPlaybackController
+import dev.lscythe.app.timbre.data.playback.DefaultQueueRepository
+import dev.lscythe.app.timbre.data.playback.PlaybackStores
+import dev.lscythe.app.timbre.domain.library.LibraryRepository
+import dev.lscythe.app.timbre.domain.playback.PlaybackController
 import dev.lscythe.app.timbre.extension.api.CatalogMusicSource
 import dev.lscythe.app.timbre.extension.api.CatalogScan
 import dev.lscythe.app.timbre.extension.api.ExtensionCapability
@@ -530,18 +532,18 @@ private fun TestScope.createHarness(
             scope = backgroundScope,
         )
     val libraryRepository =
-        LibraryRepository(database, sourceRegistry, dispatchers, clockEpochMs = { 1_000L })
+        DefaultLibraryRepository(database, sourceRegistry, dispatchers, clockEpochMs = { 1_000L })
     val engine = FakePlayerAudioEngine()
     val playbackController =
-        PlaybackController(
+        DefaultPlaybackController(
             engine = engine,
             sourceRegistry = sourceRegistry,
             settingsRepository = settingsRepository,
             stores =
                 PlaybackStores(
                     trackLookup = libraryRepository,
-                    queueStore = QueueRepository(database, dispatchers),
-                    playHistoryStore = PlayHistoryRepository(database, dispatchers),
+                    queueRepository = DefaultQueueRepository(database, dispatchers),
+                    playHistoryStore = DefaultPlayHistoryRepository(database, dispatchers),
                 ),
             dispatchers = dispatchers,
             scope = backgroundScope,

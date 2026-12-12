@@ -17,89 +17,20 @@
 
 package dev.lscythe.app.timbre.di
 
-import dev.lscythe.app.timbre.core.audio.PlaybackController
-import dev.lscythe.app.timbre.core.audio.PlaybackStores
-import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.common.BuildCapabilities
-import dev.lscythe.app.timbre.core.data.LibraryRepository
-import dev.lscythe.app.timbre.core.data.PlayHistoryRepository
-import dev.lscythe.app.timbre.core.data.QueueRepository
-import dev.lscythe.app.timbre.core.database.TimbreDatabase
 import dev.lscythe.app.timbre.core.navigation.EntryProviderInstaller
 import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
-import dev.lscythe.app.timbre.core.source.SourceRegistry
 import dev.lscythe.app.timbre.extension.api.MusicSource
 import dev.lscythe.app.timbre.feature.library.libraryEntryProviderInstaller
 import dev.lscythe.app.timbre.feature.player.playerEntryProviderInstaller
 import dev.lscythe.app.timbre.source.local.LocalMusicSource
 import dev.lscythe.app.timbre.ui.corePlaceholderEntries
-import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
-import dev.zacsweers.metro.SingleIn
-import kotlinx.coroutines.CoroutineScope
 
 @BindingContainer
 object FeatureBindings {
-
-    @SingleIn(AppScope::class)
-    @Provides
-    fun provideLibraryRepository(
-        database: TimbreDatabase,
-        sourceRegistry: SourceRegistry,
-        dispatchers: AppDispatchers,
-    ): LibraryRepository =
-        LibraryRepository(
-            database = database,
-            sourceRegistry = sourceRegistry,
-            dispatchers = dispatchers,
-        )
-
-    @SingleIn(AppScope::class)
-    @Provides
-    fun provideQueueRepository(
-        database: TimbreDatabase,
-        dispatchers: AppDispatchers,
-    ): QueueRepository = QueueRepository(database = database, dispatchers = dispatchers)
-
-    @SingleIn(AppScope::class)
-    @Provides
-    fun providePlayHistoryRepository(
-        database: TimbreDatabase,
-        dispatchers: AppDispatchers,
-    ): PlayHistoryRepository = PlayHistoryRepository(database = database, dispatchers = dispatchers)
-
-    @SingleIn(AppScope::class)
-    @Provides
-    fun providePlaybackStores(
-        libraryRepository: LibraryRepository,
-        queueRepository: QueueRepository,
-        playHistoryRepository: PlayHistoryRepository,
-    ): PlaybackStores =
-        PlaybackStores(
-            trackLookup = libraryRepository,
-            queueStore = queueRepository,
-            playHistoryStore = playHistoryRepository,
-        )
-
-    @SingleIn(AppScope::class)
-    @Provides
-    fun providePlaybackController(
-        platform: PlatformDependencies,
-        sourceRegistry: SourceRegistry,
-        settingsRepository: TimbreSettingsRepository,
-        stores: PlaybackStores,
-        appScope: CoroutineScope,
-    ): PlaybackController =
-        PlaybackController(
-            engine = platform.audioEngine,
-            sourceRegistry = sourceRegistry,
-            settingsRepository = settingsRepository,
-            stores = stores,
-            dispatchers = platform.dispatchers,
-            scope = appScope,
-        )
 
     @Provides
     @IntoSet

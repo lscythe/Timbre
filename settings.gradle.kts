@@ -60,7 +60,6 @@ include(
 include(
     ":core:audio",
     ":core:common",
-    ":core:data",
     ":core:database",
     ":core:designsystem",
     ":core:model",
@@ -69,6 +68,18 @@ include(
     ":core:resources",
     ":core:source",
     ":core:ui",
+)
+
+// Domain
+include(
+    ":domain:library",
+    ":domain:playback",
+)
+
+// Data
+include(
+    ":data:library",
+    ":data:playback",
 )
 
 // Extension API
