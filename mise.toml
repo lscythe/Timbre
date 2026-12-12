@@ -38,15 +38,15 @@ run = "./gradlew --stop"
 [tasks.format]
 alias = "fmt"
 description = "Format Kotlin sources (ktfmt) and apply Spotless license headers"
-run = "./gradlew ktfmtFormat :spotlessApply"
+run = "./gradlew ktfmtFormat spotlessApply"
 
 [tasks."format:check"]
 description = "Verify ktfmt formatting and Spotless license headers"
-run = "./gradlew ktfmtCheck :spotlessCheck"
+run = "./gradlew ktfmtCheck spotlessCheck"
 
 [tasks.lint]
 description = "Run Detekt, ktfmtCheck, and Spotless checks"
-run = "./gradlew detekt ktfmtCheck :spotlessCheck"
+run = "./gradlew detekt ktfmtCheck spotlessCheck"
 
 [tasks."lint:detekt"]
 description = "Run Detekt across all modules and KMP source sets"
