@@ -62,10 +62,10 @@ class NameGlyphGeneratorTest :
             }
         }
 
-        test("reaches all four glyph families across varied seeds") {
+        test("reaches all eight glyph families across varied seeds") {
             val familiesSeen =
-                (0 until 64)
-                    .map { index -> NameGlyphGenerator.selectFamily("album-seed-$index") }
+                (0 until 128)
+                    .map { index -> NameGlyphGenerator.selectFamily("entity-seed-$index") }
                     .toSet()
             familiesSeen shouldBe GlyphFamily.entries.toSet()
         }

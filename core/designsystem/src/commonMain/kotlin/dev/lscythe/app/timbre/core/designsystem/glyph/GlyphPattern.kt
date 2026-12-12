@@ -32,12 +32,15 @@ data class GlyphDot(
     val isAccent: Boolean,
 )
 
-/** Procedural dot-matrix glyph families seeded from album or artist names. */
 enum class GlyphFamily {
     CONCENTRIC_RINGS,
     RADIAL_SUNBURST,
     SPIRAL,
     HALFTONE_MATRIX,
+    WAVE_FIELD,
+    EQUALIZER_BARS,
+    CONSTELLATION,
+    DIAMOND_LATTICE,
 }
 
 /**

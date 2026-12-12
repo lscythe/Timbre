@@ -1,0 +1,476 @@
+/*
+ * Copyright (C) 2026 Lscythe
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package dev.lscythe.app.timbre.feature.detail.library
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.designsystem.shape.ExpressiveShapeRole
+import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveShape
+import dev.lscythe.app.timbre.core.model.ArtistId
+import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
+import dev.lscythe.app.timbre.core.navigation.sharedArtistArtwork
+import dev.lscythe.app.timbre.core.resources.icons.Artist
+import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
+import dev.lscythe.app.timbre.core.ui.LocalSnackbarBottomPadding
+import dev.lscythe.app.timbre.core.ui.TimbreArtwork
+import dev.lscythe.app.timbre.core.ui.TrackScrollJank
+import dev.lscythe.app.timbre.core.ui.model.ArtistUi
+import dev.lscythe.app.timbre.feature.detail.common.DetailExpandingSearchTopBarRow
+import dev.lscythe.app.timbre.feature.detail.common.component.CatalogFilterButton
+import dev.lscythe.app.timbre.feature.detail.common.component.CatalogFilterSegmentSection
+import dev.lscythe.app.timbre.feature.detail.common.component.CatalogFilterSheet
+import dev.lscythe.app.timbre.feature.detail.common.component.CatalogTopBarTitle
+import dev.lscythe.app.timbre.feature.detail.common.component.CatalogViewMode
+import dev.lscythe.app.timbre.feature.detail.common.component.CatalogViewModeToggle
+import dev.lscythe.app.timbre.feature.detail.common.formatDetailCountLabel
+import kotlinx.collections.immutable.toImmutableList
+
+private const val LIBRARY_ARTIST_GRID_DECODE_PX = 256
+private const val LIBRARY_ARTIST_LIST_DECODE_PX = 160
+private val ArtistsBannerBadgeSize = 64.dp
+private val ArtistsListArtSize = 56.dp
+private val ArtistsBottomPadding = 104.dp
+
+@Composable
+fun LibraryAllArtistsScreen(
+    uiState: LibraryCatalogUiState,
+    snackbarHostState: SnackbarHostState,
+    onNavigateBack: () -> Unit,
+    onOpenArtist: (ArtistId) -> Unit,
+    onAction: (LibraryCatalogAction) -> Unit,
+    modifier: Modifier = Modifier,
+    sharedTransitionHost: SharedTransitionHost? = null,
+) {
+    var viewMode by rememberSaveable { mutableStateOf(CatalogViewMode.GRID) }
+    var isSearchOpen by rememberSaveable { mutableStateOf(uiState.artistSearchQuery.isNotEmpty()) }
+    var isFilterOpen by rememberSaveable { mutableStateOf(false) }
+    val isSearchVisible = isSearchOpen || uiState.artistSearchQuery.isNotEmpty()
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+    Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            DetailExpandingSearchTopBarRow(
+                isSearchOpen = isSearchVisible,
+                query = uiState.artistSearchQuery,
+                placeholder = "Search library artists",
+                onQueryChange = { q -> onAction(LibraryCatalogAction.UpdateArtistSearch(q)) },
+                onOpenSearch = { isSearchOpen = true },
+                onCloseSearch = {
+                    onAction(LibraryCatalogAction.UpdateArtistSearch(""))
+                    isSearchOpen = false
+                },
+                onNavigateBack = onNavigateBack,
+                modifier =
+                    Modifier.statusBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
+            ) {
+                CatalogTopBarTitle(title = "Artists", subtitle = "YOUR LIBRARY")
+            }
+
+            if (viewMode == CatalogViewMode.GRID) {
+                LibraryArtistsGrid(
+                    uiState = uiState,
+                    viewMode = viewMode,
+                    bottomPadding = ArtistsBottomPadding + navBarBottom,
+                    sharedTransitionHost = sharedTransitionHost,
+                    onSelectViewMode = { viewMode = it },
+                    onOpenFilter = { isFilterOpen = true },
+                    onOpenArtist = onOpenArtist,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                )
+            } else {
+                LibraryArtistsList(
+                    uiState = uiState,
+                    viewMode = viewMode,
+                    bottomPadding = ArtistsBottomPadding + navBarBottom,
+                    sharedTransitionHost = sharedTransitionHost,
+                    onSelectViewMode = { viewMode = it },
+                    onOpenFilter = { isFilterOpen = true },
+                    onOpenArtist = onOpenArtist,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                )
+            }
+        }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier =
+                Modifier.align(Alignment.BottomCenter)
+                    .padding(bottom = LocalSnackbarBottomPadding.current),
+        )
+    }
+
+    if (isFilterOpen) {
+        LibraryAllArtistsFilterSheet(
+            uiState = uiState,
+            onAction = onAction,
+            onDismiss = { isFilterOpen = false },
+        )
+    }
+}
+
+@Composable
+private fun LibraryArtistsGrid(
+    uiState: LibraryCatalogUiState,
+    viewMode: CatalogViewMode,
+    bottomPadding: Dp,
+    sharedTransitionHost: SharedTransitionHost?,
+    onSelectViewMode: (CatalogViewMode) -> Unit,
+    onOpenFilter: () -> Unit,
+    onOpenArtist: (ArtistId) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val gridState = rememberLazyGridState()
+    TrackScrollJank(scrollableState = gridState, stateName = "library_all_artists:grid")
+
+    LazyVerticalGrid(
+        state = gridState,
+        columns = GridCells.Fixed(3),
+        modifier = modifier,
+        contentPadding =
+            PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = bottomPadding),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        item(key = "lib_artists_hdr", span = { GridItemSpan(maxLineSpan) }, contentType = "hdr") {
+            LibraryArtistsHeaderBlock(
+                uiState = uiState,
+                viewMode = viewMode,
+                horizontalPadding = 0.dp,
+                onSelectViewMode = onSelectViewMode,
+                onOpenFilter = onOpenFilter,
+            )
+        }
+
+        items(
+            items = uiState.artists,
+            key = { artist -> artist.id.value },
+            contentType = { "library_artist_grid_tile" },
+        ) { artist ->
+            LibraryArtistGridTile(
+                artist = artist,
+                sharedTransitionHost = sharedTransitionHost,
+                onClick = { onOpenArtist(artist.id) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun LibraryArtistsList(
+    uiState: LibraryCatalogUiState,
+    viewMode: CatalogViewMode,
+    bottomPadding: Dp,
+    sharedTransitionHost: SharedTransitionHost?,
+    onSelectViewMode: (CatalogViewMode) -> Unit,
+    onOpenFilter: () -> Unit,
+    onOpenArtist: (ArtistId) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val listState = rememberLazyListState()
+    TrackScrollJank(scrollableState = listState, stateName = "library_all_artists:list")
+
+    LazyColumn(
+        state = listState,
+        modifier = modifier,
+        contentPadding = PaddingValues(top = 6.dp, bottom = bottomPadding),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item(key = "lib_artists_hdr", contentType = "hdr") {
+            LibraryArtistsHeaderBlock(
+                uiState = uiState,
+                viewMode = viewMode,
+                horizontalPadding = 20.dp,
+                onSelectViewMode = onSelectViewMode,
+                onOpenFilter = onOpenFilter,
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+        }
+
+        items(
+            items = uiState.artists,
+            key = { artist -> artist.id.value },
+            contentType = { "library_artist_list_row" },
+        ) { artist ->
+            LibraryArtistListRow(
+                artist = artist,
+                sharedTransitionHost = sharedTransitionHost,
+                onClick = { onOpenArtist(artist.id) },
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun LibraryArtistsHeaderBlock(
+    uiState: LibraryCatalogUiState,
+    viewMode: CatalogViewMode,
+    horizontalPadding: Dp,
+    onSelectViewMode: (CatalogViewMode) -> Unit,
+    onOpenFilter: () -> Unit,
+) {
+    val countLabel = formatDetailCountLabel(uiState.artists.size, "ARTIST", "ARTISTS")
+    val hasCustom = uiState.artistSort != LibraryCatalogArtistSort.MOST_PLAYED
+    val badgeShape = MaterialShapes.Cookie12Sided.toShape()
+
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Box(
+                modifier =
+                    Modifier.size(ArtistsBannerBadgeSize)
+                        .clip(badgeShape)
+                        .background(MaterialTheme.colorScheme.onSurface),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = TimbreIcons.Artist,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.size(26.dp),
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Text(
+                    text = "YOUR COLLECTION",
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.3.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+                Text(
+                    text = "ALL ARTISTS",
+                    style = MaterialTheme.typography.displaySmall.copy(fontSize = 24.sp),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                )
+                Text(
+                    text = uiState.artistsMetaLine,
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalPadding),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = countLabel,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                )
+                Text(
+                    text = uiState.artistSort.label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                CatalogFilterButton(onClick = onOpenFilter, hasActiveFilter = hasCustom)
+                CatalogViewModeToggle(
+                    viewMode = viewMode,
+                    onSelectViewMode = onSelectViewMode,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LibraryArtistGridTile(
+    artist: ArtistUi,
+    sharedTransitionHost: SharedTransitionHost?,
+    onClick: () -> Unit,
+) {
+    val shape = rememberExpressiveShape(seed = artist.name, role = ExpressiveShapeRole.ARTIST)
+    Column(
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        TimbreArtwork(
+            artworkUri = artist.artworkUri,
+            contentDescription = artist.name,
+            decodeSizePx = LIBRARY_ARTIST_GRID_DECODE_PX,
+            glyphSeed = artist.name,
+            shapeOverride = shape,
+            modifier =
+                Modifier.fillMaxWidth()
+                    .aspectRatio(1f)
+                    .sharedArtistArtwork(artistId = artist.id.value, host = sharedTransitionHost),
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = artist.name,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = formatDetailCountLabel(artist.trackCount, "SONG", "SONGS"),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun LibraryArtistListRow(
+    artist: ArtistUi,
+    sharedTransitionHost: SharedTransitionHost?,
+    onClick: () -> Unit,
+) {
+    val shape = rememberExpressiveShape(seed = artist.name, role = ExpressiveShapeRole.ARTIST)
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        TimbreArtwork(
+            artworkUri = artist.artworkUri,
+            contentDescription = artist.name,
+            decodeSizePx = LIBRARY_ARTIST_LIST_DECODE_PX,
+            glyphSeed = artist.name,
+            shapeOverride = shape,
+            modifier =
+                Modifier.size(ArtistsListArtSize)
+                    .sharedArtistArtwork(artistId = artist.id.value, host = sharedTransitionHost),
+        )
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = artist.name,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = formatDetailCountLabel(artist.trackCount, "SONG", "SONGS"),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LibraryAllArtistsFilterSheet(
+    uiState: LibraryCatalogUiState,
+    onAction: (LibraryCatalogAction) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val sortLabels = remember {
+        LibraryCatalogArtistSort.entries.map { it.label }.toImmutableList()
+    }
+    CatalogFilterSheet(
+        title = "ARTISTS",
+        ctaLabel = "SHOW ${formatDetailCountLabel(uiState.artists.size, "ARTIST", "ARTISTS")}",
+        onReset = {
+            if (uiState.artistSort != LibraryCatalogArtistSort.MOST_PLAYED) {
+                onAction(
+                    LibraryCatalogAction.SelectArtistSort(LibraryCatalogArtistSort.MOST_PLAYED),
+                )
+            }
+        },
+        onDismiss = onDismiss,
+    ) {
+        CatalogFilterSegmentSection(
+            eyebrow = "SORT",
+            labels = sortLabels,
+            selectedIndex = uiState.artistSort.ordinal,
+            onSelect = { idx ->
+                onAction(
+                    LibraryCatalogAction.SelectArtistSort(LibraryCatalogArtistSort.entries[idx]),
+                )
+            },
+        )
+    }
+}

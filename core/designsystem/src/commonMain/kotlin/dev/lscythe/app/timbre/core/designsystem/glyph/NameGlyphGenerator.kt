@@ -38,52 +38,57 @@ private const val FLOAT_MANTISSA_DIVISOR = 16_777_216f // 2^24
 private const val CENTER = 0.5f
 private const val TWO_PI = (2.0 * PI).toFloat()
 
-private const val RING_CENTER_RADIUS = 0.072f
-private const val RING_DOT_RADIUS = 0.025f
-private const val RING_INNER_RADIUS = 0.19f
-private const val RING_MID_RADIUS = 0.30f
+private const val RING_CENTER_RADIUS = 0.064f
+private const val RING_ORBIT_ACCENT_RADIUS = 0.046f
+private const val RING_DOT_MIN = 0.017f
+private const val RING_DOT_MAX = 0.032f
+private const val RING_MIN_COUNT = 2
+private const val RING_MAX_COUNT = 4
+private const val RING_INNER_RADIUS = 0.16f
 private const val RING_OUTER_RADIUS = 0.41f
-private const val RING_INNER_MIN_DOTS = 8
-private const val RING_INNER_MAX_DOTS = 10
-private const val RING_MID_MIN_DOTS = 14
-private const val RING_MID_MAX_DOTS = 16
-private const val RING_OUTER_MIN_DOTS = 20
-private const val RING_OUTER_MAX_DOTS = 22
+private const val RING_BASE_DOTS = 7
+private const val RING_DOTS_STEP = 5
+private const val RING_EXTRA_DOTS_MAX = 4
+private const val RING_MAX_PULSE_FREQ = 3
 
-private const val SUNBURST_CENTER_RADIUS = 0.072f
-private const val SUNBURST_MIN_SPOKES = 10
-private const val SUNBURST_MAX_SPOKES = 14
-private const val SUNBURST_STEPS_PER_SPOKE = 4
-private const val SUNBURST_INNER_DIST = 0.17f
+private const val SUNBURST_CENTER_RADIUS = 0.062f
+private const val SUNBURST_MIN_SPOKES = 7
+private const val SUNBURST_MAX_SPOKES = 16
+private const val SUNBURST_MIN_STEPS = 3
+private const val SUNBURST_MAX_STEPS = 5
+private const val SUNBURST_INNER_DIST = 0.15f
 private const val SUNBURST_OUTER_DIST = 0.42f
 private const val SUNBURST_INNER_DOT_RADIUS = 0.036f
 private const val SUNBURST_OUTER_DOT_RADIUS = 0.013f
+private const val SUNBURST_MAX_TWIST = 0.42f
 
 private const val SPIRAL_CENTER_RADIUS = 0.056f
-private const val SPIRAL_MIN_DOTS = 38
-private const val SPIRAL_MAX_DOTS = 48
-private const val SPIRAL_MIN_TURNS = 2.4f
-private const val SPIRAL_TURNS_SPAN = 0.5f
+private const val SPIRAL_MIN_ARMS = 1
+private const val SPIRAL_MAX_ARMS = 3
+private const val SPIRAL_MIN_DOTS = 14
+private const val SPIRAL_MAX_DOTS = 28
+private const val SPIRAL_MIN_DOTS_PER_ARM = 8
+private const val SPIRAL_MIN_TURNS = 1.1f
+private const val SPIRAL_TURNS_SPAN = 1.6f
 private const val SPIRAL_INNER_DIST = 0.09f
-private const val SPIRAL_OUTER_DIST = 0.40f
+private const val SPIRAL_OUTER_DIST = 0.41f
 private const val SPIRAL_MIN_DOT_RADIUS = 0.013f
-private const val SPIRAL_MAX_DOT_RADIUS = 0.038f
+private const val SPIRAL_MAX_DOT_RADIUS = 0.036f
 
 private const val MATRIX_MIN_SIZE = 6
-private const val MATRIX_MAX_SIZE = 8
+private const val MATRIX_MAX_SIZE = 9
 private const val MATRIX_INSET = 0.12f
 private const val MATRIX_SPAN = 0.76f
-private const val MATRIX_ANCHOR_RADIUS = 0.050f
-private const val MATRIX_MAX_DOT_RADIUS = 0.044f
+private const val MATRIX_ANCHOR_RADIUS = 0.048f
+private const val MATRIX_MAX_DOT_RADIUS = 0.042f
 private const val MATRIX_MIN_DOT_RADIUS = 0.011f
-private const val CORNER_COUNT = 4
-private const val CORNER_TOP_RIGHT = 1
-private const val CORNER_BOTTOM_LEFT = 2
-private const val CORNER_BOTTOM_RIGHT = 3
+private const val MATRIX_RADIAL_WEIGHT = 0.65f
+private const val MATRIX_WAVE_WEIGHT = 0.35f
+private const val MATRIX_WAVE_SCALE = 0.9f
 
 /**
- * Deterministic procedural dot-matrix glyph generator seeded from an album or artist name. Produces
- * identical normalized patterns across Android, Desktop, and iOS.
+ * Deterministic procedural dot-matrix glyph generator seeded from a track, album, or artist name.
+ * Produces varied, name-unique normalized patterns across Android, Desktop, and iOS.
  */
 object NameGlyphGenerator {
     /** Selects the deterministic [GlyphFamily] for [seed]. */
@@ -105,29 +110,47 @@ object NameGlyphGenerator {
                 GlyphFamily.RADIAL_SUNBURST -> generateRadialSunburst(rng)
                 GlyphFamily.SPIRAL -> generateSpiral(rng)
                 GlyphFamily.HALFTONE_MATRIX -> generateHalftoneMatrix(rng)
+                GlyphFamily.WAVE_FIELD -> generateWaveField(rng)
+                GlyphFamily.EQUALIZER_BARS -> generateEqualizerBars(rng)
+                GlyphFamily.CONSTELLATION -> generateConstellation(rng)
+                GlyphFamily.DIAMOND_LATTICE -> generateDiamondLattice(rng)
             }
         return GlyphPattern(dots = dots.toImmutableList(), dominantColorArgb = null)
     }
 
     private fun generateConcentricRings(rng: SplitMix64): List<GlyphDot> {
-        val dots = mutableListOf(GlyphDot(CENTER, CENTER, RING_CENTER_RADIUS, isAccent = true))
-        val ringSpecs =
-            listOf(
-                RING_INNER_RADIUS to rng.nextInt(RING_INNER_MIN_DOTS, RING_INNER_MAX_DOTS),
-                RING_MID_RADIUS to rng.nextInt(RING_MID_MIN_DOTS, RING_MID_MAX_DOTS),
-                RING_OUTER_RADIUS to rng.nextInt(RING_OUTER_MIN_DOTS, RING_OUTER_MAX_DOTS),
-            )
+        val ringCount = rng.nextInt(RING_MIN_COUNT, RING_MAX_COUNT)
+        val hasCenterAccent = rng.nextInt(0, 1) == 1
+        val dots = mutableListOf<GlyphDot>()
+        if (hasCenterAccent) {
+            dots += GlyphDot(CENTER, CENTER, RING_CENTER_RADIUS, isAccent = true)
+        }
         val basePhase = rng.nextFloat() * TWO_PI
-        ringSpecs.forEachIndexed { ringIndex, [ringRadius, count] ->
+        val accentRing = rng.nextInt(0, ringCount - 1)
+        val pulseFreq = rng.nextInt(1, RING_MAX_PULSE_FREQ)
+        for (ringIndex in 0 until ringCount) {
+            val t = if (ringCount == 1) 1f else ringIndex / (ringCount - 1).toFloat()
+            val ringRadius = glyphLerp(RING_INNER_RADIUS, RING_OUTER_RADIUS, t)
+            val count =
+                RING_BASE_DOTS + ringIndex * RING_DOTS_STEP + rng.nextInt(0, RING_EXTRA_DOTS_MAX)
+            val accentSlot = rng.nextInt(0, count - 1)
             val phaseOffset = basePhase + ringIndex * PI.toFloat() / count
             for (i in 0 until count) {
                 val angle = phaseOffset + TWO_PI * i / count
+                val pulse = (sin(angle * pulseFreq) + 1f) / 2f
+                val isAccent = !hasCenterAccent && ringIndex == accentRing && i == accentSlot
+                val radius =
+                    if (isAccent) {
+                        RING_ORBIT_ACCENT_RADIUS
+                    } else {
+                        glyphLerp(RING_DOT_MIN, RING_DOT_MAX, pulse)
+                    }
                 dots +=
                     GlyphDot(
                         x = CENTER + cos(angle) * ringRadius,
                         y = CENTER + sin(angle) * ringRadius,
-                        radius = RING_DOT_RADIUS,
-                        isAccent = false,
+                        radius = radius,
+                        isAccent = isAccent,
                     )
             }
         }
@@ -137,20 +160,26 @@ object NameGlyphGenerator {
     private fun generateRadialSunburst(rng: SplitMix64): List<GlyphDot> {
         val dots = mutableListOf(GlyphDot(CENTER, CENTER, SUNBURST_CENTER_RADIUS, isAccent = true))
         val spokeCount = rng.nextInt(SUNBURST_MIN_SPOKES, SUNBURST_MAX_SPOKES)
+        val steps = rng.nextInt(SUNBURST_MIN_STEPS, SUNBURST_MAX_STEPS)
         val phaseOffset = rng.nextFloat() * (TWO_PI / spokeCount)
-        val maxStepIndex = (SUNBURST_STEPS_PER_SPOKE - 1).toFloat()
+        val twist = (rng.nextFloat() * 2f - 1f) * SUNBURST_MAX_TWIST
+        val isInvertedTaper = rng.nextInt(0, 1) == 1
+        val hasAlternatingLength = rng.nextInt(0, 1) == 1
+        val maxStepIndex = (steps - 1).toFloat()
         for (spoke in 0 until spokeCount) {
-            val angle = phaseOffset + TWO_PI * spoke / spokeCount
-            val cosA = cos(angle)
-            val sinA = sin(angle)
-            for (step in 0 until SUNBURST_STEPS_PER_SPOKE) {
+            val spokeSteps =
+                if (hasAlternatingLength && spoke % 2 == 1) (steps - 1).coerceAtLeast(2) else steps
+            for (step in 0 until spokeSteps) {
                 val t = step / maxStepIndex
-                val dist = lerp(SUNBURST_INNER_DIST, SUNBURST_OUTER_DIST, t)
-                val dotRadius = lerp(SUNBURST_INNER_DOT_RADIUS, SUNBURST_OUTER_DOT_RADIUS, t)
+                val angle = phaseOffset + TWO_PI * spoke / spokeCount + t * twist
+                val dist = glyphLerp(SUNBURST_INNER_DIST, SUNBURST_OUTER_DIST, t)
+                val taperT = if (isInvertedTaper) 1f - t else t
+                val dotRadius =
+                    glyphLerp(SUNBURST_INNER_DOT_RADIUS, SUNBURST_OUTER_DOT_RADIUS, taperT)
                 dots +=
                     GlyphDot(
-                        x = CENTER + cosA * dist,
-                        y = CENTER + sinA * dist,
+                        x = CENTER + cos(angle) * dist,
+                        y = CENTER + sin(angle) * dist,
                         radius = dotRadius,
                         isAccent = false,
                     )
@@ -161,23 +190,28 @@ object NameGlyphGenerator {
 
     private fun generateSpiral(rng: SplitMix64): List<GlyphDot> {
         val dots = mutableListOf(GlyphDot(CENTER, CENTER, SPIRAL_CENTER_RADIUS, isAccent = true))
-        val dotCount = rng.nextInt(SPIRAL_MIN_DOTS, SPIRAL_MAX_DOTS)
-        val turns = SPIRAL_MIN_TURNS + rng.nextFloat() * SPIRAL_TURNS_SPAN
+        val arms = rng.nextInt(SPIRAL_MIN_ARMS, SPIRAL_MAX_ARMS)
+        val dotsPerArm =
+            rng.nextInt(SPIRAL_MIN_DOTS, SPIRAL_MAX_DOTS) / arms + SPIRAL_MIN_DOTS_PER_ARM
+        val turns = SPIRAL_MIN_TURNS + rng.nextFloat() * SPIRAL_TURNS_SPAN / arms
         val direction = if (rng.nextInt(0, 1) == 0) 1f else -1f
         val startAngle = rng.nextFloat() * TWO_PI
-        val maxIndex = (dotCount - 1).toFloat()
-        for (i in 0 until dotCount) {
-            val t = i / maxIndex
-            val angle = startAngle + direction * t * turns * TWO_PI
-            val dist = lerp(SPIRAL_INNER_DIST, SPIRAL_OUTER_DIST, t)
-            val dotRadius = lerp(SPIRAL_MIN_DOT_RADIUS, SPIRAL_MAX_DOT_RADIUS, t)
-            dots +=
-                GlyphDot(
-                    x = CENTER + cos(angle) * dist,
-                    y = CENTER + sin(angle) * dist,
-                    radius = dotRadius,
-                    isAccent = false,
-                )
+        val maxIndex = (dotsPerArm - 1).toFloat()
+        for (arm in 0 until arms) {
+            val armOffset = TWO_PI * arm / arms
+            for (i in 0 until dotsPerArm) {
+                val t = i / maxIndex
+                val angle = startAngle + armOffset + direction * t * turns * TWO_PI
+                val dist = glyphLerp(SPIRAL_INNER_DIST, SPIRAL_OUTER_DIST, t)
+                val dotRadius = glyphLerp(SPIRAL_MIN_DOT_RADIUS, SPIRAL_MAX_DOT_RADIUS, t)
+                dots +=
+                    GlyphDot(
+                        x = CENTER + cos(angle) * dist,
+                        y = CENTER + sin(angle) * dist,
+                        radius = dotRadius,
+                        isAccent = false,
+                    )
+            }
         }
         return dots
     }
@@ -185,13 +219,10 @@ object NameGlyphGenerator {
     private fun generateHalftoneMatrix(rng: SplitMix64): List<GlyphDot> {
         val gridSize = rng.nextInt(MATRIX_MIN_SIZE, MATRIX_MAX_SIZE)
         val last = gridSize - 1
-        val [anchorCol, anchorRow] =
-            when (rng.nextInt(0, CORNER_COUNT - 1)) {
-                CORNER_TOP_RIGHT -> last to 0
-                CORNER_BOTTOM_LEFT -> 0 to last
-                CORNER_BOTTOM_RIGHT -> last to last
-                else -> 0 to 0
-            }
+        val anchorCol = rng.nextInt(0, last)
+        val anchorRow = rng.nextInt(0, last)
+        val isWaveField = rng.nextInt(0, 1) == 1
+        val wavePhase = rng.nextFloat() * TWO_PI
         val step = MATRIX_SPAN / last.toFloat()
         val maxDistance = hypot(last.toDouble(), last.toDouble()).toFloat()
         val dots = ArrayList<GlyphDot>(gridSize * gridSize)
@@ -201,11 +232,22 @@ object NameGlyphGenerator {
                 val dist =
                     hypot((col - anchorCol).toDouble(), (row - anchorRow).toDouble()).toFloat()
                 val normalizedDist = (dist / maxDistance).coerceIn(0f, 1f)
+                val field =
+                    if (isWaveField) {
+                        val waveTerm = (sin((col + row) * MATRIX_WAVE_SCALE + wavePhase) + 1f) / 2f
+                        (1f - normalizedDist) * MATRIX_RADIAL_WEIGHT + waveTerm * MATRIX_WAVE_WEIGHT
+                    } else {
+                        1f - normalizedDist
+                    }
                 val radius =
                     if (isAnchor) {
                         MATRIX_ANCHOR_RADIUS
                     } else {
-                        lerp(MATRIX_MAX_DOT_RADIUS, MATRIX_MIN_DOT_RADIUS, normalizedDist)
+                        glyphLerp(
+                            MATRIX_MIN_DOT_RADIUS,
+                            MATRIX_MAX_DOT_RADIUS,
+                            field.coerceIn(0f, 1f),
+                        )
                     }
                 dots +=
                     GlyphDot(
@@ -230,12 +272,9 @@ object NameGlyphGenerator {
         }
         return hash
     }
-
-    private fun lerp(start: Float, end: Float, fraction: Float): Float =
-        start + (end - start) * fraction
 }
 
-private class SplitMix64(private var state: Long) {
+internal class SplitMix64(private var state: Long) {
     fun nextLong(): Long {
         state += SPLITMIX_INCREMENT
         var z = state

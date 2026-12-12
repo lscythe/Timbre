@@ -60,7 +60,7 @@ class UiModelMappersTest :
             trackUi.id shouldBe TrackId("track-1")
             trackUi.subtitle shouldBe "Marlowe Fen · Low Tide Radio"
             trackUi.formattedDuration shouldBe "4:31"
-            trackUi.glyphSeed shouldBe "Low Tide Radio"
+            trackUi.glyphSeed shouldBe "Harbour Lights"
             trackUi.primarySourceId shouldBe SourceId("builtin.local")
             trackUi.primaryMimeType shouldBe "audio/flac"
             trackUi.primaryUri shouldBe "content://media/1"

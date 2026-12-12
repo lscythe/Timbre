@@ -44,11 +44,14 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import coil3.size.Precision
+import dev.lscythe.app.timbre.core.designsystem.component.RadialReveal
 import dev.lscythe.app.timbre.core.designsystem.glyph.COMPACT_HALFTONE_GRID_SIZE
 import dev.lscythe.app.timbre.core.designsystem.glyph.DEFAULT_HALFTONE_GRID_SIZE
 import dev.lscythe.app.timbre.core.designsystem.glyph.GlyphCanvas
 import dev.lscythe.app.timbre.core.designsystem.glyph.GlyphPainter
 import dev.lscythe.app.timbre.core.designsystem.glyph.NameGlyphGenerator
+import dev.lscythe.app.timbre.core.designsystem.shape.expressiveGlyphTileColorsFor
+import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
 import dev.lscythe.app.timbre.core.model.ArtworkDisplayStyle
 import dev.lscythe.app.timbre.core.resources.icons.Album
 import dev.lscythe.app.timbre.core.resources.icons.Artist
@@ -154,18 +157,29 @@ fun TimbreArtwork(
     glyphSeed: String? = null,
     displayStyleOverride: ArtworkDisplayStyle? = null,
     keepPreviousCoverWhileLoading: Boolean = false,
+    shapeOverride: Shape? = null,
+    containerColorOverride: Color? = null,
+    glyphPaletteOverride: GlyphPalette? = null,
     defaults: TimbreArtworkDefaults = rememberTimbreArtworkDefaults(),
 ) {
-    val artworkModifier = modifier.clip(defaults.shape).background(defaults.containerColor)
+    val effectiveShape = shapeOverride ?: defaults.shape
     val cleanSeed = glyphSeed?.takeIf(String::isNotBlank)
+    val (effectiveContainerColor, effectiveGlyphPalette) =
+        rememberArtworkColors(
+            cleanSeed = cleanSeed,
+            containerColorOverride = containerColorOverride,
+            glyphPaletteOverride = glyphPaletteOverride,
+            defaults = defaults,
+        )
+    val artworkModifier = modifier.clip(effectiveShape).background(effectiveContainerColor)
     val fallbackPattern = remember(cleanSeed) { cleanSeed?.let(NameGlyphGenerator::generate) }
     val fallbackPainter =
-        remember(fallbackPattern, defaults.glyphPalette, defaults.fallbackPainter) {
+        remember(fallbackPattern, effectiveGlyphPalette, defaults.fallbackPainter) {
             if (fallbackPattern != null) {
                 GlyphPainter(
                     pattern = fallbackPattern,
-                    dotColor = defaults.glyphPalette.dotColor,
-                    accentColor = defaults.glyphPalette.accentColor,
+                    dotColor = effectiveGlyphPalette.dotColor,
+                    accentColor = effectiveGlyphPalette.accentColor,
                 )
             } else {
                 defaults.fallbackPainter
@@ -173,40 +187,18 @@ fun TimbreArtwork(
         }
     val effectiveStyle = displayStyleOverride ?: defaults.artworkDisplayStyle
 
-    when {
-        artworkUri.isNullOrBlank() -> {
-            Image(
-                painter = fallbackPainter,
-                contentDescription = contentDescription,
-                modifier = artworkModifier,
-            )
-        }
-
-        effectiveStyle == ArtworkDisplayStyle.DOTS -> {
-            val gridSize =
-                if (decodeSizePx <= COMPACT_GLYPH_DECODE_THRESHOLD_PX) {
-                    COMPACT_HALFTONE_GRID_SIZE
-                } else {
-                    DEFAULT_HALFTONE_GRID_SIZE
-                }
-            val pattern =
-                rememberCoverGlyph(
-                    artworkUri = artworkUri,
-                    fallbackSeed = cleanSeed.orEmpty(),
-                    gridSize = gridSize,
-                    keepPreviousWhileLoading = keepPreviousCoverWhileLoading,
-                    platformContext = defaults.platformContext,
-                )
-            GlyphCanvas(
-                pattern = pattern,
-                dotColor = defaults.glyphPalette.dotColor,
-                accentColor = defaults.glyphPalette.accentColor,
-                containerColor = defaults.containerColor,
-                modifier = artworkModifier,
-            )
-        }
-
-        else -> {
+    if (artworkUri.isNullOrBlank()) {
+        Image(
+            painter = fallbackPainter,
+            contentDescription = contentDescription,
+            modifier = artworkModifier,
+        )
+        return
+    }
+    RadialReveal(
+        isRevealed = effectiveStyle == ArtworkDisplayStyle.DOTS,
+        modifier = modifier.clip(effectiveShape),
+        base = {
             CoverAsyncArtwork(
                 artworkUri = artworkUri,
                 contentDescription = contentDescription,
@@ -215,10 +207,82 @@ fun TimbreArtwork(
                 hasGlyphFallback = fallbackPattern != null,
                 keepPreviousCoverWhileLoading = keepPreviousCoverWhileLoading,
                 defaults = defaults,
-                modifier = artworkModifier,
+                modifier = Modifier.background(effectiveContainerColor),
             )
-        }
+        },
+    ) {
+        CoverGlyphArtwork(
+            artworkUri = artworkUri,
+            fallbackSeed = cleanSeed.orEmpty(),
+            decodeSizePx = decodeSizePx,
+            keepPreviousWhileLoading = keepPreviousCoverWhileLoading,
+            seededContainerColor = effectiveContainerColor,
+            seededGlyphPalette = effectiveGlyphPalette,
+            defaults = defaults,
+        )
     }
+}
+
+@Composable
+private fun CoverGlyphArtwork(
+    artworkUri: String,
+    fallbackSeed: String,
+    decodeSizePx: Int,
+    keepPreviousWhileLoading: Boolean,
+    seededContainerColor: Color,
+    seededGlyphPalette: GlyphPalette,
+    defaults: TimbreArtworkDefaults,
+    modifier: Modifier = Modifier,
+) {
+    val gridSize =
+        if (decodeSizePx <= COMPACT_GLYPH_DECODE_THRESHOLD_PX) {
+            COMPACT_HALFTONE_GRID_SIZE
+        } else {
+            DEFAULT_HALFTONE_GRID_SIZE
+        }
+    val pattern =
+        rememberCoverGlyph(
+            artworkUri = artworkUri,
+            fallbackSeed = fallbackSeed,
+            gridSize = gridSize,
+            keepPreviousWhileLoading = keepPreviousWhileLoading,
+            platformContext = defaults.platformContext,
+        )
+    val coverAccent = pattern.dominantColorArgb?.let(::Color)
+    val containerColor = if (coverAccent != null) defaults.containerColor else seededContainerColor
+    val dotColor =
+        if (coverAccent != null) defaults.glyphPalette.dotColor else seededGlyphPalette.dotColor
+    GlyphCanvas(
+        pattern = pattern,
+        dotColor = dotColor,
+        accentColor = coverAccent ?: seededGlyphPalette.accentColor,
+        containerColor = containerColor,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun rememberArtworkColors(
+    cleanSeed: String?,
+    containerColorOverride: Color?,
+    glyphPaletteOverride: GlyphPalette?,
+    defaults: TimbreArtworkDefaults,
+): Pair<Color, GlyphPalette> {
+    val isDarkTheme = LocalTimbreDarkTheme.current
+    val seeded =
+        remember(cleanSeed, isDarkTheme) {
+            cleanSeed?.let { seed ->
+                expressiveGlyphTileColorsFor(seed = seed, isDarkTheme = isDarkTheme)
+            }
+        }
+    val containerColor = containerColorOverride ?: seeded?.containerColor ?: defaults.containerColor
+    val glyphPalette =
+        glyphPaletteOverride
+            ?: seeded?.let { colors ->
+                GlyphPalette(dotColor = colors.dotColor, accentColor = colors.accentColor)
+            }
+            ?: defaults.glyphPalette
+    return containerColor to glyphPalette
 }
 
 @Composable

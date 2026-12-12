@@ -90,6 +90,7 @@ include(":source:local")
 
 // Features
 include(
+    ":feature:detail",
     ":feature:library",
     ":feature:player",
 )

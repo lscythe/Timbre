@@ -14,6 +14,7 @@
 :domain:library
 :domain:playback
 :extension-api
+:feature:detail
 :feature:library
 :feature:player
 :source:local
