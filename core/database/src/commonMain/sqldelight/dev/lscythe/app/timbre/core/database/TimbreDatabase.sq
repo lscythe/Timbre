@@ -96,6 +96,13 @@ CREATE TABLE queue_meta (
     origin_json TEXT NOT NULL
 );
 
+CREATE TABLE saved_item (
+    kind TEXT NOT NULL,
+    item_id TEXT NOT NULL,
+    saved_at INTEGER NOT NULL,
+    PRIMARY KEY (kind, item_id)
+);
+
 CREATE TABLE play_event (
     id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     track_id TEXT NOT NULL REFERENCES track(id) ON DELETE CASCADE,
@@ -315,6 +322,18 @@ SELECT origin_json FROM queue_meta WHERE id = 0;
 upsertQueueOrigin:
 INSERT OR REPLACE INTO queue_meta(id, origin_json) VALUES (0, :origin_json);
 
+selectSavedItemIds:
+SELECT item_id FROM saved_item WHERE kind = :kind ORDER BY saved_at DESC;
+
+countSavedItem:
+SELECT COUNT(*) FROM saved_item WHERE kind = :kind AND item_id = :item_id;
+
+insertSavedItem:
+INSERT OR IGNORE INTO saved_item(kind, item_id, saved_at) VALUES (:kind, :item_id, :saved_at);
+
+deleteSavedItem:
+DELETE FROM saved_item WHERE kind = :kind AND item_id = :item_id;
+
 upsertPlaylist:
 INSERT OR REPLACE INTO playlist(
     id, name, description, artwork_uri, primary_genre, subgenre, is_smart, created_at, updated_at
@@ -328,6 +347,39 @@ ORDER BY
     primary_genre ASC,
     subgenre ASC,
     name ASC;
+
+selectAllPlaylistTracks:
+SELECT * FROM playlist_track ORDER BY playlist_id ASC, position ASC;
+
+selectTracksByPlaylistId:
+SELECT t.* FROM track t
+INNER JOIN playlist_track pt ON t.id = pt.track_id
+WHERE pt.playlist_id = ?
+ORDER BY pt.position ASC;
+
+updatePlaylistMetadata:
+UPDATE playlist
+SET name = ?, description = ?, artwork_uri = ?, primary_genre = ?, subgenre = ?, updated_at = ?
+WHERE id = ?;
+
+deletePlaylistById:
+DELETE FROM playlist WHERE id = ?;
+
+selectMaxPlaylistTrackPosition:
+SELECT COALESCE(MAX(position), -1) FROM playlist_track WHERE playlist_id = ?;
+
+selectTrackIdsByPlaylistId:
+SELECT track_id FROM playlist_track WHERE playlist_id = ? ORDER BY position ASC;
+
+insertPlaylistTrack:
+INSERT INTO playlist_track(playlist_id, track_id, position, added_at)
+VALUES (?, ?, ?, ?);
+
+deletePlaylistTrack:
+DELETE FROM playlist_track WHERE playlist_id = ? AND track_id = ?;
+
+updatePlaylistTrackPosition:
+UPDATE playlist_track SET position = ? WHERE playlist_id = ? AND track_id = ?;
 
 insertPlayEvent:
 INSERT INTO play_event(track_id, source_id, started_at, played_duration_ms, is_completed, is_skipped)

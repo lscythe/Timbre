@@ -28,8 +28,8 @@ kotlin {
             implementation(project(":core:ui"))
             implementation(project(":core:designsystem"))
             implementation(project(":core:resources"))
-            implementation(project(":core:audio"))
-            implementation(project(":core:data"))
+            implementation(project(":domain:library"))
+            implementation(project(":domain:playback"))
             implementation(project(":core:preferences"))
             implementation(project(":core:model"))
             implementation(project(":core:common"))
@@ -38,6 +38,9 @@ kotlin {
         }
 
         jvmTest.dependencies {
+            implementation(project(":data:library"))
+            implementation(project(":data:playback"))
+            implementation(project(":core:audio"))
             implementation(project(":core:database"))
             implementation(project(":core:source"))
             implementation(project(":extension-api"))

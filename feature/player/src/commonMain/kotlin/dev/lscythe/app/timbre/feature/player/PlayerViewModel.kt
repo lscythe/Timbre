@@ -24,10 +24,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.lscythe.app.timbre.core.audio.PlaybackController
 import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.common.AppError
-import dev.lscythe.app.timbre.core.data.LibraryRepository
 import dev.lscythe.app.timbre.core.model.PlaybackQueue
 import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
@@ -37,6 +35,9 @@ import dev.lscythe.app.timbre.core.ui.LibraryOriginJump
 import dev.lscythe.app.timbre.core.ui.LibraryOriginJumpKey
 import dev.lscythe.app.timbre.core.ui.launchUiStateTransform
 import dev.lscythe.app.timbre.core.ui.model.toUi
+import dev.lscythe.app.timbre.domain.library.LibraryRepository
+import dev.lscythe.app.timbre.domain.playback.PlaybackController
+import dev.lscythe.app.timbre.domain.playback.addToQueue
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject

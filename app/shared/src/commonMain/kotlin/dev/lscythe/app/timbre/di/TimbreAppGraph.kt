@@ -19,13 +19,11 @@ package dev.lscythe.app.timbre.di
 
 import androidx.appstate.statestore.StateStore
 import dev.lscythe.app.timbre.core.audio.PlatformAudioEngine
-import dev.lscythe.app.timbre.core.audio.PlaybackController
 import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.common.BuildCapabilities
 import dev.lscythe.app.timbre.core.common.CrashReporter
 import dev.lscythe.app.timbre.core.common.DefaultAppDispatchers
 import dev.lscythe.app.timbre.core.common.NoOpCrashReporter
-import dev.lscythe.app.timbre.core.data.LibraryRepository
 import dev.lscythe.app.timbre.core.database.DatabaseDriverFactory
 import dev.lscythe.app.timbre.core.database.TimbreDatabase
 import dev.lscythe.app.timbre.core.navigation.EntryProviderInstaller
@@ -33,6 +31,8 @@ import dev.lscythe.app.timbre.core.preferences.SecureCredentialStore
 import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
 import dev.lscythe.app.timbre.core.source.ExternalExtensionLoader
 import dev.lscythe.app.timbre.core.source.SourceRegistry
+import dev.lscythe.app.timbre.domain.library.LibraryRepository
+import dev.lscythe.app.timbre.domain.playback.PlaybackController
 import dev.lscythe.app.timbre.extension.api.MusicSource
 import dev.lscythe.app.timbre.source.local.LocalAudioScanner
 import dev.zacsweers.metro.AppScope
@@ -62,7 +62,7 @@ data class PlatformDependencies(
 @SingleIn(AppScope::class)
 @DependencyGraph(
     scope = AppScope::class,
-    bindingContainers = [CoreBindings::class, FeatureBindings::class],
+    bindingContainers = [CoreBindings::class, DataBindings::class, FeatureBindings::class],
 )
 interface TimbreAppGraph : ViewModelGraph {
     @Multibinds(allowEmpty = true) val builtInSources: Set<MusicSource>

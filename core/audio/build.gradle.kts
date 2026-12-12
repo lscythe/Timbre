@@ -22,10 +22,6 @@ kotlin {
         commonMain.dependencies {
             api(project(":core:common"))
             api(project(":core:model"))
-            implementation(project(":core:data"))
-            implementation(project(":core:preferences"))
-            implementation(project(":core:source"))
-            implementation(project(":extension-api"))
         }
         androidMain.dependencies { implementation(libs.bundles.media3) }
     }

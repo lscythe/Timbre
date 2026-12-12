@@ -40,7 +40,6 @@ kotlin {
         commonMain.dependencies {
             api(project(":core:audio"))
             api(project(":core:common"))
-            api(project(":core:data"))
             api(project(":core:database"))
             api(project(":core:designsystem"))
             api(project(":core:model"))
@@ -49,6 +48,10 @@ kotlin {
             api(project(":core:resources"))
             api(project(":core:source"))
             api(project(":core:ui"))
+            api(project(":data:library"))
+            api(project(":data:playback"))
+            api(project(":domain:library"))
+            api(project(":domain:playback"))
             api(project(":extension-api"))
             api(project(":feature:library"))
             api(project(":feature:player"))

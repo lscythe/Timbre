@@ -1,7 +1,6 @@
 :app:shared
 :core:audio
 :core:common
-:core:data
 :core:database
 :core:designsystem
 :core:model
@@ -10,6 +9,10 @@
 :core:resources
 :core:source
 :core:ui
+:data:library
+:data:playback
+:domain:library
+:domain:playback
 :extension-api
 :feature:library
 :feature:player
