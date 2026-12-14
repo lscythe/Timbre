@@ -1,6 +1,7 @@
 [tools]
 java = "temurin-21"
 hk = "2.15.0"
+bun = "1.4.5"
 pkl = "0.33.1"
 
 [env]
@@ -220,3 +221,27 @@ run = "./gradlew :app:shared:iosArm64MainBinaries"
 [tasks."ios:open"]
 description = "Open the iOS Xcode project"
 run = "open app/ios/iosApp.xcodeproj"
+
+# ---------------------------------------------------------------------------
+# Website (Astro, published to GitHub Pages)
+# ---------------------------------------------------------------------------
+
+[tasks."site:install"]
+description = "Install website dependencies"
+dir = "website"
+run = "bun install --frozen-lockfile"
+
+[tasks."site:dev"]
+description = "Run the website dev server at http://localhost:4321/Timbre/"
+dir = "website"
+run = "bun run dev"
+
+[tasks."site:test"]
+description = "Run website unit tests"
+dir = "website"
+run = "bun run test"
+
+[tasks."site:build"]
+description = "Build the static website into website/dist"
+dir = "website"
+run = "bun run build"

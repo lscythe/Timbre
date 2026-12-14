@@ -1,0 +1,50 @@
+---
+import { links } from "../../lib/links";
+import { withBase } from "../../lib/paths";
+import DotDiamond from "../DotDiamond.astro";
+---
+
+<section aria-labelledby="closing-title" class="page closing">
+  <DotDiamond size={120} pitch={13} color="var(--ink)" accent="var(--accent)" />
+  <h2 id="closing-title">Give your music one home</h2>
+  <div class="actions">
+    <a href={withBase("/download/")} class="tb-btn tb-btn-inverse tb-btn-lg">Download</a>
+    <a href={links.repo} class="tb-btn tb-btn-outline tb-btn-lg">View source</a>
+  </div>
+</section>
+
+<style>
+  .closing {
+    padding-bottom: 120px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+    text-align: center;
+  }
+  h2 {
+    margin: 0;
+    font-weight: 750;
+    font-stretch: 115%;
+    font-size: clamp(36px, 5vw, 52px);
+    line-height: 1.08;
+    letter-spacing: -1px;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  @media (max-width: 600px) {
+    .closing {
+      padding-bottom: 56px;
+      gap: 20px;
+    }
+    .actions {
+      flex-direction: column;
+      align-self: stretch;
+    }
+  }
+</style>

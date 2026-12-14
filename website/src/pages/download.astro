@@ -1,0 +1,316 @@
+---
+import PageIntro from "../components/PageIntro.astro";
+import Base from "../layouts/Base.astro";
+import { links } from "../lib/links";
+import { withBase } from "../lib/paths";
+
+const channels = [
+  { name: "Build from source", detail: "FOSS or Google Play build, from the main branch", status: "Available", live: true },
+  { name: "GitHub releases", detail: "Signed APK of the FOSS build", status: "First release soon", live: false },
+  { name: "Google Play", detail: "Google Play build, updates through Play", status: "Planned", live: false },
+  { name: "F-Droid", detail: "Built from source by F-Droid", status: "Planned", live: false },
+];
+
+const platforms = [
+  { name: "iPhone and iPad", body: "The shared code already builds for iOS. A native audio engine is the next piece before it can play." },
+  { name: "Desktop", body: "A desktop app runs from the same code today for development. It will ship once audio and sources catch up." },
+];
+---
+
+<Base
+  title="Download · Timbre"
+  description="Get Timbre for Android. Free, open source and without an account."
+>
+  <div class="page download">
+    <PageIntro eyebrow="Android 7.0 or newer" title="Get Timbre">
+      <p>
+        Free, open source and without an account. Timbre is built for Android first, and the first
+        public release is on its way. Until then, you can build it yourself in a few minutes.
+      </p>
+    </PageIntro>
+
+    <section class="android" aria-labelledby="android-title">
+      <div class="android-copy">
+        <span class="status-chip is-live">In development</span>
+        <h2 id="android-title">Android</h2>
+        <p>Phones and tablets on Android 7.0 or newer.</p>
+        <a href={withBase("/docs/install/")} class="tb-btn tb-btn-primary tb-btn-lg">How to install</a>
+      </div>
+      <ul class="channels">
+        {
+          channels.map((channel) => (
+            <li class="channel">
+              <span class:list={["dot", { live: channel.live }]} aria-hidden="true" />
+              <span class="channel-text">
+                <strong>{channel.name}</strong>
+                <span>{channel.detail}</span>
+              </span>
+              <span class="channel-status">{channel.status}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <ul class="platforms">
+      {
+        platforms.map((platform) => (
+          <li>
+            <span class="status-chip">Planned</span>
+            <h2>{platform.name}</h2>
+            <p>{platform.body}</p>
+            <a href={withBase("/docs/roadmap/")} class="mono-link">ROADMAP ›</a>
+          </li>
+        ))
+      }
+    </ul>
+
+    <section class="builds" aria-labelledby="builds-title">
+      <h2 id="builds-title" class="headline">Google Play or FOSS build</h2>
+      <p class="lede">
+        Both are the same player with the same promises. They differ only in what each store allows.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">Feature</th><th scope="col">Google Play build</th><th scope="col">FOSS build</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Music, library and player</th><td>Yes</td><td>Yes</td></tr>
+            <tr><th scope="row">Account, ads or analytics</th><td>None</td><td>None</td></tr>
+            <tr><th scope="row">Crash reports</th><td>Through Sentry (planned)</td><td>Never</td></tr>
+            <tr><th scope="row">Google Cast</th><td>Planned</td><td>Not included</td></tr>
+            <tr><th scope="row">Community extensions</th><td>Not included</td><td>Planned</td></tr>
+            <tr><th scope="row">Updates</th><td>Through Google Play</td><td>GitHub releases or F-Droid</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <a href={withBase("/docs/builds/")} class="mono-link">WHY THERE ARE TWO BUILDS ›</a>
+    </section>
+
+    <aside class="source" aria-labelledby="source-title">
+      <h2 id="source-title">Prefer to read the code first?</h2>
+      <p>Timbre is licensed under GPL-3.0. Every line is on GitHub.</p>
+      <a href={links.repo} class="tb-btn tb-btn-inverse">View source</a>
+    </aside>
+  </div>
+</Base>
+
+<style>
+  .download {
+    padding-bottom: 112px;
+  }
+  .android {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px;
+    align-items: center;
+    padding: 40px;
+    border-radius: 36px;
+    background: var(--surface-raised);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .android-copy {
+    flex: 1 1 320px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .android h2 {
+    margin: 0;
+    font-weight: 750;
+    font-stretch: 115%;
+    font-size: 44px;
+    line-height: 48px;
+  }
+  .android-copy p {
+    margin: 0;
+    color: var(--ink-muted);
+  }
+  .channels {
+    flex: 1 1 420px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .channel {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    border-radius: 20px;
+    background: var(--surface-sunken);
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--line-strong);
+    flex-shrink: 0;
+  }
+  .dot.live {
+    background: var(--tone-mint);
+  }
+  .channel-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .channel-text span {
+    font-size: 14px;
+    color: var(--ink-muted);
+  }
+  .channel-status {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    text-align: right;
+  }
+  .platforms {
+    margin: 12px 0 72px;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 12px;
+  }
+  .platforms li {
+    padding: 28px;
+    border-radius: 28px;
+    background: var(--surface-raised);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .platforms h2 {
+    margin: 0;
+    font-size: 26px;
+    line-height: 32px;
+    font-weight: 750;
+    font-stretch: 112%;
+  }
+  .platforms p {
+    margin: 0;
+    flex: 1;
+    font-size: 15px;
+    line-height: 22px;
+    color: var(--ink-muted);
+  }
+  .builds {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 72px;
+  }
+  .builds .lede {
+    font-size: 16px;
+    line-height: 24px;
+    max-width: 640px;
+  }
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border-radius: 28px;
+    background: var(--surface-raised);
+  }
+  table {
+    width: 100%;
+    min-width: 560px;
+    border-collapse: collapse;
+    font-size: 15px;
+    line-height: 22px;
+  }
+  thead th {
+    background: var(--surface-sunken);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+  th,
+  td {
+    text-align: left;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--line);
+  }
+  tbody th {
+    font-weight: 600;
+  }
+  tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+  td {
+    color: var(--ink-muted);
+  }
+  .source {
+    padding: 28px 32px;
+    border-radius: 28px;
+    background: var(--surface-sunken);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+  }
+  .source h2 {
+    margin: 0;
+    font-size: 22px;
+    line-height: 28px;
+    flex-basis: 100%;
+  }
+  .source p {
+    margin: 0;
+    flex: 1 1 280px;
+    color: var(--ink-muted);
+  }
+
+  @media (max-width: 600px) {
+    .download {
+      padding-bottom: 56px;
+    }
+    .android {
+      padding: 20px;
+      border-radius: 28px;
+      gap: 20px;
+    }
+    .android h2 {
+      font-size: 34px;
+      line-height: 38px;
+    }
+    .android-copy .tb-btn {
+      align-self: stretch;
+    }
+    .channel {
+      padding: 12px 14px;
+      align-items: flex-start;
+    }
+    .dot {
+      margin-top: 6px;
+    }
+    .platforms {
+      margin-bottom: 40px;
+    }
+    .platforms li {
+      padding: 20px;
+      border-radius: 24px;
+    }
+    .builds {
+      margin-bottom: 40px;
+    }
+    .source {
+      padding: 20px;
+    }
+  }
+</style>

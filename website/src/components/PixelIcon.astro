@@ -1,0 +1,16 @@
+---
+import { PIXEL_ICONS, type PixelIconName } from "../lib/icons";
+
+interface Props {
+  name: PixelIconName;
+  size?: number;
+}
+
+const { name, size = 24 } = Astro.props;
+const icon = PIXEL_ICONS[name];
+---
+
+<svg width={size} height={size} viewBox={icon.viewBox} fill="currentColor" aria-hidden="true" focusable="false">
+  <path d={icon.d}></path>
+  {"accent" in icon && <path d={icon.accent} fill="var(--accent)"></path>}
+</svg>

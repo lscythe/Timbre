@@ -1,0 +1,99 @@
+---
+import discoverMap from "../assets/screens/discover-map.png";
+import radio from "../assets/screens/radio.png";
+import Closing from "../components/sections/Closing.astro";
+import Faq from "../components/sections/Faq.astro";
+import Features from "../components/sections/Features.astro";
+import Hero from "../components/sections/Hero.astro";
+import OpenSource from "../components/sections/OpenSource.astro";
+import Promises from "../components/sections/Promises.astro";
+import Showcase from "../components/sections/Showcase.astro";
+import Sources from "../components/sections/Sources.astro";
+import Base from "../layouts/Base.astro";
+
+const radioPoints = [
+  "Always on, no sign-in",
+  "Radio volume matched to your music",
+  "Every city you visit lands in your radio passport",
+];
+---
+
+<Base
+  title="Timbre · All your music in one player"
+  description="A free and open-source music player for the files on your phone, your Jellyfin, Plex or OpenSubsonic server, and live radio from around the world. No account, no tracking."
+>
+  <Hero />
+  <Promises />
+  <Features />
+
+  <Showcase
+    id="radio"
+    eyebrow="Live radio"
+    title="Tune in to the world"
+    screen={radio}
+    screenAlt="Timbre's radio screen: a dot map centred on Lisbon, an FM dial tuned to 88.1 and Rádio Maré playing live."
+    panel="light"
+  >
+    <p class="lede">
+      Community-listed stations from Radio Browser, laid out on a map. Pick a home city and Timbre
+      keeps it, without ever reading where you are.
+    </p>
+    <ul class="points">
+      {radioPoints.map((point) => <li>{point}</li>)}
+    </ul>
+  </Showcase>
+
+  <Showcase
+    id="discover"
+    eyebrow="Discover"
+    title="Wander a map of genres"
+    screen={discoverMap}
+    screenAlt="Timbre's Discover screen: a dark map of genres with Dream Pop selected and nearby genres such as Lo-Fi Beats, Bedroom Pop and Trip-Hop."
+    panel="dark"
+    phoneFirst
+  >
+    <p class="lede">
+      Genres sit near the ones they sound like, built from open MusicBrainz and ListenBrainz data.
+      Start from what you already play and drift somewhere new.
+    </p>
+    <p class="note">Every suggestion says why it is there: “Because you play Marlowe Fen”.</p>
+  </Showcase>
+
+  <Sources />
+  <OpenSource />
+  <Faq />
+  <Closing />
+</Base>
+
+<style>
+  .points {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 15px;
+    line-height: 22px;
+  }
+  .points li {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+  }
+  .points li::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ink);
+    flex-shrink: 0;
+    transform: translateY(-2px);
+  }
+  .note {
+    margin: 0;
+    font-size: 15px;
+    line-height: 22px;
+    color: var(--ink-muted);
+  }
+</style>

@@ -1,0 +1,48 @@
+---
+interface Props {
+  eyebrow: string;
+  title: string;
+}
+
+const { eyebrow, title } = Astro.props;
+---
+
+<header class="intro">
+  <span class="eyebrow">{eyebrow}</span>
+  <h1>{title}</h1>
+  <div class="lede"><slot /></div>
+</header>
+
+<style>
+  .intro {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-top: 64px;
+    padding-bottom: 40px;
+    max-width: 780px;
+  }
+  h1 {
+    margin: 0;
+    font-weight: 750;
+    font-stretch: 115%;
+    font-size: clamp(40px, 6vw, 64px);
+    line-height: 1.05;
+    letter-spacing: -1.5px;
+  }
+  .lede :global(p) {
+    margin: 0;
+  }
+
+  @media (max-width: 600px) {
+    .intro {
+      padding-top: 32px;
+      padding-bottom: 24px;
+      gap: 12px;
+    }
+    .lede {
+      font-size: 16px;
+      line-height: 25px;
+    }
+  }
+</style>

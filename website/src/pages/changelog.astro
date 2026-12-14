@@ -1,0 +1,191 @@
+---
+import PageIntro from "../components/PageIntro.astro";
+import Base from "../layouts/Base.astro";
+import { links } from "../lib/links";
+
+type Kind = "New" | "Improved";
+interface Change {
+  kind: Kind;
+  text: string;
+  pr: number;
+}
+
+const unreleased: Change[] = [
+  { kind: "New", text: "Expandable player sheet, autoplay of similar songs, and save to playlist from the player.", pr: 13 },
+  { kind: "New", text: "Library with Playlists, Songs, Artists and Albums sections, filters, sorting and song options.", pr: 12 },
+  { kind: "New", text: "Album, artist, playlist and liked songs pages.", pr: 11 },
+  { kind: "New", text: "Playlists, liked songs and pins, stored on the phone.", pr: 10 },
+  { kind: "New", text: "Now Playing with audio details, song options and a reorderable queue.", pr: 7 },
+  { kind: "New", text: "Clear messages when a song cannot play, saying why.", pr: 6 },
+  { kind: "New", text: "Animated splash screen with a ripple of dots.", pr: 5 },
+  { kind: "New", text: "Play the music on your phone, with library scanning and background playback.", pr: 4 },
+  { kind: "Improved", text: "The app holds its first frame until settings load, so the theme never flashes.", pr: 9 },
+];
+
+const kinds: { kind: Kind; chip: string }[] = [
+  { kind: "New", chip: "is-live" },
+  { kind: "Improved", chip: "is-building" },
+];
+---
+
+<Base title="Changelog · Timbre" description="What has changed in Timbre, newest first.">
+  <div class="page changelog">
+    <PageIntro eyebrow="What's new" title="Changelog">
+      <p>
+        Timbre has no release yet. Everything below is on the main branch and will be in the first
+        version.
+      </p>
+    </PageIntro>
+
+    <section aria-labelledby="unreleased" class="entry">
+      <div class="version">
+        <h2 id="unreleased" class="number">NEXT</h2>
+        <span class="date">Unreleased · on main</span>
+      </div>
+      <div class="card">
+        {
+          kinds.map(({ kind, chip }) => (
+            <div class="group">
+              <h3 class:list={["status-chip", chip]}>{kind}</h3>
+              <ul>
+                {unreleased
+                  .filter((change) => change.kind === kind)
+                  .map((change) => (
+                    <li>
+                      {change.text}{" "}
+                      <a href={`${links.repo}/pull/${change.pr}`} class="pr">
+                        #{change.pr}
+                      </a>
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          ))
+        }
+        <a href={`${links.repo}/commits/main`} class="mono-link">FULL HISTORY ON GITHUB ›</a>
+      </div>
+    </section>
+
+    <aside class="watch" aria-labelledby="watch-title">
+      <h2 id="watch-title">Hear about new versions</h2>
+      <p>
+        On GitHub, choose <strong>Watch</strong>, then <strong>Custom</strong>,
+        then <strong>Releases</strong> to get a note when a version is published.
+      </p>
+      <a href={links.repo} class="tb-btn tb-btn-inverse">Watch on GitHub</a>
+    </aside>
+  </div>
+</Base>
+
+<style>
+  .changelog {
+    max-width: 984px;
+    padding-bottom: 112px;
+  }
+  .entry {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 32px;
+    margin-bottom: 40px;
+  }
+  .version {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .number {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 44px;
+    line-height: 46px;
+  }
+  .date {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+  .card {
+    padding: 28px;
+    border-radius: 28px;
+    background: var(--surface-raised);
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .group h3 {
+    margin: 0;
+  }
+  .group ul {
+    margin: 0;
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .group li::marker {
+    color: var(--accent);
+  }
+  .pr {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-muted);
+    text-underline-offset: 3px;
+  }
+  .pr:hover {
+    color: var(--ink);
+  }
+  .watch {
+    padding: 28px 32px;
+    border-radius: 28px;
+    background: var(--surface-sunken);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .watch h2 {
+    margin: 0;
+    font-size: 22px;
+    line-height: 28px;
+  }
+  .watch p {
+    margin: 0;
+    font-size: 15px;
+    line-height: 23px;
+    color: var(--ink-muted);
+  }
+  .watch strong {
+    color: var(--ink);
+  }
+
+  @media (max-width: 700px) {
+    .changelog {
+      padding-bottom: 56px;
+    }
+    .entry {
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    .number {
+      font-size: 34px;
+      line-height: 36px;
+    }
+    .card,
+    .watch {
+      padding: 20px;
+      border-radius: 24px;
+    }
+  }
+</style>
