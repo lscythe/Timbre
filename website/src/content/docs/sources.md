@@ -16,6 +16,7 @@ A source is somewhere Timbre finds music. Every source feeds the same library, s
 | This phone | Music files on the phone | Permission to read audio | Available |
 | OpenSubsonic | Your whole library on Navidrome, Gonic and other OpenSubsonic servers | Server address and sign-in | In development |
 | Jellyfin | Your whole music library | Server address and sign-in | Planned |
+| Plex | Music libraries on your Plex Media Server | Server address and sign-in | Planned |
 | Live radio | Internet radio stations | Nothing | Planned |
 
 ## Music on this phone
@@ -32,4 +33,4 @@ Some home servers only have a plain `http://` address. Timbre allows those, but 
 
 ## Adding more sources
 
-Official services will be added as built-in sources in both builds. The FOSS build will also be able to load community extensions for other services. See the [roadmap](../roadmap/) for what comes next.
+OpenSubsonic, Jellyfin and Plex are built in, in both builds. The FOSS build will also be able to load community extensions for other services. See the [roadmap](../roadmap/) for what comes next.

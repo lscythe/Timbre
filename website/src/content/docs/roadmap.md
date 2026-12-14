@@ -24,7 +24,7 @@ Timbre is built in the open, and this page follows what is on the main branch. T
 
 ## Planned
 
-- **More sources:** Jellyfin and live internet radio, plus community extensions in the FOSS build
+- **More sources:** Jellyfin, Plex and live internet radio, plus community extensions in the FOSS build
 - **Audio:** a native audio engine on every platform, a built-in FFmpeg decoder, and offline downloads
 - **Audio lab:** parametric EQ with AutoEQ presets, loudness normalization and spatial audio
 - **Discovery:** a genre map, synced lyrics and a yearly recap worked out on the phone
