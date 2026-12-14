@@ -1,7 +1,7 @@
 import { defineConfig } from "astro/config";
 
 export default defineConfig({
-  site: "https://lscythe.github.io",
-  base: "/Timbre",
+  site: "https://timbre.lscythe.dev",
+  base: "/",
   trailingSlash: "ignore",
 });
