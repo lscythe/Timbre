@@ -187,6 +187,9 @@ const permissions = [
   }
   .block {
     margin-bottom: 56px;
+  }
+  .block > :not(.rows, .note),
+  .row p {
     max-width: 780px;
   }
   .block .headline {
@@ -244,7 +247,6 @@ const permissions = [
     font-size: 0.86em;
   }
   .contact {
-    max-width: 780px;
     padding: 28px;
     border-radius: 28px;
     background: var(--surface-sunken);
