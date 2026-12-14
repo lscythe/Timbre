@@ -232,7 +232,7 @@ dir = "website"
 run = "bun install --frozen-lockfile"
 
 [tasks."site:dev"]
-description = "Run the website dev server at http://localhost:4321/Timbre/"
+description = "Run the website dev server at http://localhost:4321/"
 dir = "website"
 run = "bun run dev"
 
