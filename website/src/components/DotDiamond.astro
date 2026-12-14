@@ -1,0 +1,26 @@
+---
+import { diamond } from "../lib/dots";
+
+interface Props {
+  size: number;
+  pitch: number;
+  color: string;
+  accent: string;
+  class?: string;
+}
+
+const { size, pitch, color, accent, class: className } = Astro.props;
+const half = size / 2;
+const dots = diamond(pitch);
+---
+
+<svg
+  class={className}
+  viewBox={`${-half} ${-half} ${size} ${size}`}
+  width={size}
+  height={size}
+  aria-hidden="true"
+  focusable="false"
+>
+  {dots.map((dot) => <circle cx={dot.cx} cy={dot.cy} r={dot.r} fill={dot.accent ? accent : color} />)}
+</svg>

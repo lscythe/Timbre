@@ -1,0 +1,88 @@
+---
+import type { CollectionEntry } from "astro:content";
+import type { DocGroup } from "../lib/docs";
+import { withBase } from "../lib/paths";
+
+interface Props {
+  groups: DocGroup<CollectionEntry<"docs">>[];
+  currentId?: string;
+}
+
+const { groups, currentId } = Astro.props;
+---
+
+<nav aria-label="Docs" class="sidebar">
+  <a href={withBase("/docs/")} class="home" aria-current={currentId ? undefined : "page"}>Overview</a>
+  {
+    groups.map((group) => (
+      <div class="group">
+        <span class="group-title">{group.section}</span>
+        <ul>
+          {group.docs.map((doc) => (
+            <li>
+              <a href={withBase(`/docs/${doc.id}/`)} aria-current={doc.id === currentId ? "page" : undefined}>
+                {doc.data.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))
+  }
+  <div class="group">
+    <span class="group-title">More</span>
+    <ul>
+      <li><a href={withBase("/privacy/")}>Privacy policy</a></li>
+      <li><a href={withBase("/contribute/")}>Contribute</a></li>
+    </ul>
+  </div>
+</nav>
+
+<style>
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .group-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    padding: 0 12px;
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  a {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 14px;
+    text-decoration: none;
+    font-size: 15px;
+    color: var(--ink-muted);
+  }
+  a:hover {
+    color: var(--ink);
+    background: var(--surface-raised);
+  }
+  a[aria-current="page"] {
+    color: var(--on-inverse);
+    font-weight: 600;
+    background: var(--inverse-surface);
+  }
+  .home {
+    font-weight: 600;
+  }
+</style>

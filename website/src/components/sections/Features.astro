@@ -1,0 +1,105 @@
+---
+import { withBase } from "../../lib/paths";
+import BentoTile from "../BentoTile.astro";
+---
+
+<section id="features" aria-labelledby="features-title" class="page features">
+  <div class="head">
+    <div class="titles">
+      <span class="eyebrow">Features</span>
+      <h2 id="features-title" class="headline">Everything in one place</h2>
+    </div>
+    <a href={withBase("/docs/")} class="mono-link">ALL FEATURE DOCS ›</a>
+  </div>
+  <div class="bento">
+    <BentoTile
+      caption="Sources"
+      title="Your server and this phone, in one library"
+      sub="Jellyfin · Navidrome · Plex · Emby · Local"
+      tone="accent"
+      shape="big"
+      cols={2}
+      rows={2}
+      href="#sources"
+    />
+    <BentoTile
+      caption="Live radio"
+      title="Stations from every corner of the map"
+      sub="Picked, not tracked"
+      tone="inverse"
+      cols={2}
+      href="#radio"
+    />
+    <BentoTile caption="Discover" title="A map of genres to wander" sub="Weekly map" href="#discover" />
+    <BentoTile caption="Audio labs" title="EQ, crossfade, tape warmth" sub="Experiments" tone="lavender" />
+    <BentoTile
+      caption="Visualizer"
+      title="Dots that move with the beat"
+      sub="Player · Radio · Lock screen"
+      tone="sky"
+      shape="arch"
+      rows={2}
+    />
+    <BentoTile
+      caption="Year in dots"
+      title="Your listening year, worked out on the phone"
+      sub="Never uploaded"
+      tone="peach"
+      cols={2}
+    />
+    <BentoTile caption="Library" title="Every album, artist and song" sub="Search looks everywhere" tone="mint" />
+    <BentoTile
+      caption="Privacy"
+      title="No account. No location tracking."
+      sub="Our three promises"
+      cols={3}
+      href="#promises"
+    />
+  </div>
+</section>
+
+<style>
+  .features {
+    padding-bottom: 112px;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+  }
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+  }
+  .titles {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .bento {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: 112px;
+    gap: 8px;
+  }
+
+  @media (max-width: 900px) {
+    .bento {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (max-width: 600px) {
+    .features {
+      padding-bottom: 40px;
+      gap: 16px;
+    }
+  }
+  @media (max-width: 560px) {
+    .bento {
+      grid-template-columns: 1fr;
+      grid-auto-rows: auto;
+      gap: 12px;
+    }
+  }
+</style>

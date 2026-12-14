@@ -1,0 +1,155 @@
+---
+import { links } from "../lib/links";
+import { withBase } from "../lib/paths";
+
+const columns = [
+  {
+    title: "Product",
+    items: [
+      { label: "Features", href: withBase("/#features") },
+      { label: "Download", href: withBase("/download/") },
+      { label: "Changelog", href: withBase("/changelog/") },
+      { label: "Privacy", href: withBase("/privacy/") },
+    ],
+  },
+  {
+    title: "Docs",
+    items: [
+      { label: "Getting started", href: withBase("/docs/install/") },
+      { label: "Sources", href: withBase("/docs/sources/") },
+      { label: "Builds", href: withBase("/docs/builds/") },
+      { label: "FAQ", href: withBase("/#faq") },
+    ],
+  },
+  {
+    title: "Community",
+    items: [
+      { label: "Contribute", href: withBase("/contribute/") },
+      { label: "Source code", href: links.repo },
+      { label: "Report a bug", href: links.newIssue },
+    ],
+  },
+];
+
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="page inner">
+    <div class="top">
+      <div class="about">
+        <span class="wordmark">TIMBRE</span>
+        <p>
+          A free and open-source music player for the files on your phone and, soon, your own music
+          server.
+        </p>
+        <span class="meta">GPL-3.0 · NO ACCOUNT · NO ADS</span>
+      </div>
+      {
+        columns.map((column) => (
+          <nav aria-label={column.title} class="column">
+            <span class="meta">{column.title.toUpperCase()}</span>
+            {column.items.map((item) => (
+              <a href={item.href}>{item.label}</a>
+            ))}
+          </nav>
+        ))
+      }
+    </div>
+    <div class="bottom">
+      <span class="meta">© {year} LSCYTHE AND CONTRIBUTORS</span>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    background: var(--surface-raised);
+    color: var(--ink);
+    border-top: 1px solid var(--line);
+  }
+  .inner {
+    padding-top: 64px;
+    padding-bottom: 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 48px;
+  }
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 48px 64px;
+  }
+  .about {
+    flex: 1 1 280px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .wordmark {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 40px;
+    line-height: 42px;
+  }
+  .about p {
+    margin: 0;
+    max-width: 320px;
+    font-size: 15px;
+    line-height: 22px;
+    color: var(--ink-muted);
+  }
+  .meta {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: var(--ink-muted);
+  }
+  .column {
+    flex: 0 1 160px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .column a {
+    text-decoration: none;
+    font-size: 15px;
+  }
+  .column a:hover {
+    color: var(--ink-muted);
+  }
+  .bottom {
+    border-top: 1px solid var(--line);
+    padding-top: 24px;
+  }
+  .bottom .meta {
+    font-weight: 400;
+    letter-spacing: 1px;
+  }
+
+  @media (max-width: 600px) {
+    .inner {
+      padding-top: 32px;
+      padding-bottom: 32px;
+      gap: 24px;
+    }
+    .top {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px 16px;
+    }
+    .about {
+      grid-column: 1 / -1;
+    }
+    .wordmark {
+      font-size: 26px;
+      line-height: 28px;
+    }
+    .column a {
+      min-height: 32px;
+      display: flex;
+      align-items: center;
+    }
+  }
+</style>

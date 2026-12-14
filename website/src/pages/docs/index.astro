@@ -1,0 +1,254 @@
+---
+import { getCollection } from "astro:content";
+import PageIntro from "../../components/PageIntro.astro";
+import PixelIcon from "../../components/PixelIcon.astro";
+import Base from "../../layouts/Base.astro";
+import { groupDocs } from "../../lib/docs";
+import { links } from "../../lib/links";
+import { withBase } from "../../lib/paths";
+
+const groups = groupDocs(await getCollection("docs"));
+
+const quickStart = [
+  {
+    step: "01",
+    title: "Install Timbre",
+    body: "Build the Android app from source while the first release is on its way.",
+    href: withBase("/docs/install/"),
+    action: "Install",
+  },
+  {
+    step: "02",
+    title: "Add your music",
+    body: "Let Timbre read the music on your phone and build your library.",
+    href: withBase("/docs/first-steps/"),
+    action: "First steps",
+  },
+  {
+    step: "03",
+    title: "Know your sources",
+    body: "What plays today, and which servers are coming next.",
+    href: withBase("/docs/sources/"),
+    action: "Sources",
+  },
+];
+
+const tones = ["tone-peach", "tone-sky", "tone-mint", "tone-lavender"];
+---
+
+<Base
+  title="Docs · Timbre"
+  description="How to install Timbre, what each part of the app does, and how the project is put together."
+>
+  <div class="page docs-home">
+    <PageIntro eyebrow="Docs" title="Timbre documentation">
+      <p>
+        How to set Timbre up, what each screen does, and how the project works. Every page is a
+        Markdown file in the repository, so you can fix one yourself.
+      </p>
+    </PageIntro>
+
+    <section aria-labelledby="quick-start" class="block">
+      <h2 id="quick-start" class="section-title">Quick start</h2>
+      <ol class="quick">
+        {
+          quickStart.map((item, index) => (
+            <li class:list={["quick-card", { first: index === 0 }]}>
+              <span class="step" aria-hidden="true">{item.step}</span>
+              <h3>{item.title}</h3>
+              <p>{item.body}</p>
+              <a href={item.href} class="mono-link">
+                {item.action.toUpperCase()} ›
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+
+    {
+      groups.map((group, groupIndex) => (
+        <section aria-label={group.section} class="block">
+          <h2 class="section-title">{group.section}</h2>
+          <ul class="guides">
+            {group.docs.map((doc, index) => (
+              <li>
+                <a href={withBase(`/docs/${doc.id}/`)} class="guide">
+                  <span class:list={["swatch", tones[(groupIndex + index) % tones.length]]}>
+                    <PixelIcon name={doc.data.icon} size={26} />
+                  </span>
+                  <span class="guide-text">
+                    <span class="guide-title">{doc.data.title}</span>
+                    <span class="guide-body">{doc.data.description}</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+
+    <aside class="help" aria-labelledby="help-title">
+      <h2 id="help-title">Can't find what you need?</h2>
+      <p>
+        Open an issue if something is missing or looks wrong. The docs live in the repository, so you
+        can also fix a page yourself.
+      </p>
+      <div class="help-links">
+        <a href={links.newIssue} class="tb-btn tb-btn-inverse">Ask a question</a>
+        <a href={withBase("/contribute/")} class="tb-btn tb-btn-outline">Improve the docs</a>
+      </div>
+    </aside>
+  </div>
+</Base>
+
+<style>
+  .docs-home {
+    padding-bottom: 112px;
+  }
+  .block {
+    margin-bottom: 48px;
+  }
+  .section-title {
+    margin: 0 0 16px;
+    font-size: 26px;
+    line-height: 32px;
+    font-weight: 750;
+    font-stretch: 112%;
+  }
+  .quick {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+  }
+  .quick-card {
+    padding: 24px;
+    border-radius: 28px;
+    background: var(--surface-raised);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .quick-card.first {
+    background: var(--inverse-surface);
+    color: var(--on-inverse);
+  }
+  .step {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 40px;
+    line-height: 42px;
+  }
+  .quick-card h3 {
+    margin: 0;
+    font-size: 18px;
+    line-height: 24px;
+  }
+  .quick-card p {
+    margin: 0;
+    flex: 1;
+    font-size: 15px;
+    line-height: 22px;
+    color: var(--ink-muted);
+  }
+  .quick-card.first p {
+    color: var(--on-inverse-muted);
+  }
+  .quick-card .mono-link {
+    margin-top: 6px;
+  }
+  .guides {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+  }
+  .guide {
+    height: 100%;
+    display: flex;
+    gap: 16px;
+    padding: 20px;
+    border-radius: 26px;
+    background: var(--surface-raised);
+    text-decoration: none;
+    transition: background 200ms ease;
+  }
+  .guide:hover {
+    background: var(--surface-sunken);
+  }
+  .swatch {
+    width: 48px;
+    height: 48px;
+    border-radius: 16px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .guide-text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .guide-title {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 22px;
+  }
+  .guide-body {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--ink-muted);
+  }
+  .help {
+    padding: 32px;
+    border-radius: 32px;
+    background: var(--surface-sunken);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .help h2 {
+    margin: 0;
+    font-size: 24px;
+    line-height: 30px;
+  }
+  .help p {
+    margin: 0;
+    max-width: 560px;
+    font-size: 15px;
+    line-height: 23px;
+    color: var(--ink-muted);
+  }
+  .help-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  @media (max-width: 600px) {
+    .docs-home {
+      padding-bottom: 56px;
+    }
+    .block {
+      margin-bottom: 32px;
+    }
+    .section-title {
+      font-size: 22px;
+      line-height: 28px;
+    }
+    .quick-card,
+    .guide,
+    .help {
+      padding: 20px;
+      border-radius: 24px;
+    }
+  }
+</style>

@@ -1,0 +1,75 @@
+---
+import type { DotArtPattern } from "../../lib/dots";
+import DotArt from "../DotArt.astro";
+
+const promises: { pattern: DotArtPattern; title: string; body: string }[] = [
+  {
+    pattern: "rings",
+    title: "No account",
+    body: "No sign-up, no email, no password. You are a local profile with a name and a picture.",
+  },
+  {
+    pattern: "burst",
+    title: "No location tracking",
+    body: "Radio uses a city you pick. Timbre never asks the phone where you are.",
+  },
+  {
+    pattern: "halftone",
+    title: "Stays on this phone",
+    body: "History, stats and your yearly recap are worked out on the phone and never uploaded.",
+  },
+];
+---
+
+<section id="promises" aria-label="Three promises" class="page promises">
+  {
+    promises.map((promise) => (
+      <div class="card">
+        <DotArt pattern={promise.pattern} size={56} />
+        <h2>{promise.title}</h2>
+        <p>{promise.body}</p>
+      </div>
+    ))
+  }
+</section>
+
+<style>
+  .promises {
+    padding-bottom: 96px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+  }
+  .card {
+    background: var(--surface-raised);
+    border-radius: 28px;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  h2 {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+  p {
+    margin: 0;
+    font-size: 15px;
+    line-height: 22px;
+    color: var(--ink-muted);
+  }
+
+  @media (max-width: 600px) {
+    .promises {
+      padding-bottom: 40px;
+    }
+    .card {
+      border-radius: 24px;
+      padding: 20px;
+    }
+  }
+</style>

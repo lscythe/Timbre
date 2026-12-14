@@ -1,0 +1,196 @@
+---
+import { links } from "../lib/links";
+import { withBase } from "../lib/paths";
+import AppIcon from "./AppIcon.astro";
+
+const navItems = [
+  { label: "Features", href: withBase("/#features") },
+  { label: "Docs", href: withBase("/docs/") },
+  { label: "Contribute", href: withBase("/contribute/") },
+  { label: "Changelog", href: withBase("/changelog/") },
+];
+const currentPath = Astro.url.pathname.replace(/\/?$/, "/");
+const isCurrent = (href: string) => !href.includes("#") && currentPath.startsWith(href);
+---
+
+<header class="site-header" data-open="false">
+  <div class="page bar">
+    <a href={withBase("/")} class="brand" aria-label="Timbre home">
+      <AppIcon size={40} />
+      <span class="wordmark">TIMBRE</span>
+    </a>
+    <nav id="site-nav" aria-label="Main" class="nav">
+      {
+        navItems.map((item) => (
+          <a href={item.href} aria-current={isCurrent(item.href) ? "page" : undefined}>
+            {item.label}
+          </a>
+        ))
+      }
+    </nav>
+    <div class="actions">
+      <a href={links.repo} class="icon-button github" aria-label="Timbre source code on GitHub">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path
+            d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.08.63-1.33-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.85-2.34 4.7-4.57 4.94.36.31.68.92.68 1.86v2.76c0 .27.18.58.69.48A10 10 0 0 0 12 2z"
+          ></path>
+        </svg>
+      </a>
+      <a href={withBase("/download/")} class="tb-btn tb-btn-inverse">Download</a>
+      <button
+        type="button"
+        class="icon-button menu"
+        aria-label="Open menu"
+        aria-controls="site-nav"
+        aria-expanded="false"
+      >
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <circle cx="6" cy="8" r="1.6"></circle><circle cx="12" cy="8" r="1.6"></circle><circle
+            cx="18"
+            cy="8"
+            r="1.6"></circle>
+          <circle cx="6" cy="16" r="1.6"></circle><circle cx="12" cy="16" r="1.6"></circle><circle
+            cx="18"
+            cy="16"
+            r="1.6"></circle>
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<script>
+  const header = document.querySelector<HTMLElement>(".site-header");
+  const toggle = header?.querySelector<HTMLButtonElement>(".menu");
+
+  function setOpen(open: boolean) {
+    if (!header || !toggle) return;
+    header.dataset.open = String(open);
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  }
+
+  toggle?.addEventListener("click", () => setOpen(header?.dataset.open !== "true"));
+  header?.querySelectorAll(".nav a").forEach((link) => link.addEventListener("click", () => setOpen(false)));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && header?.dataset.open === "true") {
+      setOpen(false);
+      toggle?.focus();
+    }
+  });
+</script>
+
+<style>
+  .site-header {
+    position: relative;
+    z-index: 10;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  .bar {
+    min-height: 80px;
+    display: flex;
+    align-items: center;
+    gap: 12px 32px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+  }
+  .wordmark {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 28px;
+    line-height: 30px;
+    letter-spacing: 1px;
+  }
+  .nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    flex-grow: 1;
+  }
+  .nav a {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    text-decoration: none;
+    height: 40px;
+    padding: 0 14px;
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+  }
+  .nav a:hover {
+    background: var(--surface-sunken);
+  }
+  .nav a[aria-current="page"] {
+    background: var(--inverse-surface);
+    color: var(--on-inverse);
+  }
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .icon-button {
+    width: 48px;
+    height: 48px;
+    border: 0;
+    border-radius: var(--radius-m);
+    background: var(--surface-sunken);
+    color: var(--ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .menu {
+    display: none;
+  }
+
+  @media (max-width: 860px) {
+    .bar {
+      min-height: 64px;
+      gap: 10px;
+    }
+    .brand {
+      flex: 1;
+      min-width: 0;
+      gap: 10px;
+    }
+    .wordmark {
+      font-size: 24px;
+      line-height: 26px;
+    }
+    .github {
+      display: none;
+    }
+    .menu {
+      display: inline-flex;
+    }
+    .nav {
+      display: none;
+    }
+    .site-header[data-open="true"] .nav {
+      display: flex;
+      flex-direction: column;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      padding: 8px var(--page-gutter) 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--surface-sunken);
+      box-shadow: var(--shadow-float);
+    }
+    .site-header[data-open="true"] .nav a {
+      height: 48px;
+    }
+  }
+</style>

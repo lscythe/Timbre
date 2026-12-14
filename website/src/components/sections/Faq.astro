@@ -1,0 +1,122 @@
+---
+const questions = [
+  {
+    question: "Is Timbre free?",
+    answer: "Yes. Timbre is free software under the GPL-3.0 license, with no ads and no paid tier.",
+  },
+  {
+    question: "Do I need an account?",
+    answer: "No. You get a local profile with a name and a picture, and both stay on your phone.",
+  },
+  {
+    question: "Which servers does it work with?",
+    answer:
+      "Jellyfin, Navidrome, Plex and Emby, plus the music files on your phone. You can connect several at once and search looks through all of them.",
+  },
+  {
+    question: "Does Timbre know where I am?",
+    answer: "No. Radio uses a home city that you pick. Timbre never asks the phone for its location.",
+  },
+  {
+    question: "Is there an iPhone or desktop version?",
+    answer:
+      "Android comes first. iOS and desktop versions are planned, and the changelog will say when they are ready.",
+  },
+  {
+    question: "How do I report a bug?",
+    answer:
+      "Open an issue on GitHub with your Timbre version and phone model. The contributing guide lists what helps.",
+  },
+];
+---
+
+<section id="faq" aria-labelledby="faq-title" class="page faq">
+  <h2 id="faq-title" class="headline">Questions</h2>
+  <div class="list">
+    {
+      questions.map((item, index) => (
+        <details open={index === 0}>
+          <summary>
+            {item.question}
+            <span class="marker" aria-hidden="true">+</span>
+          </summary>
+          <p>{item.answer}</p>
+        </details>
+      ))
+    }
+  </div>
+</section>
+
+<style>
+  .faq {
+    max-width: 880px;
+    padding-top: 0;
+    padding-bottom: 112px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  details {
+    background: var(--surface-raised);
+    border-radius: 24px;
+    padding: 0 24px;
+  }
+  summary {
+    min-height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 17px;
+    line-height: 24px;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  .marker {
+    font-family: var(--font-mono);
+    font-size: 18px;
+    color: var(--ink-muted);
+    transition: transform 300ms var(--spring);
+  }
+  details[open] .marker {
+    transform: rotate(45deg);
+  }
+  p {
+    margin: 0;
+    padding: 0 0 22px;
+    font-size: 15px;
+    line-height: 22px;
+    color: var(--ink-muted);
+  }
+
+  @media (max-width: 600px) {
+    .faq {
+      padding-top: 36px;
+      padding-bottom: 36px;
+      gap: 12px;
+    }
+    details {
+      border-radius: 20px;
+      padding: 0 18px;
+    }
+    summary {
+      min-height: 56px;
+      font-size: 15px;
+      line-height: 22px;
+    }
+    p {
+      padding-bottom: 16px;
+      font-size: 14px;
+      line-height: 21px;
+    }
+  }
+</style>

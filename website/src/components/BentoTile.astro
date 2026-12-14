@@ -1,0 +1,101 @@
+---
+type Tone = "raised" | "inverse" | "accent" | "lavender" | "peach" | "sky" | "mint";
+
+interface Props {
+  caption: string;
+  title: string;
+  sub: string;
+  tone?: Tone;
+  shape?: "plain" | "big" | "arch";
+  cols?: 1 | 2 | 3;
+  rows?: 1 | 2;
+  href?: string;
+}
+
+const { caption, title, sub, tone = "raised", shape = "plain", cols = 1, rows = 1, href } = Astro.props;
+const Tag = href ? "a" : "div";
+---
+
+<Tag
+  href={href}
+  class:list={["tile", `tone-${tone}`, `shape-${shape}`, { "full-row": cols === 3 }]}
+  style={`--cols: ${cols}; --rows: ${rows}`}
+>
+  <span class="caption">{caption}</span>
+  <span class="bottom">
+    <span class="title">{title}</span>
+    <span class="sub">{sub}</span>
+  </span>
+</Tag>
+
+<style>
+  .tile {
+    grid-column: span var(--cols);
+    grid-row: span var(--rows);
+    padding: 14px;
+    text-decoration: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+    overflow: hidden;
+    border-radius: 28px;
+    transition: transform 300ms var(--spring);
+  }
+  a.tile:hover {
+    transform: translateY(-2px);
+  }
+  .shape-big {
+    border-radius: 36px;
+  }
+  .shape-arch {
+    border-radius: 88px 88px 28px 28px;
+  }
+  .caption {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    opacity: 0.8;
+  }
+  .shape-arch .caption {
+    padding-top: 24px;
+    text-align: center;
+  }
+  .bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .title {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 19px;
+  }
+  .sub {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+
+  @media (max-width: 900px) {
+    .full-row {
+      grid-column: span 2;
+    }
+  }
+  @media (max-width: 560px) {
+    .tile {
+      grid-column: span 1;
+      grid-row: span 1;
+      padding: 20px;
+      border-radius: 24px;
+    }
+    .shape-arch .caption {
+      padding-top: 0;
+      text-align: start;
+    }
+  }
+</style>

@@ -1,0 +1,25 @@
+---
+import { ICON_COLORS, iconPitch } from "../lib/icon";
+import DotDiamond from "./DotDiamond.astro";
+
+interface Props {
+  size: number;
+}
+
+const { size } = Astro.props;
+---
+
+<span class="app-icon" style={`--size: ${size}px`} aria-hidden="true">
+  <DotDiamond size={size} pitch={iconPitch(size)} color={ICON_COLORS.dots} accent={ICON_COLORS.accent} />
+</span>
+
+<style>
+  .app-icon {
+    display: inline-flex;
+    width: var(--size);
+    height: var(--size);
+    border-radius: calc(var(--size) / 4);
+    background: #171717;
+    flex-shrink: 0;
+  }
+</style>
