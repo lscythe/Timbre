@@ -6,4 +6,5 @@ export const links = {
   releases: `${repo}/releases`,
   newIssue: `${repo}/issues/new`,
   cloneUrl: `${repo}.git`,
+  contactEmail: "lscythe.playstore@gmail.com",
 };
