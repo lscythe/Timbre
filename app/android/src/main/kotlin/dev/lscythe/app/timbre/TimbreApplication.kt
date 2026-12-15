@@ -21,26 +21,30 @@ import android.app.Application
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
-import coil3.memory.MemoryCache
 import coil3.request.allowRgb565
 import dev.lscythe.app.timbre.core.audio.Media3AudioEngine
+import dev.lscythe.app.timbre.core.audio.PlaybackArtworkResolver
 import dev.lscythe.app.timbre.core.common.DefaultAppDispatchers
 import dev.lscythe.app.timbre.core.database.AndroidDatabaseDriverFactory
 import dev.lscythe.app.timbre.core.preferences.AndroidSecureCredentialStore
 import dev.lscythe.app.timbre.di.PlatformDependencies
 import dev.lscythe.app.timbre.di.TimbreAppGraph
+import dev.lscythe.app.timbre.di.configureStartupRemoteSync
 import dev.lscythe.app.timbre.di.createTimbreAppGraph
 import dev.lscythe.app.timbre.diagnostics.PlatformDiagnostics
+import dev.lscythe.app.timbre.media.createTimbreImageLoader
+import dev.lscythe.app.timbre.media.resolvePlaybackArtworkUrl
 import dev.lscythe.app.timbre.source.local.AndroidLocalAudioScanner
+import dev.lscythe.app.timbre.sync.WorkManagerRemoteSyncScheduler
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 
-class TimbreApplication : Application(), SingletonImageLoader.Factory {
+class TimbreApplication :
+    Application(), SingletonImageLoader.Factory, PlaybackArtworkResolver.Provider {
     private val engineScope: CoroutineScope =
         CoroutineScope(SupervisorJob() + DefaultAppDispatchers.default)
 
@@ -69,8 +73,13 @@ class TimbreApplication : Application(), SingletonImageLoader.Factory {
                         dispatchers = DefaultAppDispatchers,
                         scope = engineScope,
                     ),
+                remoteSyncScheduler = WorkManagerRemoteSyncScheduler(applicationContext),
             ),
         )
+    }
+
+    override val playbackArtworkResolver = PlaybackArtworkResolver { artworkUri ->
+        appGraph.serverSourceCoordinator.resolvePlaybackArtworkUrl(artworkUri)
     }
 
     override fun onCreate() {
@@ -79,19 +88,19 @@ class TimbreApplication : Application(), SingletonImageLoader.Factory {
             context = this,
             crashReporter = appGraph.crashReporter,
         )
-        engineScope.launch { appGraph.settingsRepository.settings.first() }
+        engineScope.launch { configureStartupRemoteSync(appGraph) }
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader =
-        ImageLoader.Builder(context)
-            .memoryCache {
-                MemoryCache.Builder().maxSizePercent(context, ARTWORK_MEMORY_CACHE_PERCENT).build()
-            }
-            .allowRgb565(true)
-            .build()
+        createTimbreImageLoader(
+            context = context,
+            httpClient = appGraph.httpClient,
+            serverSourceCoordinator = appGraph.serverSourceCoordinator,
+        ) {
+            allowRgb565(true)
+        }
 
     private companion object {
-        const val ARTWORK_MEMORY_CACHE_PERCENT = 0.25
         const val SETTINGS_FILE_NAME = "timbre_settings.json"
         const val STATE_STORE_FILE_NAME = "timbre_state_store.preferences_pb"
     }

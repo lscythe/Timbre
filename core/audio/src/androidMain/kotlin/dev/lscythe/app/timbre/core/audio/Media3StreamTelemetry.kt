@@ -20,10 +20,14 @@ package dev.lscythe.app.timbre.core.audio
 import android.content.Context
 import android.media.MediaExtractor
 import android.media.MediaFormat
-import android.net.Uri
+import android.os.Build
+import androidx.annotation.OptIn as AndroidxOptIn
+import androidx.annotation.RequiresApi
+import androidx.core.net.toUri
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.Tracks
+import androidx.media3.common.util.UnstableApi
 import arrow.core.Either
 import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.model.AudioCodecCatalog
@@ -72,6 +76,7 @@ internal object Media3StreamTelemetry {
             "audio/vorbis" to "VORBIS",
         )
 
+    @AndroidxOptIn(UnstableApi::class)
     fun extractFromTracks(
         tracks: Tracks,
         fallbackCodec: String,
@@ -107,6 +112,7 @@ internal object Media3StreamTelemetry {
         url: String,
         positionMs: Long,
     ): Int? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return null
         val isLocalUri =
             url.startsWith("content://", ignoreCase = true) ||
                 url.startsWith("file://", ignoreCase = true)
@@ -114,7 +120,7 @@ internal object Media3StreamTelemetry {
         val extractor = MediaExtractor()
         return try {
             Either.catch {
-                    extractor.setDataSource(context, Uri.parse(url), null)
+                    extractor.setDataSource(context, url.toUri(), null)
                     val trackIndex = findAudioTrackIndex(extractor)
                     if (trackIndex < 0) return@catch null
                     extractor.selectTrack(trackIndex)
@@ -152,6 +158,7 @@ internal object Media3StreamTelemetry {
             }
         }
 
+    @RequiresApi(Build.VERSION_CODES.P)
     private fun measureWindowBitrateKbps(extractor: MediaExtractor): Int? {
         val firstTimeUs = extractor.sampleTime
         if (firstTimeUs < 0L) return null
@@ -221,6 +228,7 @@ internal object Media3StreamTelemetry {
         }
     }
 
+    @AndroidxOptIn(UnstableApi::class)
     private fun pcmEncodingToBitDepth(encoding: Int): Int? =
         when (encoding) {
             C.ENCODING_PCM_8BIT -> PCM_8_BIT

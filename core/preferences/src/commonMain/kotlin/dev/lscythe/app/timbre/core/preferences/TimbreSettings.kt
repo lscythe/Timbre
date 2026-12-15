@@ -45,6 +45,7 @@ data class TimbreSettings(
     val localMusicFolders: List<String> = emptyList(),
     val artworkDisplayStyle: ArtworkDisplayStyle = ArtworkDisplayStyle.COVER,
     val isAutoplayEnabled: Boolean = true,
+    val isRemoteAutoSyncEnabled: Boolean = true,
 ) {
     companion object {
         const val DEFAULT_STREAM_INFO_BADGE_TEMPLATE: String = "{codec} · {bits} · {khz}"

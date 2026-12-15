@@ -57,5 +57,7 @@ interface LibraryRepository : TrackLookup {
 
     suspend fun syncSource(sourceId: SourceId): Either<AppError, SyncSummary>
 
+    suspend fun removeSourceCatalog(sourceId: SourceId): Either<AppError.Storage, Int>
+
     suspend fun toggleFavorite(trackId: TrackId): Either<AppError.Storage, Unit>
 }

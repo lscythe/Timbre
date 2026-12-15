@@ -35,9 +35,9 @@ import javax.sound.sampled.AudioInputStream
 import javax.sound.sampled.AudioSystem
 import javax.sound.sampled.DataLine
 import javax.sound.sampled.SourceDataLine
-import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -274,7 +274,7 @@ class JvmAudioEngine(
 
         line.start()
         eventFlow.tryEmit(AudioEngineEvent.Playing)
-        while (coroutineContext.isActive && !isCompleted) {
+        while (currentCoroutineContext().isActive && !isCompleted) {
             if (pausedState.value) {
                 line.stop()
                 pausedState.first { paused -> !paused }
@@ -287,7 +287,10 @@ class JvmAudioEngine(
             }
             val activeStream = streamRef.get()
             val frameSize = activeStream.format.frameSize.coerceAtLeast(MIN_FRAME_SIZE_BYTES)
-            val bytesRead = activeStream.pcmStream.read(buffer, BUFFER_OFFSET, buffer.size)
+            val bytesRead =
+                withContext(dispatchers.io) {
+                    activeStream.pcmStream.read(buffer, BUFFER_OFFSET, buffer.size)
+                }
             if (bytesRead == EOF) {
                 line.drain()
                 isCompleted = true
@@ -298,14 +301,12 @@ class JvmAudioEngine(
             }
             val now = System.nanoTime()
             if (!isCompleted && now - lastEmitNanos >= POSITION_INTERVAL_NANOS) {
-                val posMs =
-                    activeStream.format.frameRate
-                        .takeIf { rate -> rate > ZERO_FRAME_RATE }
-                        ?.let { rate ->
-                            (framesWritten.toDouble() / rate.toDouble() * MILLIS_PER_SECOND)
-                                .toLong()
-                        } ?: MIN_POSITION_MS
-                eventFlow.tryEmit(AudioEngineEvent.PositionUpdated(posMs, activeStream.durationMs))
+                emitPcmPosition(
+                    eventFlow = eventFlow,
+                    frameRate = activeStream.format.frameRate,
+                    durationMs = activeStream.durationMs,
+                    framesWritten = framesWritten,
+                )
                 lastEmitNanos = now
             }
         }
@@ -459,6 +460,24 @@ class JvmAudioEngine(
 }
 
 private const val PCM_BITS_PER_KILOBIT: Long = 1_000L
+private const val PCM_ZERO_FRAME_RATE: Float = 0f
+private const val PCM_MILLIS_PER_SECOND: Double = 1_000.0
+private const val PCM_MIN_POSITION_MS: Long = 0L
+
+private fun emitPcmPosition(
+    eventFlow: MutableSharedFlow<AudioEngineEvent>,
+    frameRate: Float,
+    durationMs: Long,
+    framesWritten: Long,
+) {
+    val posMs =
+        frameRate
+            .takeIf { rate -> rate > PCM_ZERO_FRAME_RATE }
+            ?.let { rate ->
+                (framesWritten.toDouble() / rate.toDouble() * PCM_MILLIS_PER_SECOND).toLong()
+            } ?: PCM_MIN_POSITION_MS
+    eventFlow.tryEmit(AudioEngineEvent.PositionUpdated(posMs, durationMs))
+}
 
 private val UncompressedEncodings =
     setOf(

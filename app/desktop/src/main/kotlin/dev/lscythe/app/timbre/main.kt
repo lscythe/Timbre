@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
+import coil3.SingletonImageLoader
 import dev.lscythe.app.timbre.core.audio.JvmAudioEngine
 import dev.lscythe.app.timbre.core.audio.PlatformAudioEngine
 import dev.lscythe.app.timbre.core.common.BuildCapabilities
@@ -32,8 +33,10 @@ import dev.lscythe.app.timbre.core.i18n.app_name
 import dev.lscythe.app.timbre.core.preferences.JvmSecureCredentialStore
 import dev.lscythe.app.timbre.core.source.ExternalExtensionLoader
 import dev.lscythe.app.timbre.di.PlatformDependencies
+import dev.lscythe.app.timbre.di.configureStartupRemoteSync
 import dev.lscythe.app.timbre.di.createTimbreAppGraph
 import dev.lscythe.app.timbre.extension.api.MusicSource
+import dev.lscythe.app.timbre.media.createTimbreImageLoader
 import dev.lscythe.app.timbre.source.local.JvmLocalAudioScanner
 import dev.lscythe.app.timbre.ui.TimbreApp
 import java.awt.Taskbar
@@ -45,6 +48,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 import org.jetbrains.compose.resources.stringResource
@@ -64,10 +68,20 @@ fun main() {
         createTimbreAppGraph(
             createDesktopPlatformDependencies(dataDir = dataDir, audioEngine = audioEngine),
         )
+    SingletonImageLoader.setSafe { context ->
+        createTimbreImageLoader(
+            context = context,
+            httpClient = appGraph.httpClient,
+            serverSourceCoordinator = appGraph.serverSourceCoordinator,
+        )
+    }
+    engineScope.launch { configureStartupRemoteSync(appGraph) }
 
     application {
         Window(
             onCloseRequest = {
+                appGraph.remoteSyncScheduler.cancelAll()
+                appGraph.httpClient.close()
                 audioEngine.release()
                 engineScope.cancel()
                 exitApplication()

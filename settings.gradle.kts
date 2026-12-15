@@ -65,6 +65,7 @@ include(
     ":core:i18n",
     ":core:model",
     ":core:navigation",
+    ":core:network",
     ":core:preferences",
     ":core:resources",
     ":core:source",
@@ -75,19 +76,24 @@ include(
 include(
     ":domain:library",
     ":domain:playback",
+    ":domain:server",
 )
 
 // Data
 include(
     ":data:library",
     ":data:playback",
+    ":data:server",
 )
 
 // Extension API
 include(":extension-api")
 
 // Sources
-include(":source:local")
+include(
+    ":source:local",
+    ":source:opensubsonic",
+)
 
 // Features
 include(

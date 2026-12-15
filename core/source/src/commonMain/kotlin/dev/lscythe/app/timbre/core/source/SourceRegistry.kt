@@ -25,33 +25,43 @@ import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.TrackSource
 import dev.lscythe.app.timbre.extension.api.MusicSource
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
 class SourceRegistry(
     builtInSources: Set<MusicSource>,
-    externalExtensionLoader: ExternalExtensionLoader,
+    private val externalExtensionLoader: ExternalExtensionLoader,
     scope: CoroutineScope,
+    private val dynamicSources: StateFlow<List<MusicSource>> = MutableStateFlow(emptyList()),
 ) {
     private val staticSources: List<MusicSource> = builtInSources.sortedBy { it.manifest.id }
 
     val sources: StateFlow<List<MusicSource>> =
-        externalExtensionLoader.externalSources
-            .map { external -> mergeSources(staticSources, external) }
+        combine(dynamicSources, externalExtensionLoader.externalSources) { dynamic, external ->
+                mergeSources(staticSources, dynamic, external)
+            }
             .stateIn(
                 scope = scope,
                 started = SharingStarted.Eagerly,
                 initialValue =
                     mergeSources(
                         staticSources,
+                        dynamicSources.value,
                         externalExtensionLoader.externalSources.value,
                     ),
             )
 
     fun findById(sourceId: SourceId): Either<AppError.Source.NotFound, MusicSource> =
-        sources.value.firstOrNull { it.manifest.id == sourceId.value }?.right()
+        mergeSources(
+                builtIn = staticSources,
+                dynamic = dynamicSources.value,
+                external = externalExtensionLoader.externalSources.value,
+            )
+            .firstOrNull { source -> source.manifest.id == sourceId.value }
+            ?.right()
             ?: AppError.Source.NotFound(
                     sourceId = sourceId.value,
                     message = "Music source '${sourceId.value}' is not registered",
@@ -71,11 +81,17 @@ class SourceRegistry(
 
     private fun mergeSources(
         builtIn: List<MusicSource>,
+        dynamic: List<MusicSource>,
         external: List<MusicSource>,
     ): List<MusicSource> {
-        val seen = LinkedHashMap<String, MusicSource>(builtIn.size + external.size)
+        val seen = LinkedHashMap<String, MusicSource>(builtIn.size + dynamic.size + external.size)
         for (source in builtIn) {
             seen[source.manifest.id] = source
+        }
+        for (source in dynamic) {
+            if (source.manifest.id !in seen) {
+                seen[source.manifest.id] = source
+            }
         }
         for (source in external) {
             if (source.manifest.id !in seen) {

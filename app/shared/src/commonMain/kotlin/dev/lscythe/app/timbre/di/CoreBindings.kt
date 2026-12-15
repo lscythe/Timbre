@@ -23,16 +23,19 @@ import dev.lscythe.app.timbre.core.common.BuildCapabilities
 import dev.lscythe.app.timbre.core.common.CrashReporter
 import dev.lscythe.app.timbre.core.database.TimbreDatabase
 import dev.lscythe.app.timbre.core.database.createTimbreDatabase
+import dev.lscythe.app.timbre.core.network.createTimbreHttpClient
 import dev.lscythe.app.timbre.core.preferences.SecureCredentialStore
 import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
 import dev.lscythe.app.timbre.core.preferences.createTimbreSettingsDataStore
 import dev.lscythe.app.timbre.core.source.SourceRegistry
 import dev.lscythe.app.timbre.core.ui.createTimbreStateStore
+import dev.lscythe.app.timbre.data.server.ServerSourceCoordinator
 import dev.lscythe.app.timbre.extension.api.MusicSource
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
+import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 
@@ -95,14 +98,20 @@ object CoreBindings {
 
     @SingleIn(AppScope::class)
     @Provides
+    fun provideHttpClient(): HttpClient = createTimbreHttpClient()
+
+    @SingleIn(AppScope::class)
+    @Provides
     fun provideSourceRegistry(
         builtInSources: Set<MusicSource>,
         platform: PlatformDependencies,
         appScope: CoroutineScope,
+        serverSourceCoordinator: ServerSourceCoordinator,
     ): SourceRegistry =
         SourceRegistry(
             builtInSources = builtInSources,
             externalExtensionLoader = platform.externalExtensionLoader,
             scope = appScope,
+            dynamicSources = serverSourceCoordinator.sources,
         )
 }

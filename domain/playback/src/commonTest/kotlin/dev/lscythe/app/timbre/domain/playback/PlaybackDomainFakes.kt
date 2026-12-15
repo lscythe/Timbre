@@ -68,6 +68,9 @@ internal class FakeLibraryRepository(private val tracks: List<Track>) : LibraryR
     override suspend fun syncSource(sourceId: SourceId): Either<AppError, SyncSummary> =
         SyncSummary(scannedCount = 0, addedCount = 0, removedCount = 0).right()
 
+    override suspend fun removeSourceCatalog(sourceId: SourceId): Either<AppError.Storage, Int> =
+        0.right()
+
     override suspend fun toggleFavorite(trackId: TrackId): Either<AppError.Storage, Unit> =
         Unit.right()
 

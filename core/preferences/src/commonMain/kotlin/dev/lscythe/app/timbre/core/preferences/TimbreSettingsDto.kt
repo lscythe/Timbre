@@ -45,6 +45,7 @@ internal data class TimbreSettingsDto(
     val localMusicFolders: List<String> = emptyList(),
     val artworkDisplayStyle: String = ArtworkDisplayStyle.COVER.name,
     val isAutoplayEnabled: Boolean = true,
+    val isRemoteAutoSyncEnabled: Boolean = true,
 )
 
 internal fun TimbreSettingsDto.toDomain(): TimbreSettings =
@@ -72,6 +73,7 @@ internal fun TimbreSettingsDto.toDomain(): TimbreSettings =
             ArtworkDisplayStyle.entries.firstOrNull { it.name == artworkDisplayStyle }
                 ?: ArtworkDisplayStyle.COVER,
         isAutoplayEnabled = isAutoplayEnabled,
+        isRemoteAutoSyncEnabled = isRemoteAutoSyncEnabled,
     )
 
 internal fun TimbreSettings.toDto(): TimbreSettingsDto =
@@ -92,4 +94,5 @@ internal fun TimbreSettings.toDto(): TimbreSettingsDto =
         localMusicFolders = localMusicFolders,
         artworkDisplayStyle = artworkDisplayStyle.name,
         isAutoplayEnabled = isAutoplayEnabled,
+        isRemoteAutoSyncEnabled = isRemoteAutoSyncEnabled,
     )

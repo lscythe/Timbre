@@ -45,23 +45,30 @@ kotlin {
             api(project(":core:i18n"))
             api(project(":core:model"))
             api(project(":core:navigation"))
+            api(project(":core:network"))
             api(project(":core:preferences"))
             api(project(":core:resources"))
             api(project(":core:source"))
             api(project(":core:ui"))
             api(project(":data:library"))
             api(project(":data:playback"))
+            api(project(":data:server"))
             api(project(":domain:library"))
             api(project(":domain:playback"))
+            api(project(":domain:server"))
             api(project(":extension-api"))
             api(project(":feature:detail"))
             api(project(":feature:library"))
             api(project(":feature:player"))
             api(project(":source:local"))
+            api(project(":source:opensubsonic"))
+            api(libs.coil.compose)
             api(libs.metrox.viewmodel)
             implementation(libs.bundles.lifecycle.compose)
+            implementation(libs.coil.network.ktor3)
             implementation(libs.metrox.viewmodel.compose)
         }
+        jvmTest.dependencies { implementation(libs.ktor.client.mock) }
         getByName("androidDeviceTest").dependencies { implementation(libs.androidx.testRunner) }
     }
 }

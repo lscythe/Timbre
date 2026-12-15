@@ -122,25 +122,27 @@ internal object LibraryRecordMapper {
                     everyNoiseSlug = row.everynoise_slug,
                 )
             }
-        return trackRows.map { row ->
-            Track(
-                id = TrackId(row.id),
-                title = row.title,
-                artistIds = artistIdsByTrackId[row.id].orEmpty(),
-                artistDisplayName = row.artist_display_name,
-                albumId = row.album_id?.let(::AlbumId),
-                albumTitle = row.album_id?.let(albumTitlesById::get),
-                trackNumber = row.track_number?.toInt(),
-                discNumber = row.disc_number?.toInt(),
-                durationMs = row.duration_ms,
-                releaseYear = row.release_year?.toInt(),
-                artworkUri = row.artwork_uri,
-                isFavorite = row.is_favorite != 0L,
-                genres = genresByTrackId[row.id].orEmpty(),
-                sources = sourcesByTrackId[row.id].orEmpty(),
-                addedAtEpochMs = row.added_at,
-            )
-        }
+        return trackRows
+            .filter { row -> row.id in sourcesByTrackId }
+            .map { row ->
+                Track(
+                    id = TrackId(row.id),
+                    title = row.title,
+                    artistIds = artistIdsByTrackId[row.id].orEmpty(),
+                    artistDisplayName = row.artist_display_name,
+                    albumId = row.album_id?.let(::AlbumId),
+                    albumTitle = row.album_id?.let(albumTitlesById::get),
+                    trackNumber = row.track_number?.toInt(),
+                    discNumber = row.disc_number?.toInt(),
+                    durationMs = row.duration_ms,
+                    releaseYear = row.release_year?.toInt(),
+                    artworkUri = row.artwork_uri,
+                    isFavorite = row.is_favorite != 0L,
+                    genres = genresByTrackId[row.id].orEmpty(),
+                    sources = sourcesByTrackId[row.id].orEmpty(),
+                    addedAtEpochMs = row.added_at,
+                )
+            }
     }
 
     private fun toTrackSource(row: DbTrackSource): TrackSource =

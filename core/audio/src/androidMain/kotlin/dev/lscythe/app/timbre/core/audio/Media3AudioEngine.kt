@@ -19,9 +19,9 @@ package dev.lscythe.app.timbre.core.audio
 
 import android.content.ComponentName
 import android.content.Context
-import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
@@ -440,11 +440,11 @@ private fun ResolvedAudioStream.toMediaItem(): MediaItem {
             .setArtist(track.artistDisplayName)
             .setAlbumTitle(track.albumTitle)
     track.artworkUri?.takeIf(String::isNotBlank)?.let { artworkUri ->
-        metadataBuilder.setArtworkUri(Uri.parse(artworkUri))
+        metadataBuilder.setArtworkUri(artworkUri.toUri())
     }
     return MediaItem.Builder()
         .setMediaId(track.id.value)
-        .setUri(Uri.parse(url))
+        .setUri(url.toUri())
         .setMediaMetadata(metadataBuilder.build())
         .build()
 }
