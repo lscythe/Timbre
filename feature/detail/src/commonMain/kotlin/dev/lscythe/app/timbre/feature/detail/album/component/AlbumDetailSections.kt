@@ -18,6 +18,8 @@
 package dev.lscythe.app.timbre.feature.detail.album.component
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -51,6 +54,13 @@ import dev.lscythe.app.timbre.core.designsystem.shape.ExpressiveShapeRole
 import dev.lscythe.app.timbre.core.designsystem.shape.expressiveGlyphTileColorsFor
 import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveShape
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.asString
+import dev.lscythe.app.timbre.core.i18n.detail_action_see_all
+import dev.lscythe.app.timbre.core.i18n.detail_album_empty_tracks
+import dev.lscythe.app.timbre.core.i18n.detail_album_more_by_artist
+import dev.lscythe.app.timbre.core.i18n.detail_cd_more_options_for_track
+import dev.lscythe.app.timbre.core.i18n.detail_cd_play_item
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
@@ -63,6 +73,7 @@ import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import dev.lscythe.app.timbre.feature.detail.album.AlbumTrackRowUi
 import dev.lscythe.app.timbre.feature.detail.common.ArtistReleaseUi
 import kotlinx.collections.immutable.ImmutableList
+import org.jetbrains.compose.resources.stringResource
 
 private const val MORE_RELEASE_DECODE_PX = 384
 private val MoreReleaseTileSize = 156.dp
@@ -78,7 +89,7 @@ internal fun AlbumTracklistSection(
     Column(modifier = modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
         if (tracks.isEmpty()) {
             Text(
-                text = "No tracks found for this album.",
+                text = stringResource(I18nRes.string.detail_album_empty_tracks),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -151,7 +162,8 @@ private fun AlbumTrackRow(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         TrackMoreVertButton(
-            contentDescription = "More options for ${item.track.title}",
+            contentDescription =
+                stringResource(I18nRes.string.detail_cd_more_options_for_track, item.track.title),
             onClick = onMoreClick,
         )
     }
@@ -203,7 +215,7 @@ internal fun MoreByArtistSection(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = "More by $artistName",
+                text = stringResource(I18nRes.string.detail_album_more_by_artist, artistName),
                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
@@ -212,7 +224,7 @@ internal fun MoreByArtistSection(
             )
             if (onSeeAll != null) {
                 Text(
-                    text = "SEE ALL",
+                    text = stringResource(I18nRes.string.detail_action_see_all),
                     style =
                         MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
@@ -259,9 +271,17 @@ private fun MoreReleaseCard(
             expressiveGlyphTileColorsFor(seed = release.title, isDarkTheme = isDark)
         }
 
+    val interactionSource = remember { MutableInteractionSource() }
+
     Column(
         modifier =
-            Modifier.width(MoreReleaseTileSize).clickable(role = Role.Button, onClick = onClick),
+            Modifier.width(MoreReleaseTileSize)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onClick,
+                ),
     ) {
         Box(modifier = Modifier.size(MoreReleaseTileSize)) {
             TimbreArtwork(
@@ -281,10 +301,13 @@ private fun MoreReleaseCard(
                         .sharedAlbumArtwork(
                             albumId = release.id.value,
                             host = sharedTransitionHost,
-                        ),
+                        )
+                        .clip(shape)
+                        .indication(interactionSource = interactionSource, indication = ripple()),
             )
             AlbumQuickPlayButton(
-                contentDescription = "Play ${release.title}",
+                contentDescription =
+                    stringResource(I18nRes.string.detail_cd_play_item, release.title),
                 onClick = onQuickPlay,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp),
             )
@@ -299,7 +322,7 @@ private fun MoreReleaseCard(
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
-            text = release.metaLine,
+            text = release.metaLine.asString(),
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,

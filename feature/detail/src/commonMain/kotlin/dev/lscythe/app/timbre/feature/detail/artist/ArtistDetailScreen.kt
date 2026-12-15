@@ -40,6 +40,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.detail_artist_not_found_message
+import dev.lscythe.app.timbre.core.i18n.detail_artist_not_found_title
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.ui.LocalSnackbarBottomPadding
@@ -56,6 +59,7 @@ import dev.lscythe.app.timbre.feature.detail.artist.component.ArtistPopularSecti
 import dev.lscythe.app.timbre.feature.detail.artist.component.rememberArtistCollapsingToolbarState
 import dev.lscythe.app.timbre.feature.detail.common.DetailLoadingHeroPlaceholder
 import dev.lscythe.app.timbre.feature.detail.common.component.DetailNotFoundState
+import org.jetbrains.compose.resources.stringResource
 
 private val ArtistContentTopPadding = 22.dp
 private val ArtistContentBottomPadding = 104.dp
@@ -92,8 +96,8 @@ fun ArtistDetailScreen(
             }
             !uiState.isFound -> {
                 DetailNotFoundState(
-                    title = "ARTIST NOT FOUND",
-                    message = "This artist is no longer available in your local library.",
+                    title = stringResource(I18nRes.string.detail_artist_not_found_title),
+                    message = stringResource(I18nRes.string.detail_artist_not_found_message),
                     onNavigateBack = actions.onNavigateBack,
                     modifier = Modifier.align(Alignment.Center),
                 )

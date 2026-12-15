@@ -41,15 +41,23 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.asString
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_bit_perfect_subtitle
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_bit_perfect_title
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_copy
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_guide_title
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_title
 import dev.lscythe.app.timbre.core.ui.PixelSheetDragHandle
 import dev.lscythe.app.timbre.core.ui.PlayingIndicator
 import dev.lscythe.app.timbre.feature.player.nowplaying.SheetTitleHeader
 import kotlinx.collections.immutable.ImmutableList
+import org.jetbrains.compose.resources.stringResource
 
 private val DetailsSheetCornerRadius = 28.dp
 private val DetailsCardCornerRadius = 22.dp
@@ -87,7 +95,8 @@ internal fun AudioDetailsSheet(
             initialValue = SheetValue.Hidden,
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         )
-    @Suppress("DEPRECATION") val clipboardManager = LocalClipboardManager.current
+    @Suppress("DEPRECATION")
+    val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -113,7 +122,7 @@ internal fun AudioDetailsSheet(
             verticalArrangement = Arrangement.spacedBy(DetailsSectionSpacing),
         ) {
             SheetTitleHeader(
-                title = "AUDIO DETAILS",
+                title = stringResource(I18nRes.string.player_audio_details_title),
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -160,9 +169,10 @@ internal fun AudioDetailsSheet(
                 modifier = Modifier.fillMaxWidth(),
             )
 
+            val copyableSummary = details.copyableSummary.asString()
             Surface(
                 onClick = {
-                    clipboardManager.setText(AnnotatedString(details.copyableSummary))
+                    clipboardManager.setText(AnnotatedString(copyableSummary))
                     onCopyDetails()
                 },
                 shape = CircleShape,
@@ -172,7 +182,7 @@ internal fun AudioDetailsSheet(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
-                        text = "COPY DETAILS",
+                        text = stringResource(I18nRes.string.player_audio_details_copy),
                         style =
                             MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                     )
@@ -185,9 +195,9 @@ internal fun AudioDetailsSheet(
 @Composable
 private fun AudioDetailsHeroCard(
     isPlaying: Boolean,
-    status: String,
-    headline: String,
-    description: String,
+    status: UiText,
+    headline: UiText,
+    description: UiText,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -209,7 +219,7 @@ private fun AudioDetailsHeroCard(
                     modifier = Modifier.size(HeroIndicatorSize),
                 )
                 Text(
-                    text = status,
+                    text = status.asString(),
                     style =
                         MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
@@ -219,12 +229,12 @@ private fun AudioDetailsHeroCard(
                 )
             }
             Text(
-                text = headline,
+                text = headline.asString().uppercase(),
                 style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.surface,
             )
             Text(
-                text = description,
+                text = description.asString(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
             )
@@ -255,13 +265,13 @@ private fun BitPerfectToggleCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Bit-perfect mode",
+                    text = stringResource(I18nRes.string.player_audio_details_bit_perfect_title),
                     style =
                         MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "Skip EQ, effects and resampling",
+                    text = stringResource(I18nRes.string.player_audio_details_bit_perfect_subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -285,7 +295,9 @@ private fun AudioGuideCard(
             modifier = Modifier.fillMaxWidth().padding(GuideCardPadding),
             verticalArrangement = Arrangement.spacedBy(GuideItemSpacing),
         ) {
-            AudioSectionCaption(text = "WHAT THESE MEAN")
+            AudioSectionCaption(
+                text = stringResource(I18nRes.string.player_audio_details_guide_title),
+            )
             items.forEachIndexed { index, item ->
                 AudioGuideRow(item = item, modifier = Modifier.fillMaxWidth())
                 if (index < items.lastIndex) {
@@ -325,13 +337,13 @@ private fun AudioGuideRow(
                 )
             }
             Text(
-                text = item.title,
+                text = item.title.asString(),
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
         Text(
-            text = item.explanation,
+            text = item.explanation.asString(),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

@@ -1,0 +1,299 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 Lscythe
+
+     This program is free software: you can redistribute it and/or modify
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation, either version 3 of the License, or
+     (at your option) any later version.
+
+     This program is distributed in the hope that it will be useful,
+     but WITHOUT ANY WARRANTY; without even the implied warranty of
+     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+     GNU General Public License for more details.
+
+     You should have received a copy of the GNU General Public License
+     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+-->
+<resources>
+    <!-- Shared actions, labels, and accessibility -->
+    <string name="detail_action_play">PLAY</string>
+    <string name="detail_action_play_all">PLAY ALL</string>
+    <string name="detail_action_shuffle">SHUFFLE</string>
+    <string name="detail_action_filter">FILTER</string>
+    <string name="detail_action_reset">RESET</string>
+    <string name="detail_action_go_back">Go back</string>
+    <string name="detail_action_see_all">SEE ALL</string>
+    <string name="detail_action_see_all_chevron">SEE ALL  ›</string>
+    <string name="detail_action_read_more">READ MORE</string>
+    <string name="detail_action_show_less">SHOW LESS</string>
+
+    <string name="detail_cd_search">Search</string>
+    <string name="detail_cd_close_search">Close search</string>
+    <string name="detail_cd_grid_view">Grid view</string>
+    <string name="detail_cd_list_view">List view</string>
+    <string name="detail_cd_play_item">Play %1$s</string>
+    <string name="detail_cd_more_options_for_track">More options for %1$s</string>
+    <string name="detail_cd_liked">Liked</string>
+    <string name="detail_cd_liked_songs">Liked songs</string>
+    <string name="detail_cd_save_album">Save album</string>
+    <string name="detail_cd_remove_saved_album">Remove saved album</string>
+    <string name="detail_cd_download_album">Download album</string>
+    <string name="detail_cd_album_options">Album options</string>
+    <string name="detail_cd_artist_options">Artist options</string>
+    <string name="detail_cd_download_all_songs">Download all songs</string>
+    <string name="detail_cd_download_songs">Download songs</string>
+    <string name="detail_cd_download_liked_songs">Download liked songs</string>
+    <string name="detail_cd_add_songs">Add songs</string>
+    <string name="detail_cd_edit_playlist">Edit playlist</string>
+    <string name="detail_cd_download_playlist">Download playlist</string>
+    <string name="detail_cd_more_playlist_options">More playlist options</string>
+    <string name="detail_cd_drag_to_reorder">Drag to reorder</string>
+
+    <!-- Release kinds, section titles, eyebrows, and counts -->
+    <string name="detail_release_kind_album">ALBUM</string>
+    <string name="detail_release_kind_ep">EP</string>
+    <string name="detail_release_kind_single">SINGLE</string>
+    <string name="detail_release_single_title_case">Single</string>
+
+    <string name="detail_section_songs">Songs</string>
+    <string name="detail_section_albums">Albums</string>
+    <string name="detail_section_artists">Artists</string>
+    <string name="detail_eyebrow_your_library">YOUR LIBRARY</string>
+    <string name="detail_eyebrow_your_collection">YOUR COLLECTION</string>
+    <string name="detail_local_library_upper">LOCAL LIBRARY</string>
+    <string name="detail_in_your_library_upper">IN YOUR LIBRARY</string>
+    <string name="detail_no_releases_yet">NO RELEASES YET</string>
+    <string name="detail_badge_new">NEW</string>
+    <string name="detail_options_title">OPTIONS</string>
+
+    <string name="detail_duration_min_upper">%1$d MIN</string>
+    <string name="detail_duration_hours_upper">%1$d H</string>
+
+    <plurals name="detail_song_count_upper">
+        <item quantity="one">%1$d SONG</item>
+        <item quantity="other">%1$d SONGS</item>
+    </plurals>
+    <plurals name="detail_release_count">
+        <item quantity="one">%1$d release</item>
+        <item quantity="other">%1$d releases</item>
+    </plurals>
+    <plurals name="detail_release_count_upper">
+        <item quantity="one">%1$d RELEASE</item>
+        <item quantity="other">%1$d RELEASES</item>
+    </plurals>
+    <plurals name="detail_album_count_upper">
+        <item quantity="one">%1$d ALBUM</item>
+        <item quantity="other">%1$d ALBUMS</item>
+    </plurals>
+    <plurals name="detail_single_and_ep_count_upper">
+        <item quantity="one">%1$d SINGLE &amp; EP</item>
+        <item quantity="other">%1$d SINGLES &amp; EPS</item>
+    </plurals>
+    <plurals name="detail_artist_count_upper">
+        <item quantity="one">%1$d ARTIST</item>
+        <item quantity="other">%1$d ARTISTS</item>
+    </plurals>
+    <plurals name="detail_liked_song_count">
+        <item quantity="one">%1$d liked song</item>
+        <item quantity="other">%1$d liked songs</item>
+    </plurals>
+
+    <!-- Sort, filter, and sheet chrome -->
+    <string name="detail_filter_all">ALL</string>
+    <string name="detail_filter_albums">ALBUMS</string>
+    <string name="detail_filter_singles_and_eps">SINGLES &amp; EPS</string>
+    <string name="detail_filter_chip_count">%1$s  %2$d</string>
+    <string name="detail_filter_liked_only_title">Liked songs only</string>
+    <string name="detail_filter_liked_tag">LIKED</string>
+    <string name="detail_filter_section_sort">SORT</string>
+    <string name="detail_filter_section_type">TYPE</string>
+    <string name="detail_filter_title_songs">SONGS</string>
+    <string name="detail_filter_title_albums">ALBUMS</string>
+    <string name="detail_filter_title_artists">ARTISTS</string>
+
+    <plurals name="detail_filter_show_songs">
+        <item quantity="one">SHOW %1$d SONG</item>
+        <item quantity="other">SHOW %1$d SONGS</item>
+    </plurals>
+    <plurals name="detail_filter_show_releases">
+        <item quantity="one">SHOW %1$d RELEASE</item>
+        <item quantity="other">SHOW %1$d RELEASES</item>
+    </plurals>
+    <plurals name="detail_filter_show_artists">
+        <item quantity="one">SHOW %1$d ARTIST</item>
+        <item quantity="other">SHOW %1$d ARTISTS</item>
+    </plurals>
+
+    <string name="detail_sort_popular">POPULAR</string>
+    <string name="detail_sort_title_az">A–Z</string>
+    <string name="detail_sort_newest">NEWEST</string>
+    <string name="detail_sort_oldest">OLDEST</string>
+    <string name="detail_sort_by_album">BY ALBUM</string>
+    <string name="detail_sort_recent">RECENT</string>
+    <string name="detail_sort_artist">ARTIST</string>
+    <string name="detail_sort_album">ALBUM</string>
+    <string name="detail_sort_year">YEAR</string>
+    <string name="detail_sort_most_played">MOST PLAYED</string>
+    <string name="detail_sort_duration">DURATION</string>
+
+    <!-- Shared options sheet items -->
+    <string name="detail_option_shuffle_play">Shuffle play</string>
+    <string name="detail_option_play_next">Play next</string>
+    <string name="detail_option_add_to_playlist">Add to playlist</string>
+    <string name="detail_option_share">Share</string>
+
+    <!-- Album detail -->
+    <string name="detail_album_not_found_title">ALBUM NOT FOUND</string>
+    <string name="detail_album_not_found_message">This album is no longer available in your local library.</string>
+    <string name="detail_album_empty_tracks">No tracks found for this album.</string>
+    <string name="detail_album_more_by_artist">More by %1$s</string>
+    <string name="detail_album_released_year">RELEASED %1$d</string>
+    <string name="detail_album_already_in_playlist">Already has this album</string>
+    <string name="detail_album_option_mix_badge">FROM THIS ALBUM</string>
+    <string name="detail_album_option_view_credits">View credits</string>
+
+    <!-- Artist detail & catalog -->
+    <string name="detail_artist_not_found_title">ARTIST NOT FOUND</string>
+    <string name="detail_artist_not_found_message">This artist is no longer available in your local library.</string>
+    <string name="detail_artist_eyebrow">ARTIST</string>
+    <string name="detail_artist_action_follow">FOLLOW</string>
+    <string name="detail_artist_action_following">FOLLOWING</string>
+    <string name="detail_artist_section_popular">Popular</string>
+    <string name="detail_artist_empty_popular">No songs in your library for this artist yet.</string>
+    <string name="detail_artist_latest_release">LATEST RELEASE</string>
+    <string name="detail_artist_section_discography">Discography</string>
+    <string name="detail_artist_empty_discography">No releases match this filter.</string>
+    <string name="detail_artist_genre_map_eyebrow">ON THE GENRE MAP</string>
+    <string name="detail_artist_genre_map_open">OPEN MAP ›</string>
+    <string name="detail_artist_genre_map_local_collection">LOCAL COLLECTION</string>
+    <string name="detail_artist_section_fans_also_like">Fans also like</string>
+    <string name="detail_artist_section_biography">Biography</string>
+    <string name="detail_artist_bio_about">ABOUT · %1$s</string>
+    <string name="detail_artist_bio_local_collection">your local music collection</string>
+    <string name="detail_artist_bio_two_genres">%1$s and %2$s</string>
+    <string name="detail_artist_bio_intro_releases_genres">%1$s appears in your Timbre library with %2$s across %3$s, rooted in %4$s.</string>
+    <string name="detail_artist_bio_intro_releases_local">%1$s appears in your Timbre library with %2$s across %3$s in %4$s.</string>
+    <string name="detail_artist_bio_intro_genres">%1$s appears in your Timbre library with %2$s, rooted in %3$s.</string>
+    <string name="detail_artist_bio_intro_local">%1$s appears in your Timbre library with %2$s in %3$s.</string>
+    <string name="detail_artist_bio_years_span">Catalog releases in your library span %1$s.</string>
+    <string name="detail_artist_bio_latest_release">Most recent release on device: %1$s.</string>
+    <string name="detail_artist_bio_source_caption">LOCAL CATALOG SUMMARY · ONLINE BIOGRAPHY ENRICHMENT COMING SOON</string>
+    <string name="detail_stat_songs">SONGS</string>
+    <string name="detail_stat_releases">RELEASES</string>
+    <string name="detail_stat_years">YEARS</string>
+    <string name="detail_stat_plays">PLAYS</string>
+    <string name="detail_artist_option_start_mix">Start artist mix</string>
+    <string name="detail_artist_option_genre_map">View on Genre Map</string>
+    <string name="detail_artist_option_dont_play">Don't play this artist</string>
+    <string name="detail_artist_discography_eyebrow">DISCOGRAPHY</string>
+    <string name="detail_artist_all_songs_eyebrow">ALL SONGS BY</string>
+    <string name="detail_artist_songs_search_placeholder">Search %1$s songs</string>
+
+    <!-- Library all-items & liked songs -->
+    <string name="detail_empty_matching_songs">No matching songs found.</string>
+    <string name="detail_library_songs_search_placeholder">Search library songs</string>
+    <string name="detail_library_albums_search_placeholder">Search library albums</string>
+    <string name="detail_library_artists_search_placeholder">Search library artists</string>
+    <string name="detail_library_all_songs_title">ALL SONGS</string>
+    <string name="detail_library_all_albums_title">ALL ALBUMS</string>
+    <string name="detail_library_all_artists_title">ALL ARTISTS</string>
+    <string name="detail_liked_title">Liked Songs</string>
+    <string name="detail_liked_title_upper">LIKED SONGS</string>
+    <string name="detail_liked_search_placeholder">Search liked songs</string>
+    <string name="detail_liked_empty_search">No liked songs match your search.</string>
+    <string name="detail_liked_empty_collection">Tap the heart on any song to build your liked collection.</string>
+
+    <!-- Playlist detail -->
+    <string name="detail_playlist_not_found_title">PLAYLIST NOT FOUND</string>
+    <string name="detail_playlist_not_found_message">This playlist is no longer available in your library.</string>
+    <string name="detail_playlist_eyebrow_by_you">PLAYLIST · BY YOU</string>
+    <string name="detail_playlist_eyebrow_smart">PLAYLIST · SMART</string>
+    <string name="detail_playlist_search_placeholder">Search this playlist</string>
+    <string name="detail_playlist_sort_title">SORT SONGS</string>
+    <string name="detail_playlist_sort_custom_order">CUSTOM ORDER</string>
+    <string name="detail_playlist_sort_custom">CUSTOM</string>
+    <string name="detail_playlist_empty_filter">No songs match this filter.</string>
+    <string name="detail_playlist_empty_title">NO SONGS YET</string>
+    <string name="detail_playlist_empty_body">Add tracks from your library to start building this playlist.</string>
+    <string name="detail_playlist_action_add_songs">ADD SONGS</string>
+    <string name="detail_playlist_add_songs_search_placeholder">Search your library</string>
+    <string name="detail_playlist_add_songs_empty">No library songs available to add.</string>
+    <string name="detail_playlist_already_in_playlist_subtitle">%1$s · Already in playlist</string>
+    <string name="detail_playlist_select_songs_to_add">SELECT SONGS TO ADD</string>
+    <plurals name="detail_playlist_add_songs_count">
+        <item quantity="one">ADD %1$d SONG</item>
+        <item quantity="other">ADD %1$d SONGS</item>
+    </plurals>
+    <string name="detail_playlist_option_sort">Sort</string>
+    <string name="detail_playlist_option_mix_badge">FROM THESE SONGS</string>
+    <string name="detail_playlist_option_delete">Delete playlist</string>
+
+    <!-- Fallback nouns for dynamic snackbar messages -->
+    <string name="detail_fallback_album">Album</string>
+    <string name="detail_fallback_album_lower">album</string>
+    <string name="detail_fallback_artist">Artist</string>
+    <string name="detail_fallback_artist_lower">artist</string>
+    <string name="detail_fallback_playlist">Playlist</string>
+    <string name="detail_fallback_playlist_lower">playlist</string>
+
+    <!-- Snackbar & action messages -->
+    <string name="detail_message_share_coming_soon">Share %1$s coming soon</string>
+    <string name="detail_message_downloads_coming_soon">Offline downloads coming soon</string>
+    <string name="detail_message_created_named">Created '%1$s'</string>
+    <string name="detail_message_created_quoted">Created &quot;%1$s&quot;</string>
+    <string name="detail_message_playing_track">Playing %1$s</string>
+    <string name="detail_message_playing_next_track">Playing next: %1$s</string>
+    <string name="detail_message_added_to_queue_track">Added to queue: %1$s</string>
+    <string name="detail_message_started_mix_from">Started mix from %1$s</string>
+    <string name="detail_message_started_mix_named">Started %1$s mix</string>
+    <string name="detail_message_playing_next_named">Playing %1$s next</string>
+    <string name="detail_message_added_to_queue_named">Added %1$s to queue</string>
+    <string name="detail_message_removed_from_liked">Removed from liked songs</string>
+    <string name="detail_message_saved_to_liked">Saved to liked songs</string>
+    <string name="detail_message_pinned_to_speed_dial">Pinned %1$s to speed dial</string>
+    <string name="detail_message_unpinned_from_speed_dial">Unpinned %1$s</string>
+    <string name="detail_message_already_in_playlists">Already in selected playlists</string>
+    <string name="detail_message_saved_to_playlist">Saved to playlist</string>
+    <plurals name="detail_message_saved_to_playlists">
+        <item quantity="one">Saved to %1$d playlist</item>
+        <item quantity="other">Saved to %1$d playlists</item>
+    </plurals>
+    <string name="detail_message_unable_to_save_playlist">Unable to save to playlist</string>
+    <string name="detail_message_already_stored_on_device">%1$s is already stored on this device</string>
+    <string name="detail_message_no_playable_songs_release">No playable songs in this release</string>
+    <string name="detail_message_no_playable_songs_mix">No playable songs for a mix</string>
+    <string name="detail_message_no_matching_songs_to_play">No matching songs to play</string>
+
+    <string name="detail_album_message_credits_coming_soon">Album credits for %1$s coming soon</string>
+    <string name="detail_album_message_no_playable_songs">No playable songs in this album</string>
+    <string name="detail_album_message_saved">Saved %1$s to library</string>
+    <string name="detail_album_message_removed_from_saved">Removed %1$s from saved</string>
+    <string name="detail_album_message_added_to_playlist">Added album to playlist</string>
+    <plurals name="detail_album_message_added_to_playlists">
+        <item quantity="one">Added album to %1$d playlist</item>
+        <item quantity="other">Added album to %1$d playlists</item>
+    </plurals>
+
+    <string name="detail_artist_message_genre_map_coming_soon">Genre Map coming soon</string>
+    <string name="detail_artist_message_dont_play">Won't play %1$s in mixes</string>
+    <string name="detail_artist_message_no_playable_mix">No playable songs for an artist mix</string>
+    <string name="detail_artist_message_no_playable_songs">No playable songs for this artist</string>
+    <string name="detail_artist_message_following">Following %1$s</string>
+    <string name="detail_artist_message_unfollowed">Unfollowed %1$s</string>
+
+    <string name="detail_library_message_all_songs_local">All songs are already on this device</string>
+    <string name="detail_library_message_no_songs_to_play">No songs available to play</string>
+
+    <string name="detail_liked_message_all_local">All liked songs are already on this device</string>
+    <string name="detail_liked_message_no_songs_to_play">No liked songs to play yet</string>
+
+    <plurals name="detail_playlist_message_added_songs">
+        <item quantity="one">Added %1$d song to playlist</item>
+        <item quantity="other">Added %1$d songs to playlist</item>
+    </plurals>
+    <string name="detail_playlist_message_removed_song">Removed song from playlist</string>
+    <string name="detail_playlist_message_updated">Updated playlist</string>
+    <string name="detail_playlist_message_empty_playback">Add songs to this playlist to start playback</string>
+    <string name="detail_playlist_message_no_playable_songs">No playable songs in this playlist</string>
+</resources>

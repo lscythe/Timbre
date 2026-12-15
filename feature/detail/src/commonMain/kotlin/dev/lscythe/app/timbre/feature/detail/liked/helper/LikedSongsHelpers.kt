@@ -17,13 +17,18 @@
 
 package dev.lscythe.app.timbre.feature.detail.liked.helper
 
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.detail_duration_hours_upper
+import dev.lscythe.app.timbre.core.i18n.detail_duration_min_upper
+import dev.lscythe.app.timbre.core.i18n.detail_release_kind_single
+import dev.lscythe.app.timbre.core.i18n.detail_song_count_upper
 import dev.lscythe.app.timbre.core.model.PlayEvent
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.ui.model.toUi
 import dev.lscythe.app.timbre.feature.detail.common.formatCompactCount
-import dev.lscythe.app.timbre.feature.detail.common.formatDetailCountLabel
 import dev.lscythe.app.timbre.feature.detail.liked.LikedSongRowUi
 import dev.lscythe.app.timbre.feature.detail.liked.LikedSongSortOrder
 import dev.lscythe.app.timbre.feature.detail.liked.LikedSongsUiState
@@ -133,7 +138,7 @@ private fun buildLikedSongRows(
                 subtitle = subtitle,
                 groupHeader =
                     if (groupLabel != null && groupLabel != prevGroupLabel) {
-                        groupLabel.uppercase()
+                        groupLabel
                     } else {
                         null
                     },
@@ -143,25 +148,43 @@ private fun buildLikedSongRows(
         }
         .toImmutableList()
 
-private fun resolveGroupLabel(track: Track, sortOrder: LikedSongSortOrder): String? =
+private fun resolveGroupLabel(track: Track, sortOrder: LikedSongSortOrder): UiText? =
     when (sortOrder) {
-        LikedSongSortOrder.ALBUM -> track.albumTitle?.takeIf(String::isNotBlank) ?: "Single"
-        LikedSongSortOrder.ARTIST -> track.artistDisplayName.takeIf(String::isNotBlank)
+        LikedSongSortOrder.ALBUM ->
+            track.albumTitle?.takeIf(String::isNotBlank)?.let { UiText.Dynamic(it.uppercase()) }
+                ?: UiText.Resource(I18nRes.string.detail_release_kind_single)
+        LikedSongSortOrder.ARTIST ->
+            track.artistDisplayName.takeIf(String::isNotBlank)?.let {
+                UiText.Dynamic(it.uppercase())
+            }
         LikedSongSortOrder.RECENTLY_ADDED,
         LikedSongSortOrder.TITLE_AZ -> null
     }
 
-private fun buildLikedMetaLine(tracks: List<Track>): String {
+private fun buildLikedMetaLine(tracks: List<Track>): UiText {
     val totalMinutes = (tracks.sumOf(Track::durationMs) / MS_PER_MINUTE).coerceAtLeast(0L)
-    val durationPart =
+    val durationPart: UiText? =
         when {
-            totalMinutes >= MINUTES_PER_HOUR -> "${totalMinutes / MINUTES_PER_HOUR} H"
-            totalMinutes > 0L -> "$totalMinutes MIN"
+            totalMinutes >= MINUTES_PER_HOUR ->
+                UiText.Resource(
+                    I18nRes.string.detail_duration_hours_upper,
+                    totalMinutes / MINUTES_PER_HOUR,
+                )
+            totalMinutes > 0L ->
+                UiText.Resource(I18nRes.string.detail_duration_min_upper, totalMinutes)
             else -> null
         }
-    return buildList {
-            add(formatDetailCountLabel(tracks.size, "SONG", "SONGS"))
+    return UiText.Joined(
+        buildList {
+            add(
+                UiText.Plural(
+                    I18nRes.plurals.detail_song_count_upper,
+                    tracks.size,
+                    tracks.size,
+                ),
+            )
             if (durationPart != null) add(durationPart)
         }
-        .joinToString(separator = " · ")
+            .toImmutableList(),
+    )
 }

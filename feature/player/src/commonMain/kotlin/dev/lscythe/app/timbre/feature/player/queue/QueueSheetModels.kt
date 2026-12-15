@@ -18,22 +18,54 @@
 package dev.lscythe.app.timbre.feature.player.queue
 
 import androidx.compose.runtime.Immutable
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.common_origin_autoplay_same_mood
+import dev.lscythe.app.timbre.core.i18n.common_origin_quick_picks
+import dev.lscythe.app.timbre.core.i18n.player_autoplay_mood_all
+import dev.lscythe.app.timbre.core.i18n.player_autoplay_mood_all_caption
+import dev.lscythe.app.timbre.core.i18n.player_autoplay_mood_go_far
+import dev.lscythe.app.timbre.core.i18n.player_autoplay_mood_go_far_caption
+import dev.lscythe.app.timbre.core.i18n.player_autoplay_mood_next_door
+import dev.lscythe.app.timbre.core.i18n.player_autoplay_mood_next_door_caption
+import dev.lscythe.app.timbre.core.i18n.player_autoplay_mood_same_mood_caption
+import dev.lscythe.app.timbre.core.i18n.player_queue_next_from
+import dev.lscythe.app.timbre.core.i18n.player_queue_origin_library
+import dev.lscythe.app.timbre.core.i18n.player_queue_origin_liked_songs
+import dev.lscythe.app.timbre.core.i18n.player_queue_origin_search
 import dev.lscythe.app.timbre.core.model.PlaybackOrigin
 import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import org.jetbrains.compose.resources.StringResource
 
 private const val MAX_AUTOPLAY_SUGGESTIONS = 8
 private const val SCORE_PRIMARY_MATCH = 3
 private const val SCORE_SECONDARY_MATCH = 2
 
-enum class AutoplayMood(val label: String, val caption: String, val originReason: String) {
-    ALL("ALL", "A bit of everything", "Same mood"),
-    SAME_MOOD("SAME MOOD", "Close to this vibe", "Same mood"),
-    NEXT_DOOR("NEXT DOOR", "Adjacent artists & styles", "Next door"),
-    GO_FAR("GO FAR", "Fresh discoveries", "Go far"),
+enum class AutoplayMood(val originReason: String) {
+    ALL("Same mood"),
+    SAME_MOOD("Same mood"),
+    NEXT_DOOR("Next door"),
+    GO_FAR("Go far"),
 }
+
+fun AutoplayMood.labelRes(): StringResource =
+    when (this) {
+        AutoplayMood.ALL -> I18nRes.string.player_autoplay_mood_all
+        AutoplayMood.SAME_MOOD -> I18nRes.string.common_origin_autoplay_same_mood
+        AutoplayMood.NEXT_DOOR -> I18nRes.string.player_autoplay_mood_next_door
+        AutoplayMood.GO_FAR -> I18nRes.string.player_autoplay_mood_go_far
+    }
+
+fun AutoplayMood.captionRes(): StringResource =
+    when (this) {
+        AutoplayMood.ALL -> I18nRes.string.player_autoplay_mood_all_caption
+        AutoplayMood.SAME_MOOD -> I18nRes.string.player_autoplay_mood_same_mood_caption
+        AutoplayMood.NEXT_DOOR -> I18nRes.string.player_autoplay_mood_next_door_caption
+        AutoplayMood.GO_FAR -> I18nRes.string.player_autoplay_mood_go_far_caption
+    }
 
 @Immutable
 data class AutoplayTrackUi(
@@ -61,19 +93,39 @@ sealed interface QueueSheetAction {
     data class PlayAutoplay(val trackId: TrackId) : QueueSheetAction
 }
 
-internal fun formatNextFromHeader(origin: PlaybackOrigin, upcomingCount: Int): String {
-    val sourceName =
+internal fun formatNextFromHeader(origin: PlaybackOrigin, upcomingCount: Int): UiText {
+    val sourceName: Any =
         when (origin) {
             is PlaybackOrigin.Playlist -> origin.name.trim().uppercase()
             is PlaybackOrigin.Album -> origin.title.trim().uppercase()
             is PlaybackOrigin.Artist -> origin.name.trim().uppercase()
-            PlaybackOrigin.LibrarySongs -> "YOUR LIBRARY"
-            PlaybackOrigin.LikedSongs -> "LIKED SONGS"
-            PlaybackOrigin.QuickPicks -> "QUICK PICKS"
-            is PlaybackOrigin.Search -> "\"${origin.query.trim().uppercase()}\""
-            is PlaybackOrigin.Autoplay -> origin.reason.trim().uppercase()
+            PlaybackOrigin.LibrarySongs ->
+                UiText.Resource(I18nRes.string.player_queue_origin_library)
+            PlaybackOrigin.LikedSongs ->
+                UiText.Resource(I18nRes.string.player_queue_origin_liked_songs)
+            PlaybackOrigin.QuickPicks -> UiText.Resource(I18nRes.string.common_origin_quick_picks)
+            is PlaybackOrigin.Search ->
+                UiText.Resource(
+                    I18nRes.string.player_queue_origin_search,
+                    origin.query.trim().uppercase(),
+                )
+            is PlaybackOrigin.Autoplay -> formatAutoplayOriginReason(origin.reason)
         }
-    return "NEXT FROM $sourceName · $upcomingCount"
+    return UiText.Resource(I18nRes.string.player_queue_next_from, sourceName, upcomingCount)
+}
+
+private fun formatAutoplayOriginReason(reason: String): Any {
+    val trimmed = reason.trim()
+    return when {
+        trimmed.isBlank() ||
+            trimmed.equals(PlaybackOrigin.DEFAULT_AUTOPLAY_REASON, ignoreCase = true) ->
+            UiText.Resource(I18nRes.string.common_origin_autoplay_same_mood)
+        trimmed.equals(AutoplayMood.NEXT_DOOR.originReason, ignoreCase = true) ->
+            UiText.Resource(I18nRes.string.player_autoplay_mood_next_door)
+        trimmed.equals(AutoplayMood.GO_FAR.originReason, ignoreCase = true) ->
+            UiText.Resource(I18nRes.string.player_autoplay_mood_go_far)
+        else -> trimmed.uppercase()
+    }
 }
 
 internal fun rankAutoplayTracks(

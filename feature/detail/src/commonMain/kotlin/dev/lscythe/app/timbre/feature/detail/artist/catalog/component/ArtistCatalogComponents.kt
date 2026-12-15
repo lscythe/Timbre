@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,20 +35,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
 import dev.lscythe.app.timbre.core.designsystem.shape.ExpressiveShapeRole
 import dev.lscythe.app.timbre.core.designsystem.shape.expressiveGlyphTileColorsFor
 import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveShape
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.asString
+import dev.lscythe.app.timbre.core.i18n.common_action_back
 import dev.lscythe.app.timbre.core.resources.icons.ChevronLeft
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import dev.lscythe.app.timbre.core.ui.GlyphPalette
 import dev.lscythe.app.timbre.core.ui.TimbreArtwork
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogTopBarTitle
+import org.jetbrains.compose.resources.stringResource
 
 private const val CATALOG_ARTIST_AVATAR_DECODE_PX = 192
 private val TopBarButtonSize = 42.dp
@@ -80,9 +84,9 @@ internal fun ArtistCatalogTopBar(
             modifier = Modifier.size(TopBarButtonSize),
         ) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(
+                PixelIcon(
                     imageVector = TimbreIcons.ChevronLeft,
-                    contentDescription = "Back",
+                    contentDescription = stringResource(I18nRes.string.common_action_back),
                     modifier = Modifier.size(22.dp).offset(x = (-1).dp),
                 )
             }
@@ -101,7 +105,7 @@ internal fun ArtistCatalogIdentityBanner(
     eyebrow: String,
     artistName: String,
     artworkUri: String?,
-    metaLine: String,
+    metaLine: UiText,
     modifier: Modifier = Modifier,
     horizontalPadding: Dp = 20.dp,
 ) {
@@ -111,6 +115,7 @@ internal fun ArtistCatalogIdentityBanner(
         remember(artistName, isDark) {
             expressiveGlyphTileColorsFor(seed = artistName, isDarkTheme = isDark)
         }
+    val resolvedMetaLine = metaLine.asString()
 
     Row(
         modifier = modifier.fillMaxWidth().padding(horizontal = horizontalPadding),
@@ -142,9 +147,9 @@ internal fun ArtistCatalogIdentityBanner(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (metaLine.isNotEmpty()) {
+            if (resolvedMetaLine.isNotEmpty()) {
                 Text(
-                    text = metaLine,
+                    text = resolvedMetaLine,
                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

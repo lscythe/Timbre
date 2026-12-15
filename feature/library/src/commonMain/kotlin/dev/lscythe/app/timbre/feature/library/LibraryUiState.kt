@@ -18,6 +18,25 @@
 package dev.lscythe.app.timbre.feature.library
 
 import androidx.compose.runtime.Immutable
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.library_playlist_made_by_all
+import dev.lscythe.app.timbre.core.i18n.library_playlist_made_by_saved
+import dev.lscythe.app.timbre.core.i18n.library_playlist_made_by_you
+import dev.lscythe.app.timbre.core.i18n.library_sort_added
+import dev.lscythe.app.timbre.core.i18n.library_sort_artist
+import dev.lscythe.app.timbre.core.i18n.library_sort_by_genre
+import dev.lscythe.app.timbre.core.i18n.library_sort_most_played
+import dev.lscythe.app.timbre.core.i18n.library_sort_most_songs
+import dev.lscythe.app.timbre.core.i18n.library_sort_title_az
+import dev.lscythe.app.timbre.core.i18n.library_sort_year
+import dev.lscythe.app.timbre.core.i18n.library_source_all
+import dev.lscythe.app.timbre.core.i18n.library_source_phone
+import dev.lscythe.app.timbre.core.i18n.library_tab_albums
+import dev.lscythe.app.timbre.core.i18n.library_tab_all
+import dev.lscythe.app.timbre.core.i18n.library_tab_artists
+import dev.lscythe.app.timbre.core.i18n.library_tab_playlists
+import dev.lscythe.app.timbre.core.i18n.library_tab_songs
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.ArtistId
 import dev.lscythe.app.timbre.core.model.PlaylistId
@@ -31,6 +50,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
+import org.jetbrains.compose.resources.StringResource
 
 /** Immutable UI snapshot rendered by the Library destination. */
 @Immutable
@@ -66,12 +86,12 @@ data class LibraryUiState(
     val scanError: String? = null,
 )
 
-enum class LibraryTab(val label: String) {
-    ALL("ALL"),
-    PLAYLISTS("PLAYLISTS"),
-    TRACKS("SONGS"),
-    ARTISTS("ARTISTS"),
-    ALBUMS("ALBUMS");
+enum class LibraryTab {
+    ALL,
+    PLAYLISTS,
+    TRACKS,
+    ARTISTS,
+    ALBUMS;
 
     companion object {
         fun fromName(name: String): LibraryTab =
@@ -79,42 +99,94 @@ enum class LibraryTab(val label: String) {
     }
 }
 
-enum class SongSortOrder(val label: String) {
-    ADDED("ADDED"),
-    TITLE("A–Z"),
-    ARTIST("ARTIST"),
+fun LibraryTab.labelRes(): StringResource =
+    when (this) {
+        LibraryTab.ALL -> I18nRes.string.library_tab_all
+        LibraryTab.PLAYLISTS -> I18nRes.string.library_tab_playlists
+        LibraryTab.TRACKS -> I18nRes.string.library_tab_songs
+        LibraryTab.ARTISTS -> I18nRes.string.library_tab_artists
+        LibraryTab.ALBUMS -> I18nRes.string.library_tab_albums
+    }
+
+enum class SongSortOrder {
+    ADDED,
+    TITLE,
+    ARTIST,
 }
 
-enum class ArtistSortOrder(val label: String) {
-    MOST_PLAYED("MOST PLAYED"),
-    NAME("A–Z"),
-    ADDED("ADDED"),
+fun SongSortOrder.labelRes(): StringResource =
+    when (this) {
+        SongSortOrder.ADDED -> I18nRes.string.library_sort_added
+        SongSortOrder.TITLE -> I18nRes.string.library_sort_title_az
+        SongSortOrder.ARTIST -> I18nRes.string.library_sort_artist
+    }
+
+enum class ArtistSortOrder {
+    MOST_PLAYED,
+    NAME,
+    ADDED,
 }
 
-enum class AlbumSortOrder(val label: String) {
-    ADDED("ADDED"),
-    TITLE("A–Z"),
-    YEAR("YEAR"),
+fun ArtistSortOrder.labelRes(): StringResource =
+    when (this) {
+        ArtistSortOrder.MOST_PLAYED -> I18nRes.string.library_sort_most_played
+        ArtistSortOrder.NAME -> I18nRes.string.library_sort_title_az
+        ArtistSortOrder.ADDED -> I18nRes.string.library_sort_added
+    }
+
+enum class AlbumSortOrder {
+    ADDED,
+    TITLE,
+    YEAR,
 }
 
-enum class PlaylistSortOrder(val label: String) {
-    BY_GENRE("BY GENRE"),
-    TITLE("A–Z"),
-    MOST_SONGS("MOST SONGS"),
+fun AlbumSortOrder.labelRes(): StringResource =
+    when (this) {
+        AlbumSortOrder.ADDED -> I18nRes.string.library_sort_added
+        AlbumSortOrder.TITLE -> I18nRes.string.library_sort_title_az
+        AlbumSortOrder.YEAR -> I18nRes.string.library_sort_year
+    }
+
+enum class PlaylistSortOrder {
+    BY_GENRE,
+    TITLE,
+    MOST_SONGS,
 }
 
-enum class PlaylistMadeByFilter(val label: String) {
-    ALL("ALL"),
-    BY_YOU("BY YOU"),
-    SAVED("SAVED"),
+fun PlaylistSortOrder.labelRes(): StringResource =
+    when (this) {
+        PlaylistSortOrder.BY_GENRE -> I18nRes.string.library_sort_by_genre
+        PlaylistSortOrder.TITLE -> I18nRes.string.library_sort_title_az
+        PlaylistSortOrder.MOST_SONGS -> I18nRes.string.library_sort_most_songs
+    }
+
+enum class PlaylistMadeByFilter {
+    ALL,
+    BY_YOU,
+    SAVED,
 }
 
-enum class LibrarySourceFilter(val label: String) {
-    ALL("ALL"),
-    JELLYFIN("JELLYFIN"),
-    NAVIDROME("NAVIDROME"),
-    PHONE("PHONE"),
+fun PlaylistMadeByFilter.labelRes(): StringResource =
+    when (this) {
+        PlaylistMadeByFilter.ALL -> I18nRes.string.library_playlist_made_by_all
+        PlaylistMadeByFilter.BY_YOU -> I18nRes.string.library_playlist_made_by_you
+        PlaylistMadeByFilter.SAVED -> I18nRes.string.library_playlist_made_by_saved
+    }
+
+enum class LibrarySourceFilter {
+    ALL,
+    JELLYFIN,
+    NAVIDROME,
+    PHONE,
 }
+
+fun LibrarySourceFilter.label(): UiText =
+    when (this) {
+        LibrarySourceFilter.ALL -> UiText.Resource(I18nRes.string.library_source_all)
+        LibrarySourceFilter.JELLYFIN -> UiText.Dynamic("JELLYFIN")
+        LibrarySourceFilter.NAVIDROME -> UiText.Dynamic("NAVIDROME")
+        LibrarySourceFilter.PHONE -> UiText.Resource(I18nRes.string.library_source_phone)
+    }
 
 /** Active drill-down filter narrowing the displayed track list. */
 @Immutable
@@ -134,7 +206,7 @@ sealed interface LibraryFilter {
 sealed interface LibraryEffect {
     data object RequestAudioPermission : LibraryEffect
 
-    data class ShowMessage(val message: String) : LibraryEffect
+    data class ShowMessage(val message: UiText) : LibraryEffect
 }
 
 @Immutable

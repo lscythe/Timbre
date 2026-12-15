@@ -58,12 +58,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.player_cd_playback_progress
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.ui.formatDurationMs
 import dev.lscythe.app.timbre.core.ui.model.AudioStreamUi
 import kotlin.math.abs
 import kotlin.math.roundToLong
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 
 private const val SCRUBBER_DOT_COUNT = 29
 private const val UNPLAYED_DOT_ALPHA = 0.28f
@@ -192,13 +195,14 @@ private fun DotMatrixTrackScrubber(
     val latestOnCommit by rememberUpdatedState(onCommit)
     val latestOnCancel by rememberUpdatedState(onCancel)
     val dragTracker = remember { DragFractionRef(fraction) }
+    val playbackProgressDescription = stringResource(I18nRes.string.player_cd_playback_progress)
 
     Canvas(
         modifier =
             modifier
                 .height(ScrubberTouchHeight)
                 .semantics {
-                    contentDescription = "Playback progress"
+                    contentDescription = playbackProgressDescription
                     progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
                 }
                 .scrubberTapInput(

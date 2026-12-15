@@ -18,7 +18,6 @@
 package dev.lscythe.app.timbre.core.navigation
 
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -40,7 +39,6 @@ internal fun playlistSharedArtworkKey(playlistId: String): String = "playlist_ar
  * Holds Compose shared-element scopes and the active transition key filter so only the single
  * tapped artwork participates in a forward/pop morph transition.
  */
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Stable
 class SharedTransitionHost(
     val sharedTransitionScope: SharedTransitionScope,
@@ -50,7 +48,6 @@ class SharedTransitionHost(
     fun isKeyActive(key: String): Boolean = activeKeyProvider() == key
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun rememberSharedTransitionHost(navigator: Navigator): SharedTransitionHost? {
     val scope = navigator.sharedTransitionScope ?: return null
@@ -65,7 +62,6 @@ fun rememberSharedTransitionHost(navigator: Navigator): SharedTransitionHost? {
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun Modifier.sharedArtistArtwork(
     artistId: String,
@@ -84,7 +80,6 @@ fun Modifier.sharedArtistArtwork(
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun Modifier.sharedAlbumArtwork(
     albumId: String,
@@ -103,7 +98,6 @@ fun Modifier.sharedAlbumArtwork(
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun Modifier.sharedPlaylistArtwork(
     playlistId: String,

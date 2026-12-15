@@ -17,7 +17,7 @@
 
 package dev.lscythe.app.timbre
 
-import android.R
+import android.R.id
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -56,12 +56,23 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             ReportDrawn()
-            TimbreApp(appGraph = appGraph, onContentReady = { isContentReady = true })
+            TimbreApp(
+                appGraph = appGraph,
+                onContentReady = { isContentReady = true },
+                onDarkThemeChange = ::applySystemBarAppearance,
+            )
+        }
+    }
+
+    private fun applySystemBarAppearance(isDarkTheme: Boolean) {
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !isDarkTheme
+            isAppearanceLightNavigationBars = !isDarkTheme
         }
     }
 
     private fun holdFirstDrawUntilContentReady() {
-        val content = findViewById<View>(R.id.content)
+        val content = findViewById<View>(id.content)
         content.viewTreeObserver.addOnPreDrawListener(
             object : ViewTreeObserver.OnPreDrawListener {
                 override fun onPreDraw(): Boolean {

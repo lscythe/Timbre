@@ -19,6 +19,7 @@ package dev.lscythe.app.timbre.feature.library.sheets
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.ArtistId
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
@@ -29,7 +30,7 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 internal fun LibraryTrackOptionsHost(
     selectedTrack: TrackUi?,
     onDismiss: () -> Unit,
-    onShowMessage: (String) -> Unit,
+    onShowMessage: (UiText) -> Unit,
     onOpenAlbum: ((AlbumId) -> Unit)?,
     onOpenArtist: ((ArtistId) -> Unit)?,
     viewModel: LibraryTrackOptionsViewModel = metroViewModel(),

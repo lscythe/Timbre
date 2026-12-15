@@ -49,7 +49,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -73,12 +72,19 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.common_action_back
+import dev.lscythe.app.timbre.core.i18n.common_cd_clear_search
+import dev.lscythe.app.timbre.core.i18n.detail_cd_close_search
+import dev.lscythe.app.timbre.core.i18n.detail_cd_search
 import dev.lscythe.app.timbre.core.resources.icons.ChevronLeft
 import dev.lscythe.app.timbre.core.resources.icons.Close
 import dev.lscythe.app.timbre.core.resources.icons.Search
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.yield
+import org.jetbrains.compose.resources.stringResource
 
 private const val SEARCH_EXPAND_MS = 320
 private const val SEARCH_COLLAPSE_MS = 260
@@ -125,7 +131,7 @@ internal fun DetailExpandingSearchTopBarRow(
             ) {
                 SearchTopBarCircleButton(
                     icon = TimbreIcons.ChevronLeft,
-                    contentDescription = "Back",
+                    contentDescription = stringResource(I18nRes.string.common_action_back),
                     isOnDarkHero = isDarkHeroStyle,
                     iconOffsetX = SearchBackOpticalOffsetX,
                     onClick = onNavigateBack,
@@ -215,7 +221,14 @@ private fun ExpandingSearchTrailingButton(
     ) { open ->
         SearchTopBarCircleButton(
             icon = if (open) TimbreIcons.Close else TimbreIcons.Search,
-            contentDescription = if (open) "Close search" else "Search",
+            contentDescription =
+                stringResource(
+                    if (open) {
+                        I18nRes.string.detail_cd_close_search
+                    } else {
+                        I18nRes.string.detail_cd_search
+                    },
+                ),
             isOnDarkHero = isOnDarkHero,
             onClick = if (open) onCloseSearch else onOpenSearch,
         )
@@ -289,7 +302,7 @@ private fun ExpandingSearchInputRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Icon(
+        PixelIcon(
             imageVector = TimbreIcons.Search,
             contentDescription = null,
             tint = colorScheme.onSurface,
@@ -312,9 +325,9 @@ private fun ExpandingSearchInputRow(
             },
         )
         if (textFieldState.text.isNotEmpty()) {
-            Icon(
+            PixelIcon(
                 imageVector = TimbreIcons.Close,
-                contentDescription = "Clear search",
+                contentDescription = stringResource(I18nRes.string.common_cd_clear_search),
                 tint = colorScheme.onSurfaceVariant,
                 modifier =
                     Modifier.size(16.dp)
@@ -370,7 +383,7 @@ private fun SearchTopBarCircleButton(
         modifier = modifier.size(SearchTopBarButtonSize),
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Icon(
+            PixelIcon(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 modifier = Modifier.size(20.dp).offset(x = iconOffsetX),

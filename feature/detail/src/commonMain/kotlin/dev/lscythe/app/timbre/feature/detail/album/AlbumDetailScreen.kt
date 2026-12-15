@@ -40,6 +40,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.asString
+import dev.lscythe.app.timbre.core.i18n.detail_album_not_found_message
+import dev.lscythe.app.timbre.core.i18n.detail_album_not_found_title
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.ui.LocalSnackbarBottomPadding
@@ -52,6 +56,7 @@ import dev.lscythe.app.timbre.feature.detail.album.component.MoreByArtistSection
 import dev.lscythe.app.timbre.feature.detail.album.component.rememberAlbumCollapsingToolbarState
 import dev.lscythe.app.timbre.feature.detail.common.DetailLoadingHeroPlaceholder
 import dev.lscythe.app.timbre.feature.detail.common.component.DetailNotFoundState
+import org.jetbrains.compose.resources.stringResource
 
 private val AlbumContentTopPadding = 16.dp
 private val AlbumContentBottomPadding = 104.dp
@@ -86,8 +91,8 @@ fun AlbumDetailScreen(
             }
             !uiState.isFound -> {
                 DetailNotFoundState(
-                    title = "ALBUM NOT FOUND",
-                    message = "This album is no longer available in your local library.",
+                    title = stringResource(I18nRes.string.detail_album_not_found_title),
+                    message = stringResource(I18nRes.string.detail_album_not_found_message),
                     onNavigateBack = actions.onNavigateBack,
                     modifier = Modifier.align(Alignment.Center),
                 )
@@ -156,8 +161,8 @@ private fun AlbumDetailScrollContent(
 
         item(key = "album_release_footer", contentType = "album_release_footer") {
             AlbumReleaseFooter(
-                primaryLine = uiState.releaseFooterPrimary,
-                secondaryLine = uiState.releaseFooterSecondary,
+                primaryLine = uiState.releaseFooterPrimary.asString(),
+                secondaryLine = uiState.releaseFooterSecondary.asString(),
             )
         }
 

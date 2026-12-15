@@ -24,6 +24,22 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.lscythe.app.timbre.core.common.AppDispatchers
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.detail_album_message_credits_coming_soon
+import dev.lscythe.app.timbre.core.i18n.detail_album_message_no_playable_songs
+import dev.lscythe.app.timbre.core.i18n.detail_album_message_removed_from_saved
+import dev.lscythe.app.timbre.core.i18n.detail_album_message_saved
+import dev.lscythe.app.timbre.core.i18n.detail_fallback_album
+import dev.lscythe.app.timbre.core.i18n.detail_fallback_album_lower
+import dev.lscythe.app.timbre.core.i18n.detail_message_added_to_queue_named
+import dev.lscythe.app.timbre.core.i18n.detail_message_already_stored_on_device
+import dev.lscythe.app.timbre.core.i18n.detail_message_downloads_coming_soon
+import dev.lscythe.app.timbre.core.i18n.detail_message_no_playable_songs_mix
+import dev.lscythe.app.timbre.core.i18n.detail_message_no_playable_songs_release
+import dev.lscythe.app.timbre.core.i18n.detail_message_playing_next_named
+import dev.lscythe.app.timbre.core.i18n.detail_message_share_coming_soon
+import dev.lscythe.app.timbre.core.i18n.detail_message_started_mix_named
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.PlaybackOrigin
 import dev.lscythe.app.timbre.core.model.SourceId
@@ -189,10 +205,18 @@ internal constructor(
                     onMessage = ::sendMessage,
                 )
             AlbumDetailAction.ShareAlbum ->
-                sendMessage("Share ${uiState.value.title.ifBlank { "Album" }} coming soon")
+                sendMessage(
+                    UiText.Resource(
+                        I18nRes.string.detail_message_share_coming_soon,
+                        albumTitleArg(uiState.value.title),
+                    ),
+                )
             AlbumDetailAction.ViewCredits ->
                 sendMessage(
-                    "Album credits for ${uiState.value.title.ifBlank { "Album" }} coming soon",
+                    UiText.Resource(
+                        I18nRes.string.detail_album_message_credits_coming_soon,
+                        albumTitleArg(uiState.value.title),
+                    ),
                 )
         }
     }
@@ -203,7 +227,7 @@ internal constructor(
     ) {
         val tracks = orderedAlbumTracks.value
         if (tracks.isEmpty()) {
-            sendMessage("No playable songs in this album")
+            sendMessage(UiText.Resource(I18nRes.string.detail_album_message_no_playable_songs))
             return
         }
         val queue = if (isShuffled) tracks.shuffled() else tracks
@@ -225,7 +249,7 @@ internal constructor(
         val tracks =
             sortAlbumTracks(allDomainTracks.value.filter { track -> track.albumId == albumId })
         if (tracks.isEmpty()) {
-            sendMessage("No playable songs in this release")
+            sendMessage(UiText.Resource(I18nRes.string.detail_message_no_playable_songs_release))
             return
         }
         val title =
@@ -246,7 +270,7 @@ internal constructor(
                 artistId = uiState.value.artistId,
             )
         if (mixQueue.isEmpty()) {
-            sendMessage("No playable songs for a mix")
+            sendMessage(UiText.Resource(I18nRes.string.detail_message_no_playable_songs_mix))
             return
         }
         val title = uiState.value.title.ifBlank { "Album" }
@@ -255,38 +279,61 @@ internal constructor(
             startIndex = 0,
             origin = PlaybackOrigin.Autoplay(reason = "$title mix"),
         )
-        sendMessage("Started $title mix")
+        sendMessage(
+            UiText.Resource(
+                I18nRes.string.detail_message_started_mix_named,
+                albumTitleArg(uiState.value.title),
+            ),
+        )
     }
 
     private fun enqueueAlbum(isPlayNext: Boolean) {
         val tracks = orderedAlbumTracks.value
         if (tracks.isEmpty()) {
-            sendMessage("No playable songs in this album")
+            sendMessage(UiText.Resource(I18nRes.string.detail_album_message_no_playable_songs))
             return
         }
-        val title = uiState.value.title.ifBlank { "Album" }
         if (playbackController.state.value.currentTrack == null) {
             playAlbumTracks(startIndex = 0, isShuffled = false)
         } else if (isPlayNext) {
             playbackController.enqueuePlayNext(tracks)
-            sendMessage("Playing $title next")
+            sendMessage(
+                UiText.Resource(
+                    I18nRes.string.detail_message_playing_next_named,
+                    albumTitleArg(uiState.value.title),
+                ),
+            )
         } else {
             playbackController.addTracksToQueue(tracks)
-            sendMessage("Added $title to queue")
+            sendMessage(
+                UiText.Resource(
+                    I18nRes.string.detail_message_added_to_queue_named,
+                    albumTitleArg(uiState.value.title),
+                ),
+            )
         }
     }
 
     private fun toggleBookmarkCurrentAlbum() {
         val albumId = selectedAlbumIdState.value ?: return
-        val title = uiState.value.title.ifBlank { "album" }
+        val titleArg: Any =
+            uiState.value.title.takeIf(String::isNotBlank)
+                ?: UiText.Resource(I18nRes.string.detail_fallback_album_lower)
         activeScope.launch {
             savedItemsRepository
                 .toggleSavedAlbum(albumId)
                 .fold(
-                    ifLeft = { error -> sendMessage(error.message) },
+                    ifLeft = { error -> sendMessage(UiText.Dynamic(error.message)) },
                     ifRight = { isSaved ->
                         sendMessage(
-                            if (isSaved) "Saved $title to library" else "Removed $title from saved",
+                            UiText.Resource(
+                                if (isSaved) {
+                                    I18nRes.string.detail_album_message_saved
+                                } else {
+                                    I18nRes.string.detail_album_message_removed_from_saved
+                                },
+                                titleArg,
+                            ),
                         )
                     },
                 )
@@ -296,15 +343,23 @@ internal constructor(
     private fun handleDownloadAction() {
         val state = uiState.value
         if (state.isLocalAlbum) {
-            sendMessage("${state.title} is already stored on this device")
+            sendMessage(
+                UiText.Resource(
+                    I18nRes.string.detail_message_already_stored_on_device,
+                    state.title,
+                ),
+            )
         } else {
-            sendMessage("Offline downloads coming soon")
+            sendMessage(UiText.Resource(I18nRes.string.detail_message_downloads_coming_soon))
         }
     }
 
-    private fun sendMessage(message: String) {
+    private fun sendMessage(message: UiText) {
         activeScope.launch(dispatchers.default) {
             effectChannel.send(AlbumDetailEffect.ShowMessage(message))
         }
     }
 }
+
+private fun albumTitleArg(title: String): Any =
+    title.takeIf(String::isNotBlank) ?: UiText.Resource(I18nRes.string.detail_fallback_album)

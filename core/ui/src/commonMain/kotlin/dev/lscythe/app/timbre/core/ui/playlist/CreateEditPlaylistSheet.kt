@@ -18,26 +18,27 @@
 package dev.lscythe.app.timbre.core.ui.playlist
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
@@ -52,8 +53,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.shape.PlaylistArtworkSpec
@@ -62,14 +65,16 @@ import dev.lscythe.app.timbre.core.designsystem.shape.PlaylistCoverColor
 import dev.lscythe.app.timbre.core.designsystem.shape.PlaylistCoverPattern
 import dev.lscythe.app.timbre.core.designsystem.shape.PlaylistCoverShape
 import dev.lscythe.app.timbre.core.designsystem.shape.PlaylistCoverTile
-import dev.lscythe.app.timbre.core.resources.icons.Close
-import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.common_playlist_action_create
+import dev.lscythe.app.timbre.core.i18n.common_playlist_action_save
+import dev.lscythe.app.timbre.core.i18n.common_playlist_edit_title
+import dev.lscythe.app.timbre.core.i18n.common_playlist_new_title
+import dev.lscythe.app.timbre.core.ui.SheetCloseButton
+import org.jetbrains.compose.resources.stringResource
 
 private const val DEFAULT_COVER_PREVIEW_SEED = "LATE BUS HOME"
 private const val DISABLED_LABEL_ALPHA = 0.7f
-private val SheetTopCorner = 28.dp
-private val CloseButtonSize = 44.dp
-private val CloseIconSize = 18.dp
 private val CoverPreviewSize = 176.dp
 private val FooterButtonHeight = 52.dp
 
@@ -132,11 +137,13 @@ fun CreateEditPlaylistSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        sheetMaxWidth = Dp.Unspecified,
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        shape = RoundedCornerShape(topStart = SheetTopCorner, topEnd = SheetTopCorner),
+        shape = RectangleShape,
         dragHandle = null,
-        modifier = modifier,
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
+        modifier = modifier.fillMaxSize(),
     ) {
         CreateEditPlaylistSheetBody(
             isEditMode = isEditMode,
@@ -179,23 +186,38 @@ private fun CreateEditPlaylistSheetBody(
     onPinnedChange: (Boolean) -> Unit,
     onSubmit: () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = Modifier.fillMaxSize().imePadding()) {
+        CreateEditPlaylistHeader(
+            title =
+                stringResource(
+                    if (isEditMode) {
+                        I18nRes.string.common_playlist_edit_title
+                    } else {
+                        I18nRes.string.common_playlist_new_title
+                    },
+                ),
+            onDismiss = onDismiss,
+        )
         CreateEditPlaylistFormContent(
-            title = if (isEditMode) "EDIT PLAYLIST" else "NEW PLAYLIST",
             artworkSpec = artworkSpec,
             nameState = nameState,
             descriptionState = descriptionState,
-            onDismiss = onDismiss,
             onShapeSelect = onShapeSelect,
             onPatternSelect = onPatternSelect,
             onColorSelect = onColorSelect,
             onPinnedChange = onPinnedChange,
-            modifier = Modifier.weight(1f, fill = false),
+            modifier = Modifier.weight(1f),
         )
         PlaylistSheetActionFooter(
-            primaryLabel = if (isEditMode) "SAVE" else "CREATE",
+            primaryLabel =
+                stringResource(
+                    if (isEditMode) {
+                        I18nRes.string.common_playlist_action_save
+                    } else {
+                        I18nRes.string.common_playlist_action_create
+                    },
+                ),
             isPrimaryEnabled = nameState.text.isNotBlank(),
-            onCancel = onDismiss,
             onConfirm = onSubmit,
         )
     }
@@ -203,11 +225,9 @@ private fun CreateEditPlaylistSheetBody(
 
 @Composable
 private fun CreateEditPlaylistFormContent(
-    title: String,
     artworkSpec: PlaylistArtworkSpec,
     nameState: TextFieldState,
     descriptionState: TextFieldState,
-    onDismiss: () -> Unit,
     onShapeSelect: (PlaylistCoverShape) -> Unit,
     onPatternSelect: (PlaylistCoverPattern) -> Unit,
     onColorSelect: (PlaylistCoverColor) -> Unit,
@@ -220,10 +240,9 @@ private fun CreateEditPlaylistFormContent(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
-                .padding(top = 20.dp, bottom = 20.dp),
+                .padding(bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        CreateEditPlaylistHeader(title = title, onDismiss = onDismiss)
         Box(
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
             contentAlignment = Alignment.Center,
@@ -262,25 +281,15 @@ private fun CreateEditPlaylistHeader(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier =
+            Modifier.fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(top = 16.dp, bottom = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier =
-                Modifier.size(CloseButtonSize)
-                    .clip(CircleShape)
-                    .border(1.dp, colorScheme.outline, CircleShape)
-                    .clickable(role = Role.Button, onClick = onDismiss),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = TimbreIcons.Close,
-                contentDescription = "Close",
-                tint = colorScheme.onSurface,
-                modifier = Modifier.size(CloseIconSize),
-            )
-        }
+        SheetCloseButton(onClick = onDismiss)
         Text(
             text = title,
             style = MaterialTheme.typography.displayMedium,
@@ -295,7 +304,6 @@ private fun CreateEditPlaylistHeader(
 internal fun PlaylistSheetActionFooter(
     primaryLabel: String,
     isPrimaryEnabled: Boolean,
-    onCancel: () -> Unit,
     onConfirm: () -> Unit,
     modifier: Modifier = Modifier,
     useAccentPrimaryFill: Boolean = false,
@@ -324,23 +332,7 @@ internal fun PlaylistSheetActionFooter(
         ) {
             Box(
                 modifier =
-                    Modifier.weight(0.38f)
-                        .height(FooterButtonHeight)
-                        .clip(CircleShape)
-                        .background(colorScheme.surfaceContainerHigh)
-                        .clickable(role = Role.Button, onClick = onCancel),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "CANCEL",
-                    style = MaterialTheme.typography.labelLarge,
-                    letterSpacing = 0.8.sp,
-                    color = colorScheme.onSurface,
-                )
-            }
-            Box(
-                modifier =
-                    Modifier.weight(0.62f)
+                    Modifier.weight(1f)
                         .height(FooterButtonHeight)
                         .clip(CircleShape)
                         .background(primaryFill)

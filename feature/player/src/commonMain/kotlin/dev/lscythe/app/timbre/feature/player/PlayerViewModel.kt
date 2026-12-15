@@ -65,8 +65,9 @@ import kotlinx.coroutines.launch
 private const val UNKNOWN_DURATION_MS = 0L
 
 /**
- * Unidirectional data flow ViewModel for playback surfaces, deriving [uiState] via Jetpack AppState
- * [transform] from [PlaybackController], [LibraryRepository], and [TimbreSettingsRepository].
+ * Unidirectional data flow ViewModel for playback surfaces, deriving [uiState] via
+ * [launchUiStateTransform] from [PlaybackController], [LibraryRepository], and
+ * [TimbreSettingsRepository].
  */
 @ContributesIntoMap(AppScope::class)
 @ViewModelKey

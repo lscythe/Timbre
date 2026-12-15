@@ -18,6 +18,12 @@
 package dev.lscythe.app.timbre.feature.player
 
 import dev.lscythe.app.timbre.core.common.AppDispatchers
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.player_playlist_save_failed
+import dev.lscythe.app.timbre.core.i18n.player_playlist_saved_count
+import dev.lscythe.app.timbre.core.i18n.player_playlist_saved_named
+import dev.lscythe.app.timbre.core.i18n.player_playlist_saved_single
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.domain.library.PlaylistRepository
 import kotlinx.coroutines.CoroutineScope
@@ -31,44 +37,85 @@ internal fun launchPlayerPlaylistAction(
     action: PlayerPlaylistAction,
 ) {
     when (action) {
-        is PlayerPlaylistAction.SaveCurrentTrackToPlaylists -> {
-            val trackId = currentTrackId ?: return
-            if (action.playlistIds.isEmpty()) return
-            scope.launch(dispatchers.default) {
-                var savedCount = 0
-                var lastError: String? = null
-                action.playlistIds.forEach { playlistId ->
-                    playlistRepository
-                        .addTracksToPlaylist(playlistId = playlistId, trackIds = listOf(trackId))
-                        .fold(
-                            ifLeft = { error -> lastError = error.message },
-                            ifRight = { savedCount += 1 },
-                        )
-                }
-                val message =
-                    when {
-                        savedCount > 1 -> "Saved to $savedCount playlists"
-                        savedCount == 1 -> "Saved to playlist"
-                        else -> lastError ?: "Unable to save to playlist"
-                    }
-                action.onComplete(message)
-            }
-        }
+        is PlayerPlaylistAction.SaveCurrentTrackToPlaylists ->
+            saveCurrentTrackToPlaylists(
+                scope = scope,
+                dispatchers = dispatchers,
+                playlistRepository = playlistRepository,
+                currentTrackId = currentTrackId,
+                action = action,
+            )
 
-        is PlayerPlaylistAction.CreatePlaylistWithCurrentTrack -> {
-            scope.launch(dispatchers.default) {
-                playlistRepository
-                    .createPlaylistWithTracks(
-                        name = action.name,
-                        trackIds = listOfNotNull(currentTrackId),
-                        description = action.description,
-                        artworkUri = action.artworkUri,
-                    )
-                    .fold(
-                        ifLeft = { error -> action.onComplete(error.message) },
-                        ifRight = { action.onComplete("Saved to \"${action.name}\"") },
-                    )
-            }
+        is PlayerPlaylistAction.CreatePlaylistWithCurrentTrack ->
+            createPlaylistWithCurrentTrack(
+                scope = scope,
+                dispatchers = dispatchers,
+                playlistRepository = playlistRepository,
+                currentTrackId = currentTrackId,
+                action = action,
+            )
+    }
+}
+
+private fun saveCurrentTrackToPlaylists(
+    scope: CoroutineScope,
+    dispatchers: AppDispatchers,
+    playlistRepository: PlaylistRepository,
+    currentTrackId: TrackId?,
+    action: PlayerPlaylistAction.SaveCurrentTrackToPlaylists,
+) {
+    val trackId = currentTrackId ?: return
+    if (action.playlistIds.isEmpty()) return
+    scope.launch(dispatchers.default) {
+        var savedCount = 0
+        var lastError: String? = null
+        action.playlistIds.forEach { playlistId ->
+            playlistRepository
+                .addTracksToPlaylist(playlistId = playlistId, trackIds = listOf(trackId))
+                .fold(
+                    ifLeft = { error -> lastError = error.message },
+                    ifRight = { savedCount += 1 },
+                )
         }
+        val message: UiText =
+            when {
+                savedCount > 1 ->
+                    UiText.Plural(
+                        I18nRes.plurals.player_playlist_saved_count,
+                        savedCount,
+                        savedCount,
+                    )
+                savedCount == 1 -> UiText.Resource(I18nRes.string.player_playlist_saved_single)
+                else ->
+                    lastError?.let(UiText::Dynamic)
+                        ?: UiText.Resource(I18nRes.string.player_playlist_save_failed)
+            }
+        action.onComplete(message)
+    }
+}
+
+private fun createPlaylistWithCurrentTrack(
+    scope: CoroutineScope,
+    dispatchers: AppDispatchers,
+    playlistRepository: PlaylistRepository,
+    currentTrackId: TrackId?,
+    action: PlayerPlaylistAction.CreatePlaylistWithCurrentTrack,
+) {
+    scope.launch(dispatchers.default) {
+        playlistRepository
+            .createPlaylistWithTracks(
+                name = action.name,
+                trackIds = listOfNotNull(currentTrackId),
+                description = action.description,
+                artworkUri = action.artworkUri,
+            )
+            .fold(
+                ifLeft = { error -> action.onComplete(UiText.Dynamic(error.message)) },
+                ifRight = {
+                    action.onComplete(
+                        UiText.Resource(I18nRes.string.player_playlist_saved_named, action.name),
+                    )
+                },
+            )
     }
 }

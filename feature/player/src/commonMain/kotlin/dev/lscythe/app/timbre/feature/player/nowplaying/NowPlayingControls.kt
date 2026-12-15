@@ -21,6 +21,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,7 +33,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -48,8 +48,21 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.player_cd_disable_shuffle
+import dev.lscythe.app.timbre.core.i18n.player_cd_enable_shuffle
+import dev.lscythe.app.timbre.core.i18n.player_cd_next_track
+import dev.lscythe.app.timbre.core.i18n.player_cd_pause
+import dev.lscythe.app.timbre.core.i18n.player_cd_play
+import dev.lscythe.app.timbre.core.i18n.player_cd_previous_track
+import dev.lscythe.app.timbre.core.i18n.player_cd_repeat_disable
+import dev.lscythe.app.timbre.core.i18n.player_cd_repeat_enable_all
+import dev.lscythe.app.timbre.core.i18n.player_cd_repeat_enable_one
+import dev.lscythe.app.timbre.core.i18n.player_dock_end_of_queue
+import dev.lscythe.app.timbre.core.i18n.player_dock_lyrics
+import dev.lscythe.app.timbre.core.i18n.player_dock_up_next
 import dev.lscythe.app.timbre.core.model.RepeatMode
 import dev.lscythe.app.timbre.core.resources.icons.Next
 import dev.lscythe.app.timbre.core.resources.icons.Pause
@@ -60,6 +73,8 @@ import dev.lscythe.app.timbre.core.resources.icons.RepeatOne
 import dev.lscythe.app.timbre.core.resources.icons.Shuffle
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import dev.lscythe.app.timbre.feature.player.miniplayer.PlayerSheetMorphBridge
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 private val TransportClusterSpacing = 8.dp
 private val TransportSkipWidth = 64.dp
@@ -121,7 +136,14 @@ internal fun NowPlayingTransportRow(
     ) {
         TransportModeIconButton(
             icon = TimbreIcons.Shuffle,
-            contentDescription = if (isShuffled) "Disable shuffle" else "Enable shuffle",
+            contentDescription =
+                stringResource(
+                    if (isShuffled) {
+                        I18nRes.string.player_cd_disable_shuffle
+                    } else {
+                        I18nRes.string.player_cd_enable_shuffle
+                    },
+                ),
             isActive = isShuffled,
             onClick = onToggleShuffle,
         )
@@ -136,7 +158,7 @@ internal fun NowPlayingTransportRow(
 
         TransportModeIconButton(
             icon = repeatIcon,
-            contentDescription = repeatModeContentDescription(repeatMode),
+            contentDescription = stringResource(repeatModeContentDescriptionRes(repeatMode)),
             isActive = repeatMode != RepeatMode.OFF,
             onClick = onCycleRepeatMode,
         )
@@ -159,7 +181,7 @@ private fun ExpressiveTransportCluster(
     ) {
         ExpressiveSkipButton(
             icon = TimbreIcons.Previous,
-            contentDescription = "Previous track",
+            contentDescription = stringResource(I18nRes.string.player_cd_previous_track),
             shape = PrevButtonShape,
             onClick = onSkipPrevious,
         )
@@ -172,7 +194,7 @@ private fun ExpressiveTransportCluster(
 
         ExpressiveSkipButton(
             icon = TimbreIcons.Next,
-            contentDescription = "Next track",
+            contentDescription = stringResource(I18nRes.string.player_cd_next_track),
             shape = NextButtonShape,
             onClick = onSkipNext,
         )
@@ -212,9 +234,16 @@ private fun ExpressivePlayPauseButton(
                 .graphicsLayer { alpha = if (isHidingSharedPlay) 0f else 1f },
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(
+            PixelIcon(
                 imageVector = if (isPlaying) TimbreIcons.Pause else TimbreIcons.PlayFilled,
-                contentDescription = if (isPlaying) "Pause" else "Play",
+                contentDescription =
+                    stringResource(
+                        if (isPlaying) {
+                            I18nRes.string.player_cd_pause
+                        } else {
+                            I18nRes.string.player_cd_play
+                        },
+                    ),
                 modifier = Modifier.size(TransportPlayIconSize),
             )
         }
@@ -261,7 +290,7 @@ private fun LyricsDockPill(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = "LYRICS",
+                text = stringResource(I18nRes.string.player_dock_lyrics),
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                 maxLines = 1,
             )
@@ -294,13 +323,13 @@ private fun UpNextQueuePill(
             horizontalArrangement = Arrangement.spacedBy(BottomDockUpNextSpacing),
         ) {
             Text(
-                text = "UP NEXT",
+                text = stringResource(I18nRes.string.player_dock_up_next),
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
             )
             Text(
-                text = nextTrackTitle ?: "End of queue",
+                text = nextTrackTitle ?: stringResource(I18nRes.string.player_dock_end_of_queue),
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 color =
                     if (nextTrackTitle != null) {
@@ -309,8 +338,14 @@ private fun UpNextQueuePill(
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
+                softWrap = false,
+                modifier =
+                    Modifier.weight(1f)
+                        .basicMarquee(
+                            iterations = Int.MAX_VALUE,
+                            initialDelayMillis = MARQUEE_INITIAL_DELAY_MS,
+                            repeatDelayMillis = MARQUEE_REPEAT_DELAY_MS,
+                        ),
             )
             QueueCountBadge(count = queueBadgeCount)
         }
@@ -354,7 +389,7 @@ private fun ExpressiveSkipButton(
         modifier = modifier.size(width = TransportSkipWidth, height = TransportButtonHeight),
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(
+            PixelIcon(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 modifier = Modifier.size(TransportSkipIconSize),
@@ -385,7 +420,7 @@ private fun TransportModeIconButton(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(TransportActiveDotSpacing),
         ) {
-            Icon(
+            PixelIcon(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 tint = if (isActive) activeColor else inactiveColor,
@@ -400,9 +435,9 @@ private fun TransportModeIconButton(
     }
 }
 
-private fun repeatModeContentDescription(repeatMode: RepeatMode): String =
+private fun repeatModeContentDescriptionRes(repeatMode: RepeatMode): StringResource =
     when (repeatMode) {
-        RepeatMode.OFF -> "Enable repeat all"
-        RepeatMode.ALL -> "Enable repeat one"
-        RepeatMode.ONE -> "Disable repeat"
+        RepeatMode.OFF -> I18nRes.string.player_cd_repeat_enable_all
+        RepeatMode.ALL -> I18nRes.string.player_cd_repeat_enable_one
+        RepeatMode.ONE -> I18nRes.string.player_cd_repeat_disable
     }

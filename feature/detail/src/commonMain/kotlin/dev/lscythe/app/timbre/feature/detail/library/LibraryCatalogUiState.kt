@@ -18,6 +18,14 @@
 package dev.lscythe.app.timbre.feature.detail.library
 
 import androidx.compose.runtime.Immutable
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.detail_sort_album
+import dev.lscythe.app.timbre.core.i18n.detail_sort_artist
+import dev.lscythe.app.timbre.core.i18n.detail_sort_most_played
+import dev.lscythe.app.timbre.core.i18n.detail_sort_recent
+import dev.lscythe.app.timbre.core.i18n.detail_sort_title_az
+import dev.lscythe.app.timbre.core.i18n.detail_sort_year
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.ui.model.ArtistUi
@@ -26,40 +34,63 @@ import dev.lscythe.app.timbre.feature.detail.artist.DiscographyFilter
 import dev.lscythe.app.timbre.feature.detail.common.ArtistReleaseUi
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import org.jetbrains.compose.resources.StringResource
 
-enum class LibraryCatalogSongSort(val label: String) {
-    RECENT("RECENT"),
-    TITLE_AZ("A–Z"),
-    ARTIST("ARTIST"),
-    ALBUM("ALBUM"),
+enum class LibraryCatalogSongSort {
+    RECENT,
+    TITLE_AZ,
+    ARTIST,
+    ALBUM,
 }
 
-enum class LibraryCatalogAlbumSort(val label: String) {
-    RECENT("RECENT"),
-    TITLE_AZ("A–Z"),
-    YEAR("YEAR"),
+fun LibraryCatalogSongSort.labelRes(): StringResource =
+    when (this) {
+        LibraryCatalogSongSort.RECENT -> I18nRes.string.detail_sort_recent
+        LibraryCatalogSongSort.TITLE_AZ -> I18nRes.string.detail_sort_title_az
+        LibraryCatalogSongSort.ARTIST -> I18nRes.string.detail_sort_artist
+        LibraryCatalogSongSort.ALBUM -> I18nRes.string.detail_sort_album
+    }
+
+enum class LibraryCatalogAlbumSort {
+    RECENT,
+    TITLE_AZ,
+    YEAR,
 }
 
-enum class LibraryCatalogArtistSort(val label: String) {
-    MOST_PLAYED("MOST PLAYED"),
-    NAME_AZ("A–Z"),
-    RECENT("RECENT"),
+fun LibraryCatalogAlbumSort.labelRes(): StringResource =
+    when (this) {
+        LibraryCatalogAlbumSort.RECENT -> I18nRes.string.detail_sort_recent
+        LibraryCatalogAlbumSort.TITLE_AZ -> I18nRes.string.detail_sort_title_az
+        LibraryCatalogAlbumSort.YEAR -> I18nRes.string.detail_sort_year
+    }
+
+enum class LibraryCatalogArtistSort {
+    MOST_PLAYED,
+    NAME_AZ,
+    RECENT,
 }
+
+fun LibraryCatalogArtistSort.labelRes(): StringResource =
+    when (this) {
+        LibraryCatalogArtistSort.MOST_PLAYED -> I18nRes.string.detail_sort_most_played
+        LibraryCatalogArtistSort.NAME_AZ -> I18nRes.string.detail_sort_title_az
+        LibraryCatalogArtistSort.RECENT -> I18nRes.string.detail_sort_recent
+    }
 
 @Immutable
 data class LibraryCatalogSongUi(
     val rank: Int,
     val track: TrackUi,
     val subtitle: String,
-    val groupHeader: String?,
+    val groupHeader: UiText?,
     val formattedPlayCount: String?,
 )
 
 @Immutable
 data class LibraryCatalogUiState(
-    val songsMetaLine: String = "",
-    val albumsMetaLine: String = "",
-    val artistsMetaLine: String = "",
+    val songsMetaLine: UiText = UiText.Dynamic(""),
+    val albumsMetaLine: UiText = UiText.Dynamic(""),
+    val artistsMetaLine: UiText = UiText.Dynamic(""),
     val totalSongCount: Int = 0,
     val likedSongCount: Int = 0,
     val totalReleaseCount: Int = 0,
@@ -83,7 +114,7 @@ data class LibraryCatalogUiState(
 )
 
 sealed interface LibraryCatalogEffect {
-    data class ShowMessage(val message: String) : LibraryCatalogEffect
+    data class ShowMessage(val message: UiText) : LibraryCatalogEffect
 }
 
 sealed interface LibraryCatalogAction {

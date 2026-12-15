@@ -28,6 +28,10 @@ import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.common.AppError
 import dev.lscythe.app.timbre.core.database.JvmDatabaseDriverFactory
 import dev.lscythe.app.timbre.core.database.createTimbreDatabase
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.detail_release_kind_ep
+import dev.lscythe.app.timbre.core.i18n.detail_song_count_upper
 import dev.lscythe.app.timbre.core.model.AudioDeviceCapabilities
 import dev.lscythe.app.timbre.core.model.PlaybackOrigin
 import dev.lscythe.app.timbre.core.preferences.TimbreSettings
@@ -58,7 +62,7 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -93,8 +97,13 @@ class AlbumDetailViewModelTest :
                         val state = harness.viewModel.uiState.value
                         state.title shouldBe "Low Tide Radio"
                         state.artistName shouldBe "Marlowe Fen"
-                        state.releaseEyebrow shouldBe "EP · 2024"
-                        state.heroMetaLine shouldContain "3 SONGS"
+                        state.releaseEyebrow shouldBe
+                            UiText.Joined(
+                                UiText.Resource(I18nRes.string.detail_release_kind_ep),
+                                UiText.Dynamic("2024"),
+                            )
+                        state.heroMetaLine.shouldBeInstanceOf<UiText.Joined>().parts shouldContain
+                            UiText.Plural(I18nRes.plurals.detail_song_count_upper, 3, 3)
                         state.tracks.map { it.track.title } shouldContainExactly
                             listOf("Harbour Lights", "Night Ferry", "Last Bus Home")
                         state.tracks.map { it.displayNumber } shouldContainExactly listOf(1, 2, 1)
@@ -200,7 +209,6 @@ class AlbumDetailViewModelTest :
         }
     })
 
-@OptIn(ExperimentalCoroutinesApi::class)
 private fun TestScope.createAlbumHarness(): AlbumDetailTestHarness {
     val dispatcher = StandardTestDispatcher(testScheduler)
     val dispatchers = AlbumTestDispatchers(dispatcher)

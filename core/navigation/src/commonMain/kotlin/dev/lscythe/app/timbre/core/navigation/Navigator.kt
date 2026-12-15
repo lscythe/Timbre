@@ -17,11 +17,9 @@
 
 package dev.lscythe.app.timbre.core.navigation
 
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.navigation3.runtime.NavKey
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 class Navigator(
     val state: NavigationState,
     val sharedTransitionScope: SharedTransitionScope? = null,

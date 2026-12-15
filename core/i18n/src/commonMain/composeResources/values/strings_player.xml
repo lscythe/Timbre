@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 Lscythe
+
+     This program is free software: you can redistribute it and/or modify
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation, either version 3 of the License, or
+     (at your option) any later version.
+
+     This program is distributed in the hope that it will be useful,
+     but WITHOUT ANY WARRANTY; without even the implied warranty of
+     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+     GNU General Public License for more details.
+
+     You should have received a copy of the GNU General Public License
+     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+-->
+<resources>
+    <string name="player_artwork_mode_visual">VISUAL</string>
+
+    <string name="player_empty_title">Nothing playing</string>
+    <string name="player_empty_subtitle">Pick a track from your library to start playback.</string>
+
+    <string name="player_cd_more_options">More options</string>
+    <string name="player_cd_add_to_favorites">Add to favorites</string>
+    <string name="player_cd_remove_from_favorites">Remove from favorites</string>
+    <string name="player_cd_enable_shuffle">Enable shuffle</string>
+    <string name="player_cd_disable_shuffle">Disable shuffle</string>
+    <string name="player_cd_repeat_enable_all">Enable repeat all</string>
+    <string name="player_cd_repeat_enable_one">Enable repeat one</string>
+    <string name="player_cd_repeat_disable">Disable repeat</string>
+    <string name="player_cd_previous_track">Previous track</string>
+    <string name="player_cd_next_track">Next track</string>
+    <string name="player_cd_play">Play</string>
+    <string name="player_cd_pause">Pause</string>
+    <string name="player_cd_playback_progress">Playback progress</string>
+    <string name="player_cd_remove_from_queue">Remove %1$s</string>
+    <string name="player_cd_reorder_track">Reorder %1$s</string>
+    <string name="player_cd_add_to_queue">Add %1$s to queue</string>
+
+    <string name="player_dock_lyrics">LYRICS</string>
+    <string name="player_dock_up_next">UP NEXT</string>
+    <string name="player_dock_end_of_queue">End of queue</string>
+
+    <string name="player_mini_live">LIVE</string>
+
+    <string name="player_options_title">OPTIONS</string>
+    <string name="player_option_save_to_playlist">Save to playlist</string>
+    <string name="player_option_share">Share</string>
+    <string name="player_option_view_song_credits">View song credits</string>
+    <string name="player_option_audio_details">Audio details</string>
+
+    <string name="player_message_lyrics_coming_soon">Synced lyrics coming soon</string>
+    <string name="player_message_added_to_queue">Added to queue</string>
+    <string name="player_message_audio_details_copied">Audio details copied</string>
+    <string name="player_message_playlists_coming_soon">Playlists coming soon</string>
+    <string name="player_message_share_coming_soon">Share coming soon</string>
+    <string name="player_message_downloads_coming_soon">Offline downloads coming soon</string>
+    <string name="player_message_album_view_coming_soon">Album view coming soon</string>
+    <string name="player_message_artist_view_coming_soon">Artist view coming soon</string>
+    <string name="player_message_song_credits_coming_soon">Song credits coming soon</string>
+    <string name="player_message_speed_dial_coming_soon">Speed dial pins coming soon</string>
+
+    <string name="player_playlist_saved_single">Saved to playlist</string>
+    <plurals name="player_playlist_saved_count">
+        <item quantity="one">Saved to %1$d playlist</item>
+        <item quantity="other">Saved to %1$d playlists</item>
+    </plurals>
+    <string name="player_playlist_save_failed">Unable to save to playlist</string>
+    <string name="player_playlist_saved_named">Saved to &quot;%1$s&quot;</string>
+
+    <string name="player_queue_title">UP NEXT</string>
+    <string name="player_queue_now_playing">NOW PLAYING</string>
+    <string name="player_queue_empty">Queue is empty</string>
+    <string name="player_queue_next_from">NEXT FROM %1$s · %2$d</string>
+    <string name="player_queue_origin_library">YOUR LIBRARY</string>
+    <string name="player_queue_origin_liked_songs">LIKED SONGS</string>
+    <string name="player_queue_origin_search">&quot;%1$s&quot;</string>
+
+    <string name="player_autoplay_title">Autoplay</string>
+    <string name="player_autoplay_subtitle">Keep playing similar songs when the queue ends</string>
+    <string name="player_autoplay_section_header">THEN AUTOPLAY · %1$s</string>
+    <string name="player_autoplay_mood_all">ALL</string>
+    <string name="player_autoplay_mood_next_door">NEXT DOOR</string>
+    <string name="player_autoplay_mood_go_far">GO FAR</string>
+    <string name="player_autoplay_mood_all_caption">A bit of everything</string>
+    <string name="player_autoplay_mood_same_mood_caption">Close to this vibe</string>
+    <string name="player_autoplay_mood_next_door_caption">Adjacent artists &amp; styles</string>
+    <string name="player_autoplay_mood_go_far_caption">Fresh discoveries</string>
+
+    <string name="player_audio_details_title">AUDIO DETAILS</string>
+    <string name="player_audio_details_copy">COPY DETAILS</string>
+    <string name="player_audio_details_bit_perfect_title">Bit-perfect mode</string>
+    <string name="player_audio_details_bit_perfect_subtitle">Skip EQ, effects and resampling</string>
+    <string name="player_audio_details_guide_title">WHAT THESE MEAN</string>
+    <string name="player_audio_details_signal_path">SIGNAL PATH</string>
+    <string name="player_audio_details_delivery">DELIVERY</string>
+    <string name="player_audio_details_output_level">OUTPUT LEVEL</string>
+    <string name="player_audio_details_meter_idle">IDLE</string>
+    <string name="player_audio_details_meter_peak">%1$s dBFS PEAK</string>
+    <string name="player_audio_details_file">FILE</string>
+    <string name="player_audio_details_headline_stream">AUDIO STREAM</string>
+    <string name="player_audio_details_status_pending">STREAM DETAILS</string>
+    <string name="player_audio_details_desc_pending">Playback stream metadata will appear as soon as the audio engine prepares this track.</string>
+    <string name="player_audio_details_status_bit_perfect">BIT-PERFECT · BYPASS</string>
+    <string name="player_audio_details_desc_bit_perfect">EQ, effects, and resampling are bypassed to keep the lossless signal untouched.</string>
+    <string name="player_audio_details_status_resampled">PROCESSED · NOT BIT-PERFECT</string>
+    <string name="player_audio_details_desc_resampled">The file is lossless, but the device's 48 kHz mixer resamples it on the way out.</string>
+    <string name="player_audio_details_status_system_mixer">PROCESSED · SYSTEM MIXER</string>
+    <string name="player_audio_details_desc_system_mixer">The file is lossless and plays through the device's standard audio output mixer.</string>
+    <string name="player_audio_details_status_lossy">LOSSY · DECODED TO PCM</string>
+    <string name="player_audio_details_desc_lossy">Compressed %1$s stream decoded cleanly to PCM for playback.</string>
+    <string name="player_audio_details_bitrate">BITRATE</string>
+    <string name="player_audio_details_bitrate_live">BITRATE · LIVE</string>
+    <string name="player_audio_details_bitrate_caption_unknown">KBPS · UNKNOWN</string>
+    <string name="player_audio_details_bitrate_caption_variable">KBPS · VARIABLE</string>
+    <string name="player_audio_details_bitrate_caption_constant">KBPS · CONSTANT</string>
+    <string name="player_audio_details_delivery_local">LOCAL</string>
+    <string name="player_audio_details_delivery_stream">STREAM</string>
+    <string name="player_audio_details_delivery_direct_file">DIRECT FILE</string>
+    <string name="player_audio_details_delivery_network">NETWORK</string>
+    <string name="player_audio_details_decoder_platform">Platform decoder</string>
+    <string name="player_audio_details_decoder_ffmpeg">FFmpeg decoder</string>
+    <string name="player_audio_details_decoder_external">External decoder</string>
+    <string name="player_audio_details_decoder_generic">Audio decoder</string>
+    <string name="player_audio_details_stage_decode">DECODE</string>
+    <string name="player_audio_details_decode_float">32-bit float</string>
+    <string name="player_audio_details_stage_eq_effects">EQ + EFFECTS</string>
+    <string name="player_audio_details_eq_skipped">Audio lab · Skipped</string>
+    <string name="player_audio_details_eq_flat">Audio lab · Flat</string>
+    <string name="player_audio_details_state_bypass">BYPASS</string>
+    <string name="player_audio_details_state_off">OFF</string>
+    <string name="player_audio_details_stage_resample">RESAMPLE</string>
+    <string name="player_audio_details_native_sample_rate">Native sample rate</string>
+    <string name="player_audio_details_state_system">SYSTEM</string>
+    <string name="player_audio_details_state_none">NONE</string>
+    <string name="player_audio_details_stage_output">OUTPUT</string>
+    <string name="player_audio_details_device_audio_mixer">Device audio mixer</string>
+    <string name="player_audio_details_spec_codec">Codec</string>
+    <string name="player_audio_details_spec_container">Container</string>
+    <string name="player_audio_details_spec_sample_rate">Sample rate</string>
+    <string name="player_audio_details_spec_bit_depth">Bit depth</string>
+    <string name="player_audio_details_spec_channels">Channels</string>
+    <string name="player_audio_details_spec_bitrate">Bitrate</string>
+    <string name="player_audio_details_spec_file_size">File size</string>
+    <string name="player_audio_details_spec_source">Source</string>
+    <string name="player_audio_details_spec_delivery">Delivery</string>
+    <string name="player_audio_details_spec_path">Path</string>
+    <string name="player_audio_details_spec_line">%1$s: %2$s</string>
+    <string name="player_audio_details_bit_depth_lossy">N/A (lossy)</string>
+    <string name="player_audio_details_bit_depth_value">%1$d-bit</string>
+    <string name="player_audio_details_channels_mono">1 · mono</string>
+    <string name="player_audio_details_channels_stereo">2 · stereo</string>
+    <string name="player_audio_details_channels_other">%1$d ch</string>
+    <string name="player_audio_details_bitrate_avg_vbr">%1$s kbps avg · VBR</string>
+    <string name="player_audio_details_source_local">Local library</string>
+    <string name="player_audio_details_source_unknown">Unknown</string>
+    <string name="player_audio_details_delivery_spec_file">Direct file</string>
+    <string name="player_audio_details_delivery_spec_stream">Direct stream</string>
+    <string name="player_audio_details_guide_codec_desc">The audio file type. FLAC and ALAC are lossless; MP3, AAC and Opus are compressed and lose some quality.</string>
+    <string name="player_audio_details_guide_rate_title">Bit depth &amp; sample rate</string>
+    <string name="player_audio_details_guide_rate_desc">CD quality is 16/44.1, so anything above counts as hi-res. Lossy files have no real bit depth, so they show only the rate, like &quot;44.1 kHz&quot;.</string>
+    <string name="player_audio_details_guide_bitrate_desc">Kilobits of audio data per second. Higher is usually better. For FLAC and Opus it varies with the music, which is why the number moves a little.</string>
+
+    <string name="player_error_could_not_play_track">Couldn't play “%1$s”. %2$s</string>
+    <string name="player_error_could_not_play_current">Couldn't play this track. %1$s</string>
+    <string name="player_error_reason_missing_file">The file is missing or its storage isn't connected.</string>
+    <string name="player_error_reason_no_access">Timbre doesn't have access to it.</string>
+    <string name="player_error_reason_source_unreachable">Its source couldn't be reached.</string>
+    <string name="player_error_reason_source_not_installed">Its source isn't installed.</string>
+    <string name="player_error_reason_unsupported_format">Its format isn't supported on this device.</string>
+    <string name="player_error_reason_unreadable_audio">The audio couldn't be read.</string>
+    <string name="player_error_reason_generic">Something went wrong.</string>
+    <string name="player_error_reason_no_source">It has no playable source.</string>
+</resources>

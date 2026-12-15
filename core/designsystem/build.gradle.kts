@@ -23,6 +23,7 @@ plugins {
 kotlin {
     sourceSets {
         commonMain.dependencies {
+            api(project(":core:i18n"))
             api(project(":core:model"))
             api(project(":core:resources"))
             api(libs.compose.material3.adaptive)

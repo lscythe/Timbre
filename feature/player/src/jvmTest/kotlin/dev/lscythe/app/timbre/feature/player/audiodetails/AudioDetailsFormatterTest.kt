@@ -17,6 +17,21 @@
 
 package dev.lscythe.app.timbre.feature.player.audiodetails
 
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.common_quality_hi_res_lossless
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_bit_depth_lossy
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_bit_depth_value
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_bitrate_caption_variable
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_bitrate_live
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_delivery_local
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_native_sample_rate
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_spec_bit_depth
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_spec_line
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_spec_sample_rate
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_state_bypass
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_status_bit_perfect
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_status_resampled
 import dev.lscythe.app.timbre.core.model.AudioQuality
 import dev.lscythe.app.timbre.core.model.AudioStreamInfo
 import dev.lscythe.app.timbre.core.model.DecoderKind
@@ -26,8 +41,9 @@ import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.model.TrackSource
 import dev.lscythe.app.timbre.core.ui.model.toUi
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 
 class AudioDetailsFormatterTest :
     FunSpec({
@@ -76,22 +92,40 @@ class AudioDetailsFormatterTest :
                     stream = hiResFlacUi,
                     isBitPerfectEnabled = false,
                 )
-            processed.heroHeadline shouldBe "HI-RES LOSSLESS"
-            processed.heroStatus shouldBe "PROCESSED · NOT BIT-PERFECT"
-            processed.bitrateTitle shouldBe "BITRATE · LIVE"
+            processed.heroHeadline shouldBe
+                UiText.Resource(I18nRes.string.common_quality_hi_res_lossless)
+            processed.heroStatus shouldBe
+                UiText.Resource(I18nRes.string.player_audio_details_status_resampled)
+            processed.bitrateTitle shouldBe
+                UiText.Resource(I18nRes.string.player_audio_details_bitrate_live)
             processed.bitrateValue shouldBe "2,669"
-            processed.bitrateCaption shouldBe "KBPS · VARIABLE"
-            processed.deliveryValue shouldBe "LOCAL"
+            processed.bitrateCaption shouldBe
+                UiText.Resource(I18nRes.string.player_audio_details_bitrate_caption_variable)
+            processed.deliveryValue shouldBe
+                UiText.Resource(I18nRes.string.player_audio_details_delivery_local)
             processed.signalPath.size shouldBe 5
-            processed.signalPath[0].trailingValue shouldBe "FLAC 24/96"
-            processed.signalPath[3].subtitle shouldBe "96 → 48 kHz"
+            processed.signalPath[0].trailingValue shouldBe UiText.Dynamic("FLAC 24/96")
+            processed.signalPath[3].subtitle shouldBe UiText.Dynamic("96 → 48 kHz")
             processed.guideItems.size shouldBe 3
             processed.guideItems[0].token shouldBe "FLAC"
             processed.guideItems[1].token shouldBe "24/96"
             processed.guideItems[2].token shouldBe "2,669 KBPS"
-            processed.copyableSummary shouldContain "Harbour Lights · Marlowe Fen"
-            processed.copyableSummary shouldContain "Sample rate: 96 kHz"
-            processed.copyableSummary shouldContain "Bit depth: 24-bit"
+
+            val summary = processed.copyableSummary.shouldBeInstanceOf<UiText.Joined>()
+            summary.separator shouldBe "\n"
+            summary.parts shouldContain UiText.Dynamic("Harbour Lights · Marlowe Fen")
+            summary.parts shouldContain
+                UiText.Resource(
+                    I18nRes.string.player_audio_details_spec_line,
+                    UiText.Resource(I18nRes.string.player_audio_details_spec_sample_rate),
+                    UiText.Dynamic("96 kHz"),
+                )
+            summary.parts shouldContain
+                UiText.Resource(
+                    I18nRes.string.player_audio_details_spec_line,
+                    UiText.Resource(I18nRes.string.player_audio_details_spec_bit_depth),
+                    UiText.Resource(I18nRes.string.player_audio_details_bit_depth_value, 24),
+                )
 
             val bitPerfect =
                 AudioDetailsFormatter.buildUiModel(
@@ -99,10 +133,13 @@ class AudioDetailsFormatterTest :
                     stream = hiResFlacUi,
                     isBitPerfectEnabled = true,
                 )
-            bitPerfect.heroStatus shouldBe "BIT-PERFECT · BYPASS"
-            bitPerfect.signalPath[2].trailingValue shouldBe "BYPASS"
-            bitPerfect.signalPath[3].subtitle shouldBe "Native sample rate"
-            bitPerfect.signalPath[4].trailingValue shouldBe "24-bit / 96 kHz"
+            bitPerfect.heroStatus shouldBe
+                UiText.Resource(I18nRes.string.player_audio_details_status_bit_perfect)
+            bitPerfect.signalPath[2].trailingValue shouldBe
+                UiText.Resource(I18nRes.string.player_audio_details_state_bypass)
+            bitPerfect.signalPath[3].subtitle shouldBe
+                UiText.Resource(I18nRes.string.player_audio_details_native_sample_rate)
+            bitPerfect.signalPath[4].trailingValue shouldBe UiText.Dynamic("24-bit / 96 kHz")
         }
 
         test("omits bit depth for lossy streams and shows rate-only token in guide") {
@@ -124,7 +161,11 @@ class AudioDetailsFormatterTest :
                     stream = lossyUi,
                     isBitPerfectEnabled = false,
                 )
-            details.fileSpecs.first { it.label == "Bit depth" }.value shouldBe "N/A (lossy)"
+            details.fileSpecs
+                .first {
+                    it.label == UiText.Resource(I18nRes.string.player_audio_details_spec_bit_depth)
+                }
+                .value shouldBe UiText.Resource(I18nRes.string.player_audio_details_bit_depth_lossy)
             details.guideItems[1].token shouldBe "44.1 kHz"
         }
     })

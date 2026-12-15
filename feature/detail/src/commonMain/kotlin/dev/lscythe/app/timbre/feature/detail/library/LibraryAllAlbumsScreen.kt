@@ -20,6 +20,8 @@ package dev.lscythe.app.timbre.feature.detail.library
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,12 +49,12 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -69,8 +71,23 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
 import dev.lscythe.app.timbre.core.designsystem.shape.ExpressiveShapeRole
 import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveShape
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.asString
+import dev.lscythe.app.timbre.core.i18n.detail_cd_play_item
+import dev.lscythe.app.timbre.core.i18n.detail_eyebrow_your_collection
+import dev.lscythe.app.timbre.core.i18n.detail_eyebrow_your_library
+import dev.lscythe.app.timbre.core.i18n.detail_filter_chip_count
+import dev.lscythe.app.timbre.core.i18n.detail_filter_section_sort
+import dev.lscythe.app.timbre.core.i18n.detail_filter_section_type
+import dev.lscythe.app.timbre.core.i18n.detail_filter_show_releases
+import dev.lscythe.app.timbre.core.i18n.detail_filter_title_albums
+import dev.lscythe.app.timbre.core.i18n.detail_library_albums_search_placeholder
+import dev.lscythe.app.timbre.core.i18n.detail_library_all_albums_title
+import dev.lscythe.app.timbre.core.i18n.detail_release_count_upper
+import dev.lscythe.app.timbre.core.i18n.detail_section_albums
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.navigation.sharedAlbumArtwork
@@ -81,6 +98,7 @@ import dev.lscythe.app.timbre.core.ui.LocalSnackbarBottomPadding
 import dev.lscythe.app.timbre.core.ui.TimbreArtwork
 import dev.lscythe.app.timbre.core.ui.TrackScrollJank
 import dev.lscythe.app.timbre.feature.detail.artist.DiscographyFilter
+import dev.lscythe.app.timbre.feature.detail.artist.labelRes
 import dev.lscythe.app.timbre.feature.detail.common.ArtistReleaseUi
 import dev.lscythe.app.timbre.feature.detail.common.DetailExpandingSearchTopBarRow
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogFilterButton
@@ -90,8 +108,9 @@ import dev.lscythe.app.timbre.feature.detail.common.component.CatalogOutlineChip
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogTopBarTitle
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogViewMode
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogViewModeToggle
-import dev.lscythe.app.timbre.feature.detail.common.formatDetailCountLabel
 import kotlinx.collections.immutable.toImmutableList
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 private const val LIBRARY_ALBUM_GRID_DECODE_PX = 384
 private const val LIBRARY_ALBUM_LIST_DECODE_PX = 192
@@ -120,7 +139,8 @@ fun LibraryAllAlbumsScreen(
             DetailExpandingSearchTopBarRow(
                 isSearchOpen = isSearchVisible,
                 query = uiState.albumSearchQuery,
-                placeholder = "Search library albums",
+                placeholder =
+                    stringResource(I18nRes.string.detail_library_albums_search_placeholder),
                 onQueryChange = { q -> onAction(LibraryCatalogAction.UpdateAlbumSearch(q)) },
                 onOpenSearch = { isSearchOpen = true },
                 onCloseSearch = {
@@ -131,7 +151,10 @@ fun LibraryAllAlbumsScreen(
                 modifier =
                     Modifier.statusBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
-                CatalogTopBarTitle(title = "Albums", subtitle = "YOUR LIBRARY")
+                CatalogTopBarTitle(
+                    title = stringResource(I18nRes.string.detail_section_albums),
+                    subtitle = stringResource(I18nRes.string.detail_eyebrow_your_library),
+                )
             }
 
             if (viewMode == CatalogViewMode.GRID) {
@@ -286,7 +309,12 @@ private fun LibraryAlbumsHeaderBlock(
     onOpenFilter: () -> Unit,
     onAction: (LibraryCatalogAction) -> Unit,
 ) {
-    val countLabel = formatDetailCountLabel(uiState.releases.size, "RELEASE", "RELEASES")
+    val countLabel =
+        pluralStringResource(
+            I18nRes.plurals.detail_release_count_upper,
+            uiState.releases.size,
+            uiState.releases.size,
+        )
     val hasCustom =
         uiState.albumSort != LibraryCatalogAlbumSort.RECENT ||
             uiState.albumFilter != DiscographyFilter.ALL
@@ -305,7 +333,7 @@ private fun LibraryAlbumsHeaderBlock(
                         .background(MaterialTheme.colorScheme.onSurface),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
+                PixelIcon(
                     imageVector = TimbreIcons.Album,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.surface,
@@ -317,19 +345,19 @@ private fun LibraryAlbumsHeaderBlock(
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 Text(
-                    text = "YOUR COLLECTION",
+                    text = stringResource(I18nRes.string.detail_eyebrow_your_collection),
                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.3.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                 )
                 Text(
-                    text = "ALL ALBUMS",
+                    text = stringResource(I18nRes.string.detail_library_all_albums_title),
                     style = MaterialTheme.typography.displaySmall.copy(fontSize = 24.sp),
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                 )
                 Text(
-                    text = uiState.albumsMetaLine,
+                    text = uiState.albumsMetaLine.asString(),
                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -354,7 +382,12 @@ private fun LibraryAlbumsHeaderBlock(
                     }
                 val isSelected = filter == uiState.albumFilter
                 CatalogOutlineChip(
-                    label = "${filter.label}  $count",
+                    label =
+                        stringResource(
+                            I18nRes.string.detail_filter_chip_count,
+                            stringResource(filter.labelRes()),
+                            count,
+                        ),
                     isSelected = isSelected,
                     leadingDotColor =
                         if (isSelected) {
@@ -380,7 +413,7 @@ private fun LibraryAlbumsHeaderBlock(
                     maxLines = 1,
                 )
                 Text(
-                    text = uiState.albumSort.label,
+                    text = stringResource(uiState.albumSort.labelRes()),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -408,7 +441,17 @@ private fun LibraryAlbumGridTile(
     onQuickPlay: () -> Unit,
 ) {
     val shape = rememberExpressiveShape(seed = release.title, role = ExpressiveShapeRole.ALBUM)
-    Column(modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)) {
+    val interactionSource = remember { MutableInteractionSource() }
+    Column(
+        modifier =
+            Modifier.fillMaxWidth()
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onClick,
+                ),
+    ) {
         Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f)) {
             TimbreArtwork(
                 artworkUri = release.artworkUri,
@@ -421,10 +464,13 @@ private fun LibraryAlbumGridTile(
                         .sharedAlbumArtwork(
                             albumId = release.id.value,
                             host = sharedTransitionHost,
-                        ),
+                        )
+                        .clip(shape)
+                        .indication(interactionSource = interactionSource, indication = ripple()),
             )
             AlbumQuickPlayButton(
-                contentDescription = "Play ${release.title}",
+                contentDescription =
+                    stringResource(I18nRes.string.detail_cd_play_item, release.title),
                 onClick = onQuickPlay,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp),
             )
@@ -439,7 +485,7 @@ private fun LibraryAlbumGridTile(
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
-            text = release.metaLine,
+            text = release.metaLine.asString(),
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -485,14 +531,17 @@ private fun LibraryAlbumListRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = release.metaLine,
+                text = release.metaLine.asString(),
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        AlbumQuickPlayButton(contentDescription = "Play ${release.title}", onClick = onQuickPlay)
+        AlbumQuickPlayButton(
+            contentDescription = stringResource(I18nRes.string.detail_cd_play_item, release.title),
+            onClick = onQuickPlay,
+        )
     }
 }
 
@@ -502,11 +551,18 @@ private fun LibraryAllAlbumsFilterSheet(
     onAction: (LibraryCatalogAction) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sortLabels = remember { LibraryCatalogAlbumSort.entries.map { it.label }.toImmutableList() }
-    val typeLabels = remember { DiscographyFilter.entries.map { it.label }.toImmutableList() }
+    val sortLabels =
+        LibraryCatalogAlbumSort.entries.map { stringResource(it.labelRes()) }.toImmutableList()
+    val typeLabels =
+        DiscographyFilter.entries.map { stringResource(it.labelRes()) }.toImmutableList()
     CatalogFilterSheet(
-        title = "ALBUMS",
-        ctaLabel = "SHOW ${formatDetailCountLabel(uiState.releases.size, "RELEASE", "RELEASES")}",
+        title = stringResource(I18nRes.string.detail_filter_title_albums),
+        ctaLabel =
+            pluralStringResource(
+                I18nRes.plurals.detail_filter_show_releases,
+                uiState.releases.size,
+                uiState.releases.size,
+            ),
         onReset = {
             if (uiState.albumSort != LibraryCatalogAlbumSort.RECENT) {
                 onAction(LibraryCatalogAction.SelectAlbumSort(LibraryCatalogAlbumSort.RECENT))
@@ -518,7 +574,7 @@ private fun LibraryAllAlbumsFilterSheet(
         onDismiss = onDismiss,
     ) {
         CatalogFilterSegmentSection(
-            eyebrow = "SORT",
+            eyebrow = stringResource(I18nRes.string.detail_filter_section_sort),
             labels = sortLabels,
             selectedIndex = uiState.albumSort.ordinal,
             onSelect = { idx ->
@@ -526,7 +582,7 @@ private fun LibraryAllAlbumsFilterSheet(
             },
         )
         CatalogFilterSegmentSection(
-            eyebrow = "TYPE",
+            eyebrow = stringResource(I18nRes.string.detail_filter_section_type),
             labels = typeLabels,
             selectedIndex = uiState.albumFilter.ordinal,
             onSelect = { idx ->

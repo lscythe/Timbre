@@ -37,7 +37,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -59,6 +58,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_action_add_songs
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_add_songs_count
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_add_songs_empty
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_add_songs_search_placeholder
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_already_in_playlist_subtitle
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_select_songs_to_add
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.resources.icons.Check
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
@@ -68,6 +75,8 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 private val EditSheetCornerRadius = 28.dp
 private val PickerListMaxHeight = 360.dp
@@ -118,7 +127,7 @@ internal fun AddSongsToPlaylistSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = "ADD SONGS",
+                text = stringResource(I18nRes.string.detail_playlist_action_add_songs),
                 style = MaterialTheme.typography.displaySmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -127,7 +136,11 @@ internal fun AddSongsToPlaylistSheet(
                 onValueChange = { query = it },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
-                placeholder = { Text("Search your library") },
+                placeholder = {
+                    Text(
+                        stringResource(I18nRes.string.detail_playlist_add_songs_search_placeholder),
+                    )
+                },
                 modifier = Modifier.fillMaxWidth(),
             )
             AddSongsPickerList(
@@ -160,7 +173,7 @@ private fun AddSongsPickerList(
 ) {
     if (tracks.isEmpty()) {
         Text(
-            text = "No library songs available to add.",
+            text = stringResource(I18nRes.string.detail_playlist_add_songs_empty),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(vertical = 16.dp),
@@ -193,7 +206,10 @@ private fun AddSongPickerRow(
 ) {
     val subtitle =
         if (isAlreadyAdded) {
-            "${track.artistDisplayName} · Already in playlist"
+            stringResource(
+                I18nRes.string.detail_playlist_already_in_playlist_subtitle,
+                track.artistDisplayName,
+            )
         } else {
             track.artistDisplayName
         }
@@ -253,7 +269,7 @@ private fun AddSongSelectionBadge(
     ) {
         if (isSelected) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(
+                PixelIcon(
                     imageVector = TimbreIcons.Check,
                     contentDescription = null,
                     tint = checkTint,
@@ -270,10 +286,14 @@ private fun AddSongsConfirmButton(
     onClick: () -> Unit,
 ) {
     val label =
-        when (selectedCount) {
-            0 -> "SELECT SONGS TO ADD"
-            1 -> "ADD 1 SONG"
-            else -> "ADD $selectedCount SONGS"
+        if (selectedCount == 0) {
+            stringResource(I18nRes.string.detail_playlist_select_songs_to_add)
+        } else {
+            pluralStringResource(
+                I18nRes.plurals.detail_playlist_add_songs_count,
+                selectedCount,
+                selectedCount,
+            )
         }
     Button(
         onClick = onClick,

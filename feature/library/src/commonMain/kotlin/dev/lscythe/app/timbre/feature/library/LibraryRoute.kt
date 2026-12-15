@@ -24,14 +24,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.ArtistId
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.ui.CollectEffects
+import dev.lscythe.app.timbre.core.ui.i18n.rememberUiTextMessageShower
 import dev.lscythe.app.timbre.core.ui.model.AlbumUi
 import dev.lscythe.app.timbre.core.ui.model.ArtistUi
 import dev.lscythe.app.timbre.core.ui.model.PlaylistUi
@@ -41,7 +42,6 @@ import dev.lscythe.app.timbre.core.ui.playlist.PlaylistFormDraft
 import dev.lscythe.app.timbre.feature.library.sheets.LibraryFilterBottomSheet
 import dev.lscythe.app.timbre.feature.library.sheets.LibraryTrackOptionsHost
 import dev.zacsweers.metrox.viewmodel.metroViewModel
-import kotlinx.coroutines.launch
 
 /**
  * Stateful Library route binding [LibraryViewModel], one-shot effects, sort/create modal sheets,
@@ -64,16 +64,10 @@ fun LibraryRoute(
 ) {
     val uiState by viewModel.uiState
     val snackbarHostState = remember { SnackbarHostState() }
-    val coroutineScope = rememberCoroutineScope()
     var isFilterSheetOpen by rememberSaveable { mutableStateOf(false) }
     var isCreatePlaylistOpen by rememberSaveable { mutableStateOf(false) }
     var selectedTrack by remember { mutableStateOf<TrackUi?>(null) }
-    val showMessage: (String) -> Unit = { message ->
-        coroutineScope.launch {
-            snackbarHostState.currentSnackbarData?.dismiss()
-            snackbarHostState.showSnackbar(message)
-        }
-    }
+    val showMessage = rememberUiTextMessageShower(snackbarHostState)
     val scanActions =
         rememberPlatformScanActions(
             onPermissionResult = viewModel::onAudioPermissionResult,
@@ -181,7 +175,7 @@ private fun LibraryRouteModalSheets(
     onDismissFilter: () -> Unit,
     onDismissCreate: () -> Unit,
     onDismissTrackOptions: () -> Unit,
-    onShowMessage: (String) -> Unit,
+    onShowMessage: (UiText) -> Unit,
     onOpenAlbumById: ((AlbumId) -> Unit)?,
     onOpenArtistById: ((ArtistId) -> Unit)?,
 ) {

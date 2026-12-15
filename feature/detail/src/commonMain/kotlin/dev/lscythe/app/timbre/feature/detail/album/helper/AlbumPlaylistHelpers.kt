@@ -17,6 +17,12 @@
 
 package dev.lscythe.app.timbre.feature.detail.album.helper
 
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.detail_album_message_added_to_playlist
+import dev.lscythe.app.timbre.core.i18n.detail_album_message_added_to_playlists
+import dev.lscythe.app.timbre.core.i18n.detail_message_created_quoted
+import dev.lscythe.app.timbre.core.i18n.detail_message_unable_to_save_playlist
 import dev.lscythe.app.timbre.core.model.PlaylistId
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.domain.library.PlaylistRepository
@@ -29,7 +35,7 @@ internal fun launchAddTracksToPlaylists(
     playlistRepository: PlaylistRepository,
     playlistIds: List<PlaylistId>,
     trackIds: List<TrackId>,
-    onMessage: (String) -> Unit,
+    onMessage: (UiText) -> Unit,
 ) {
     if (playlistIds.isEmpty() || trackIds.isEmpty()) return
     scope.launch {
@@ -45,9 +51,17 @@ internal fun launchAddTracksToPlaylists(
         }
         val message =
             when {
-                successCount > 1 -> "Added album to $successCount playlists"
-                successCount == 1 -> "Added album to playlist"
-                else -> lastError ?: "Unable to save to playlist"
+                successCount > 1 ->
+                    UiText.Plural(
+                        res = I18nRes.plurals.detail_album_message_added_to_playlists,
+                        quantity = successCount,
+                        successCount,
+                    )
+                successCount == 1 ->
+                    UiText.Resource(I18nRes.string.detail_album_message_added_to_playlist)
+                else ->
+                    lastError?.let(UiText::Dynamic)
+                        ?: UiText.Resource(I18nRes.string.detail_message_unable_to_save_playlist)
             }
         onMessage(message)
     }
@@ -58,7 +72,7 @@ internal fun launchCreatePlaylistWithTracks(
     playlistRepository: PlaylistRepository,
     action: AlbumDetailAction.CreatePlaylistWithAlbum,
     trackIds: List<TrackId>,
-    onMessage: (String) -> Unit,
+    onMessage: (UiText) -> Unit,
 ) {
     scope.launch {
         playlistRepository
@@ -69,8 +83,12 @@ internal fun launchCreatePlaylistWithTracks(
                 artworkUri = action.artworkUri,
             )
             .fold(
-                ifLeft = { error -> onMessage(error.message) },
-                ifRight = { onMessage("Created \"${action.name}\"") },
+                ifLeft = { error -> onMessage(UiText.Dynamic(error.message)) },
+                ifRight = {
+                    onMessage(
+                        UiText.Resource(I18nRes.string.detail_message_created_quoted, action.name),
+                    )
+                },
             )
     }
 }

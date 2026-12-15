@@ -42,6 +42,7 @@ kotlin {
             api(project(":core:common"))
             api(project(":core:database"))
             api(project(":core:designsystem"))
+            api(project(":core:i18n"))
             api(project(":core:model"))
             api(project(":core:navigation"))
             api(project(":core:preferences"))

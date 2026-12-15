@@ -51,15 +51,15 @@ private val SwatchStone = Color(0xFFDBD8D0)
 private val SwatchBlush = Color(0xFFFAD4C4)
 private val SwatchPaper = Color(0xFFFFFFFF)
 
-enum class PlaylistCoverShape(val token: String, val label: String) {
-    COOKIE_6("cookie6", "6-sided cookie"),
-    COOKIE_9("cookie9", "9-sided cookie"),
-    GHOSTISH("ghostish", "Ghost-ish"),
-    COOKIE_12("cookie12", "12-sided cookie"),
-    SUNNY("sunny", "Sunny"),
-    PIXEL_CIRCLE("pixelcircle", "Pixel circle"),
-    ARCH("arch", "Arch"),
-    SQUARE("square", "Square");
+enum class PlaylistCoverShape(val token: String) {
+    COOKIE_6("cookie6"),
+    COOKIE_9("cookie9"),
+    GHOSTISH("ghostish"),
+    COOKIE_12("cookie12"),
+    SUNNY("sunny"),
+    PIXEL_CIRCLE("pixelcircle"),
+    ARCH("arch"),
+    SQUARE("square");
 
     @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     fun toPolygon(): RoundedPolygon =
@@ -87,14 +87,13 @@ enum class PlaylistCoverShape(val token: String, val label: String) {
 
 enum class PlaylistCoverPattern(
     val token: String,
-    val label: String,
     val glyphFamily: GlyphFamily,
 ) {
-    RINGS("rings", "RINGS", GlyphFamily.CONCENTRIC_RINGS),
-    GRID("grid", "GRID", GlyphFamily.DIAMOND_LATTICE),
-    SPIRAL("spiral", "SPIRAL", GlyphFamily.SPIRAL),
-    HALFTONE("halftone", "HALFTONE", GlyphFamily.HALFTONE_MATRIX),
-    EQ("eq", "EQ", GlyphFamily.EQUALIZER_BARS);
+    RINGS("rings", GlyphFamily.CONCENTRIC_RINGS),
+    GRID("grid", GlyphFamily.DIAMOND_LATTICE),
+    SPIRAL("spiral", GlyphFamily.SPIRAL),
+    HALFTONE("halftone", GlyphFamily.HALFTONE_MATRIX),
+    EQ("eq", GlyphFamily.EQUALIZER_BARS);
 
     companion object {
         fun fromToken(token: String?): PlaylistCoverPattern =
@@ -104,7 +103,6 @@ enum class PlaylistCoverPattern(
 
 enum class PlaylistCoverColor(
     val token: String,
-    val label: String,
     val containerColor: Color,
     val dotColor: Color,
     val accentColor: Color,
@@ -112,7 +110,6 @@ enum class PlaylistCoverColor(
 ) {
     OBSIDIAN(
         token = "obsidian",
-        label = "Obsidian",
         containerColor = SwatchObsidian,
         dotColor = Color.White,
         accentColor = SwatchCrimson,
@@ -120,7 +117,6 @@ enum class PlaylistCoverColor(
     ),
     CRIMSON(
         token = "crimson",
-        label = "Crimson",
         containerColor = SwatchCrimson,
         dotColor = Color.White,
         accentColor = SwatchObsidian,
@@ -128,7 +124,6 @@ enum class PlaylistCoverColor(
     ),
     NAVY(
         token = "navy",
-        label = "Midnight navy",
         containerColor = SwatchNavy,
         dotColor = Color.White,
         accentColor = SwatchCrimson,
@@ -136,7 +131,6 @@ enum class PlaylistCoverColor(
     ),
     STONE(
         token = "stone",
-        label = "Warm stone",
         containerColor = SwatchStone,
         dotColor = SwatchObsidian,
         accentColor = SwatchCrimson,
@@ -144,7 +138,6 @@ enum class PlaylistCoverColor(
     ),
     BLUSH(
         token = "blush",
-        label = "Blush",
         containerColor = SwatchBlush,
         dotColor = SwatchObsidian,
         accentColor = SwatchCrimson,
@@ -152,7 +145,6 @@ enum class PlaylistCoverColor(
     ),
     PAPER(
         token = "paper",
-        label = "Paper white",
         containerColor = SwatchPaper,
         dotColor = SwatchObsidian,
         accentColor = SwatchCrimson,

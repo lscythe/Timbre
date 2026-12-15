@@ -25,6 +25,7 @@ kotlin {
         commonMain.dependencies {
             api(project(":core:common"))
             api(project(":core:designsystem"))
+            api(project(":core:i18n"))
             api(project(":core:model"))
             api(libs.bundles.appstate)
             api(libs.coil.compose)

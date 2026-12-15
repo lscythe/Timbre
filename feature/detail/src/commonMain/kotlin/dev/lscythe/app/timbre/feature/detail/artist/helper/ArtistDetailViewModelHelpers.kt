@@ -17,6 +17,13 @@
 
 package dev.lscythe.app.timbre.feature.detail.artist.helper
 
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.detail_artist_genre_map_local_collection
+import dev.lscythe.app.timbre.core.i18n.detail_in_your_library_upper
+import dev.lscythe.app.timbre.core.i18n.detail_release_count_upper
+import dev.lscythe.app.timbre.core.i18n.detail_release_single_title_case
+import dev.lscythe.app.timbre.core.i18n.detail_song_count_upper
 import dev.lscythe.app.timbre.core.model.Album
 import dev.lscythe.app.timbre.core.model.Artist
 import dev.lscythe.app.timbre.core.model.ArtistId
@@ -25,14 +32,13 @@ import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.ui.model.ArtistUi
 import dev.lscythe.app.timbre.core.ui.model.toUi
-import dev.lscythe.app.timbre.feature.detail.artist.ArtistBiographyUi
 import dev.lscythe.app.timbre.feature.detail.artist.ArtistDetailUiState
 import dev.lscythe.app.timbre.feature.detail.artist.ArtistPopularTrackUi
 import dev.lscythe.app.timbre.feature.detail.artist.DiscographyFilter
 import dev.lscythe.app.timbre.feature.detail.common.ArtistReleaseKind
 import dev.lscythe.app.timbre.feature.detail.common.ArtistReleaseUi
 import dev.lscythe.app.timbre.feature.detail.common.formatCompactCount
-import dev.lscythe.app.timbre.feature.detail.common.formatDetailCountLabel
+import dev.lscythe.app.timbre.feature.detail.common.labelRes
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
@@ -96,7 +102,9 @@ internal fun buildArtistDetailUiState(snapshot: ArtistCatalogSnapshot): ArtistDe
         discographyFilter = snapshot.discographyFilter,
         discography = filteredReleases.take(DISCOGRAPHY_PREVIEW_LIMIT).toImmutableList(),
         hasMoreReleases = filteredReleases.size > DISCOGRAPHY_PREVIEW_LIMIT,
-        genreMapClusterLabel = genres.firstOrNull()?.uppercase() ?: "LOCAL COLLECTION",
+        genreMapClusterLabel =
+            genres.firstOrNull()?.uppercase()?.let(UiText::Dynamic)
+                ?: UiText.Resource(I18nRes.string.detail_artist_genre_map_local_collection),
         relatedArtists =
             buildRelatedArtists(artist.id, genres, snapshot.artists, snapshot.allTracks),
         biography = buildArtistBiography(artist, artistTracks, releases, genres, totalPlays),
@@ -116,7 +124,9 @@ private fun buildPopularTracksUi(
             ArtistPopularTrackUi(
                 rank = index + 1,
                 track = track.toUi(),
-                albumSubtitle = track.albumTitle?.takeIf(String::isNotBlank) ?: "Single",
+                albumSubtitle =
+                    track.albumTitle?.takeIf(String::isNotBlank)?.let(UiText::Dynamic)
+                        ?: UiText.Resource(I18nRes.string.detail_release_single_title_case),
                 formattedPlayCount = if (plays > 0) formatCompactCount(plays) else null,
             )
         }
@@ -153,9 +163,19 @@ private fun buildArtistReleases(
             val year = album.releaseYear ?: albumTracks.mapNotNull(Track::releaseYear).maxOrNull()
             val metaLine =
                 if (year != null) {
-                    "${kind.label} · $year"
+                    UiText.Joined(
+                        UiText.Resource(kind.labelRes()),
+                        UiText.Dynamic(year.toString()),
+                    )
                 } else {
-                    "${kind.label} · ${formatDetailCountLabel(trackCount, "SONG", "SONGS")}"
+                    UiText.Joined(
+                        UiText.Resource(kind.labelRes()),
+                        UiText.Plural(
+                            I18nRes.plurals.detail_song_count_upper,
+                            trackCount,
+                            trackCount,
+                        ),
+                    )
                 }
             val latestAdded = albumTracks.maxOfOrNull(Track::addedAtEpochMs) ?: 0L
             ArtistReleaseUi(
@@ -220,23 +240,34 @@ private fun buildHeroMetaLine(
     genres: List<String>,
     songCount: Int,
     releaseCount: Int,
-): String {
+): UiText {
     val parts = buildList {
-        genres.take(MAX_HERO_GENRES).forEach { genre -> add(genre.uppercase()) }
-        add(formatDetailCountLabel(songCount, "SONG", "SONGS"))
+        genres.take(MAX_HERO_GENRES).forEach { genre -> add(UiText.Dynamic(genre.uppercase())) }
+        add(UiText.Plural(I18nRes.plurals.detail_song_count_upper, songCount, songCount))
         if (releaseCount > 0 && size < MAX_HERO_GENRES + 1) {
-            add(formatDetailCountLabel(releaseCount, "RELEASE", "RELEASES"))
+            add(
+                UiText.Plural(
+                    I18nRes.plurals.detail_release_count_upper,
+                    releaseCount,
+                    releaseCount,
+                ),
+            )
         }
     }
-    return parts.joinToString(separator = " · ")
+    return UiText.Joined(parts.toImmutableList())
 }
 
 private fun buildCollapsedSubtitle(
     genres: List<String>,
     songCount: Int,
-): String {
-    val primaryGenre = genres.firstOrNull()?.uppercase() ?: "IN YOUR LIBRARY"
-    return "$primaryGenre · ${formatDetailCountLabel(songCount, "SONG", "SONGS")}"
+): UiText {
+    val primaryGenre =
+        genres.firstOrNull()?.uppercase()?.let(UiText::Dynamic)
+            ?: UiText.Resource(I18nRes.string.detail_in_your_library_upper)
+    return UiText.Joined(
+        primaryGenre,
+        UiText.Plural(I18nRes.plurals.detail_song_count_upper, songCount, songCount),
+    )
 }
 
 private fun buildRelatedArtists(
@@ -276,59 +307,4 @@ private fun buildRelatedArtists(
         .take(RELATED_ARTISTS_LIMIT)
         .map { triple -> triple.first }
         .toImmutableList()
-}
-
-private fun buildArtistBiography(
-    artist: Artist,
-    artistTracks: List<Track>,
-    releases: List<ArtistReleaseUi>,
-    genres: List<String>,
-    totalPlays: Int,
-): ArtistBiographyUi {
-    val years =
-        (releases.mapNotNull(ArtistReleaseUi::releaseYear) +
-                artistTracks.mapNotNull(Track::releaseYear))
-            .distinct()
-            .sorted()
-    val activeYearsLabel =
-        when {
-            years.isEmpty() -> null
-            years.size == 1 -> years.first().toString()
-            else -> "${years.first()}–${years.last()}"
-        }
-    val genrePhrase =
-        when (genres.size) {
-            0 -> "your local music collection"
-            1 -> genres.first()
-            else -> "${genres[0]} and ${genres[1]}"
-        }
-    val catalogPhrase = buildString {
-        append("${artist.name} appears in your Timbre library with ")
-        append(formatDetailCountLabel(artistTracks.size, "song", "songs"))
-        if (releases.isNotEmpty()) {
-            append(" across ")
-            append(formatDetailCountLabel(releases.size, "release", "releases"))
-        }
-        if (genres.isNotEmpty()) {
-            append(", rooted in $genrePhrase.")
-        } else {
-            append(" in $genrePhrase.")
-        }
-        if (activeYearsLabel != null) {
-            append(" Catalog releases in your library span $activeYearsLabel.")
-        }
-        val latest = releases.firstOrNull()
-        if (latest != null) {
-            append(" Most recent release on device: ${latest.title}.")
-        }
-    }
-
-    return ArtistBiographyUi(
-        summaryText = catalogPhrase,
-        sourceCaption = "LOCAL CATALOG SUMMARY · ONLINE BIOGRAPHY ENRICHMENT COMING SOON",
-        songCount = artistTracks.size,
-        albumCount = releases.size,
-        totalPlays = totalPlays,
-        activeYearsLabel = activeYearsLabel,
-    )
 }

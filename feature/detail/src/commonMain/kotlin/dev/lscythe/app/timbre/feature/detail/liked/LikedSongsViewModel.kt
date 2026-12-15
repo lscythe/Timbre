@@ -24,6 +24,11 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.lscythe.app.timbre.core.common.AppDispatchers
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.detail_liked_message_all_local
+import dev.lscythe.app.timbre.core.i18n.detail_liked_message_no_songs_to_play
+import dev.lscythe.app.timbre.core.i18n.detail_message_downloads_coming_soon
 import dev.lscythe.app.timbre.core.model.PlaybackOrigin
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.Track
@@ -142,11 +147,13 @@ internal constructor(
             LikedSongsAction.DownloadAll ->
                 effectChannel.send(
                     LikedSongsEffect.ShowMessage(
-                        if (uiState.value.isAllLocal) {
-                            "All liked songs are already on this device"
-                        } else {
-                            "Offline downloads coming soon"
-                        },
+                        UiText.Resource(
+                            if (uiState.value.isAllLocal) {
+                                I18nRes.string.detail_liked_message_all_local
+                            } else {
+                                I18nRes.string.detail_message_downloads_coming_soon
+                            },
+                        ),
                     ),
                 )
             is LikedSongsAction.PlaySong -> playTrack(action.trackId)
@@ -158,7 +165,11 @@ internal constructor(
     private fun playLiked(shuffle: Boolean) {
         val tracks = visibleLikedTracks.value
         if (tracks.isEmpty()) {
-            effectChannel.send(LikedSongsEffect.ShowMessage("No liked songs to play yet"))
+            effectChannel.send(
+                LikedSongsEffect.ShowMessage(
+                    UiText.Resource(I18nRes.string.detail_liked_message_no_songs_to_play),
+                ),
+            )
             return
         }
         val ordered = if (shuffle) tracks.shuffled() else tracks

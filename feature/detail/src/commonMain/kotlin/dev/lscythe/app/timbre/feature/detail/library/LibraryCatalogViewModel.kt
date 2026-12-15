@@ -24,6 +24,11 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.lscythe.app.timbre.core.common.AppDispatchers
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.detail_library_message_all_songs_local
+import dev.lscythe.app.timbre.core.i18n.detail_library_message_no_songs_to_play
+import dev.lscythe.app.timbre.core.i18n.detail_message_downloads_coming_soon
 import dev.lscythe.app.timbre.core.model.Album
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.PlaybackOrigin
@@ -171,11 +176,13 @@ internal constructor(
             LibraryCatalogAction.DownloadAllSongs ->
                 effectChannel.send(
                     LibraryCatalogEffect.ShowMessage(
-                        if (uiState.value.isAllLocal) {
-                            "All songs are already on this device"
-                        } else {
-                            "Offline downloads coming soon"
-                        },
+                        UiText.Resource(
+                            if (uiState.value.isAllLocal) {
+                                I18nRes.string.detail_library_message_all_songs_local
+                            } else {
+                                I18nRes.string.detail_message_downloads_coming_soon
+                            },
+                        ),
                     ),
                 )
             is LibraryCatalogAction.PlaySong -> playTrack(action.trackId)
@@ -199,7 +206,11 @@ internal constructor(
     private fun playSongs(shuffle: Boolean) {
         val visible = visibleSongs.value
         if (visible.isEmpty()) {
-            effectChannel.send(LibraryCatalogEffect.ShowMessage("No songs available to play"))
+            effectChannel.send(
+                LibraryCatalogEffect.ShowMessage(
+                    UiText.Resource(I18nRes.string.detail_library_message_no_songs_to_play),
+                ),
+            )
             return
         }
         val ordered = if (shuffle) visible.shuffled() else visible

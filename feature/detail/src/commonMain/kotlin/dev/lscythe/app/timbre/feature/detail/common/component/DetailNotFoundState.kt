@@ -30,6 +30,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.detail_action_go_back
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun DetailNotFoundState(
@@ -54,6 +57,8 @@ internal fun DetailNotFoundState(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(modifier = Modifier.height(4.dp))
-        Button(onClick = onNavigateBack) { Text(text = "Go back") }
+        Button(onClick = onNavigateBack) {
+            Text(text = stringResource(I18nRes.string.detail_action_go_back))
+        }
     }
 }

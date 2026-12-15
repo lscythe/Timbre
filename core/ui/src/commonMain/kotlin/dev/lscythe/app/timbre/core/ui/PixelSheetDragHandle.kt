@@ -19,13 +19,16 @@ package dev.lscythe.app.timbre.core.ui
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.common_cd_drag_handle
 import dev.lscythe.app.timbre.core.resources.icons.SheetHandle
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
+import org.jetbrains.compose.resources.stringResource
 
 private val SheetHandleWidth = 32.dp
 private val SheetHandleHeight = 6.dp
@@ -33,9 +36,9 @@ private val SheetHandleVerticalPadding = 21.dp
 
 @Composable
 fun PixelSheetDragHandle(modifier: Modifier = Modifier) {
-    Icon(
+    PixelIcon(
         imageVector = TimbreIcons.SheetHandle,
-        contentDescription = "Drag handle",
+        contentDescription = stringResource(I18nRes.string.common_cd_drag_handle),
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier =
             modifier

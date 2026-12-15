@@ -18,6 +18,14 @@
 package dev.lscythe.app.timbre.feature.detail.playlist
 
 import androidx.compose.runtime.Immutable
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_eyebrow_by_you
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_sort_custom
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_sort_custom_order
+import dev.lscythe.app.timbre.core.i18n.detail_sort_artist
+import dev.lscythe.app.timbre.core.i18n.detail_sort_duration
+import dev.lscythe.app.timbre.core.i18n.detail_sort_title_az
 import dev.lscythe.app.timbre.core.model.PlaylistId
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
@@ -25,18 +33,35 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
+import org.jetbrains.compose.resources.StringResource
 
-enum class PlaylistSortOrder(val label: String) {
-    CUSTOM_ORDER("CUSTOM ORDER"),
-    TITLE_AZ("A-Z"),
-    ARTIST("ARTIST"),
-    DURATION("DURATION");
+enum class PlaylistSortOrder {
+    CUSTOM_ORDER,
+    TITLE_AZ,
+    ARTIST,
+    DURATION;
 
     fun next(): PlaylistSortOrder {
         val all = entries
         return all[(ordinal + 1) % all.size]
     }
 }
+
+fun PlaylistSortOrder.labelRes(): StringResource =
+    when (this) {
+        PlaylistSortOrder.CUSTOM_ORDER -> I18nRes.string.detail_playlist_sort_custom_order
+        PlaylistSortOrder.TITLE_AZ -> I18nRes.string.detail_sort_title_az
+        PlaylistSortOrder.ARTIST -> I18nRes.string.detail_sort_artist
+        PlaylistSortOrder.DURATION -> I18nRes.string.detail_sort_duration
+    }
+
+fun PlaylistSortOrder.shortLabelRes(): StringResource =
+    when (this) {
+        PlaylistSortOrder.CUSTOM_ORDER -> I18nRes.string.detail_playlist_sort_custom
+        PlaylistSortOrder.TITLE_AZ,
+        PlaylistSortOrder.ARTIST,
+        PlaylistSortOrder.DURATION -> labelRes()
+    }
 
 @Immutable
 data class PlaylistTrackRowUi(
@@ -53,9 +78,9 @@ data class PlaylistDetailUiState(
     val artworkUri: String? = null,
     val primaryGenre: String? = null,
     val subgenre: String? = null,
-    val eyebrowLabel: String = "PLAYLIST · BY YOU",
-    val heroMetaLine: String = "",
-    val collapsedSubtitle: String = "",
+    val eyebrowLabel: UiText = UiText.Resource(I18nRes.string.detail_playlist_eyebrow_by_you),
+    val heroMetaLine: UiText = UiText.Dynamic(""),
+    val collapsedSubtitle: UiText = UiText.Dynamic(""),
     val availableSubgenres: ImmutableList<String> = persistentListOf(),
     val selectedSubgenre: String? = null,
     val sortOrder: PlaylistSortOrder = PlaylistSortOrder.CUSTOM_ORDER,
@@ -71,7 +96,7 @@ data class PlaylistDetailUiState(
 )
 
 sealed interface PlaylistDetailEffect {
-    data class ShowMessage(val message: String) : PlaylistDetailEffect
+    data class ShowMessage(val message: UiText) : PlaylistDetailEffect
 
     data object PlaylistDeleted : PlaylistDetailEffect
 }

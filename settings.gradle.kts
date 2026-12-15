@@ -62,6 +62,7 @@ include(
     ":core:common",
     ":core:database",
     ":core:designsystem",
+    ":core:i18n",
     ":core:model",
     ":core:navigation",
     ":core:preferences",

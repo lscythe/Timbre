@@ -40,7 +40,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
@@ -66,6 +65,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.common_cd_already_in_playlist
+import dev.lscythe.app.timbre.core.i18n.common_cd_clear_search
+import dev.lscythe.app.timbre.core.i18n.common_cd_selected
+import dev.lscythe.app.timbre.core.i18n.common_playlist_already_has_song
+import dev.lscythe.app.timbre.core.i18n.common_playlist_create_new_subtitle
+import dev.lscythe.app.timbre.core.i18n.common_playlist_create_new_title
+import dev.lscythe.app.timbre.core.i18n.common_playlist_empty_search
+import dev.lscythe.app.timbre.core.i18n.common_playlist_pick_cta
+import dev.lscythe.app.timbre.core.i18n.common_playlist_recent_first
+import dev.lscythe.app.timbre.core.i18n.common_playlist_save_eyebrow
+import dev.lscythe.app.timbre.core.i18n.common_playlist_save_to_count
+import dev.lscythe.app.timbre.core.i18n.common_playlist_search_placeholder
+import dev.lscythe.app.timbre.core.i18n.common_song_count
 import dev.lscythe.app.timbre.core.model.PlaylistId
 import dev.lscythe.app.timbre.core.resources.icons.Check
 import dev.lscythe.app.timbre.core.resources.icons.Close
@@ -74,6 +88,7 @@ import dev.lscythe.app.timbre.core.resources.icons.Search
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import dev.lscythe.app.timbre.core.ui.PixelSheetDragHandle
 import dev.lscythe.app.timbre.core.ui.PlaylistCoverArtwork
+import dev.lscythe.app.timbre.core.ui.SheetCloseButton
 import dev.lscythe.app.timbre.core.ui.TimbreArtwork
 import dev.lscythe.app.timbre.core.ui.model.PlaylistUi
 import kotlinx.collections.immutable.ImmutableList
@@ -81,6 +96,8 @@ import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 private const val HEADER_ARTWORK_DECODE_PX = 144
 private const val PLAYLIST_ROW_DECODE_PX = 144
@@ -105,8 +122,8 @@ data class SaveToPlaylistTargetUi(
     val subtitle: String,
     val artworkUri: String?,
     val glyphSeed: String,
-    val eyebrow: String = "SAVE TO PLAYLIST",
-    val alreadyIncludedLabel: String = "Already has this song",
+    val eyebrow: String? = null,
+    val alreadyIncludedLabel: String? = null,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -183,21 +200,28 @@ private fun SaveToPlaylistSheetBody(
     onConfirm: () -> Unit,
 ) {
     val primaryLabel =
-        when (selectedIds.size) {
-            0 -> "PICK A PLAYLIST"
-            1 -> "SAVE TO 1 PLAYLIST"
-            else -> "SAVE TO ${selectedIds.size} PLAYLISTS"
+        if (selectedIds.isEmpty()) {
+            stringResource(I18nRes.string.common_playlist_pick_cta)
+        } else {
+            pluralStringResource(
+                I18nRes.plurals.common_playlist_save_to_count,
+                selectedIds.size,
+                selectedIds.size,
+            )
         }
+    val alreadyIncludedLabel =
+        target.alreadyIncludedLabel
+            ?: stringResource(I18nRes.string.common_playlist_already_has_song)
     Column(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            SaveToPlaylistHeader(target = target)
+            SaveToPlaylistHeader(target = target, onClose = onCancel)
             SaveToPlaylistSearchBar(searchState = searchState)
             NewPlaylistDashedCard(onClick = onCreateNewPlaylist)
             Text(
-                text = "RECENT FIRST",
+                text = stringResource(I18nRes.string.common_playlist_recent_first),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.2.sp,
@@ -208,14 +232,13 @@ private fun SaveToPlaylistSheetBody(
             playlists = playlists,
             alreadyContainsIds = alreadyContainsIds,
             selectedIds = selectedIds,
-            alreadyIncludedLabel = target.alreadyIncludedLabel,
+            alreadyIncludedLabel = alreadyIncludedLabel,
             onTogglePlaylist = onTogglePlaylist,
         )
         PlaylistSheetActionFooter(
             primaryLabel = primaryLabel,
             isPrimaryEnabled = selectedIds.isNotEmpty(),
             useAccentPrimaryFill = true,
-            onCancel = onCancel,
             onConfirm = onConfirm,
         )
     }
@@ -235,7 +258,7 @@ private fun SaveToPlaylistList(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = "No matching playlists yet",
+                text = stringResource(I18nRes.string.common_playlist_empty_search),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -260,7 +283,7 @@ private fun SaveToPlaylistList(
 }
 
 @Composable
-private fun SaveToPlaylistHeader(target: SaveToPlaylistTargetUi) {
+private fun SaveToPlaylistHeader(target: SaveToPlaylistTargetUi, onClose: () -> Unit) {
     val colorScheme = MaterialTheme.colorScheme
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -277,7 +300,8 @@ private fun SaveToPlaylistHeader(target: SaveToPlaylistTargetUi) {
         )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = target.eyebrow,
+                text =
+                    target.eyebrow ?: stringResource(I18nRes.string.common_playlist_save_eyebrow),
                 style = MaterialTheme.typography.labelSmall,
                 letterSpacing = 1.4.sp,
                 color = colorScheme.onSurfaceVariant,
@@ -300,6 +324,7 @@ private fun SaveToPlaylistHeader(target: SaveToPlaylistTargetUi) {
                 )
             }
         }
+        SheetCloseButton(onClick = onClose)
     }
 }
 
@@ -316,7 +341,7 @@ private fun SaveToPlaylistSearchBar(searchState: TextFieldState) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
+        PixelIcon(
             imageVector = TimbreIcons.Search,
             contentDescription = null,
             tint = colorScheme.onSurfaceVariant,
@@ -332,7 +357,8 @@ private fun SaveToPlaylistSearchBar(searchState: TextFieldState) {
                 Box(modifier = Modifier.fillMaxWidth()) {
                     if (searchState.text.isEmpty()) {
                         Text(
-                            text = "Find a playlist",
+                            text =
+                                stringResource(I18nRes.string.common_playlist_search_placeholder),
                             style = MaterialTheme.typography.bodyMedium,
                             color = colorScheme.onSurfaceVariant,
                         )
@@ -342,9 +368,9 @@ private fun SaveToPlaylistSearchBar(searchState: TextFieldState) {
             },
         )
         if (searchState.text.isNotEmpty()) {
-            Icon(
+            PixelIcon(
                 imageVector = TimbreIcons.Close,
-                contentDescription = "Clear search",
+                contentDescription = stringResource(I18nRes.string.common_cd_clear_search),
                 tint = colorScheme.onSurfaceVariant,
                 modifier =
                     Modifier.size(SearchIconSize).clip(CircleShape).clickable(role = Role.Button) {
@@ -388,7 +414,7 @@ private fun NewPlaylistDashedCard(onClick: () -> Unit) {
                     .background(colorScheme.primary),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
+            PixelIcon(
                 imageVector = TimbreIcons.Plus,
                 contentDescription = null,
                 tint = colorScheme.onPrimary,
@@ -397,13 +423,13 @@ private fun NewPlaylistDashedCard(onClick: () -> Unit) {
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = "New playlist",
+                text = stringResource(I18nRes.string.common_playlist_create_new_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = colorScheme.onSurface,
             )
             Text(
-                text = "Made here, saved on this phone",
+                text = stringResource(I18nRes.string.common_playlist_create_new_subtitle),
                 style = MaterialTheme.typography.bodySmall,
                 color = colorScheme.onSurfaceVariant,
             )
@@ -425,8 +451,11 @@ private fun SaveToPlaylistRow(
         if (isAlreadyIncluded) {
             alreadyIncludedLabel
         } else {
-            val noun = if (playlist.songCount == 1) "song" else "songs"
-            "${playlist.songCount} $noun"
+            pluralStringResource(
+                I18nRes.plurals.common_song_count,
+                playlist.songCount,
+                playlist.songCount,
+            )
         }
     val subtitleColor = if (isAlreadyIncluded) colorScheme.primary else colorScheme.onSurfaceVariant
 
@@ -488,9 +517,10 @@ private fun SaveToPlaylistSelectionBadge(
                         ),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
+                PixelIcon(
                     imageVector = TimbreIcons.Check,
-                    contentDescription = "Already in playlist",
+                    contentDescription =
+                        stringResource(I18nRes.string.common_cd_already_in_playlist),
                     tint = Color.White,
                     modifier = Modifier.size(16.dp),
                 )
@@ -504,9 +534,9 @@ private fun SaveToPlaylistSelectionBadge(
                         .background(colorScheme.primary),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
+                PixelIcon(
                     imageVector = TimbreIcons.Check,
-                    contentDescription = "Selected",
+                    contentDescription = stringResource(I18nRes.string.common_cd_selected),
                     tint = colorScheme.onPrimary,
                     modifier = Modifier.size(16.dp),
                 )

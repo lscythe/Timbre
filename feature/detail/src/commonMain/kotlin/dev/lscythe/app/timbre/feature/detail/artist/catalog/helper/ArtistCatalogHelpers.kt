@@ -17,6 +17,17 @@
 
 package dev.lscythe.app.timbre.feature.detail.artist.catalog.helper
 
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.detail_album_count_upper
+import dev.lscythe.app.timbre.core.i18n.detail_duration_hours_upper
+import dev.lscythe.app.timbre.core.i18n.detail_duration_min_upper
+import dev.lscythe.app.timbre.core.i18n.detail_no_releases_yet
+import dev.lscythe.app.timbre.core.i18n.detail_release_count_upper
+import dev.lscythe.app.timbre.core.i18n.detail_release_kind_single
+import dev.lscythe.app.timbre.core.i18n.detail_release_single_title_case
+import dev.lscythe.app.timbre.core.i18n.detail_single_and_ep_count_upper
+import dev.lscythe.app.timbre.core.i18n.detail_song_count_upper
 import dev.lscythe.app.timbre.core.model.Album
 import dev.lscythe.app.timbre.core.model.Artist
 import dev.lscythe.app.timbre.core.model.ArtistId
@@ -34,7 +45,7 @@ import dev.lscythe.app.timbre.feature.detail.artist.helper.sortPopularArtistTrac
 import dev.lscythe.app.timbre.feature.detail.common.ArtistReleaseKind
 import dev.lscythe.app.timbre.feature.detail.common.ArtistReleaseUi
 import dev.lscythe.app.timbre.feature.detail.common.formatCompactCount
-import dev.lscythe.app.timbre.feature.detail.common.formatDetailCountLabel
+import dev.lscythe.app.timbre.feature.detail.common.labelRes
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
@@ -128,15 +139,15 @@ private fun buildFoundArtistCatalogUiState(
         releases =
             filterAndSortReleases(allReleases, snapshot.discographyFilter, snapshot.albumSortOrder),
         currentlyPlayingTrackId = snapshot.currentlyPlayingTrackId,
-        isAllLocal = isArtistCatalogAllLocal(artistTracks, snapshot.localSourceId),
+        isAllLocal =
+            artistTracks.isNotEmpty() &&
+                artistTracks.all { track ->
+                    track.sources.any { source -> source.sourceId == snapshot.localSourceId }
+                },
         isFound = true,
         isLoading = false,
     )
 }
-
-private fun isArtistCatalogAllLocal(tracks: List<Track>, localSourceId: SourceId): Boolean =
-    tracks.isNotEmpty() &&
-        tracks.all { track -> track.sources.any { source -> source.sourceId == localSourceId } }
 
 internal fun filterAndSortArtistSongs(
     tracks: List<Track>,
@@ -194,31 +205,50 @@ private fun buildCatalogSongRows(
 ): ImmutableList<ArtistCatalogSongUi> =
     tracks
         .mapIndexed { index, track ->
-            val albumName = track.albumTitle?.takeIf(String::isNotBlank) ?: "Single"
-            val yearSuffix = track.releaseYear?.let { year -> " · $year" }.orEmpty()
+            val rawAlbum = track.albumTitle?.takeIf(String::isNotBlank)
+            val previousRawAlbum =
+                tracks.getOrNull(index - 1)?.albumTitle?.takeIf(String::isNotBlank)
             val plays = playCounts[track.id] ?: 0
-            val previousAlbum =
-                if (index > 0) {
-                    tracks[index - 1].albumTitle?.takeIf(String::isNotBlank) ?: "Single"
-                } else {
-                    null
-                }
-            val groupHeader =
-                if (sortOrder == ArtistSongSortOrder.BY_ALBUM && albumName != previousAlbum) {
-                    albumName.uppercase()
-                } else {
-                    null
-                }
             ArtistCatalogSongUi(
                 rank = index + 1,
                 track = track.toUi(),
-                albumSubtitle = "$albumName$yearSuffix",
-                albumGroupHeader = groupHeader,
+                albumSubtitle = buildCatalogSongSubtitle(rawAlbum, track.releaseYear),
+                albumGroupHeader =
+                    resolveCatalogGroupHeader(sortOrder, index, rawAlbum, previousRawAlbum),
                 formattedPlayCount = if (plays > 0) formatCompactCount(plays) else null,
                 isLocalTrack = track.sources.any { it.sourceId == localSourceId },
             )
         }
         .toImmutableList()
+
+private fun buildCatalogSongSubtitle(rawAlbum: String?, releaseYear: Int?): UiText {
+    val albumLabel: UiText =
+        if (rawAlbum != null) {
+            UiText.Dynamic(rawAlbum)
+        } else {
+            UiText.Resource(I18nRes.string.detail_release_single_title_case)
+        }
+    return if (releaseYear != null) {
+        UiText.Joined(albumLabel, UiText.Dynamic(releaseYear.toString()))
+    } else {
+        albumLabel
+    }
+}
+
+private fun resolveCatalogGroupHeader(
+    sortOrder: ArtistSongSortOrder,
+    index: Int,
+    rawAlbum: String?,
+    previousRawAlbum: String?,
+): UiText? {
+    if (sortOrder != ArtistSongSortOrder.BY_ALBUM) return null
+    if (index > 0 && rawAlbum == previousRawAlbum) return null
+    return if (rawAlbum != null) {
+        UiText.Dynamic(rawAlbum.uppercase())
+    } else {
+        UiText.Resource(I18nRes.string.detail_release_kind_single)
+    }
+}
 
 private fun buildSortedArtistReleases(
     artistId: ArtistId,
@@ -242,9 +272,15 @@ private fun buildSortedArtistReleases(
             val year = album.releaseYear ?: albumTracks.mapNotNull(Track::releaseYear).maxOrNull()
             val metaLine =
                 if (year != null) {
-                    "${kind.label} · $year"
+                    UiText.Joined(
+                        UiText.Resource(kind.labelRes()),
+                        UiText.Dynamic(year.toString()),
+                    )
                 } else {
-                    "${kind.label} · ${formatDetailCountLabel(count, "SONG", "SONGS")}"
+                    UiText.Joined(
+                        UiText.Resource(kind.labelRes()),
+                        UiText.Plural(I18nRes.plurals.detail_song_count_upper, count, count),
+                    )
                 }
             ArtistReleaseUi(
                 id = album.id,
@@ -292,30 +328,56 @@ private fun filterAndSortReleases(
 private fun buildSongsMetaLine(
     tracks: List<Track>,
     releaseCount: Int,
-): String {
+): UiText {
     val totalMinutes = (tracks.sumOf(Track::durationMs) / MS_PER_MINUTE).coerceAtLeast(0L)
-    val durationPart =
+    val durationPart: UiText? =
         when {
-            totalMinutes >= MINUTES_PER_HOUR -> "${totalMinutes / MINUTES_PER_HOUR} H"
-            totalMinutes > 0L -> "$totalMinutes MIN"
+            totalMinutes >= MINUTES_PER_HOUR ->
+                UiText.Resource(
+                    I18nRes.string.detail_duration_hours_upper,
+                    totalMinutes / MINUTES_PER_HOUR,
+                )
+            totalMinutes > 0L ->
+                UiText.Resource(I18nRes.string.detail_duration_min_upper, totalMinutes)
             else -> null
         }
-    return buildList {
-            add(formatDetailCountLabel(tracks.size, "SONG", "SONGS"))
-            if (releaseCount > 0) add(formatDetailCountLabel(releaseCount, "RELEASE", "RELEASES"))
-            if (durationPart != null) add(durationPart)
+    val parts = buildList {
+        add(UiText.Plural(I18nRes.plurals.detail_song_count_upper, tracks.size, tracks.size))
+        if (releaseCount > 0) {
+            add(
+                UiText.Plural(
+                    I18nRes.plurals.detail_release_count_upper,
+                    releaseCount,
+                    releaseCount,
+                ),
+            )
         }
-        .joinToString(separator = " · ")
+        if (durationPart != null) add(durationPart)
+    }
+    return UiText.Joined(parts.toImmutableList())
 }
 
 private fun buildAlbumsMetaLine(
     albumCount: Int,
     singlesCount: Int,
-): String = buildList {
-    if (albumCount > 0) add(formatDetailCountLabel(albumCount, "ALBUM", "ALBUMS"))
-    if (singlesCount > 0) {
-        add(formatDetailCountLabel(singlesCount, "SINGLE & EP", "SINGLES & EPS"))
+): UiText {
+    val parts = buildList {
+        if (albumCount > 0) {
+            add(UiText.Plural(I18nRes.plurals.detail_album_count_upper, albumCount, albumCount))
+        }
+        if (singlesCount > 0) {
+            add(
+                UiText.Plural(
+                    I18nRes.plurals.detail_single_and_ep_count_upper,
+                    singlesCount,
+                    singlesCount,
+                ),
+            )
+        }
+    }
+    return if (parts.isEmpty()) {
+        UiText.Resource(I18nRes.string.detail_no_releases_yet)
+    } else {
+        UiText.Joined(parts.toImmutableList())
     }
 }
-    .joinToString(separator = " · ")
-    .ifEmpty { "NO RELEASES YET" }

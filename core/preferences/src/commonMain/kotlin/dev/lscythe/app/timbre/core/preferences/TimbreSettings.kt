@@ -29,9 +29,16 @@ enum class ThemeMode {
 }
 
 @Serializable
+enum class AppLanguage(val languageTag: String?) {
+    SYSTEM(languageTag = null),
+    ENGLISH(languageTag = "en"),
+}
+
+@Serializable
 data class TimbreSettings(
     val audioQuality: AudioQualitySettings = AudioQualitySettings(),
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val appLanguage: AppLanguage = AppLanguage.SYSTEM,
     val isDynamicColorEnabled: Boolean = true,
     val activeSduiTemplateId: String? = null,
     val streamInfoBadgeTemplate: String = DEFAULT_STREAM_INFO_BADGE_TEMPLATE,

@@ -28,6 +28,9 @@ import androidx.lifecycle.viewModelScope
 import arrow.core.Either
 import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.common.AppError
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.library_message_synced_tracks
 import dev.lscythe.app.timbre.core.model.Album
 import dev.lscythe.app.timbre.core.model.Artist
 import dev.lscythe.app.timbre.core.model.ArtistId
@@ -405,7 +408,7 @@ internal constructor(
                 }
                 .fold(
                     ifLeft = { error ->
-                        effectChannel.send(LibraryEffect.ShowMessage(error.message))
+                        effectChannel.send(LibraryEffect.ShowMessage(UiText.Dynamic(error.message)))
                     },
                     ifRight = { onScanRequested() },
                 )
@@ -422,7 +425,7 @@ internal constructor(
                 }
                 .fold(
                     ifLeft = { error ->
-                        effectChannel.send(LibraryEffect.ShowMessage(error.message))
+                        effectChannel.send(LibraryEffect.ShowMessage(UiText.Dynamic(error.message)))
                     },
                     ifRight = { onScanRequested() },
                 )
@@ -467,13 +470,21 @@ private fun handleScanResult(
                 effectChannel.send(LibraryEffect.RequestAudioPermission)
             } else {
                 scanErrorState.value = error.message
-                effectChannel.send(LibraryEffect.ShowMessage(error.message))
+                effectChannel.send(LibraryEffect.ShowMessage(UiText.Dynamic(error.message)))
             }
         },
         ifRight = { summary ->
             permissionRequiredState.value = false
             scanErrorState.value = null
-            effectChannel.send(LibraryEffect.ShowMessage("Synced ${summary.scannedCount} tracks"))
+            effectChannel.send(
+                LibraryEffect.ShowMessage(
+                    UiText.Plural(
+                        res = I18nRes.plurals.library_message_synced_tracks,
+                        quantity = summary.scannedCount,
+                        summary.scannedCount,
+                    ),
+                ),
+            )
         },
     )
 }

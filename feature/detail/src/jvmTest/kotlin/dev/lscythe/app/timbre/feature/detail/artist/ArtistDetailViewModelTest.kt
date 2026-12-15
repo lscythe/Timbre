@@ -28,6 +28,9 @@ import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.common.AppError
 import dev.lscythe.app.timbre.core.database.JvmDatabaseDriverFactory
 import dev.lscythe.app.timbre.core.database.createTimbreDatabase
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.detail_artist_bio_intro_releases_genres
 import dev.lscythe.app.timbre.core.model.AudioDeviceCapabilities
 import dev.lscythe.app.timbre.core.model.PlayEvent
 import dev.lscythe.app.timbre.core.model.PlaybackOrigin
@@ -61,7 +64,7 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -121,7 +124,15 @@ class ArtistDetailViewModelTest :
                         state.discography shouldHaveSize 2
                         state.relatedArtists.map { it.name } shouldContainExactly
                             listOf("Ivy Calder")
-                        state.biography.summaryText shouldContain "Marlowe Fen"
+                        val introSentence =
+                            state.biography.summaryText
+                                .shouldBeInstanceOf<UiText.Joined>()
+                                .parts
+                                .first()
+                                .shouldBeInstanceOf<UiText.Resource>()
+                        introSentence.res shouldBe
+                            I18nRes.string.detail_artist_bio_intro_releases_genres
+                        introSentence.args.first() shouldBe "Marlowe Fen"
                         state.biography.songCount shouldBe 7
                         state.biography.albumCount shouldBe 2
 
@@ -186,7 +197,6 @@ class ArtistDetailViewModelTest :
         }
     })
 
-@OptIn(ExperimentalCoroutinesApi::class)
 private fun TestScope.createArtistHarness(): ArtistDetailTestHarness {
     val dispatcher = StandardTestDispatcher(testScheduler)
     val dispatchers = ArtistTestDispatchers(dispatcher)

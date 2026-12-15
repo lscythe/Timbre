@@ -18,6 +18,9 @@
 package dev.lscythe.app.timbre.feature.detail.album
 
 import androidx.compose.runtime.Immutable
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.detail_release_kind_album
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.ArtistId
 import dev.lscythe.app.timbre.core.model.PlaylistId
@@ -42,11 +45,11 @@ data class AlbumDetailUiState(
     val artistId: ArtistId? = null,
     val artistName: String = "",
     val artistArtworkUri: String? = null,
-    val releaseEyebrow: String = "ALBUM",
-    val heroMetaLine: String = "",
+    val releaseEyebrow: UiText = UiText.Resource(I18nRes.string.detail_release_kind_album),
+    val heroMetaLine: UiText = UiText.Dynamic(""),
     val collapsedSubtitle: String = "",
-    val releaseFooterPrimary: String = "",
-    val releaseFooterSecondary: String = "",
+    val releaseFooterPrimary: UiText = UiText.Dynamic(""),
+    val releaseFooterSecondary: UiText = UiText.Dynamic(""),
     val isBookmarked: Boolean = false,
     val isLocalAlbum: Boolean = false,
     val currentlyPlayingTrackId: TrackId? = null,
@@ -58,7 +61,7 @@ data class AlbumDetailUiState(
 )
 
 sealed interface AlbumDetailEffect {
-    data class ShowMessage(val message: String) : AlbumDetailEffect
+    data class ShowMessage(val message: UiText) : AlbumDetailEffect
 }
 
 sealed interface AlbumDetailAction {

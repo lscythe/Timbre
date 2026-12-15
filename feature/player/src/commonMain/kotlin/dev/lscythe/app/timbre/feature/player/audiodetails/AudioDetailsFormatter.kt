@@ -18,15 +18,82 @@
 package dev.lscythe.app.timbre.feature.player.audiodetails
 
 import androidx.compose.runtime.Immutable
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_bit_depth_lossy
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_bit_depth_value
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_bitrate
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_bitrate_avg_vbr
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_bitrate_caption_constant
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_bitrate_caption_unknown
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_bitrate_caption_variable
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_bitrate_live
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_channels_mono
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_channels_other
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_channels_stereo
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_decode_float
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_decoder_external
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_decoder_ffmpeg
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_decoder_generic
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_decoder_platform
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_delivery_direct_file
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_delivery_local
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_delivery_network
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_delivery_spec_file
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_delivery_spec_stream
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_delivery_stream
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_desc_bit_perfect
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_desc_lossy
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_desc_pending
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_desc_resampled
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_desc_system_mixer
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_device_audio_mixer
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_eq_flat
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_eq_skipped
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_file
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_guide_bitrate_desc
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_guide_codec_desc
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_guide_rate_desc
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_guide_rate_title
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_headline_stream
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_native_sample_rate
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_source_local
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_source_unknown
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_spec_bit_depth
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_spec_bitrate
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_spec_channels
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_spec_codec
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_spec_container
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_spec_delivery
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_spec_file_size
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_spec_line
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_spec_path
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_spec_sample_rate
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_spec_source
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_stage_decode
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_stage_eq_effects
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_stage_output
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_stage_resample
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_state_bypass
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_state_none
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_state_off
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_state_system
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_status_bit_perfect
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_status_lossy
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_status_pending
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_status_resampled
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_status_system_mixer
 import dev.lscythe.app.timbre.core.model.AudioCodecCatalog
 import dev.lscythe.app.timbre.core.model.AudioQuality
 import dev.lscythe.app.timbre.core.model.DecoderKind
+import dev.lscythe.app.timbre.core.ui.i18n.labelRes
 import dev.lscythe.app.timbre.core.ui.model.AudioStreamUi
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import org.jetbrains.compose.resources.StringResource
 
 private const val LOCAL_SOURCE_ID = "builtin.local"
 private const val STANDARD_MIXER_RATE_HZ = 48_000
@@ -38,11 +105,14 @@ private const val MONO_CHANNELS = 1
 private const val STEREO_CHANNELS = 2
 private const val UNKNOWN_VALUE = "-"
 
-private val DecoderDisplayLabels: Map<DecoderKind, String> =
+private val DecoderDisplayLabels: Map<DecoderKind, UiText> =
     mapOf(
-        DecoderKind.PLATFORM_NATIVE to "Platform decoder",
-        DecoderKind.BUILTIN_FFMPEG to "FFmpeg decoder",
-        DecoderKind.THIRD_PARTY_MODULE to "External decoder",
+        DecoderKind.PLATFORM_NATIVE to
+            UiText.Resource(I18nRes.string.player_audio_details_decoder_platform),
+        DecoderKind.BUILTIN_FFMPEG to
+            UiText.Resource(I18nRes.string.player_audio_details_decoder_ffmpeg),
+        DecoderKind.THIRD_PARTY_MODULE to
+            UiText.Resource(I18nRes.string.player_audio_details_decoder_external),
     )
 
 enum class SignalNodeShape {
@@ -53,40 +123,40 @@ enum class SignalNodeShape {
 
 @Immutable
 data class SignalPathStageUi(
-    val title: String,
-    val subtitle: String,
-    val trailingValue: String,
+    val title: UiText,
+    val subtitle: UiText,
+    val trailingValue: UiText,
     val shape: SignalNodeShape,
     val isTrailingAccented: Boolean = false,
 )
 
 @Immutable
 data class AudioSpecRowUi(
-    val label: String,
-    val value: String,
+    val label: UiText,
+    val value: UiText,
 )
 
 @Immutable
 data class AudioGuideItemUi(
     val token: String,
-    val title: String,
-    val explanation: String,
+    val title: UiText,
+    val explanation: UiText,
 )
 
 @Immutable
 data class AudioDetailsUi(
-    val heroStatus: String,
-    val heroHeadline: String,
-    val heroDescription: String,
+    val heroStatus: UiText,
+    val heroHeadline: UiText,
+    val heroDescription: UiText,
     val signalPath: ImmutableList<SignalPathStageUi>,
-    val bitrateTitle: String,
+    val bitrateTitle: UiText,
     val bitrateValue: String,
-    val bitrateCaption: String,
-    val deliveryValue: String,
-    val deliveryCaption: String,
+    val bitrateCaption: UiText,
+    val deliveryValue: UiText,
+    val deliveryCaption: UiText,
     val fileSpecs: ImmutableList<AudioSpecRowUi>,
     val guideItems: ImmutableList<AudioGuideItemUi>,
-    val copyableSummary: String,
+    val copyableSummary: UiText,
 )
 
 internal object AudioDetailsFormatter {
@@ -122,8 +192,22 @@ internal object AudioDetailsFormatter {
             bitrateTitle = bitrateTitle,
             bitrateValue = bitrateValue,
             bitrateCaption = bitrateCaption,
-            deliveryValue = if (isLocal) "LOCAL" else "STREAM",
-            deliveryCaption = if (isLocal) "DIRECT FILE" else "NETWORK",
+            deliveryValue =
+                UiText.Resource(
+                    if (isLocal) {
+                        I18nRes.string.player_audio_details_delivery_local
+                    } else {
+                        I18nRes.string.player_audio_details_delivery_stream
+                    },
+                ),
+            deliveryCaption =
+                UiText.Resource(
+                    if (isLocal) {
+                        I18nRes.string.player_audio_details_delivery_direct_file
+                    } else {
+                        I18nRes.string.player_audio_details_delivery_network
+                    },
+                ),
             fileSpecs = fileSpecs,
             guideItems = buildGuideItems(stream),
             copyableSummary = buildCopyableSummary(track, heroHeadline, fileSpecs),
@@ -135,46 +219,44 @@ internal object AudioDetailsFormatter {
         isLossless: Boolean,
         isBitPerfectEnabled: Boolean,
         isResamplingRequired: Boolean,
-    ): Triple<String, String, String> {
-        val headline = (stream?.quality?.displayLabel ?: "AUDIO STREAM").uppercase()
+    ): Triple<UiText, UiText, UiText> {
+        val headline =
+            stream?.quality?.let { UiText.Resource(it.labelRes()) }
+                ?: UiText.Resource(I18nRes.string.player_audio_details_headline_stream)
         return when {
             stream == null ->
                 Triple(
-                    "STREAM DETAILS",
+                    UiText.Resource(I18nRes.string.player_audio_details_status_pending),
                     headline,
-                    "Playback stream metadata will appear as soon as the audio engine " +
-                        "prepares this track.",
+                    UiText.Resource(I18nRes.string.player_audio_details_desc_pending),
                 )
 
             isLossless && isBitPerfectEnabled ->
                 Triple(
-                    "BIT-PERFECT · BYPASS",
+                    UiText.Resource(I18nRes.string.player_audio_details_status_bit_perfect),
                     headline,
-                    "EQ, effects, and resampling are bypassed to keep the lossless " +
-                        "signal untouched.",
+                    UiText.Resource(I18nRes.string.player_audio_details_desc_bit_perfect),
                 )
 
             isLossless && isResamplingRequired ->
                 Triple(
-                    "PROCESSED · NOT BIT-PERFECT",
+                    UiText.Resource(I18nRes.string.player_audio_details_status_resampled),
                     headline,
-                    "The file is lossless, but the device's 48 kHz mixer resamples it " +
-                        "on the way out.",
+                    UiText.Resource(I18nRes.string.player_audio_details_desc_resampled),
                 )
 
             isLossless ->
                 Triple(
-                    "PROCESSED · SYSTEM MIXER",
+                    UiText.Resource(I18nRes.string.player_audio_details_status_system_mixer),
                     headline,
-                    "The file is lossless and plays through the device's standard audio " +
-                        "output mixer.",
+                    UiText.Resource(I18nRes.string.player_audio_details_desc_system_mixer),
                 )
 
             else ->
                 Triple(
-                    "LOSSY · DECODED TO PCM",
+                    UiText.Resource(I18nRes.string.player_audio_details_status_lossy),
                     headline,
-                    "Compressed ${stream.codec} stream decoded cleanly to PCM for playback.",
+                    UiText.Resource(I18nRes.string.player_audio_details_desc_lossy, stream.codec),
                 )
         }
     }
@@ -187,46 +269,40 @@ internal object AudioDetailsFormatter {
     ): ImmutableList<SignalPathStageUi> {
         val codec = stream?.codec?.ifBlank { UNKNOWN_VALUE } ?: UNKNOWN_VALUE
         val sourceRateHz = stream?.sampleRateHz
-        val fallbackRateHz = sourceRateHz ?: STANDARD_MIXER_RATE_HZ
-        val outputRateHz = if (isResamplingRequired) STANDARD_MIXER_RATE_HZ else fallbackRateHz
-        val outputBitDepth = stream?.bitDepth ?: DEFAULT_BIT_DEPTH
-        val resampleSubtitle =
-            if (isResamplingRequired && sourceRateHz != null) {
-                "${AudioCodecCatalog.formatKhzNumber(sourceRateHz)} → " +
-                    "${AudioCodecCatalog.formatKhzNumber(outputRateHz)} kHz"
+        val outputRateHz =
+            if (isResamplingRequired) {
+                STANDARD_MIXER_RATE_HZ
             } else {
-                "Native sample rate"
+                sourceRateHz ?: STANDARD_MIXER_RATE_HZ
             }
+        val outputBitDepth = stream?.bitDepth ?: DEFAULT_BIT_DEPTH
         val sourceLabel = formatSourceLabel(stream?.sourceId?.value, isLocal)
-        val decoderLabel = stream?.decoderKind?.let(DecoderDisplayLabels::get) ?: "Audio decoder"
-        val eqSubtitle = if (isBitPerfectEnabled) "Audio lab · Skipped" else "Audio lab · Flat"
+        val decoderLabel =
+            stream?.decoderKind?.let(DecoderDisplayLabels::get)
+                ?: UiText.Resource(I18nRes.string.player_audio_details_decoder_generic)
         val outputSpec =
-            "$outputBitDepth-bit / ${AudioCodecCatalog.formatKhzNumber(outputRateHz)} kHz"
+            UiText.Dynamic(
+                "$outputBitDepth-bit / ${AudioCodecCatalog.formatKhzNumber(outputRateHz)} kHz",
+            )
 
         return persistentListOf(
             SignalPathStageUi(
-                "FILE",
-                "$codec · $sourceLabel",
-                stream?.compactLabel?.ifBlank { codec } ?: codec,
+                UiText.Resource(I18nRes.string.player_audio_details_file),
+                UiText.Joined(UiText.Dynamic(codec), sourceLabel),
+                UiText.Dynamic(stream?.compactLabel?.ifBlank { codec } ?: codec),
                 SignalNodeShape.CIRCLE,
             ),
-            SignalPathStageUi("DECODE", decoderLabel, "32-bit float", SignalNodeShape.SQUARE),
             SignalPathStageUi(
-                "EQ + EFFECTS",
-                eqSubtitle,
-                if (isBitPerfectEnabled) "BYPASS" else "OFF",
-                SignalNodeShape.CIRCLE,
-                isTrailingAccented = isBitPerfectEnabled,
-            ),
-            SignalPathStageUi(
-                "RESAMPLE",
-                resampleSubtitle,
-                if (isResamplingRequired) "SYSTEM" else "NONE",
+                UiText.Resource(I18nRes.string.player_audio_details_stage_decode),
+                decoderLabel,
+                UiText.Resource(I18nRes.string.player_audio_details_decode_float),
                 SignalNodeShape.SQUARE,
             ),
+            buildEqStage(isBitPerfectEnabled),
+            buildResampleStage(isResamplingRequired, sourceRateHz, outputRateHz),
             SignalPathStageUi(
-                "OUTPUT",
-                "Device audio mixer",
+                UiText.Resource(I18nRes.string.player_audio_details_stage_output),
+                UiText.Resource(I18nRes.string.player_audio_details_device_audio_mixer),
                 outputSpec,
                 SignalNodeShape.ACCENT_CIRCLE,
             ),
@@ -241,27 +317,38 @@ internal object AudioDetailsFormatter {
         val sampleRate =
             stream?.sampleRateHz?.let { "${AudioCodecCatalog.formatKhzNumber(it)} kHz" }
         val fileSize = stream?.fileSizeBytes?.let(::formatFileSize)
-        val baseRows =
-            listOf(
-                AudioSpecRowUi("Codec", stream?.codec?.ifBlank { UNKNOWN_VALUE } ?: UNKNOWN_VALUE),
-                AudioSpecRowUi(
-                    "Container",
-                    resolveContainerFormat(stream, track.primaryMimeType, track.primaryUri),
-                ),
-                AudioSpecRowUi("Sample rate", sampleRate ?: UNKNOWN_VALUE),
-                AudioSpecRowUi("Bit depth", formatBitDepthSpec(stream)),
-                AudioSpecRowUi("Channels", formatChannelsLabel(stream?.channelCount)),
-                AudioSpecRowUi("Bitrate", formatBitrateSpec(stream)),
-                AudioSpecRowUi("File size", fileSize ?: UNKNOWN_VALUE),
-                AudioSpecRowUi("Source", formatSourceLabel(stream?.sourceId?.value, isLocal)),
-                AudioSpecRowUi("Delivery", if (isLocal) "Direct file" else "Direct stream"),
+        val container = resolveContainerFormat(stream, track.primaryMimeType, track.primaryUri)
+        val delivery =
+            UiText.Resource(
+                if (isLocal) {
+                    I18nRes.string.player_audio_details_delivery_spec_file
+                } else {
+                    I18nRes.string.player_audio_details_delivery_spec_stream
+                },
             )
-        val path = track.primaryUri?.takeIf(String::isNotBlank)
-        return if (path != null) {
-            (baseRows + AudioSpecRowUi("Path", path)).toImmutableList()
-        } else {
-            baseRows.toImmutableList()
-        }
+        val source = formatSourceLabel(stream?.sourceId?.value, isLocal)
+        val channels = formatChannelsLabel(stream?.channelCount)
+        return listOfNotNull(
+                specRow(I18nRes.string.player_audio_details_spec_codec, stream?.codec),
+                specRow(I18nRes.string.player_audio_details_spec_container, container),
+                specRow(I18nRes.string.player_audio_details_spec_sample_rate, sampleRate),
+                specRow(
+                    I18nRes.string.player_audio_details_spec_bit_depth,
+                    formatBitDepthSpec(stream),
+                ),
+                specRow(I18nRes.string.player_audio_details_spec_channels, channels),
+                specRow(
+                    I18nRes.string.player_audio_details_spec_bitrate,
+                    formatBitrateSpec(stream),
+                ),
+                specRow(I18nRes.string.player_audio_details_spec_file_size, fileSize),
+                specRow(I18nRes.string.player_audio_details_spec_source, source),
+                specRow(I18nRes.string.player_audio_details_spec_delivery, delivery),
+                track.primaryUri?.takeIf(String::isNotBlank)?.let { path ->
+                    specRow(I18nRes.string.player_audio_details_spec_path, path)
+                },
+            )
+            .toImmutableList()
     }
 
     private fun buildGuideItems(stream: AudioStreamUi?): ImmutableList<AudioGuideItemUi> {
@@ -285,56 +372,68 @@ internal object AudioDetailsFormatter {
         return persistentListOf(
             AudioGuideItemUi(
                 token = codecToken,
-                title = "Codec",
-                explanation =
-                    "The audio file type. FLAC and ALAC are lossless; MP3, AAC and Opus are " +
-                        "compressed and lose some quality.",
+                title = UiText.Resource(I18nRes.string.player_audio_details_spec_codec),
+                explanation = UiText.Resource(I18nRes.string.player_audio_details_guide_codec_desc),
             ),
             AudioGuideItemUi(
                 token = rateToken,
-                title = "Bit depth & sample rate",
-                explanation =
-                    "CD quality is 16/44.1, so anything above counts as hi-res. Lossy files " +
-                        "have no real bit depth, so they show only the rate, like \"44.1 kHz\".",
+                title = UiText.Resource(I18nRes.string.player_audio_details_guide_rate_title),
+                explanation = UiText.Resource(I18nRes.string.player_audio_details_guide_rate_desc),
             ),
             AudioGuideItemUi(
                 token = bitrateToken,
-                title = "Bitrate",
+                title = UiText.Resource(I18nRes.string.player_audio_details_spec_bitrate),
                 explanation =
-                    "Kilobits of audio data per second. Higher is usually better. For FLAC " +
-                        "and Opus it varies with the music, which is why the number moves " +
-                        "a little.",
+                    UiText.Resource(I18nRes.string.player_audio_details_guide_bitrate_desc),
             ),
         )
     }
 
     private fun buildCopyableSummary(
         track: TrackUi,
-        headline: String,
+        headline: UiText,
         specs: List<AudioSpecRowUi>,
-    ): String = buildString {
-        appendLine("${track.title} · ${track.artistDisplayName}")
-        appendLine(headline)
-        specs.forEach { row -> appendLine("${row.label}: ${row.value}") }
-    }
-        .trim()
+    ): UiText =
+        UiText.Joined(
+            parts = buildList {
+                    add(UiText.Dynamic("${track.title} · ${track.artistDisplayName}"))
+                    add(headline)
+                    specs.forEach { row ->
+                        add(
+                            UiText.Resource(
+                                I18nRes.string.player_audio_details_spec_line,
+                                row.label,
+                                row.value,
+                            ),
+                        )
+                    }
+                }
+                    .toImmutableList(),
+            separator = "\n",
+        )
 
-    private fun formatChannelsLabel(channelCount: Int?): String =
+    private fun formatChannelsLabel(channelCount: Int?): UiText =
         when (channelCount) {
-            MONO_CHANNELS -> "1 · mono"
-            STEREO_CHANNELS -> "2 · stereo"
-            null -> UNKNOWN_VALUE
-            else -> "$channelCount ch"
+            MONO_CHANNELS -> UiText.Resource(I18nRes.string.player_audio_details_channels_mono)
+            STEREO_CHANNELS -> UiText.Resource(I18nRes.string.player_audio_details_channels_stereo)
+            null -> UiText.Dynamic(UNKNOWN_VALUE)
+            else ->
+                UiText.Resource(
+                    I18nRes.string.player_audio_details_channels_other,
+                    channelCount,
+                )
         }
 
     private fun formatSourceLabel(
         sourceId: String?,
         isLocal: Boolean,
-    ): String =
+    ): UiText =
         when {
-            isLocal -> "Local library"
-            sourceId.isNullOrBlank() -> "Unknown"
-            else -> sourceId.removePrefix("builtin.").replaceFirstChar(Char::uppercase)
+            isLocal -> UiText.Resource(I18nRes.string.player_audio_details_source_local)
+            sourceId.isNullOrBlank() ->
+                UiText.Resource(I18nRes.string.player_audio_details_source_unknown)
+            else ->
+                UiText.Dynamic(sourceId.removePrefix("builtin.").replaceFirstChar(Char::uppercase))
         }
 
     private fun resolveContainerFormat(
@@ -379,32 +478,105 @@ private fun isLosslessStream(stream: AudioStreamUi?): Boolean =
             stream.quality == AudioQuality.LOSSLESS ||
             stream.quality == AudioQuality.HI_RES_LOSSLESS)
 
-private fun buildBitrateMeta(stream: AudioStreamUi?): Triple<String, String, String> {
+private fun buildBitrateMeta(stream: AudioStreamUi?): Triple<UiText, String, UiText> {
     val activeBitrate = stream?.activeBitrateKbps
-    val title = if (stream?.liveBitrateKbps != null) "BITRATE · LIVE" else "BITRATE"
+    val title =
+        UiText.Resource(
+            if (stream?.liveBitrateKbps != null) {
+                I18nRes.string.player_audio_details_bitrate_live
+            } else {
+                I18nRes.string.player_audio_details_bitrate
+            },
+        )
     val value = activeBitrate?.let(AudioCodecCatalog::formatWithThousands) ?: UNKNOWN_VALUE
     val caption =
-        when {
-            activeBitrate == null -> "KBPS · UNKNOWN"
-            stream.isVariableBitrate -> "KBPS · VARIABLE"
-            else -> "KBPS · CONSTANT"
-        }
+        UiText.Resource(
+            when {
+                activeBitrate == null -> I18nRes.string.player_audio_details_bitrate_caption_unknown
+                stream.isVariableBitrate ->
+                    I18nRes.string.player_audio_details_bitrate_caption_variable
+                else -> I18nRes.string.player_audio_details_bitrate_caption_constant
+            },
+        )
     return Triple(title, value, caption)
 }
 
-private fun formatBitDepthSpec(stream: AudioStreamUi?): String {
-    if (stream == null) return UNKNOWN_VALUE
-    if (!stream.isLossless) return "N/A (lossy)"
-    val depth = stream.bitDepth ?: return UNKNOWN_VALUE
-    return "$depth-bit"
+private fun specRow(labelRes: StringResource, value: UiText): AudioSpecRowUi =
+    AudioSpecRowUi(label = UiText.Resource(labelRes), value = value)
+
+private fun specRow(labelRes: StringResource, rawValue: String?): AudioSpecRowUi =
+    specRow(labelRes, UiText.Dynamic(rawValue?.ifBlank { UNKNOWN_VALUE } ?: UNKNOWN_VALUE))
+
+private fun buildEqStage(isBitPerfectEnabled: Boolean): SignalPathStageUi {
+    val subtitleRes =
+        if (isBitPerfectEnabled) {
+            I18nRes.string.player_audio_details_eq_skipped
+        } else {
+            I18nRes.string.player_audio_details_eq_flat
+        }
+    val trailingRes =
+        if (isBitPerfectEnabled) {
+            I18nRes.string.player_audio_details_state_bypass
+        } else {
+            I18nRes.string.player_audio_details_state_off
+        }
+    return SignalPathStageUi(
+        title = UiText.Resource(I18nRes.string.player_audio_details_stage_eq_effects),
+        subtitle = UiText.Resource(subtitleRes),
+        trailingValue = UiText.Resource(trailingRes),
+        shape = SignalNodeShape.CIRCLE,
+        isTrailingAccented = isBitPerfectEnabled,
+    )
 }
 
-private fun formatBitrateSpec(stream: AudioStreamUi?): String {
+private fun buildResampleStage(
+    isResamplingRequired: Boolean,
+    sourceRateHz: Int?,
+    outputRateHz: Int,
+): SignalPathStageUi {
+    val subtitle =
+        if (isResamplingRequired && sourceRateHz != null) {
+            UiText.Dynamic(
+                "${AudioCodecCatalog.formatKhzNumber(sourceRateHz)} → " +
+                    "${AudioCodecCatalog.formatKhzNumber(outputRateHz)} kHz",
+            )
+        } else {
+            UiText.Resource(I18nRes.string.player_audio_details_native_sample_rate)
+        }
+    val trailingRes =
+        if (isResamplingRequired) {
+            I18nRes.string.player_audio_details_state_system
+        } else {
+            I18nRes.string.player_audio_details_state_none
+        }
+    return SignalPathStageUi(
+        title = UiText.Resource(I18nRes.string.player_audio_details_stage_resample),
+        subtitle = subtitle,
+        trailingValue = UiText.Resource(trailingRes),
+        shape = SignalNodeShape.SQUARE,
+    )
+}
+
+private fun formatBitDepthSpec(stream: AudioStreamUi?): UiText {
+    val depth = stream?.bitDepth
+    return when {
+        stream == null -> UiText.Dynamic(UNKNOWN_VALUE)
+        !stream.isLossless -> UiText.Resource(I18nRes.string.player_audio_details_bit_depth_lossy)
+        depth == null -> UiText.Dynamic(UNKNOWN_VALUE)
+        else -> UiText.Resource(I18nRes.string.player_audio_details_bit_depth_value, depth)
+    }
+}
+
+private fun formatBitrateSpec(stream: AudioStreamUi?): UiText {
     val average = stream?.averageBitrateKbps
     if (average != null) {
         val formatted = AudioCodecCatalog.formatWithThousands(average)
-        return if (stream.isVariableBitrate) "$formatted kbps avg · VBR" else "$formatted kbps"
+        return if (stream.isVariableBitrate) {
+            UiText.Resource(I18nRes.string.player_audio_details_bitrate_avg_vbr, formatted)
+        } else {
+            UiText.Dynamic("$formatted kbps")
+        }
     }
-    val live = stream?.liveBitrateKbps ?: return UNKNOWN_VALUE
-    return "${AudioCodecCatalog.formatWithThousands(live)} kbps"
+    val live = stream?.liveBitrateKbps ?: return UiText.Dynamic(UNKNOWN_VALUE)
+    return UiText.Dynamic("${AudioCodecCatalog.formatWithThousands(live)} kbps")
 }

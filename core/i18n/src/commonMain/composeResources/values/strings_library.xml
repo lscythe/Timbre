@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 Lscythe
+
+     This program is free software: you can redistribute it and/or modify
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation, either version 3 of the License, or
+     (at your option) any later version.
+
+     This program is distributed in the hope that it will be useful,
+     but WITHOUT ANY WARRANTY; without even the implied warranty of
+     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+     GNU General Public License for more details.
+
+     You should have received a copy of the GNU General Public License
+     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+-->
+<resources>
+    <string name="library_header_eyebrow">YOUR COLLECTION</string>
+    <string name="library_header_title">LIBRARY</string>
+    <string name="library_search_placeholder">Search songs, artists, albums, playlists</string>
+
+    <string name="library_tab_all">ALL</string>
+    <string name="library_tab_playlists">PLAYLISTS</string>
+    <string name="library_tab_songs">SONGS</string>
+    <string name="library_tab_artists">ARTISTS</string>
+    <string name="library_tab_albums">ALBUMS</string>
+
+    <string name="library_action_add_folder">Add folder</string>
+    <string name="library_action_scan">Scan library</string>
+    <string name="library_action_scanning">Scanning</string>
+    <string name="library_action_filter">FILTER</string>
+    <string name="library_dialog_select_music_folder">Select Music Folder</string>
+
+    <string name="library_cd_close_search">Close search</string>
+    <string name="library_cd_search">Search library</string>
+    <string name="library_cd_play_album">Play %1$s</string>
+    <string name="library_cd_more_options_for_track">More options for %1$s</string>
+    <string name="library_cd_clear_filter">Clear filter</string>
+    <string name="library_cd_collapse_genre">Collapse %1$s</string>
+    <string name="library_cd_expand_genre">Expand %1$s</string>
+
+    <string name="library_badge_local">LOCAL</string>
+    <string name="library_liked_songs_title">Liked songs</string>
+    <string name="library_liked_songs_subtitle">%1$s · pinned</string>
+    <string name="library_filter_liked_songs">LIKED SONGS</string>
+
+    <string name="library_section_artists">Artists</string>
+    <string name="library_section_albums">Albums</string>
+    <string name="library_section_songs">Songs</string>
+    <string name="library_section_playlists">Playlists</string>
+    <string name="library_overview_artists_subtitle">%1$d IN YOUR LIBRARY</string>
+    <string name="library_overview_albums_subtitle">%1$d · RECENTLY ADDED</string>
+    <string name="library_overview_songs_subtitle">RECENTLY ADDED · TAP TO PLAY</string>
+    <string name="library_overview_playlists_subtitle">%1$d · BY GENRE</string>
+
+    <plurals name="library_artist_count">
+        <item quantity="one">%1$d artist</item>
+        <item quantity="other">%1$d artists</item>
+    </plurals>
+
+    <string name="library_permission_title">Audio access needed</string>
+    <string name="library_permission_body">Allow Timbre to read audio files on this device so it can index your library.</string>
+    <string name="library_permission_action">Grant permission</string>
+
+    <string name="library_empty_title">Your library is empty</string>
+    <string name="library_empty_body_desktop">Choose a music folder or scan your default Music directory.</string>
+    <string name="library_empty_body_device">Scan your device to index local audio files into Timbre.</string>
+    <string name="library_songs_empty_search">No matching songs</string>
+    <string name="library_songs_empty_view">No songs in this view</string>
+    <string name="library_playlists_empty_title">NO PLAYLISTS YET</string>
+    <string name="library_playlists_empty_body">Create playlists organized by genre and subgenre to build your collection.</string>
+
+    <string name="library_sort_added">ADDED</string>
+    <string name="library_sort_title_az">A–Z</string>
+    <string name="library_sort_artist">ARTIST</string>
+    <string name="library_sort_most_played">MOST PLAYED</string>
+    <string name="library_sort_year">YEAR</string>
+    <string name="library_sort_by_genre">BY GENRE</string>
+    <string name="library_sort_most_songs">MOST SONGS</string>
+
+    <string name="library_playlist_made_by_all">ALL</string>
+    <string name="library_playlist_made_by_you">BY YOU</string>
+    <string name="library_playlist_made_by_saved">SAVED</string>
+
+    <string name="library_source_all">ALL</string>
+    <string name="library_source_phone">PHONE</string>
+
+    <string name="library_filter_action_reset">RESET</string>
+    <string name="library_filter_section_sort">SORT</string>
+    <string name="library_filter_section_made_by">MADE BY</string>
+    <string name="library_filter_section_source">SOURCE</string>
+    <string name="library_filter_downloaded_only_title">Downloaded only</string>
+    <string name="library_filter_downloaded_only_subtitle">Play without a connection</string>
+    <plurals name="library_filter_show_playlists">
+        <item quantity="one">SHOW %1$d PLAYLIST</item>
+        <item quantity="other">SHOW %1$d PLAYLISTS</item>
+    </plurals>
+    <plurals name="library_filter_show_artists">
+        <item quantity="one">SHOW %1$d ARTIST</item>
+        <item quantity="other">SHOW %1$d ARTISTS</item>
+    </plurals>
+    <plurals name="library_filter_show_albums">
+        <item quantity="one">SHOW %1$d ALBUM</item>
+        <item quantity="other">SHOW %1$d ALBUMS</item>
+    </plurals>
+    <plurals name="library_filter_show_songs">
+        <item quantity="one">SHOW %1$d SONG</item>
+        <item quantity="other">SHOW %1$d SONGS</item>
+    </plurals>
+
+    <plurals name="library_message_synced_tracks">
+        <item quantity="one">Synced %1$d track</item>
+        <item quantity="other">Synced %1$d tracks</item>
+    </plurals>
+    <string name="library_message_playlist_created">Created playlist &quot;%1$s&quot;</string>
+    <string name="library_message_share_coming_soon">Share %1$s coming soon</string>
+    <string name="library_message_downloads_coming_soon">Offline downloads coming soon</string>
+    <string name="library_message_created_named">Created '%1$s'</string>
+    <string name="library_message_playing_track">Playing %1$s</string>
+    <string name="library_message_playing_next_track">Playing next: %1$s</string>
+    <string name="library_message_added_to_queue_track">Added to queue: %1$s</string>
+    <string name="library_message_started_mix">Started mix from %1$s</string>
+    <string name="library_message_removed_from_liked">Removed from liked songs</string>
+    <string name="library_message_saved_to_liked">Saved to liked songs</string>
+    <string name="library_message_pinned_to_speed_dial">Pinned %1$s to speed dial</string>
+    <string name="library_message_unpinned_from_speed_dial">Unpinned %1$s</string>
+    <string name="library_message_already_in_playlists">Already in selected playlists</string>
+    <string name="library_message_saved_to_playlist">Saved to playlist</string>
+    <plurals name="library_message_saved_to_playlists">
+        <item quantity="one">Saved to %1$d playlist</item>
+        <item quantity="other">Saved to %1$d playlists</item>
+    </plurals>
+</resources>

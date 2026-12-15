@@ -40,7 +40,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -73,6 +72,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.materialkolor.PaletteStyle
 import dev.lscythe.app.timbre.core.designsystem.TimbreMotion
+import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
 import dev.lscythe.app.timbre.core.designsystem.glyph.DEFAULT_HALFTONE_GRID_SIZE
 import dev.lscythe.app.timbre.core.designsystem.glyph.GlyphCanvas
 import dev.lscythe.app.timbre.core.designsystem.glyph.GlyphPattern
@@ -744,7 +744,7 @@ private fun SharedMorphPlayButton(
                 .size(width = metrics.sharedPlayWidth, height = metrics.sharedPlayHeight),
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(
+            PixelIcon(
                 imageVector = if (isPlaybackActive) TimbreIcons.Pause else TimbreIcons.PlayFilled,
                 contentDescription = null,
                 modifier = Modifier.size(iconSize),

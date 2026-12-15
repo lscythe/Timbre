@@ -36,7 +36,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -55,11 +54,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
 import dev.lscythe.app.timbre.core.designsystem.shape.ExpressiveGlyphTileColors
 import dev.lscythe.app.timbre.core.designsystem.shape.ExpressiveShapeRole
 import dev.lscythe.app.timbre.core.designsystem.shape.expressiveGlyphTileColorsFor
 import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveShape
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.asString
+import dev.lscythe.app.timbre.core.i18n.detail_action_play
+import dev.lscythe.app.timbre.core.i18n.detail_artist_action_follow
+import dev.lscythe.app.timbre.core.i18n.detail_artist_action_following
+import dev.lscythe.app.timbre.core.i18n.detail_artist_eyebrow
+import dev.lscythe.app.timbre.core.i18n.detail_cd_artist_options
+import dev.lscythe.app.timbre.core.i18n.detail_cd_play_item
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.navigation.sharedArtistArtwork
 import dev.lscythe.app.timbre.core.resources.icons.MoreHorizontal
@@ -71,6 +79,7 @@ import dev.lscythe.app.timbre.feature.detail.artist.ArtistDetailUiState
 import dev.lscythe.app.timbre.feature.detail.common.DetailCollapsingToolbarState
 import dev.lscythe.app.timbre.feature.detail.common.component.HeroBackButton
 import dev.lscythe.app.timbre.feature.detail.common.rememberDetailCollapsingToolbarState
+import org.jetbrains.compose.resources.stringResource
 
 private const val HERO_AVATAR_DECODE_PX = 512
 private const val COLLAPSED_AVATAR_DECODE_PX = 128
@@ -229,7 +238,10 @@ private fun ArtistExpandedToolbarContent(
                     ),
         )
         Spacer(modifier = Modifier.height(18.dp))
-        ArtistHeroIdentity(artistName = uiState.artistName, metaLine = uiState.heroMetaLine)
+        ArtistHeroIdentity(
+            artistName = uiState.artistName,
+            metaLine = uiState.heroMetaLine.asString(),
+        )
         Spacer(modifier = Modifier.height(20.dp))
         ArtistHeroActionRow(
             isFollowing = uiState.isFollowing,
@@ -260,7 +272,7 @@ private fun ArtistHeroIdentity(
                         .background(MaterialTheme.colorScheme.primary),
             )
             Text(
-                text = "ARTIST",
+                text = stringResource(I18nRes.string.detail_artist_eyebrow),
                 style =
                     MaterialTheme.typography.labelSmall.copy(
                         letterSpacing = 1.6.sp,
@@ -341,7 +353,7 @@ private fun ArtistCollapsedToolbarContent(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = uiState.collapsedSubtitle,
+                text = uiState.collapsedSubtitle.asString(),
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                 color = ArtistHeroMutedText,
                 maxLines = 1,
@@ -375,13 +387,13 @@ private fun ArtistHeroActionRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             ) {
-                Icon(
+                PixelIcon(
                     imageVector = TimbreIcons.PlayFilled,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
                 )
                 Text(
-                    text = "PLAY",
+                    text = stringResource(I18nRes.string.detail_action_play),
                     style =
                         MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Bold,
@@ -401,7 +413,14 @@ private fun ArtistHeroActionRow(
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text(
-                    text = if (isFollowing) "FOLLOWING" else "FOLLOW",
+                    text =
+                        stringResource(
+                            if (isFollowing) {
+                                I18nRes.string.detail_artist_action_following
+                            } else {
+                                I18nRes.string.detail_artist_action_follow
+                            },
+                        ),
                     style =
                         MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Bold,
@@ -419,9 +438,9 @@ private fun ArtistHeroActionRow(
             modifier = Modifier.size(ActionButtonHeight),
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(
+                PixelIcon(
                     imageVector = TimbreIcons.MoreHorizontal,
-                    contentDescription = "Artist options",
+                    contentDescription = stringResource(I18nRes.string.detail_cd_artist_options),
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -442,9 +461,9 @@ private fun CollapsedHeroPlayButton(
         modifier = Modifier.size(ToolbarCircleButtonSize),
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Icon(
+            PixelIcon(
                 imageVector = TimbreIcons.PlayFilled,
-                contentDescription = "Play $artistName",
+                contentDescription = stringResource(I18nRes.string.detail_cd_play_item, artistName),
                 modifier = Modifier.size(20.dp).offset(x = PlayIconOpticalOffsetX),
             )
         }

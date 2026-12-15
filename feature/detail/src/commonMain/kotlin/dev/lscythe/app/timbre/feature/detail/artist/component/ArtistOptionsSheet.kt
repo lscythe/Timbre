@@ -21,6 +21,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import dev.lscythe.app.timbre.core.designsystem.component.TimbreOptionRow
 import dev.lscythe.app.timbre.core.designsystem.shape.ExpressiveShapeRole
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.asString
+import dev.lscythe.app.timbre.core.i18n.common_track_option_pin_to_speed_dial
+import dev.lscythe.app.timbre.core.i18n.common_track_option_radio_badge
+import dev.lscythe.app.timbre.core.i18n.detail_artist_option_dont_play
+import dev.lscythe.app.timbre.core.i18n.detail_artist_option_genre_map
+import dev.lscythe.app.timbre.core.i18n.detail_artist_option_start_mix
+import dev.lscythe.app.timbre.core.i18n.detail_option_share
+import dev.lscythe.app.timbre.core.i18n.detail_option_shuffle_play
+import dev.lscythe.app.timbre.core.i18n.detail_options_title
 import dev.lscythe.app.timbre.core.resources.icons.Bookmark
 import dev.lscythe.app.timbre.core.resources.icons.Map
 import dev.lscythe.app.timbre.core.resources.icons.Radio
@@ -33,11 +43,13 @@ import dev.lscythe.app.timbre.core.ui.TimbreOptionsSheetSummary
 import dev.lscythe.app.timbre.feature.detail.artist.ArtistDetailAction
 import dev.lscythe.app.timbre.feature.detail.artist.ArtistDetailUiState
 import dev.lscythe.app.timbre.feature.detail.common.component.ExpressiveSummaryArtwork
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 private data class ArtistOptionItem(
     val icon: ImageVector,
-    val label: String,
-    val trailingBadge: String? = null,
+    val labelRes: StringResource,
+    val trailingBadgeRes: StringResource? = null,
     val isAccentIcon: Boolean = false,
     val action: ArtistDetailAction,
 )
@@ -49,12 +61,12 @@ internal fun ArtistOptionsBottomSheet(
     onDismiss: () -> Unit,
 ) {
     TimbreOptionsSheet(
-        title = "OPTIONS",
+        title = stringResource(I18nRes.string.detail_options_title),
         onDismiss = onDismiss,
         summary = {
             TimbreOptionsSheetSummary(
                 title = uiState.artistName,
-                subtitle = uiState.collapsedSubtitle,
+                subtitle = uiState.collapsedSubtitle.asString(),
                 artwork = {
                     ExpressiveSummaryArtwork(
                         seed = uiState.artistName,
@@ -68,8 +80,8 @@ internal fun ArtistOptionsBottomSheet(
         ArtistOptionItems.forEach { item ->
             TimbreOptionRow(
                 icon = item.icon,
-                label = item.label,
-                trailingText = item.trailingBadge,
+                label = stringResource(item.labelRes),
+                trailingText = item.trailingBadgeRes?.let { stringResource(it) },
                 isAccentIcon = item.isAccentIcon,
                 onClick = {
                     onDismiss()
@@ -84,34 +96,34 @@ private val ArtistOptionItems: List<ArtistOptionItem> =
     listOf(
         ArtistOptionItem(
             icon = TimbreIcons.Shuffle,
-            label = "Shuffle play",
+            labelRes = I18nRes.string.detail_option_shuffle_play,
             action = ArtistDetailAction.ShuffleAll,
         ),
         ArtistOptionItem(
             icon = TimbreIcons.Radio,
-            label = "Start artist mix",
-            trailingBadge = "RADIO",
+            labelRes = I18nRes.string.detail_artist_option_start_mix,
+            trailingBadgeRes = I18nRes.string.common_track_option_radio_badge,
             isAccentIcon = true,
             action = ArtistDetailAction.StartArtistMix,
         ),
         ArtistOptionItem(
             icon = TimbreIcons.Map,
-            label = "View on Genre Map",
+            labelRes = I18nRes.string.detail_artist_option_genre_map,
             action = ArtistDetailAction.OpenGenreMap,
         ),
         ArtistOptionItem(
             icon = TimbreIcons.Share,
-            label = "Share",
+            labelRes = I18nRes.string.detail_option_share,
             action = ArtistDetailAction.ShareArtist,
         ),
         ArtistOptionItem(
             icon = TimbreIcons.Bookmark,
-            label = "Pin to speed dial",
+            labelRes = I18nRes.string.common_track_option_pin_to_speed_dial,
             action = ArtistDetailAction.PinToSpeedDial,
         ),
         ArtistOptionItem(
             icon = TimbreIcons.UserX,
-            label = "Don't play this artist",
+            labelRes = I18nRes.string.detail_artist_option_dont_play,
             isAccentIcon = true,
             action = ArtistDetailAction.DontPlayArtist,
         ),

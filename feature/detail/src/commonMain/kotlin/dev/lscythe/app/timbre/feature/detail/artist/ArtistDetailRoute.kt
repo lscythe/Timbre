@@ -25,7 +25,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import dev.lscythe.app.timbre.core.model.AlbumId
@@ -33,12 +32,12 @@ import dev.lscythe.app.timbre.core.model.ArtistId
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.ui.CollectEffects
 import dev.lscythe.app.timbre.core.ui.TrackOptionsConfig
+import dev.lscythe.app.timbre.core.ui.i18n.rememberUiTextMessageShower
 import dev.lscythe.app.timbre.core.ui.model.ArtistUi
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import dev.lscythe.app.timbre.feature.detail.artist.component.ArtistOptionsBottomSheet
 import dev.lscythe.app.timbre.feature.detail.common.DetailTrackOptionsHost
 import dev.zacsweers.metrox.viewmodel.metroViewModel
-import kotlinx.coroutines.launch
 
 @Composable
 fun ArtistDetailRoute(
@@ -56,16 +55,10 @@ fun ArtistDetailRoute(
 
     val uiState by viewModel.uiState
     val snackbarHostState = remember { SnackbarHostState() }
-    val coroutineScope = rememberCoroutineScope()
     var isOptionsOpen by remember { mutableStateOf(false) }
     var selectedTrack by remember { mutableStateOf<TrackUi?>(null) }
 
-    val showMessage: (String) -> Unit = { message ->
-        coroutineScope.launch {
-            snackbarHostState.currentSnackbarData?.dismiss()
-            snackbarHostState.showSnackbar(message)
-        }
-    }
+    val showMessage = rememberUiTextMessageShower(snackbarHostState)
 
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {

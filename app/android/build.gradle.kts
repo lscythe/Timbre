@@ -32,6 +32,11 @@ android {
         versionCode = 1
         versionName = "1.0"
     }
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
     signingConfigs {
         getByName("debug") {
             storeFile = file("debug.keystore")

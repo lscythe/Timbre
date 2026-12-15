@@ -18,14 +18,27 @@
 package dev.lscythe.app.timbre.feature.player
 
 import dev.lscythe.app.timbre.core.common.AppError
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.player_error_could_not_play_current
+import dev.lscythe.app.timbre.core.i18n.player_error_could_not_play_track
+import dev.lscythe.app.timbre.core.i18n.player_error_reason_missing_file
+import dev.lscythe.app.timbre.core.i18n.player_error_reason_no_access
+import dev.lscythe.app.timbre.core.i18n.player_error_reason_no_source
+import dev.lscythe.app.timbre.core.i18n.player_error_reason_source_not_installed
+import dev.lscythe.app.timbre.core.i18n.player_error_reason_source_unreachable
+import dev.lscythe.app.timbre.core.i18n.player_error_reason_unreadable_audio
+import dev.lscythe.app.timbre.core.i18n.player_error_reason_unsupported_format
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
 class PlaybackErrorMessagesTest :
     FunSpec({
+        val trackTitle = "I'll Be Home for Christmas"
+
         fun exhausted(vararg failures: AppError) =
             AppError.Playback.AllProvidersExhausted(
-                trackTitle = "I'll Be Home for Christmas",
+                trackTitle = trackTitle,
                 attemptedSourceIds = listOf("local"),
                 failures = failures.toList(),
                 message = "All providers failed",
@@ -40,14 +53,21 @@ class PlaybackErrorMessagesTest :
                     ),
                 )
                 .toUserMessage() shouldBe
-                "Couldn't play “I'll Be Home for Christmas”. " +
-                    "The file is missing or its storage isn't connected."
+                UiText.Resource(
+                    I18nRes.string.player_error_could_not_play_track,
+                    trackTitle,
+                    UiText.Resource(I18nRes.string.player_error_reason_missing_file),
+                )
         }
 
         test("explains an unreadable stream instead of the engine's message") {
             exhausted(AppError.Playback.StreamUnavailable(message = "Source error"))
                 .toUserMessage() shouldBe
-                "Couldn't play “I'll Be Home for Christmas”. The audio couldn't be read."
+                UiText.Resource(
+                    I18nRes.string.player_error_could_not_play_track,
+                    trackTitle,
+                    UiText.Resource(I18nRes.string.player_error_reason_unreadable_audio),
+                )
         }
 
         test("explains the first failure when several sources failed") {
@@ -60,8 +80,11 @@ class PlaybackErrorMessagesTest :
                     AppError.Source.NotFound(sourceId = "remote", message = "Not registered"),
                 )
                 .toUserMessage() shouldBe
-                "Couldn't play “I'll Be Home for Christmas”. " +
-                    "Its format isn't supported on this device."
+                UiText.Resource(
+                    I18nRes.string.player_error_could_not_play_track,
+                    trackTitle,
+                    UiText.Resource(I18nRes.string.player_error_reason_unsupported_format),
+                )
         }
 
         test("explains source failures by kind") {
@@ -73,22 +96,41 @@ class PlaybackErrorMessagesTest :
                     ),
                 )
                 .toUserMessage() shouldBe
-                "Couldn't play “I'll Be Home for Christmas”. Timbre doesn't have access to it."
+                UiText.Resource(
+                    I18nRes.string.player_error_could_not_play_track,
+                    trackTitle,
+                    UiText.Resource(I18nRes.string.player_error_reason_no_access),
+                )
             exhausted(AppError.Source.ProviderFailure(sourceId = "remote", message = "Timeout"))
                 .toUserMessage() shouldBe
-                "Couldn't play “I'll Be Home for Christmas”. Its source couldn't be reached."
+                UiText.Resource(
+                    I18nRes.string.player_error_could_not_play_track,
+                    trackTitle,
+                    UiText.Resource(I18nRes.string.player_error_reason_source_unreachable),
+                )
             exhausted(AppError.Source.NotFound(sourceId = "remote", message = "Not registered"))
                 .toUserMessage() shouldBe
-                "Couldn't play “I'll Be Home for Christmas”. Its source isn't installed."
+                UiText.Resource(
+                    I18nRes.string.player_error_could_not_play_track,
+                    trackTitle,
+                    UiText.Resource(I18nRes.string.player_error_reason_source_not_installed),
+                )
         }
 
         test("explains a track without sources") {
             exhausted().toUserMessage() shouldBe
-                "Couldn't play “I'll Be Home for Christmas”. It has no playable source."
+                UiText.Resource(
+                    I18nRes.string.player_error_could_not_play_track,
+                    trackTitle,
+                    UiText.Resource(I18nRes.string.player_error_reason_no_source),
+                )
         }
 
         test("refers to the current track when an error happens during playback") {
             AppError.Playback.StreamUnavailable(message = "Source error").toUserMessage() shouldBe
-                "Couldn't play this track. The audio couldn't be read."
+                UiText.Resource(
+                    I18nRes.string.player_error_could_not_play_current,
+                    UiText.Resource(I18nRes.string.player_error_reason_unreadable_audio),
+                )
         }
     })

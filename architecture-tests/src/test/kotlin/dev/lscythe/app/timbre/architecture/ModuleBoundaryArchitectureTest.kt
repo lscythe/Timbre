@@ -41,6 +41,7 @@ private val DomainForbiddenImports =
         "dev.lscythe.app.timbre.core.preferences",
         "dev.lscythe.app.timbre.core.source",
         "dev.lscythe.app.timbre.core.designsystem",
+        "dev.lscythe.app.timbre.core.i18n",
         "dev.lscythe.app.timbre.core.ui",
         "dev.lscythe.app.timbre.core.resources",
         "dev.lscythe.app.timbre.extension",
@@ -58,7 +59,8 @@ private val FeatureForbiddenImports =
         "dev.lscythe.app.timbre.core.source",
     )
 
-private val NonUiForbiddenProjectDeps = setOf(":core:designsystem", ":core:ui", ":core:resources")
+private val NonUiForbiddenProjectDeps =
+    setOf(":core:designsystem", ":core:i18n", ":core:ui", ":core:resources")
 
 private val NonUiForbiddenImports =
     listOf(
@@ -66,6 +68,7 @@ private val NonUiForbiddenImports =
         "org.jetbrains.compose",
         "com.materialkolor",
         "dev.lscythe.app.timbre.core.designsystem",
+        "dev.lscythe.app.timbre.core.i18n",
         "dev.lscythe.app.timbre.core.ui",
         "dev.lscythe.app.timbre.core.resources",
     )
@@ -79,7 +82,7 @@ private val DesignSystemForbiddenImports =
     )
 
 private val SourceForbiddenProjectDeps =
-    setOf(":core:database", ":core:designsystem", ":core:ui", ":core:resources")
+    setOf(":core:database", ":core:designsystem", ":core:i18n", ":core:ui", ":core:resources")
 
 private val SourceForbiddenImports =
     NonUiForbiddenImports +
@@ -137,6 +140,7 @@ class ModuleBoundaryArchitectureTest :
                             "dev.lscythe.app.timbre.core.preferences",
                             "dev.lscythe.app.timbre.core.navigation",
                             "dev.lscythe.app.timbre.core.designsystem",
+                            "dev.lscythe.app.timbre.core.i18n",
                             "dev.lscythe.app.timbre.core.resources",
                             "dev.lscythe.app.timbre.core.source",
                             "dev.lscythe.app.timbre.extension",
@@ -163,6 +167,7 @@ class ModuleBoundaryArchitectureTest :
                             "dev.lscythe.app.timbre.core.preferences",
                             "dev.lscythe.app.timbre.core.navigation",
                             "dev.lscythe.app.timbre.core.designsystem",
+                            "dev.lscythe.app.timbre.core.i18n",
                             "dev.lscythe.app.timbre.core.resources",
                             "dev.lscythe.app.timbre.core.source",
                             "dev.lscythe.app.timbre.extension",
@@ -177,6 +182,30 @@ class ModuleBoundaryArchitectureTest :
                             "dev.zacsweers.metro",
                         ),
                     )
+                }
+            }
+
+            test(
+                "core:i18n is a leaf module with no internal or non-i18n framework dependencies",
+            ) {
+                ArchitectureScopes.gradleProjectDependencies("core/i18n").shouldBeEmpty()
+
+                val files = ArchitectureScopes.productionFilesIn("core/i18n")
+                files.shouldNotBeEmpty()
+                files.assertFalse { file ->
+                    file.imports.any { koImport ->
+                        koImport.name.startsWith("dev.lscythe.app.timbre.") &&
+                            koImport.name != "dev.lscythe.app.timbre.core.i18n" &&
+                            !koImport.name.startsWith("dev.lscythe.app.timbre.core.i18n.")
+                    } ||
+                        file.hasForbiddenImport(
+                            listOf(
+                                "dev.zacsweers.metro",
+                                "app.cash.sqldelight",
+                                "io.coil3",
+                                "com.materialkolor",
+                            ),
+                        )
                 }
             }
         }

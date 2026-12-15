@@ -25,6 +25,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":core:navigation"))
+            implementation(project(":core:i18n"))
             implementation(project(":core:ui"))
             implementation(project(":core:designsystem"))
             implementation(project(":core:resources"))

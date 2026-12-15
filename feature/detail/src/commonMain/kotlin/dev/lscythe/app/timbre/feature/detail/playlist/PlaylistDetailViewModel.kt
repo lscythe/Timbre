@@ -24,6 +24,22 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.lscythe.app.timbre.core.common.AppDispatchers
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.detail_fallback_playlist
+import dev.lscythe.app.timbre.core.i18n.detail_fallback_playlist_lower
+import dev.lscythe.app.timbre.core.i18n.detail_message_added_to_queue_named
+import dev.lscythe.app.timbre.core.i18n.detail_message_already_stored_on_device
+import dev.lscythe.app.timbre.core.i18n.detail_message_downloads_coming_soon
+import dev.lscythe.app.timbre.core.i18n.detail_message_no_playable_songs_mix
+import dev.lscythe.app.timbre.core.i18n.detail_message_playing_next_named
+import dev.lscythe.app.timbre.core.i18n.detail_message_share_coming_soon
+import dev.lscythe.app.timbre.core.i18n.detail_message_started_mix_named
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_message_added_songs
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_message_empty_playback
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_message_no_playable_songs
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_message_removed_song
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_message_updated
 import dev.lscythe.app.timbre.core.model.PlaybackOrigin
 import dev.lscythe.app.timbre.core.model.PlaylistId
 import dev.lscythe.app.timbre.core.model.SourceId
@@ -185,13 +201,21 @@ internal constructor(
             PlaylistDetailAction.DownloadPlaylist ->
                 sendMessage(
                     if (uiState.value.isLocalOnly) {
-                        "${uiState.value.name} is already stored on this device"
+                        UiText.Resource(
+                            I18nRes.string.detail_message_already_stored_on_device,
+                            uiState.value.name,
+                        )
                     } else {
-                        "Offline downloads coming soon"
+                        UiText.Resource(I18nRes.string.detail_message_downloads_coming_soon)
                     },
                 )
             PlaylistDetailAction.SharePlaylist ->
-                sendMessage("Share ${uiState.value.name.ifBlank { "playlist" }} coming soon")
+                sendMessage(
+                    UiText.Resource(
+                        I18nRes.string.detail_message_share_coming_soon,
+                        playlistNameLowerArg(uiState.value.name),
+                    ),
+                )
         }
     }
 
@@ -203,10 +227,15 @@ internal constructor(
                     playlistRepository
                         .addTracksToPlaylist(playlistId, action.trackIds)
                         .fold(
-                            ifLeft = { error -> sendMessage(error.message) },
+                            ifLeft = { error -> sendMessage(UiText.Dynamic(error.message)) },
                             ifRight = { addedCount ->
-                                val suffix = if (addedCount == 1) "song" else "songs"
-                                sendMessage("Added $addedCount $suffix to playlist")
+                                sendMessage(
+                                    UiText.Plural(
+                                        I18nRes.plurals.detail_playlist_message_added_songs,
+                                        addedCount,
+                                        addedCount,
+                                    ),
+                                )
                             },
                         )
                 }
@@ -215,8 +244,14 @@ internal constructor(
                     playlistRepository
                         .removeTrackFromPlaylist(playlistId, action.trackId)
                         .fold(
-                            ifLeft = { error -> sendMessage(error.message) },
-                            ifRight = { sendMessage("Removed song from playlist") },
+                            ifLeft = { error -> sendMessage(UiText.Dynamic(error.message)) },
+                            ifRight = {
+                                sendMessage(
+                                    UiText.Resource(
+                                        I18nRes.string.detail_playlist_message_removed_song,
+                                    ),
+                                )
+                            },
                         )
                 }
             is PlaylistDetailAction.MoveTrack ->
@@ -227,7 +262,7 @@ internal constructor(
                     playlistRepository
                         .deletePlaylist(playlistId)
                         .fold(
-                            ifLeft = { error -> sendMessage(error.message) },
+                            ifLeft = { error -> sendMessage(UiText.Dynamic(error.message)) },
                             ifRight = { effectChannel.send(PlaylistDetailEffect.PlaylistDeleted) },
                         )
                 }
@@ -246,8 +281,10 @@ internal constructor(
                     artworkUri = action.artworkUri,
                 )
                 .fold(
-                    ifLeft = { error -> sendMessage(error.message) },
-                    ifRight = { sendMessage("Updated playlist") },
+                    ifLeft = { error -> sendMessage(UiText.Dynamic(error.message)) },
+                    ifRight = {
+                        sendMessage(UiText.Resource(I18nRes.string.detail_playlist_message_updated))
+                    },
                 )
         }
     }
@@ -258,7 +295,7 @@ internal constructor(
     ) {
         val tracks = visibleDomainTracks.value
         if (tracks.isEmpty()) {
-            sendMessage("Add songs to this playlist to start playback")
+            sendMessage(UiText.Resource(I18nRes.string.detail_playlist_message_empty_playback))
             return
         }
         val startIndex =
@@ -286,7 +323,7 @@ internal constructor(
         val extraTracks = allDomainTracks.value.filter { track -> track.id !in seedIds }.shuffled()
         val mixQueue = seedTracks + extraTracks
         if (mixQueue.isEmpty()) {
-            sendMessage("No playable songs for a mix")
+            sendMessage(UiText.Resource(I18nRes.string.detail_message_no_playable_songs_mix))
             return
         }
         val name = uiState.value.name.ifBlank { "Playlist" }
@@ -295,24 +332,38 @@ internal constructor(
             startIndex = 0,
             origin = PlaybackOrigin.Autoplay(reason = "$name mix"),
         )
-        sendMessage("Started $name mix")
+        sendMessage(
+            UiText.Resource(
+                I18nRes.string.detail_message_started_mix_named,
+                playlistNameArg(uiState.value.name),
+            ),
+        )
     }
 
     private fun enqueuePlaylist(isPlayNext: Boolean) {
         val tracks = visibleDomainTracks.value
         if (tracks.isEmpty()) {
-            sendMessage("No playable songs in this playlist")
+            sendMessage(UiText.Resource(I18nRes.string.detail_playlist_message_no_playable_songs))
             return
         }
-        val name = uiState.value.name.ifBlank { "Playlist" }
         if (playbackController.state.value.currentTrack == null) {
             playPlaylistTracks(isShuffled = false)
         } else if (isPlayNext) {
             playbackController.enqueuePlayNext(tracks)
-            sendMessage("Playing $name next")
+            sendMessage(
+                UiText.Resource(
+                    I18nRes.string.detail_message_playing_next_named,
+                    playlistNameArg(uiState.value.name),
+                ),
+            )
         } else {
             playbackController.addTracksToQueue(tracks)
-            sendMessage("Added $name to queue")
+            sendMessage(
+                UiText.Resource(
+                    I18nRes.string.detail_message_added_to_queue_named,
+                    playlistNameArg(uiState.value.name),
+                ),
+            )
         }
     }
 
@@ -330,14 +381,21 @@ internal constructor(
         reordered.add(toIndex, moved)
         launchMutation {
             playlistRepository.reorderPlaylistTracks(playlistId, reordered).onLeft { error ->
-                sendMessage(error.message)
+                sendMessage(UiText.Dynamic(error.message))
             }
         }
     }
 
-    private fun sendMessage(message: String) {
+    private fun sendMessage(message: UiText) {
         activeScope.launch(dispatchers.default) {
             effectChannel.send(PlaylistDetailEffect.ShowMessage(message))
         }
     }
 }
+
+private fun playlistNameArg(name: String): Any =
+    name.takeIf(String::isNotBlank) ?: UiText.Resource(I18nRes.string.detail_fallback_playlist)
+
+private fun playlistNameLowerArg(name: String): Any =
+    name.takeIf(String::isNotBlank)
+        ?: UiText.Resource(I18nRes.string.detail_fallback_playlist_lower)

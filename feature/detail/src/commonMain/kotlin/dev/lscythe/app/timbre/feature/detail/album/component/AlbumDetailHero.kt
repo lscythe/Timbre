@@ -35,7 +35,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -55,11 +54,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
 import dev.lscythe.app.timbre.core.designsystem.shape.ExpressiveGlyphTileColors
 import dev.lscythe.app.timbre.core.designsystem.shape.ExpressiveShapeRole
 import dev.lscythe.app.timbre.core.designsystem.shape.expressiveGlyphTileColorsFor
 import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveShape
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.asString
+import dev.lscythe.app.timbre.core.i18n.detail_action_play
+import dev.lscythe.app.timbre.core.i18n.detail_cd_album_options
+import dev.lscythe.app.timbre.core.i18n.detail_cd_download_album
+import dev.lscythe.app.timbre.core.i18n.detail_cd_play_item
+import dev.lscythe.app.timbre.core.i18n.detail_cd_remove_saved_album
+import dev.lscythe.app.timbre.core.i18n.detail_cd_save_album
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.navigation.sharedAlbumArtwork
 import dev.lscythe.app.timbre.core.navigation.sharedArtistArtwork
@@ -77,6 +85,7 @@ import dev.lscythe.app.timbre.feature.detail.album.AlbumDetailUiState
 import dev.lscythe.app.timbre.feature.detail.common.DetailCollapsingToolbarState
 import dev.lscythe.app.timbre.feature.detail.common.component.HeroBackButton
 import dev.lscythe.app.timbre.feature.detail.common.rememberDetailCollapsingToolbarState
+import org.jetbrains.compose.resources.stringResource
 
 private const val ALBUM_HERO_DECODE_PX = 512
 private const val ALBUM_COLLAPSED_DECODE_PX = 128
@@ -266,7 +275,7 @@ private fun AlbumHeroIdentity(
                         .background(MaterialTheme.colorScheme.primary),
             )
             Text(
-                text = uiState.releaseEyebrow,
+                text = uiState.releaseEyebrow.asString(),
                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp),
                 color = AlbumHeroMutedText,
             )
@@ -288,9 +297,10 @@ private fun AlbumHeroIdentity(
                 onClick = onOpenArtist,
             )
         }
-        if (uiState.heroMetaLine.isNotEmpty()) {
+        val heroMetaLine = uiState.heroMetaLine.asString()
+        if (heroMetaLine.isNotEmpty()) {
             Text(
-                text = uiState.heroMetaLine,
+                text = heroMetaLine,
                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp),
                 color = AlbumHeroMutedText,
                 textAlign = TextAlign.Center,
@@ -382,13 +392,13 @@ private fun AlbumHeroActionRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             ) {
-                Icon(
+                PixelIcon(
                     imageVector = TimbreIcons.PlayFilled,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
                 )
                 Text(
-                    text = "PLAY",
+                    text = stringResource(I18nRes.string.detail_action_play),
                     style =
                         MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Bold,
@@ -400,7 +410,14 @@ private fun AlbumHeroActionRow(
 
         AlbumHeroCircleButton(
             icon = if (isBookmarked) TimbreIcons.BookmarkFilled else TimbreIcons.Bookmark,
-            contentDescription = if (isBookmarked) "Remove saved album" else "Save album",
+            contentDescription =
+                stringResource(
+                    if (isBookmarked) {
+                        I18nRes.string.detail_cd_remove_saved_album
+                    } else {
+                        I18nRes.string.detail_cd_save_album
+                    },
+                ),
             iconTint = if (isBookmarked) MaterialTheme.colorScheme.primary else Color.White,
             onClick = onToggleBookmark,
         )
@@ -408,7 +425,7 @@ private fun AlbumHeroActionRow(
         if (isDownloadVisible) {
             AlbumHeroCircleButton(
                 icon = TimbreIcons.Download,
-                contentDescription = "Download album",
+                contentDescription = stringResource(I18nRes.string.detail_cd_download_album),
                 iconTint = Color.White,
                 onClick = onDownload,
             )
@@ -416,7 +433,7 @@ private fun AlbumHeroActionRow(
 
         AlbumHeroCircleButton(
             icon = TimbreIcons.MoreHorizontal,
-            contentDescription = "Album options",
+            contentDescription = stringResource(I18nRes.string.detail_cd_album_options),
             iconTint = Color.White,
             onClick = onOpenOptions,
         )
@@ -438,7 +455,7 @@ private fun AlbumHeroCircleButton(
         modifier = Modifier.size(AlbumActionHeight),
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Icon(
+            PixelIcon(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 tint = iconTint,
@@ -523,9 +540,9 @@ private fun AlbumCollapsedPlayButton(
         modifier = Modifier.size(AlbumToolbarCircleSize),
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Icon(
+            PixelIcon(
                 imageVector = TimbreIcons.PlayFilled,
-                contentDescription = "Play $albumTitle",
+                contentDescription = stringResource(I18nRes.string.detail_cd_play_item, albumTitle),
                 modifier = Modifier.size(20.dp).offset(x = AlbumPlayOpticalOffsetX),
             )
         }

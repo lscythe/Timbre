@@ -34,7 +34,6 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -44,6 +43,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.common_album_count
+import dev.lscythe.app.timbre.core.i18n.common_origin_album
+import dev.lscythe.app.timbre.core.i18n.common_origin_artist
+import dev.lscythe.app.timbre.core.i18n.common_origin_playlist
+import dev.lscythe.app.timbre.core.i18n.common_song_count
+import dev.lscythe.app.timbre.core.i18n.library_action_filter
+import dev.lscythe.app.timbre.core.i18n.library_artist_count
+import dev.lscythe.app.timbre.core.i18n.library_cd_clear_filter
+import dev.lscythe.app.timbre.core.i18n.library_filter_liked_songs
+import dev.lscythe.app.timbre.core.i18n.library_songs_empty_search
+import dev.lscythe.app.timbre.core.i18n.library_songs_empty_view
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.resources.icons.Close
@@ -66,7 +78,10 @@ import dev.lscythe.app.timbre.feature.library.components.LibraryRowDivider
 import dev.lscythe.app.timbre.feature.library.components.LibrarySongRow
 import dev.lscythe.app.timbre.feature.library.components.PinnedLikedSongsRow
 import dev.lscythe.app.timbre.feature.library.components.resolveTrackPlaybackState
+import dev.lscythe.app.timbre.feature.library.labelRes
 import kotlinx.collections.immutable.ImmutableList
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 private const val SONG_CONTENT_TYPE = "song"
 private const val ARTIST_GRID_CONTENT_TYPE = "artist_card"
@@ -112,13 +127,13 @@ internal fun LibrarySubHeaderRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Icon(
+                PixelIcon(
                     imageVector = TimbreIcons.Filter,
                     contentDescription = null,
                     modifier = Modifier.size(15.dp),
                 )
                 Text(
-                    text = "FILTER",
+                    text = stringResource(I18nRes.string.library_action_filter),
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                 )
             }
@@ -149,8 +164,14 @@ internal fun LibrarySongsSection(
     ) {
         item(key = "songs_sub_header", contentType = "sub_header") {
             LibrarySubHeaderRow(
-                primaryLabel = formatCountLabel(uiState.tracks.size, "SONG", "SONGS"),
-                secondaryLabel = uiState.songSortOrder.label,
+                primaryLabel =
+                    pluralStringResource(
+                            I18nRes.plurals.common_song_count,
+                            uiState.tracks.size,
+                            uiState.tracks.size,
+                        )
+                        .uppercase(),
+                secondaryLabel = stringResource(uiState.songSortOrder.labelRes()),
                 onOpenFilter = onOpenFilter,
                 modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 4.dp),
             )
@@ -202,7 +223,14 @@ internal fun LibrarySongsSection(
 @Composable
 private fun LibrarySongsEmptyMessage(hasSearchQuery: Boolean) {
     Text(
-        text = if (hasSearchQuery) "No matching songs" else "No songs in this view",
+        text =
+            stringResource(
+                if (hasSearchQuery) {
+                    I18nRes.string.library_songs_empty_search
+                } else {
+                    I18nRes.string.library_songs_empty_view
+                },
+            ),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 24.dp),
@@ -270,8 +298,14 @@ internal fun LibraryArtistsSection(
             contentType = "sub_header",
         ) {
             LibrarySubHeaderRow(
-                primaryLabel = formatCountLabel(artists.size, "ARTIST", "ARTISTS"),
-                secondaryLabel = sortOrder.label,
+                primaryLabel =
+                    pluralStringResource(
+                            I18nRes.plurals.library_artist_count,
+                            artists.size,
+                            artists.size,
+                        )
+                        .uppercase(),
+                secondaryLabel = stringResource(sortOrder.labelRes()),
                 onOpenFilter = onOpenFilter,
             )
         }
@@ -327,8 +361,14 @@ internal fun LibraryAlbumsSection(
             contentType = "sub_header",
         ) {
             LibrarySubHeaderRow(
-                primaryLabel = formatCountLabel(albums.size, "ALBUM", "ALBUMS"),
-                secondaryLabel = sortOrder.label,
+                primaryLabel =
+                    pluralStringResource(
+                            I18nRes.plurals.common_album_count,
+                            albums.size,
+                            albums.size,
+                        )
+                        .uppercase(),
+                secondaryLabel = stringResource(sortOrder.labelRes()),
                 onOpenFilter = onOpenFilter,
             )
         }
@@ -360,10 +400,13 @@ private fun ActiveLibraryFilterPill(
     val label =
         when (filter) {
             LibraryFilter.None -> ""
-            LibraryFilter.LikedSongs -> "LIKED SONGS"
-            is LibraryFilter.ByAlbum -> "ALBUM · ${filter.title.uppercase()}"
-            is LibraryFilter.ByArtist -> "ARTIST · ${filter.name.uppercase()}"
-            is LibraryFilter.ByPlaylist -> "PLAYLIST · ${filter.name.uppercase()}"
+            LibraryFilter.LikedSongs -> stringResource(I18nRes.string.library_filter_liked_songs)
+            is LibraryFilter.ByAlbum ->
+                stringResource(I18nRes.string.common_origin_album, filter.title.uppercase())
+            is LibraryFilter.ByArtist ->
+                stringResource(I18nRes.string.common_origin_artist, filter.name.uppercase())
+            is LibraryFilter.ByPlaylist ->
+                stringResource(I18nRes.string.common_origin_playlist, filter.name.uppercase())
         }
     Surface(
         onClick = onClear,
@@ -383,9 +426,9 @@ private fun ActiveLibraryFilterPill(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Icon(
+            PixelIcon(
                 imageVector = TimbreIcons.Close,
-                contentDescription = "Clear filter",
+                contentDescription = stringResource(I18nRes.string.library_cd_clear_filter),
                 modifier = Modifier.size(13.dp),
             )
         }
