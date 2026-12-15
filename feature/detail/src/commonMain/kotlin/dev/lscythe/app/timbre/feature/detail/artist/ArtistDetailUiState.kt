@@ -18,6 +18,12 @@
 package dev.lscythe.app.timbre.feature.detail.artist
 
 import androidx.compose.runtime.Immutable
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.detail_artist_genre_map_local_collection
+import dev.lscythe.app.timbre.core.i18n.detail_filter_albums
+import dev.lscythe.app.timbre.core.i18n.detail_filter_all
+import dev.lscythe.app.timbre.core.i18n.detail_filter_singles_and_eps
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.ArtistId
 import dev.lscythe.app.timbre.core.model.TrackId
@@ -26,25 +32,33 @@ import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import dev.lscythe.app.timbre.feature.detail.common.ArtistReleaseUi
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import org.jetbrains.compose.resources.StringResource
 
-enum class DiscographyFilter(val label: String) {
-    ALL("ALL"),
-    ALBUMS("ALBUMS"),
-    SINGLES_AND_EPS("SINGLES & EPS"),
+enum class DiscographyFilter {
+    ALL,
+    ALBUMS,
+    SINGLES_AND_EPS,
 }
+
+fun DiscographyFilter.labelRes(): StringResource =
+    when (this) {
+        DiscographyFilter.ALL -> I18nRes.string.detail_filter_all
+        DiscographyFilter.ALBUMS -> I18nRes.string.detail_filter_albums
+        DiscographyFilter.SINGLES_AND_EPS -> I18nRes.string.detail_filter_singles_and_eps
+    }
 
 @Immutable
 data class ArtistPopularTrackUi(
     val rank: Int,
     val track: TrackUi,
-    val albumSubtitle: String,
+    val albumSubtitle: UiText,
     val formattedPlayCount: String?,
 )
 
 @Immutable
 data class ArtistBiographyUi(
-    val summaryText: String,
-    val sourceCaption: String,
+    val summaryText: UiText,
+    val sourceCaption: UiText,
     val songCount: Int,
     val albumCount: Int,
     val totalPlays: Int,
@@ -56,8 +70,8 @@ data class ArtistDetailUiState(
     val artistId: ArtistId = ArtistId(""),
     val artistName: String = "",
     val artworkUri: String? = null,
-    val heroMetaLine: String = "",
-    val collapsedSubtitle: String = "",
+    val heroMetaLine: UiText = UiText.Dynamic(""),
+    val collapsedSubtitle: UiText = UiText.Dynamic(""),
     val isFollowing: Boolean = false,
     val isPlayingThisArtist: Boolean = false,
     val currentlyPlayingTrackId: TrackId? = null,
@@ -67,12 +81,13 @@ data class ArtistDetailUiState(
     val discographyFilter: DiscographyFilter = DiscographyFilter.ALL,
     val discography: ImmutableList<ArtistReleaseUi> = persistentListOf(),
     val hasMoreReleases: Boolean = false,
-    val genreMapClusterLabel: String = "LOCAL COLLECTION",
+    val genreMapClusterLabel: UiText =
+        UiText.Resource(I18nRes.string.detail_artist_genre_map_local_collection),
     val relatedArtists: ImmutableList<ArtistUi> = persistentListOf(),
     val biography: ArtistBiographyUi =
         ArtistBiographyUi(
-            summaryText = "",
-            sourceCaption = "",
+            summaryText = UiText.Dynamic(""),
+            sourceCaption = UiText.Dynamic(""),
             songCount = 0,
             albumCount = 0,
             totalPlays = 0,
@@ -83,7 +98,7 @@ data class ArtistDetailUiState(
 )
 
 sealed interface ArtistDetailEffect {
-    data class ShowMessage(val message: String) : ArtistDetailEffect
+    data class ShowMessage(val message: UiText) : ArtistDetailEffect
 }
 
 sealed interface ArtistDetailAction {

@@ -127,7 +127,6 @@ private class LibraryCatalogTestHarness(
     }
 }
 
-@OptIn(ExperimentalCoroutinesApi::class)
 private fun TestScope.createLibraryCatalogHarness(): LibraryCatalogTestHarness {
     val dispatcher = StandardTestDispatcher(testScheduler)
     val dispatchers = LibraryCatalogTestDispatchers(dispatcher)

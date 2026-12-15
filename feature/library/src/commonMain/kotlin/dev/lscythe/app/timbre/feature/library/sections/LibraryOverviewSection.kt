@@ -34,7 +34,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -44,6 +43,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.common_action_see_all
+import dev.lscythe.app.timbre.core.i18n.library_overview_albums_subtitle
+import dev.lscythe.app.timbre.core.i18n.library_overview_artists_subtitle
+import dev.lscythe.app.timbre.core.i18n.library_overview_playlists_subtitle
+import dev.lscythe.app.timbre.core.i18n.library_overview_songs_subtitle
+import dev.lscythe.app.timbre.core.i18n.library_section_albums
+import dev.lscythe.app.timbre.core.i18n.library_section_artists
+import dev.lscythe.app.timbre.core.i18n.library_section_playlists
+import dev.lscythe.app.timbre.core.i18n.library_section_songs
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.resources.icons.ChevronRight
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
@@ -62,6 +72,7 @@ import dev.lscythe.app.timbre.feature.library.components.LibrarySongRow
 import dev.lscythe.app.timbre.feature.library.components.PinnedLikedSongsRow
 import dev.lscythe.app.timbre.feature.library.components.resolveTrackPlaybackState
 import kotlinx.collections.immutable.ImmutableList
+import org.jetbrains.compose.resources.stringResource
 
 private val OverviewPadding = 16.dp
 private val OverviewArtistSize = 86.dp
@@ -90,8 +101,12 @@ internal fun LibraryOverviewSection(
         if (uiState.artists.isNotEmpty()) {
             item(key = "overview_artists_header", contentType = "section_header") {
                 OverviewSectionHeader(
-                    title = "Artists",
-                    subtitle = "${uiState.artists.size} IN YOUR LIBRARY",
+                    title = stringResource(I18nRes.string.library_section_artists),
+                    subtitle =
+                        stringResource(
+                            I18nRes.string.library_overview_artists_subtitle,
+                            uiState.artists.size,
+                        ),
                     showSeeAll = uiState.artists.size > OVERVIEW_ARTIST_LIMIT,
                     onSeeAll = actions.onOpenAllArtists,
                 )
@@ -110,8 +125,12 @@ internal fun LibraryOverviewSection(
         if (uiState.albums.isNotEmpty()) {
             item(key = "overview_albums_header", contentType = "section_header") {
                 OverviewSectionHeader(
-                    title = "Albums",
-                    subtitle = "${uiState.albums.size}  ·  RECENTLY ADDED",
+                    title = stringResource(I18nRes.string.library_section_albums),
+                    subtitle =
+                        stringResource(
+                            I18nRes.string.library_overview_albums_subtitle,
+                            uiState.albums.size,
+                        ),
                     showSeeAll = uiState.albums.size > OVERVIEW_ALBUM_LIMIT,
                     onSeeAll = actions.onOpenAllAlbums,
                 )
@@ -131,8 +150,8 @@ internal fun LibraryOverviewSection(
         if (uiState.recentTracks.isNotEmpty() || uiState.likedTrackCount > 0) {
             item(key = "overview_songs_header", contentType = "section_header") {
                 OverviewSectionHeader(
-                    title = "Songs",
-                    subtitle = "RECENTLY ADDED  ·  TAP TO PLAY",
+                    title = stringResource(I18nRes.string.library_section_songs),
+                    subtitle = stringResource(I18nRes.string.library_overview_songs_subtitle),
                     showSeeAll = uiState.totalTrackCount > uiState.recentTracks.size,
                     onSeeAll = actions.onOpenAllSongs,
                 )
@@ -243,11 +262,11 @@ private fun OverviewSectionHeader(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        text = "SEE ALL",
+                        text = stringResource(I18nRes.string.common_action_see_all).uppercase(),
                         style =
                             MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                     )
-                    Icon(
+                    PixelIcon(
                         imageVector = TimbreIcons.ChevronRight,
                         contentDescription = null,
                         modifier = Modifier.size(12.dp),
@@ -269,12 +288,13 @@ private fun OverviewPlaylistsHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
-            text = "Playlists",
+            text = stringResource(I18nRes.string.library_section_playlists),
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
-            text = "$playlistCount  ·  BY GENRE",
+            text =
+                stringResource(I18nRes.string.library_overview_playlists_subtitle, playlistCount),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

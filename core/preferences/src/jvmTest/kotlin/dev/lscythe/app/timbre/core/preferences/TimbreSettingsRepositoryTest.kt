@@ -135,6 +135,7 @@ class TimbreSettingsRepositoryTest :
                 loaded.isDynamicColorEnabled shouldBe false
                 loaded.localMusicFolders.shouldBeEmpty()
                 loaded.artworkDisplayStyle shouldBe ArtworkDisplayStyle.COVER
+                loaded.appLanguage shouldBe AppLanguage.SYSTEM
             }
         }
 
@@ -183,6 +184,63 @@ class TimbreSettingsRepositoryTest :
                 repo.update { current -> current.copy(isAutoplayEnabled = false) }.shouldBeRight()
 
                 repo.settings.first().isAutoplayEnabled shouldBe false
+            }
+        }
+
+        test("defaults appLanguage to SYSTEM and persists round-trip updates") {
+            runTest {
+                val tempDir = Files.createTempDirectory("timbre-prefs-language")
+                val file = tempDir.resolve("settings.json")
+                val reloadedFile = tempDir.resolve("settings-reloaded.json")
+                val repo =
+                    TimbreSettingsRepository(
+                        createTimbreSettingsDataStore(
+                            fileSystem = FileSystem.SYSTEM,
+                            producePath = { file.toOkioPath() },
+                            crashReporter = NoOpCrashReporter,
+                        ),
+                    )
+
+                repo.settings.first().appLanguage shouldBe AppLanguage.SYSTEM
+                AppLanguage.SYSTEM.languageTag shouldBe null
+                AppLanguage.ENGLISH.languageTag shouldBe "en"
+
+                val updated =
+                    repo
+                        .update { current -> current.copy(appLanguage = AppLanguage.ENGLISH) }
+                        .shouldBeRight()
+                updated.appLanguage shouldBe AppLanguage.ENGLISH
+                repo.settings.first().appLanguage shouldBe AppLanguage.ENGLISH
+
+                Files.copy(file, reloadedFile)
+                val reloadedRepo =
+                    TimbreSettingsRepository(
+                        createTimbreSettingsDataStore(
+                            fileSystem = FileSystem.SYSTEM,
+                            producePath = { reloadedFile.toOkioPath() },
+                            crashReporter = NoOpCrashReporter,
+                        ),
+                    )
+                reloadedRepo.settings.first().appLanguage shouldBe AppLanguage.ENGLISH
+            }
+        }
+
+        test("falls back to AppLanguage.SYSTEM when persisted appLanguage is unknown") {
+            runTest {
+                val tempDir = Files.createTempDirectory("timbre-prefs-language-unknown")
+                val file = tempDir.resolve("settings.json")
+                Files.writeString(file, """{"appLanguage":"UNKNOWN_LANGUAGE"}""")
+
+                val repo =
+                    TimbreSettingsRepository(
+                        createTimbreSettingsDataStore(
+                            fileSystem = FileSystem.SYSTEM,
+                            producePath = { file.toOkioPath() },
+                            crashReporter = NoOpCrashReporter,
+                        ),
+                    )
+
+                repo.settings.first().appLanguage shouldBe AppLanguage.SYSTEM
             }
         }
 

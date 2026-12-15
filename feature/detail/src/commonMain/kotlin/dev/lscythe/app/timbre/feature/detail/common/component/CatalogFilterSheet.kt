@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
@@ -50,12 +49,18 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.detail_action_reset
+import dev.lscythe.app.timbre.core.i18n.detail_filter_liked_only_title
+import dev.lscythe.app.timbre.core.i18n.detail_liked_song_count
 import dev.lscythe.app.timbre.core.resources.icons.Check
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import dev.lscythe.app.timbre.core.ui.PixelSheetDragHandle
-import dev.lscythe.app.timbre.feature.detail.common.formatDetailCountLabel
 import kotlinx.collections.immutable.ImmutableList
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 private const val SELECTED_SEGMENT_WEIGHT = 1.35f
 private val SheetCornerRadius = 28.dp
@@ -125,7 +130,7 @@ private fun CatalogFilterHeader(
             color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
-            text = "RESET",
+            text = stringResource(I18nRes.string.detail_action_reset),
             style =
                 MaterialTheme.typography.labelMedium.copy(
                     fontWeight = FontWeight.Bold,
@@ -220,7 +225,7 @@ private fun CatalogConnectedSegment(
             horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
         ) {
             if (isSelected) {
-                Icon(
+                PixelIcon(
                     imageVector = TimbreIcons.Check,
                     contentDescription = null,
                     modifier = Modifier.size(14.dp),
@@ -272,13 +277,18 @@ internal fun LikedOnlyToggleCard(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
-                    text = "Liked songs only",
+                    text = stringResource(I18nRes.string.detail_filter_liked_only_title),
                     style =
                         MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = formatDetailCountLabel(likedCount, "liked song", "liked songs"),
+                    text =
+                        pluralStringResource(
+                            I18nRes.plurals.detail_liked_song_count,
+                            likedCount,
+                            likedCount,
+                        ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

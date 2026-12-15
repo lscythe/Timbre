@@ -18,29 +18,50 @@
 package dev.lscythe.app.timbre.feature.player
 
 import dev.lscythe.app.timbre.core.common.AppError
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.player_error_could_not_play_current
+import dev.lscythe.app.timbre.core.i18n.player_error_could_not_play_track
+import dev.lscythe.app.timbre.core.i18n.player_error_reason_generic
+import dev.lscythe.app.timbre.core.i18n.player_error_reason_missing_file
+import dev.lscythe.app.timbre.core.i18n.player_error_reason_no_access
+import dev.lscythe.app.timbre.core.i18n.player_error_reason_no_source
+import dev.lscythe.app.timbre.core.i18n.player_error_reason_source_not_installed
+import dev.lscythe.app.timbre.core.i18n.player_error_reason_source_unreachable
+import dev.lscythe.app.timbre.core.i18n.player_error_reason_unreadable_audio
+import dev.lscythe.app.timbre.core.i18n.player_error_reason_unsupported_format
 
-fun AppError.Playback.toUserMessage(): String =
+fun AppError.Playback.toUserMessage(): UiText =
     when (this) {
         is AppError.Playback.AllProvidersExhausted ->
-            "Couldn't play “$trackTitle”. ${failures.firstOrNull()?.reason() ?: NO_SOURCE_REASON}"
+            UiText.Resource(
+                I18nRes.string.player_error_could_not_play_track,
+                trackTitle,
+                failures.firstOrNull()?.reason() ?: NoSourceReason,
+            )
         is AppError.Playback.StreamUnavailable,
-        is AppError.Playback.UnsupportedCodec -> "Couldn't play this track. ${reason()}"
+        is AppError.Playback.UnsupportedCodec ->
+            UiText.Resource(I18nRes.string.player_error_could_not_play_current, reason())
     }
 
-private fun AppError.reason(): String =
+private fun AppError.reason(): UiText =
     when (this) {
         is AppError.Source.ProviderFailure ->
             when {
-                isContentMissing -> "The file is missing or its storage isn't connected."
-                isAuthorizationRequired -> "Timbre doesn't have access to it."
-                else -> "Its source couldn't be reached."
+                isContentMissing -> UiText.Resource(I18nRes.string.player_error_reason_missing_file)
+                isAuthorizationRequired ->
+                    UiText.Resource(I18nRes.string.player_error_reason_no_access)
+                else -> UiText.Resource(I18nRes.string.player_error_reason_source_unreachable)
             }
-        is AppError.Source.NotFound -> "Its source isn't installed."
-        is AppError.Playback.UnsupportedCodec -> "Its format isn't supported on this device."
-        is AppError.Playback.StreamUnavailable -> "The audio couldn't be read."
+        is AppError.Source.NotFound ->
+            UiText.Resource(I18nRes.string.player_error_reason_source_not_installed)
+        is AppError.Playback.UnsupportedCodec ->
+            UiText.Resource(I18nRes.string.player_error_reason_unsupported_format)
+        is AppError.Playback.StreamUnavailable ->
+            UiText.Resource(I18nRes.string.player_error_reason_unreadable_audio)
         is AppError.Playback.AllProvidersExhausted,
         is AppError.Storage,
-        is AppError.Unexpected -> "Something went wrong."
+        is AppError.Unexpected -> UiText.Resource(I18nRes.string.player_error_reason_generic)
     }
 
-private const val NO_SOURCE_REASON = "It has no playable source."
+private val NoSourceReason: UiText = UiText.Resource(I18nRes.string.player_error_reason_no_source)

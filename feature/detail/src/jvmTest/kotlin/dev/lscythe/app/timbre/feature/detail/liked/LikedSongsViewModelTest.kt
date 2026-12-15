@@ -127,7 +127,6 @@ private class LikedSongsTestHarness(
     }
 }
 
-@OptIn(ExperimentalCoroutinesApi::class)
 private fun TestScope.createLikedHarness(): LikedSongsTestHarness {
     val dispatcher = StandardTestDispatcher(testScheduler)
     val dispatchers = LikedTestDispatchers(dispatcher)

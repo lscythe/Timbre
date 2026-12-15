@@ -19,6 +19,10 @@ package dev.lscythe.app.timbre.core.ui.model
 
 import androidx.compose.runtime.Immutable
 import dev.lscythe.app.timbre.core.designsystem.shape.PlaylistArtworkUriCodec
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.common_genre_other
+import dev.lscythe.app.timbre.core.i18n.common_subgenre_general
 import dev.lscythe.app.timbre.core.model.Album
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.Artist
@@ -95,6 +99,7 @@ data class PlaylistUi(
 data class PlaylistSubgenreGroupUi(
     val label: String,
     val playlists: ImmutableList<PlaylistUi>,
+    val labelText: UiText = UiText.Dynamic(label),
 )
 
 @Immutable
@@ -104,6 +109,7 @@ data class PlaylistGenreGroupUi(
     val playlistCount: Int,
     val subgenreCount: Int,
     val subgenres: ImmutableList<PlaylistSubgenreGroupUi>,
+    val genreNameText: UiText = UiText.Dynamic(genreName),
 )
 
 /** Maps a domain [Track] to a Compose-stable [TrackUi]. */
@@ -203,6 +209,12 @@ fun groupPlaylistsByGenre(playlists: List<PlaylistUi>): ImmutableList<PlaylistGe
                         PlaylistSubgenreGroupUi(
                             label = subgenreName,
                             playlists = subPlaylists.sortedBy(PlaylistUi::name).toImmutableList(),
+                            labelText =
+                                if (subgenreName == DEFAULT_PLAYLIST_SUBGENRE) {
+                                    UiText.Resource(I18nRes.string.common_subgenre_general)
+                                } else {
+                                    UiText.Dynamic(subgenreName)
+                                },
                         )
                     }
                     .toImmutableList()
@@ -212,6 +224,12 @@ fun groupPlaylistsByGenre(playlists: List<PlaylistUi>): ImmutableList<PlaylistGe
                 playlistCount = genrePlaylists.size,
                 subgenreCount = subgenres.size,
                 subgenres = subgenres,
+                genreNameText =
+                    if (genreName == DEFAULT_PLAYLIST_GENRE) {
+                        UiText.Resource(I18nRes.string.common_genre_other)
+                    } else {
+                        UiText.Dynamic(genreName)
+                    },
             )
         }
         .toImmutableList()

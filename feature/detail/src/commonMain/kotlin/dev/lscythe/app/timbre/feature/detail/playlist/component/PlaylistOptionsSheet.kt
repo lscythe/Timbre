@@ -23,6 +23,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import dev.lscythe.app.timbre.core.designsystem.component.TimbreOptionRow
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.asString
+import dev.lscythe.app.timbre.core.i18n.common_track_option_add_to_queue
+import dev.lscythe.app.timbre.core.i18n.common_track_option_start_mix
+import dev.lscythe.app.timbre.core.i18n.detail_option_play_next
+import dev.lscythe.app.timbre.core.i18n.detail_option_share
+import dev.lscythe.app.timbre.core.i18n.detail_option_shuffle_play
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_option_delete
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_option_mix_badge
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_option_sort
 import dev.lscythe.app.timbre.core.resources.icons.AddToQueue
 import dev.lscythe.app.timbre.core.resources.icons.Filter
 import dev.lscythe.app.timbre.core.resources.icons.PlayNext
@@ -36,14 +46,17 @@ import dev.lscythe.app.timbre.core.ui.TimbreOptionsSheet
 import dev.lscythe.app.timbre.core.ui.TimbreOptionsSheetSummary
 import dev.lscythe.app.timbre.feature.detail.playlist.PlaylistDetailAction
 import dev.lscythe.app.timbre.feature.detail.playlist.PlaylistDetailUiState
+import dev.lscythe.app.timbre.feature.detail.playlist.labelRes
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 private const val PLAYLIST_SUMMARY_DECODE_PX = 128
 private val PlaylistSummaryCoverSize = 48.dp
 
 private data class PlaylistOptionItem(
     val icon: ImageVector,
-    val label: String,
-    val trailingBadge: String? = null,
+    val labelRes: StringResource,
+    val trailingBadgeRes: StringResource? = null,
     val isAccentIcon: Boolean = false,
     val onSelect: () -> Unit,
 )
@@ -56,7 +69,7 @@ internal fun PlaylistOptionsBottomSheet(
 ) {
     val options =
         buildPlaylistOptionItems(
-            sortLabel = uiState.sortOrder.label,
+            sortLabelRes = uiState.sortOrder.labelRes(),
             onAction = onAction,
         )
     TimbreOptionsSheet(
@@ -65,7 +78,7 @@ internal fun PlaylistOptionsBottomSheet(
         summary = {
             TimbreOptionsSheetSummary(
                 title = uiState.name,
-                subtitle = uiState.collapsedSubtitle,
+                subtitle = uiState.collapsedSubtitle.asString(),
                 artwork = {
                     PlaylistCoverArtwork(
                         playlistName = uiState.name,
@@ -80,8 +93,8 @@ internal fun PlaylistOptionsBottomSheet(
         options.forEach { item ->
             TimbreOptionRow(
                 icon = item.icon,
-                label = item.label,
-                trailingText = item.trailingBadge,
+                label = stringResource(item.labelRes),
+                trailingText = item.trailingBadgeRes?.let { stringResource(it) },
                 isAccentIcon = item.isAccentIcon,
                 onClick = {
                     onDismiss()
@@ -93,42 +106,42 @@ internal fun PlaylistOptionsBottomSheet(
 }
 
 private fun buildPlaylistOptionItems(
-    sortLabel: String,
+    sortLabelRes: StringResource,
     onAction: (PlaylistDetailAction) -> Unit,
 ): List<PlaylistOptionItem> =
-    buildPlaylistPlaybackOptions(sortLabel, onAction) + buildPlaylistManageOptions(onAction)
+    buildPlaylistPlaybackOptions(sortLabelRes, onAction) + buildPlaylistManageOptions(onAction)
 
 private fun buildPlaylistPlaybackOptions(
-    sortLabel: String,
+    sortLabelRes: StringResource,
     onAction: (PlaylistDetailAction) -> Unit,
 ): List<PlaylistOptionItem> =
     listOf(
         PlaylistOptionItem(
             icon = TimbreIcons.Shuffle,
-            label = "Shuffle play",
+            labelRes = I18nRes.string.detail_option_shuffle_play,
             onSelect = { onAction(PlaylistDetailAction.ShuffleAll) },
         ),
         PlaylistOptionItem(
             icon = TimbreIcons.Filter,
-            label = "Sort",
-            trailingBadge = sortLabel,
+            labelRes = I18nRes.string.detail_playlist_option_sort,
+            trailingBadgeRes = sortLabelRes,
             onSelect = { onAction(PlaylistDetailAction.CycleSortOrder) },
         ),
         PlaylistOptionItem(
             icon = TimbreIcons.Radio,
-            label = "Start mix",
-            trailingBadge = "FROM THESE SONGS",
+            labelRes = I18nRes.string.common_track_option_start_mix,
+            trailingBadgeRes = I18nRes.string.detail_playlist_option_mix_badge,
             isAccentIcon = true,
             onSelect = { onAction(PlaylistDetailAction.StartMix) },
         ),
         PlaylistOptionItem(
             icon = TimbreIcons.PlayNext,
-            label = "Play next",
+            labelRes = I18nRes.string.detail_option_play_next,
             onSelect = { onAction(PlaylistDetailAction.PlayNext) },
         ),
         PlaylistOptionItem(
             icon = TimbreIcons.AddToQueue,
-            label = "Add to queue",
+            labelRes = I18nRes.string.common_track_option_add_to_queue,
             onSelect = { onAction(PlaylistDetailAction.AddToQueue) },
         ),
     )
@@ -139,12 +152,12 @@ private fun buildPlaylistManageOptions(
     listOf(
         PlaylistOptionItem(
             icon = TimbreIcons.Share,
-            label = "Share",
+            labelRes = I18nRes.string.detail_option_share,
             onSelect = { onAction(PlaylistDetailAction.SharePlaylist) },
         ),
         PlaylistOptionItem(
             icon = TimbreIcons.Trash,
-            label = "Delete playlist",
+            labelRes = I18nRes.string.detail_playlist_option_delete,
             isAccentIcon = true,
             onSelect = { onAction(PlaylistDetailAction.DeletePlaylist) },
         ),

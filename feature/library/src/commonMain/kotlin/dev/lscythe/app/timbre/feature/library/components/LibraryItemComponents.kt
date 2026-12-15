@@ -19,6 +19,8 @@ package dev.lscythe.app.timbre.feature.library.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,10 +35,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -50,10 +52,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
 import dev.lscythe.app.timbre.core.designsystem.shape.ExpressiveShapeRole
 import dev.lscythe.app.timbre.core.designsystem.shape.expressiveGlyphTileColorsFor
 import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveShape
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.common_song_count
+import dev.lscythe.app.timbre.core.i18n.library_badge_local
+import dev.lscythe.app.timbre.core.i18n.library_cd_more_options_for_track
+import dev.lscythe.app.timbre.core.i18n.library_cd_play_album
+import dev.lscythe.app.timbre.core.i18n.library_liked_songs_subtitle
+import dev.lscythe.app.timbre.core.i18n.library_liked_songs_title
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.navigation.sharedAlbumArtwork
@@ -71,7 +81,8 @@ import dev.lscythe.app.timbre.core.ui.TrackPlaybackState
 import dev.lscythe.app.timbre.core.ui.model.AlbumUi
 import dev.lscythe.app.timbre.core.ui.model.ArtistUi
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
-import dev.lscythe.app.timbre.feature.library.sections.formatCountLabel
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 private const val ALBUM_DECODE_SIZE_PX = 384
 private const val ARTIST_DECODE_SIZE_PX = 256
@@ -97,8 +108,16 @@ internal fun ExpressiveArtistTile(
             expressiveGlyphTileColorsFor(seed = artist.name, isDarkTheme = isDarkTheme)
         }
 
+    val interactionSource = remember { MutableInteractionSource() }
+
     Column(
-        modifier = modifier.clickable(role = Role.Button, onClick = onClick),
+        modifier =
+            modifier.clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         TimbreArtwork(
@@ -116,7 +135,9 @@ internal fun ExpressiveArtistTile(
             defaults = artworkDefaults,
             modifier =
                 Modifier.size(artworkSize)
-                    .sharedArtistArtwork(artistId = artist.id.value, host = sharedTransitionHost),
+                    .sharedArtistArtwork(artistId = artist.id.value, host = sharedTransitionHost)
+                    .clip(shape)
+                    .indication(interactionSource = interactionSource, indication = ripple()),
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
@@ -129,7 +150,13 @@ internal fun ExpressiveArtistTile(
         )
         if (showSongCount) {
             Text(
-                text = formatCountLabel(artist.trackCount, "SONG", "SONGS"),
+                text =
+                    pluralStringResource(
+                            I18nRes.plurals.common_song_count,
+                            artist.trackCount,
+                            artist.trackCount,
+                        )
+                        .uppercase(),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -164,7 +191,17 @@ internal fun ExpressiveAlbumCard(
             album.artistName
         }
 
-    Column(modifier = modifier.clickable(role = Role.Button, onClick = onClick)) {
+    val interactionSource = remember { MutableInteractionSource() }
+
+    Column(
+        modifier =
+            modifier.clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            ),
+    ) {
         Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f)) {
             TimbreArtwork(
                 artworkUri = album.artworkUri,
@@ -181,13 +218,16 @@ internal fun ExpressiveAlbumCard(
                 defaults = artworkDefaults,
                 modifier =
                     Modifier.matchParentSize()
-                        .sharedAlbumArtwork(albumId = album.id.value, host = sharedTransitionHost),
+                        .sharedAlbumArtwork(albumId = album.id.value, host = sharedTransitionHost)
+                        .clip(shape)
+                        .indication(interactionSource = interactionSource, indication = ripple()),
             )
             if (showSavedBadge) {
                 LocalAlbumBadgePill(modifier = Modifier.align(Alignment.BottomStart).padding(10.dp))
             }
             AlbumQuickPlayButton(
-                contentDescription = "Play ${album.title}",
+                contentDescription =
+                    stringResource(I18nRes.string.library_cd_play_album, album.title),
                 onClick = onQuickPlay,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp),
             )
@@ -230,7 +270,7 @@ private fun LocalAlbumBadgePill(modifier: Modifier = Modifier) {
                         .background(MaterialTheme.colorScheme.primary),
             )
             Text(
-                text = "LOCAL",
+                text = stringResource(I18nRes.string.library_badge_local),
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                 maxLines = 1,
             )
@@ -260,7 +300,7 @@ internal fun PinnedLikedSongsRow(
             modifier = Modifier.size(SongArtworkSize),
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(
+                PixelIcon(
                     imageVector = TimbreIcons.HeartFilled,
                     contentDescription = null,
                     modifier = Modifier.size(22.dp),
@@ -272,20 +312,21 @@ internal fun PinnedLikedSongsRow(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
-                text = "Liked songs",
+                text = stringResource(I18nRes.string.library_liked_songs_title),
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
             )
-            val countText = if (likedCount == 1) "1 song" else "$likedCount songs"
+            val countText =
+                pluralStringResource(I18nRes.plurals.common_song_count, likedCount, likedCount)
             Text(
-                text = "$countText · pinned",
+                text = stringResource(I18nRes.string.library_liked_songs_subtitle, countText),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
             )
         }
-        Icon(
+        PixelIcon(
             imageVector = TimbreIcons.ChevronRight,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -382,7 +423,8 @@ internal fun LibrarySongRow(
         )
         if (onMoreClick != null) {
             TrackMoreVertButton(
-                contentDescription = "More options for ${track.title}",
+                contentDescription =
+                    stringResource(I18nRes.string.library_cd_more_options_for_track, track.title),
                 onClick = onMoreClick,
             )
         }

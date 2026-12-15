@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -31,8 +30,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.common_action_back
 import dev.lscythe.app.timbre.core.resources.icons.ChevronLeft
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
+import org.jetbrains.compose.resources.stringResource
 
 private val HeroBackButtonBorderColor = Color(0x3DFFFFFF)
 private val ChevronOpticalOffsetX = (-1).dp
@@ -52,9 +55,9 @@ internal fun HeroBackButton(
         modifier = modifier.size(size),
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Icon(
+            PixelIcon(
                 imageVector = TimbreIcons.ChevronLeft,
-                contentDescription = "Back",
+                contentDescription = stringResource(I18nRes.string.common_action_back),
                 modifier = Modifier.size(24.dp).offset(x = ChevronOpticalOffsetX),
             )
         }

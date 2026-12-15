@@ -17,6 +17,27 @@
 
 package dev.lscythe.app.timbre.core.ui.model
 
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.common_cd_open_album
+import dev.lscythe.app.timbre.core.i18n.common_cd_open_artist
+import dev.lscythe.app.timbre.core.i18n.common_cd_open_library_songs
+import dev.lscythe.app.timbre.core.i18n.common_cd_open_liked_songs
+import dev.lscythe.app.timbre.core.i18n.common_cd_open_playlist
+import dev.lscythe.app.timbre.core.i18n.common_cd_open_quick_picks
+import dev.lscythe.app.timbre.core.i18n.common_cd_open_search
+import dev.lscythe.app.timbre.core.i18n.common_cd_open_up_next
+import dev.lscythe.app.timbre.core.i18n.common_genre_other
+import dev.lscythe.app.timbre.core.i18n.common_origin_album
+import dev.lscythe.app.timbre.core.i18n.common_origin_artist
+import dev.lscythe.app.timbre.core.i18n.common_origin_autoplay
+import dev.lscythe.app.timbre.core.i18n.common_origin_autoplay_same_mood
+import dev.lscythe.app.timbre.core.i18n.common_origin_library_songs
+import dev.lscythe.app.timbre.core.i18n.common_origin_liked_songs
+import dev.lscythe.app.timbre.core.i18n.common_origin_playlist
+import dev.lscythe.app.timbre.core.i18n.common_origin_quick_picks
+import dev.lscythe.app.timbre.core.i18n.common_origin_search
+import dev.lscythe.app.timbre.core.i18n.common_subgenre_general
 import dev.lscythe.app.timbre.core.model.Album
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.Artist
@@ -118,36 +139,102 @@ class UiModelMappersTest :
         test("maps all eight PlaybackOrigin variants to exact header labels and actions") {
             PlaybackOrigin.Playlist(PlaylistId("pl-1"), "Late Bus Home").toUi().let { ui ->
                 ui.headerLabel shouldBe "PLAYLIST · LATE BUS HOME"
+                ui.headerLabelText shouldBe
+                    UiText.Resource(I18nRes.string.common_origin_playlist, "LATE BUS HOME")
+                ui.contentDescriptionText shouldBe
+                    UiText.Resource(I18nRes.string.common_cd_open_playlist, "Late Bus Home")
                 ui.action shouldBe
                     PlaybackOriginAction.OpenPlaylist(PlaylistId("pl-1"), "Late Bus Home")
             }
             PlaybackOrigin.Album(AlbumId("al-1"), "Low Tide Radio").toUi().let { ui ->
                 ui.headerLabel shouldBe "ALBUM · LOW TIDE RADIO"
+                ui.headerLabelText shouldBe
+                    UiText.Resource(I18nRes.string.common_origin_album, "LOW TIDE RADIO")
+                ui.contentDescriptionText shouldBe
+                    UiText.Resource(I18nRes.string.common_cd_open_album, "Low Tide Radio")
                 ui.action shouldBe PlaybackOriginAction.OpenAlbum(AlbumId("al-1"), "Low Tide Radio")
             }
             PlaybackOrigin.Artist(ArtistId("ar-1"), "Marlowe Fen").toUi().let { ui ->
                 ui.headerLabel shouldBe "ARTIST · MARLOWE FEN"
+                ui.headerLabelText shouldBe
+                    UiText.Resource(I18nRes.string.common_origin_artist, "MARLOWE FEN")
+                ui.contentDescriptionText shouldBe
+                    UiText.Resource(I18nRes.string.common_cd_open_artist, "Marlowe Fen")
                 ui.action shouldBe PlaybackOriginAction.OpenArtist(ArtistId("ar-1"), "Marlowe Fen")
             }
             PlaybackOrigin.LibrarySongs.toUi().let { ui ->
                 ui.headerLabel shouldBe "YOUR LIBRARY · SONGS"
+                ui.headerLabelText shouldBe
+                    UiText.Resource(I18nRes.string.common_origin_library_songs)
+                ui.contentDescriptionText shouldBe
+                    UiText.Resource(I18nRes.string.common_cd_open_library_songs)
                 ui.action shouldBe PlaybackOriginAction.OpenLibrarySongs
             }
             PlaybackOrigin.LikedSongs.toUi().let { ui ->
                 ui.headerLabel shouldBe "YOUR LIBRARY · LIKED SONGS"
+                ui.headerLabelText shouldBe
+                    UiText.Resource(I18nRes.string.common_origin_liked_songs)
+                ui.contentDescriptionText shouldBe
+                    UiText.Resource(I18nRes.string.common_cd_open_liked_songs)
                 ui.action shouldBe PlaybackOriginAction.OpenLikedSongs
             }
             PlaybackOrigin.QuickPicks.toUi().let { ui ->
                 ui.headerLabel shouldBe "QUICK PICKS"
+                ui.headerLabelText shouldBe
+                    UiText.Resource(I18nRes.string.common_origin_quick_picks)
+                ui.contentDescriptionText shouldBe
+                    UiText.Resource(I18nRes.string.common_cd_open_quick_picks)
                 ui.action shouldBe PlaybackOriginAction.OpenHome
             }
             PlaybackOrigin.Search("Harbour").toUi().let { ui ->
                 ui.headerLabel shouldBe "SEARCH · \"HARBOUR\""
+                ui.headerLabelText shouldBe
+                    UiText.Resource(I18nRes.string.common_origin_search, "HARBOUR")
+                ui.contentDescriptionText shouldBe
+                    UiText.Resource(I18nRes.string.common_cd_open_search, "Harbour")
                 ui.action shouldBe PlaybackOriginAction.OpenSearch("Harbour")
             }
             PlaybackOrigin.Autoplay("Same mood").toUi().let { ui ->
                 ui.headerLabel shouldBe "AUTOPLAY · SAME MOOD"
+                ui.headerLabelText shouldBe
+                    UiText.Resource(
+                        I18nRes.string.common_origin_autoplay,
+                        UiText.Resource(I18nRes.string.common_origin_autoplay_same_mood),
+                    )
+                ui.contentDescriptionText shouldBe
+                    UiText.Resource(I18nRes.string.common_cd_open_up_next)
                 ui.action shouldBe PlaybackOriginAction.OpenUpNext
             }
+            PlaybackOrigin.Autoplay("   ").toUi().let { ui ->
+                ui.headerLabelText shouldBe
+                    UiText.Resource(
+                        I18nRes.string.common_origin_autoplay,
+                        UiText.Resource(I18nRes.string.common_origin_autoplay_same_mood),
+                    )
+            }
+            PlaybackOrigin.Autoplay("Late night").toUi().let { ui ->
+                ui.headerLabelText shouldBe
+                    UiText.Resource(I18nRes.string.common_origin_autoplay, "LATE NIGHT")
+            }
+        }
+
+        test("groupPlaylistsByGenre uses localized UiText resources for fallback genre labels") {
+            val groups =
+                groupPlaylistsByGenre(
+                    listOf(
+                        PlaylistUi(
+                            id = PlaylistId("pl-1"),
+                            name = "Untitled Mix",
+                            primaryGenre = null,
+                            subgenre = null,
+                            songCount = 2,
+                            isCreatedByYou = true,
+                        ),
+                    ),
+                )
+            groups.single().genreNameText shouldBe
+                UiText.Resource(I18nRes.string.common_genre_other)
+            groups.single().subgenres.single().labelText shouldBe
+                UiText.Resource(I18nRes.string.common_subgenre_general)
         }
     })

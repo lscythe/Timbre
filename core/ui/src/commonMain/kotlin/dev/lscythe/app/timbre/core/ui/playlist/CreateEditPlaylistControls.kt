@@ -37,7 +37,6 @@ import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.maxLengthTrim
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -56,12 +55,27 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
 import dev.lscythe.app.timbre.core.designsystem.shape.PlaylistCoverColor
 import dev.lscythe.app.timbre.core.designsystem.shape.PlaylistCoverPattern
 import dev.lscythe.app.timbre.core.designsystem.shape.PlaylistCoverShape
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.common_character_counter
+import dev.lscythe.app.timbre.core.i18n.common_playlist_description_placeholder
+import dev.lscythe.app.timbre.core.i18n.common_playlist_field_colour
+import dev.lscythe.app.timbre.core.i18n.common_playlist_field_description_optional
+import dev.lscythe.app.timbre.core.i18n.common_playlist_field_name
+import dev.lscythe.app.timbre.core.i18n.common_playlist_field_pattern
+import dev.lscythe.app.timbre.core.i18n.common_playlist_field_shape
+import dev.lscythe.app.timbre.core.i18n.common_playlist_name_helper
+import dev.lscythe.app.timbre.core.i18n.common_playlist_name_placeholder
+import dev.lscythe.app.timbre.core.i18n.common_playlist_pin_to_home_subtitle
+import dev.lscythe.app.timbre.core.i18n.common_playlist_pin_to_home_title
 import dev.lscythe.app.timbre.core.resources.icons.Check
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
+import dev.lscythe.app.timbre.core.ui.i18n.labelRes
+import org.jetbrains.compose.resources.stringResource
 
 internal const val MAX_PLAYLIST_NAME_LENGTH = 40
 private const val PLACEHOLDER_ALPHA = 0.55f
@@ -104,7 +118,7 @@ internal fun PlaylistFormNameCard(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            text = "NAME",
+            text = stringResource(I18nRes.string.common_playlist_field_name),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.2.sp,
@@ -121,7 +135,7 @@ internal fun PlaylistFormNameCard(
                 Box(modifier = Modifier.fillMaxWidth()) {
                     if (nameState.text.isEmpty()) {
                         Text(
-                            text = "LATE BUS HOME",
+                            text = stringResource(I18nRes.string.common_playlist_name_placeholder),
                             style = MaterialTheme.typography.displaySmall,
                             color = colorScheme.onSurfaceVariant.copy(alpha = PLACEHOLDER_ALPHA),
                         )
@@ -136,13 +150,18 @@ internal fun PlaylistFormNameCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "YOU CAN RENAME IT LATER",
+                text = stringResource(I18nRes.string.common_playlist_name_helper),
                 style = MaterialTheme.typography.labelSmall,
                 letterSpacing = 0.8.sp,
                 color = colorScheme.onSurfaceVariant,
             )
             Text(
-                text = "${nameState.text.length}/$MAX_PLAYLIST_NAME_LENGTH",
+                text =
+                    stringResource(
+                        I18nRes.string.common_character_counter,
+                        nameState.text.length,
+                        MAX_PLAYLIST_NAME_LENGTH,
+                    ),
                 style = MaterialTheme.typography.labelSmall,
                 color = colorScheme.onSurfaceVariant,
             )
@@ -166,7 +185,7 @@ internal fun PlaylistFormDescriptionCard(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            text = "DESCRIPTION · OPTIONAL",
+            text = stringResource(I18nRes.string.common_playlist_field_description_optional),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.2.sp,
@@ -182,7 +201,10 @@ internal fun PlaylistFormDescriptionCard(
                 Box(modifier = Modifier.fillMaxWidth()) {
                     if (descriptionState.text.isEmpty()) {
                         Text(
-                            text = "For the ride after midnight",
+                            text =
+                                stringResource(
+                                    I18nRes.string.common_playlist_description_placeholder,
+                                ),
                             style = MaterialTheme.typography.bodyLarge,
                             color = colorScheme.onSurfaceVariant.copy(alpha = PLACEHOLDER_ALPHA),
                         )
@@ -202,7 +224,7 @@ internal fun PlaylistShapePickerSection(
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            text = "SHAPE",
+            text = stringResource(I18nRes.string.common_playlist_field_shape),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.2.sp,
@@ -232,13 +254,14 @@ private fun PlaylistShapeTile(
     val colorScheme = MaterialTheme.colorScheme
     val containerColor = if (isSelected) colorScheme.onSurface else colorScheme.surfaceContainer
     val glyphColor = if (isSelected) colorScheme.surfaceContainerLowest else colorScheme.onSurface
+    val shapeLabel = stringResource(shape.labelRes())
     Box(
         modifier =
             Modifier.size(ShapeTileSize)
                 .clip(RoundedCornerShape(ShapeTileCorner))
                 .background(containerColor)
                 .semantics {
-                    contentDescription = shape.label
+                    contentDescription = shapeLabel
                     selected = isSelected
                 }
                 .clickable(role = Role.RadioButton, onClick = onClick),
@@ -260,7 +283,7 @@ internal fun PlaylistPatternPickerSection(
     val colorScheme = MaterialTheme.colorScheme
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            text = "PATTERN",
+            text = stringResource(I18nRes.string.common_playlist_field_pattern),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.2.sp,
@@ -293,7 +316,7 @@ internal fun PlaylistPatternPickerSection(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = pattern.label,
+                        text = stringResource(pattern.labelRes()),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp,
@@ -313,7 +336,7 @@ internal fun PlaylistColorPickerSection(
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            text = "COLOUR",
+            text = stringResource(I18nRes.string.common_playlist_field_colour),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.2.sp,
@@ -345,6 +368,7 @@ private fun PlaylistColorSwatchItem(
     val outerShape = if (isSelected) RoundedCornerShape(SwatchSelectedOuterCorner) else CircleShape
     val outerBorder =
         if (isSelected) Modifier.border(2.dp, colorScheme.onSurface, outerShape) else Modifier
+    val swatchLabel = stringResource(swatch.labelRes())
 
     Box(
         modifier =
@@ -352,7 +376,7 @@ private fun PlaylistColorSwatchItem(
                 .then(outerBorder)
                 .clip(outerShape)
                 .semantics {
-                    contentDescription = swatch.label
+                    contentDescription = swatchLabel
                     selected = isSelected
                 }
                 .clickable(role = Role.RadioButton, onClick = onClick),
@@ -385,7 +409,7 @@ private fun PlaylistColorSwatchFill(
         contentAlignment = Alignment.Center,
     ) {
         if (isSelected) {
-            Icon(
+            PixelIcon(
                 imageVector = TimbreIcons.Check,
                 contentDescription = null,
                 tint = if (swatch.isDarkSwatch) Color.White else LightSwatchInk,
@@ -415,13 +439,13 @@ internal fun PlaylistPinToHomeCard(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = "Pin to Home",
+                text = stringResource(I18nRes.string.common_playlist_pin_to_home_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = colorScheme.onSurface,
             )
             Text(
-                text = "Shows in Jump back in",
+                text = stringResource(I18nRes.string.common_playlist_pin_to_home_subtitle),
                 style = MaterialTheme.typography.bodySmall,
                 color = colorScheme.onSurfaceVariant,
             )

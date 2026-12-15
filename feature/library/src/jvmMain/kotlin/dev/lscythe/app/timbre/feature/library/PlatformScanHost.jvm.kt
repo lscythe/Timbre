@@ -20,8 +20,11 @@ package dev.lscythe.app.timbre.feature.library
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.library_dialog_select_music_folder
 import javax.swing.JFileChooser
 import javax.swing.SwingUtilities
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 actual fun rememberPlatformScanActions(
@@ -30,14 +33,17 @@ actual fun rememberPlatformScanActions(
 ): PlatformScanActions {
     val permissionCallbackState = rememberUpdatedState(onPermissionResult)
     val folderCallbackState = rememberUpdatedState(onFolderSelect)
-    return remember(permissionCallbackState, folderCallbackState) {
+    val dialogTitleState =
+        rememberUpdatedState(stringResource(I18nRes.string.library_dialog_select_music_folder))
+    return remember(permissionCallbackState, folderCallbackState, dialogTitleState) {
         PlatformScanActions(
             requestAudioPermission = { permissionCallbackState.value(true) },
             pickFolder = {
+                val chooserTitle = dialogTitleState.value
                 SwingUtilities.invokeLater {
                     val chooser =
                         JFileChooser().apply {
-                            dialogTitle = "Select Music Folder"
+                            dialogTitle = chooserTitle
                             fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
                             isAcceptAllFileFilterUsed = false
                         }

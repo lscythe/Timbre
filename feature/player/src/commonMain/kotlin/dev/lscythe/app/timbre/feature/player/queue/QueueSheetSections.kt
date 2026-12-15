@@ -35,7 +35,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -55,6 +54,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.player_autoplay_section_header
+import dev.lscythe.app.timbre.core.i18n.player_autoplay_subtitle
+import dev.lscythe.app.timbre.core.i18n.player_autoplay_title
+import dev.lscythe.app.timbre.core.i18n.player_cd_add_to_queue
+import dev.lscythe.app.timbre.core.i18n.player_cd_remove_from_queue
+import dev.lscythe.app.timbre.core.i18n.player_cd_reorder_track
 import dev.lscythe.app.timbre.core.resources.icons.Close
 import dev.lscythe.app.timbre.core.resources.icons.DragHandle
 import dev.lscythe.app.timbre.core.resources.icons.Plus
@@ -64,6 +71,7 @@ import dev.lscythe.app.timbre.core.ui.TimbreArtwork
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import dev.lscythe.app.timbre.feature.player.QueueTrackUi
 import dev.lscythe.app.timbre.feature.player.audiodetails.AudioSectionCaption
+import org.jetbrains.compose.resources.stringResource
 
 private const val UNSELECTED_DOT_ALPHA = 0.45f
 private const val DRAG_HANDLE_ALPHA = 0.55f
@@ -109,12 +117,12 @@ internal fun AutoplayToggleRow(
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "Autoplay",
+                text = stringResource(I18nRes.string.player_autoplay_title),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                text = "Keep playing similar songs when the queue ends",
+                text = stringResource(I18nRes.string.player_autoplay_subtitle),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -190,7 +198,7 @@ private fun AutoplayMoodChip(
         ) {
             Canvas(modifier = Modifier.size(ChipDotSize)) { drawCircle(color = dotColor) }
             Text(
-                text = mood.label,
+                text = stringResource(mood.labelRes()),
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                 color = labelColor,
                 maxLines = 1,
@@ -297,6 +305,9 @@ private fun UpcomingQueueTrackRowContent(
     onSelect: () -> Unit,
     onRemove: () -> Unit,
 ) {
+    val removeDescription = stringResource(I18nRes.string.player_cd_remove_from_queue, item.title)
+    val reorderDescription = stringResource(I18nRes.string.player_cd_reorder_track, item.title)
+
     Row(
         modifier =
             Modifier.fillMaxWidth()
@@ -321,10 +332,10 @@ private fun UpcomingQueueTrackRowContent(
             enabled = !isAnyDragging,
             modifier =
                 Modifier.size(QueueRemoveButtonSize).semantics {
-                    contentDescription = "Remove ${item.title}"
+                    contentDescription = removeDescription
                 },
         ) {
-            Icon(
+            PixelIcon(
                 imageVector = TimbreIcons.Close,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -335,7 +346,7 @@ private fun UpcomingQueueTrackRowContent(
             isDragged = isDragged,
             modifier =
                 Modifier.size(DragHandleTouchSize)
-                    .semantics { contentDescription = "Reorder ${item.title}" }
+                    .semantics { contentDescription = reorderDescription }
                     .pointerInput(item.entryKey, reorderState) {
                         detectVerticalDragGestures(
                             onDragStart = { reorderState.startDrag(item.entryKey) },
@@ -367,10 +378,16 @@ internal fun AutoplaySectionHeader(
             horizontalArrangement = Arrangement.spacedBy(ChipDotSpacing),
         ) {
             Canvas(modifier = Modifier.size(ChipDotSize)) { drawCircle(color = accentColor) }
-            AudioSectionCaption(text = "THEN AUTOPLAY · ${mood.label}")
+            AudioSectionCaption(
+                text =
+                    stringResource(
+                        I18nRes.string.player_autoplay_section_header,
+                        stringResource(mood.labelRes()),
+                    ),
+            )
         }
         Text(
-            text = mood.caption,
+            text = stringResource(mood.captionRes()),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -386,6 +403,7 @@ internal fun AutoplaySuggestionRow(
     onAddToQueue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val addToQueueDescription = stringResource(I18nRes.string.player_cd_add_to_queue, track.title)
     Row(
         modifier =
             modifier
@@ -416,11 +434,11 @@ internal fun AutoplaySuggestionRow(
             contentColor = MaterialTheme.colorScheme.onSurface,
             modifier =
                 Modifier.size(AddButtonSize).semantics {
-                    contentDescription = "Add ${track.title} to queue"
+                    contentDescription = addToQueueDescription
                 },
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(
+                PixelIcon(
                     imageVector = TimbreIcons.Plus,
                     contentDescription = null,
                     modifier = Modifier.size(AddButtonIconSize),
@@ -468,7 +486,7 @@ private fun DragHandle(
             MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = DRAG_HANDLE_ALPHA)
         }
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        Icon(
+        PixelIcon(
             imageVector = TimbreIcons.DragHandle,
             contentDescription = null,
             tint = tint,

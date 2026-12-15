@@ -21,13 +21,12 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.ui.CollectEffects
+import dev.lscythe.app.timbre.core.ui.i18n.rememberUiTextMessageShower
 import dev.zacsweers.metrox.viewmodel.metroViewModel
-import kotlinx.coroutines.launch
 
 @Composable
 fun LibraryAllAlbumsRoute(
@@ -39,16 +38,11 @@ fun LibraryAllAlbumsRoute(
 ) {
     val uiState by viewModel.uiState
     val snackbarHostState = remember { SnackbarHostState() }
-    val coroutineScope = rememberCoroutineScope()
+    val showMessage = rememberUiTextMessageShower(snackbarHostState)
 
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
-            is LibraryCatalogEffect.ShowMessage -> {
-                coroutineScope.launch {
-                    snackbarHostState.currentSnackbarData?.dismiss()
-                    snackbarHostState.showSnackbar(effect.message)
-                }
-            }
+            is LibraryCatalogEffect.ShowMessage -> showMessage(effect.message)
         }
     }
 

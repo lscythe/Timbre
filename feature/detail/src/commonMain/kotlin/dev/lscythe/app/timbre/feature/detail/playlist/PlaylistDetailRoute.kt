@@ -25,26 +25,30 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.detail_filter_section_sort
+import dev.lscythe.app.timbre.core.i18n.detail_filter_show_songs
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_sort_title
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.ArtistId
 import dev.lscythe.app.timbre.core.model.PlaylistId
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.ui.CollectEffects
 import dev.lscythe.app.timbre.core.ui.TrackOptionsConfig
+import dev.lscythe.app.timbre.core.ui.i18n.rememberUiTextMessageShower
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import dev.lscythe.app.timbre.core.ui.playlist.CreateEditPlaylistSheet
 import dev.lscythe.app.timbre.feature.detail.common.DetailTrackOptionsHost
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogFilterSegmentSection
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogFilterSheet
-import dev.lscythe.app.timbre.feature.detail.common.formatDetailCountLabel
 import dev.lscythe.app.timbre.feature.detail.playlist.component.AddSongsToPlaylistSheet
 import dev.lscythe.app.timbre.feature.detail.playlist.component.PlaylistOptionsBottomSheet
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 private enum class PlaylistActiveSheet {
     NONE,
@@ -68,16 +72,10 @@ fun PlaylistDetailRoute(
 
     val uiState by viewModel.uiState
     val snackbarHostState = remember { SnackbarHostState() }
-    val coroutineScope = rememberCoroutineScope()
     var activeSheet by remember { mutableStateOf(PlaylistActiveSheet.NONE) }
     var selectedTrack by remember { mutableStateOf<TrackUi?>(null) }
 
-    val showMessage: (String) -> Unit = { message ->
-        coroutineScope.launch {
-            snackbarHostState.currentSnackbarData?.dismiss()
-            snackbarHostState.showSnackbar(message)
-        }
-    }
+    val showMessage = rememberUiTextMessageShower(snackbarHostState)
 
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
@@ -152,23 +150,25 @@ private fun PlaylistModalSheets(
             )
         }
         PlaylistActiveSheet.SORT -> {
-            val labels = remember {
+            val labels =
                 PlaylistSortOrder.entries
-                    .map { order ->
-                        if (order == PlaylistSortOrder.CUSTOM_ORDER) "CUSTOM" else order.label
-                    }
+                    .map { order -> stringResource(order.shortLabelRes()) }
                     .toImmutableList()
-            }
             CatalogFilterSheet(
-                title = "SORT SONGS",
-                ctaLabel = "SHOW ${formatDetailCountLabel(uiState.tracks.size, "SONG", "SONGS")}",
+                title = stringResource(I18nRes.string.detail_playlist_sort_title),
+                ctaLabel =
+                    pluralStringResource(
+                        I18nRes.plurals.detail_filter_show_songs,
+                        uiState.tracks.size,
+                        uiState.tracks.size,
+                    ),
                 onReset = {
                     onAction(PlaylistDetailAction.SelectSortOrder(PlaylistSortOrder.CUSTOM_ORDER))
                 },
                 onDismiss = { onSelectSheet(PlaylistActiveSheet.NONE) },
             ) {
                 CatalogFilterSegmentSection(
-                    eyebrow = "SORT",
+                    eyebrow = stringResource(I18nRes.string.detail_filter_section_sort),
                     labels = labels,
                     selectedIndex = uiState.sortOrder.ordinal,
                     onSelect = { idx ->

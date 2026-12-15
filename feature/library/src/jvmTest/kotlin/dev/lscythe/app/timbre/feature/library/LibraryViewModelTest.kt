@@ -30,6 +30,10 @@ import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.common.AppError
 import dev.lscythe.app.timbre.core.database.JvmDatabaseDriverFactory
 import dev.lscythe.app.timbre.core.database.createTimbreDatabase
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.library_message_playlist_created
+import dev.lscythe.app.timbre.core.i18n.library_message_synced_tracks
 import dev.lscythe.app.timbre.core.model.AudioDeviceCapabilities
 import dev.lscythe.app.timbre.core.model.PlaybackOrigin
 import dev.lscythe.app.timbre.core.model.SourceId
@@ -423,7 +427,13 @@ class LibraryViewModelTest :
                         harness.viewModel.uiState.value.tracks.shouldHaveSize(SampleTracks.size)
                         collectedEffects.shouldContainExactly(
                             LibraryEffect.RequestAudioPermission,
-                            LibraryEffect.ShowMessage("Synced ${SampleTracks.size} tracks"),
+                            LibraryEffect.ShowMessage(
+                                UiText.Plural(
+                                    res = I18nRes.plurals.library_message_synced_tracks,
+                                    quantity = SampleTracks.size,
+                                    SampleTracks.size,
+                                ),
+                            ),
                         )
                         collector.cancel()
                     }
@@ -440,6 +450,14 @@ class LibraryViewModelTest :
                             .first { it.name == "Ludovico Einaudi" }
                             .trackCount shouldBe 2
 
+                        val collectedEffects = mutableListOf<LibraryEffect>()
+                        val collector = backgroundScope.launch {
+                            harness.viewModel.effects.collect { effect ->
+                                collectedEffects += effect
+                            }
+                        }
+                        advanceUntilIdle()
+
                         harness.viewModel.onCatalogAction(
                             LibraryCatalogAction.CreatePlaylist(
                                 name = "Late Bus Home",
@@ -447,7 +465,25 @@ class LibraryViewModelTest :
                                 subgenre = "Dream Pop",
                             ),
                         )
-                        harness.settleUiState { state -> state.totalPlaylistCount == 1 }
+                        harness.settleUiState { state ->
+                            state.totalPlaylistCount == 1 && collectedEffects.size == 2
+                        }
+                        collectedEffects.shouldContainExactly(
+                            LibraryEffect.ShowMessage(
+                                UiText.Plural(
+                                    res = I18nRes.plurals.library_message_synced_tracks,
+                                    quantity = SampleTracks.size,
+                                    SampleTracks.size,
+                                ),
+                            ),
+                            LibraryEffect.ShowMessage(
+                                UiText.Resource(
+                                    I18nRes.string.library_message_playlist_created,
+                                    "Late Bus Home",
+                                ),
+                            ),
+                        )
+                        collector.cancel()
 
                         val popGroup = harness.viewModel.uiState.value.playlistGroups.single()
                         popGroup.genreName shouldBe "POP"

@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -44,10 +43,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.detail_action_filter
+import dev.lscythe.app.timbre.core.i18n.detail_cd_grid_view
+import dev.lscythe.app.timbre.core.i18n.detail_cd_list_view
 import dev.lscythe.app.timbre.core.resources.icons.Filter
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import dev.lscythe.app.timbre.core.resources.icons.ViewGrid
 import dev.lscythe.app.timbre.core.resources.icons.ViewList
+import org.jetbrains.compose.resources.stringResource
 
 private val ViewToggleButtonSize = 38.dp
 
@@ -100,13 +105,13 @@ internal fun CatalogFilterButton(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(
+            PixelIcon(
                 imageVector = TimbreIcons.Filter,
                 contentDescription = null,
                 modifier = Modifier.size(15.dp),
             )
             Text(
-                text = "FILTER",
+                text = stringResource(I18nRes.string.detail_action_filter),
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
             )
             if (hasActiveFilter) {
@@ -174,13 +179,13 @@ internal fun CatalogViewModeToggle(
         ViewModeToggleButton(
             isSelected = viewMode == CatalogViewMode.GRID,
             isGrid = true,
-            contentDescription = "Grid view",
+            contentDescription = stringResource(I18nRes.string.detail_cd_grid_view),
             onClick = { onSelectViewMode(CatalogViewMode.GRID) },
         )
         ViewModeToggleButton(
             isSelected = viewMode == CatalogViewMode.LIST,
             isGrid = false,
-            contentDescription = "List view",
+            contentDescription = stringResource(I18nRes.string.detail_cd_list_view),
             onClick = { onSelectViewMode(CatalogViewMode.LIST) },
         )
     }
@@ -214,7 +219,7 @@ private fun ViewModeToggleButton(
             },
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Icon(
+            PixelIcon(
                 imageVector = if (isGrid) TimbreIcons.ViewGrid else TimbreIcons.ViewList,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),

@@ -19,7 +19,6 @@ package dev.lscythe.app.timbre.ui
 
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -37,11 +36,13 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -54,6 +55,13 @@ import dev.lscythe.app.timbre.core.designsystem.NavigationDestination
 import dev.lscythe.app.timbre.core.designsystem.TimbreAdaptiveScaffold
 import dev.lscythe.app.timbre.core.designsystem.TimbreMotion
 import dev.lscythe.app.timbre.core.designsystem.theme.TimbreTheme
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.ProvideAppLocale
+import dev.lscythe.app.timbre.core.i18n.common_nav_discover
+import dev.lscythe.app.timbre.core.i18n.common_nav_home
+import dev.lscythe.app.timbre.core.i18n.common_nav_library
+import dev.lscythe.app.timbre.core.i18n.common_nav_settings
+import dev.lscythe.app.timbre.core.model.ArtworkDisplayStyle
 import dev.lscythe.app.timbre.core.navigation.ALBUM_DETAIL_CONTENT_KEY_PREFIX
 import dev.lscythe.app.timbre.core.navigation.ARTIST_ALBUMS_CONTENT_KEY_PREFIX
 import dev.lscythe.app.timbre.core.navigation.ARTIST_DETAIL_CONTENT_KEY_PREFIX
@@ -81,6 +89,7 @@ import dev.lscythe.app.timbre.core.navigation.TopLevelRoute
 import dev.lscythe.app.timbre.core.navigation.TopLevelRoutes
 import dev.lscythe.app.timbre.core.navigation.rememberNavigationState
 import dev.lscythe.app.timbre.core.navigation.toDecoratedEntries
+import dev.lscythe.app.timbre.core.preferences.AppLanguage
 import dev.lscythe.app.timbre.core.preferences.ThemeMode
 import dev.lscythe.app.timbre.core.preferences.TimbreSettings
 import dev.lscythe.app.timbre.core.resources.icons.Discover
@@ -90,6 +99,7 @@ import dev.lscythe.app.timbre.core.resources.icons.Settings
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import dev.lscythe.app.timbre.core.ui.LocalArtworkDisplayStyle
 import dev.lscythe.app.timbre.core.ui.LocalSnackbarBottomPadding
+import dev.lscythe.app.timbre.core.ui.i18n.rememberUiTextMessageShower
 import dev.lscythe.app.timbre.di.TimbreAppGraph
 import dev.lscythe.app.timbre.feature.player.NOW_PLAYING_CONTENT_KEY
 import dev.lscythe.app.timbre.feature.player.NowPlayingRoute
@@ -101,6 +111,8 @@ import dev.lscythe.app.timbre.feature.player.toUserMessage
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.collections.immutable.toImmutableList
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 private const val NOW_PLAYING_SHEET_TRANSITION_MS = TimbreMotion.SHEET_TRANSITION_MS
 private const val DETAIL_ENTER_TRANSITION_MS = 280
@@ -115,6 +127,7 @@ fun TimbreApp(
     appGraph: TimbreAppGraph,
     modifier: Modifier = Modifier,
     onContentReady: () -> Unit = {},
+    onDarkThemeChange: (Boolean) -> Unit = {},
 ) {
     val loadedSettings by
         appGraph.settingsRepository.settings.collectAsStateWithLifecycle<TimbreSettings?>(
@@ -122,158 +135,177 @@ fun TimbreApp(
         )
     val settings = loadedSettings ?: return
     SideEffect { onContentReady() }
-
-    CompositionLocalProvider(
-        LocalMetroViewModelFactory provides appGraph.metroViewModelFactory,
-    ) {
-        TimbreAppContent(appGraph = appGraph, settings = settings, modifier = modifier)
-    }
-}
-
-@OptIn(ExperimentalSharedTransitionApi::class)
-@Composable
-private fun TimbreAppContent(
-    appGraph: TimbreAppGraph,
-    settings: TimbreSettings,
-    modifier: Modifier = Modifier,
-    playerViewModel: PlayerViewModel = metroViewModel(),
-) {
-    LaunchedEffect(appGraph) { appGraph.playbackController.restoreSavedQueue() }
-
-    val snackbarHostState = remember { SnackbarHostState() }
-    LaunchedEffect(playerViewModel) {
-        playerViewModel.errors.collect { error ->
-            snackbarHostState.showSnackbar(error.toUserMessage())
-        }
-    }
-
     val isDarkTheme =
         when (settings.themeMode) {
             ThemeMode.SYSTEM -> isSystemInDarkTheme()
             ThemeMode.LIGHT -> false
             ThemeMode.DARK -> true
         }
+    val latestOnDarkThemeChange by rememberUpdatedState(onDarkThemeChange)
+    DisposableEffect(isDarkTheme) {
+        latestOnDarkThemeChange(isDarkTheme)
+        onDispose {}
+    }
+
+    CompositionLocalProvider(
+        LocalMetroViewModelFactory provides appGraph.metroViewModelFactory,
+    ) {
+        TimbreAppContent(
+            appGraph = appGraph,
+            appLanguage = settings.appLanguage,
+            artworkDisplayStyle = settings.artworkDisplayStyle,
+            isDarkTheme = isDarkTheme,
+            modifier = modifier,
+        )
+    }
+}
+
+@Composable
+private fun TimbreAppContent(
+    appGraph: TimbreAppGraph,
+    appLanguage: AppLanguage,
+    artworkDisplayStyle: ArtworkDisplayStyle,
+    isDarkTheme: Boolean,
+    modifier: Modifier = Modifier,
+    playerViewModel: PlayerViewModel = metroViewModel(),
+) {
+    LaunchedEffect(appGraph) { appGraph.playbackController.restoreSavedQueue() }
+
+    val snackbarHostState = remember { SnackbarHostState() }
     val navigationState =
         rememberNavigationState(additionalSerializers = PlayerRouteSerializersModule)
     val navigator = remember(navigationState) { Navigator(navigationState) }
-    val destinations =
-        remember(navigationState.currentTopLevelRoute, navigator) {
-            TopLevelRoutes.map { route ->
-                    NavigationDestination(
-                        label = route.label(),
-                        icon = route.icon(),
-                        isSelected = navigationState.currentTopLevelRoute == route,
-                        onClick = { navigator.navigateTopLevel(route) },
-                    )
-                }
-                .toImmutableList()
-        }
     val playerSheetState = rememberExpandablePlayerSheetState()
     LaunchedEffect(appGraph, playerSheetState) {
         appGraph.playbackController.queuePlayRequests.collect { playerSheetState.expand() }
     }
-    val isNowPlayingRouteVisible by
-        remember(navigationState) {
-            derivedStateOf { navigationState.currentBackStack.lastOrNull() == NowPlayingRoute }
+
+    ProvideAppLocale(languageTag = appLanguage.languageTag) {
+        val showUiTextMessage = rememberUiTextMessageShower(snackbarHostState)
+        LaunchedEffect(playerViewModel, showUiTextMessage) {
+            playerViewModel.errors.collect { error -> showUiTextMessage(error.toUserMessage()) }
         }
-    val isFullBleedHeroRouteVisible by
-        remember(navigationState) {
-            derivedStateOf { isFullBleedDetailRoute(navigationState.currentBackStack.lastOrNull()) }
-        }
-    val isNavigationChromeVisible = !isNowPlayingRouteVisible && !isFullBleedHeroRouteVisible
-    val hasActiveTrack by
-        remember(playerViewModel) {
-            derivedStateOf { playerViewModel.uiState.value.currentTrack != null }
-        }
-    val isPlayerOverlayVisible = hasActiveTrack && !isNowPlayingRouteVisible
-    val playerOverlay: (@Composable (Dp, Dp) -> Unit)? =
-        if (isPlayerOverlayVisible) {
-            { bottomInset, startInset ->
-                ExpandablePlayerSheet(
-                    sheetState = playerSheetState,
-                    collapsedBottomInset = bottomInset,
-                    collapsedStartInset = startInset,
-                    isDocked = !isNavigationChromeVisible,
-                    onNavigateToLibrary = { navigator.navigateTopLevel(LibraryRoute) },
-                    onNavigateToHome = { navigator.navigateTopLevel(HomeRoute) },
-                    onNavigateToArtist = { artistId ->
-                        navigator.navigate(ArtistDetailDestination(artistId.value))
-                    },
-                    onNavigateToAlbum = { albumId ->
-                        navigator.navigate(AlbumDetailDestination(albumId.value))
-                    },
-                    onNavigateToPlaylist = { playlistId ->
-                        navigator.navigate(PlaylistDetailDestination(playlistId.value))
-                    },
-                    onNavigateToLikedSongs = { navigator.navigate(LikedSongsDestination) },
-                )
+
+        val destinationLabels =
+            TopLevelRoutes.map { route -> stringResource(route.labelRes()) }.toImmutableList()
+        val destinations =
+            remember(navigationState.currentTopLevelRoute, navigator, destinationLabels) {
+                TopLevelRoutes.mapIndexed { index, route ->
+                        NavigationDestination(
+                            label = destinationLabels[index],
+                            icon = route.icon(),
+                            isSelected = navigationState.currentTopLevelRoute == route,
+                            onClick = { navigator.navigateTopLevel(route) },
+                        )
+                    }
+                    .toImmutableList()
             }
-        } else {
-            null
-        }
+        val isNowPlayingRouteVisible by
+            remember(navigationState) {
+                derivedStateOf { navigationState.currentBackStack.lastOrNull() == NowPlayingRoute }
+            }
+        val isFullBleedHeroRouteVisible by
+            remember(navigationState) {
+                derivedStateOf {
+                    isFullBleedDetailRoute(navigationState.currentBackStack.lastOrNull())
+                }
+            }
+        val isNavigationChromeVisible = !isNowPlayingRouteVisible && !isFullBleedHeroRouteVisible
+        val hasActiveTrack by
+            remember(playerViewModel) {
+                derivedStateOf { playerViewModel.uiState.value.currentTrack != null }
+            }
+        val isPlayerOverlayVisible = hasActiveTrack && !isNowPlayingRouteVisible
+        val playerOverlay: (@Composable (Dp, Dp) -> Unit)? =
+            if (isPlayerOverlayVisible) {
+                { bottomInset, startInset ->
+                    ExpandablePlayerSheet(
+                        sheetState = playerSheetState,
+                        collapsedBottomInset = bottomInset,
+                        collapsedStartInset = startInset,
+                        isDocked = !isNavigationChromeVisible,
+                        onNavigateToLibrary = { navigator.navigateTopLevel(LibraryRoute) },
+                        onNavigateToHome = { navigator.navigateTopLevel(HomeRoute) },
+                        onNavigateToArtist = { artistId ->
+                            navigator.navigate(ArtistDetailDestination(artistId.value))
+                        },
+                        onNavigateToAlbum = { albumId ->
+                            navigator.navigate(AlbumDetailDestination(albumId.value))
+                        },
+                        onNavigateToPlaylist = { playlistId ->
+                            navigator.navigate(PlaylistDetailDestination(playlistId.value))
+                        },
+                        onNavigateToLikedSongs = { navigator.navigate(LikedSongsDestination) },
+                    )
+                }
+            } else {
+                null
+            }
 
-    val navBarBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val snackbarBottomPadding =
-        resolveSnackbarBottomPadding(
-            isPlayerOverlayVisible = isPlayerOverlayVisible,
-            isNavigationChromeVisible = isNavigationChromeVisible,
-            navBarBottomInset = navBarBottomInset,
-        )
+        val navBarBottomInset =
+            WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val snackbarBottomPadding =
+            resolveSnackbarBottomPadding(
+                isPlayerOverlayVisible = isPlayerOverlayVisible,
+                isNavigationChromeVisible = isNavigationChromeVisible,
+                navBarBottomInset = navBarBottomInset,
+            )
 
-    TimbreTheme(isDarkTheme = isDarkTheme) {
-        CompositionLocalProvider(
-            LocalArtworkDisplayStyle provides settings.artworkDisplayStyle,
-            LocalSnackbarBottomPadding provides snackbarBottomPadding,
-        ) {
-            TimbreAdaptiveScaffold(
-                destinations = destinations,
-                modifier = modifier,
-                showNavigationChrome = isNavigationChromeVisible,
-                applyTopSafePadding = !isFullBleedHeroRouteVisible,
-                navigationChromeSlideProgress = { playerSheetState.fraction },
-                playerOverlay = playerOverlay,
+        TimbreTheme(isDarkTheme = isDarkTheme) {
+            CompositionLocalProvider(
+                LocalArtworkDisplayStyle provides artworkDisplayStyle,
+                LocalSnackbarBottomPadding provides snackbarBottomPadding,
             ) {
-                SharedTransitionLayout {
-                    val sharedTransitionScope = this
-                    val navNavigator =
-                        remember(navigationState, sharedTransitionScope) {
-                            Navigator(
-                                state = navigationState,
-                                sharedTransitionScope = sharedTransitionScope,
-                            )
-                        }
-                    val provider =
-                        remember(appGraph, navNavigator) {
-                            entryProvider {
-                                appGraph.entryProviderInstallers.forEach { installer ->
-                                    installer(navNavigator)
+                TimbreAdaptiveScaffold(
+                    destinations = destinations,
+                    modifier = modifier,
+                    showNavigationChrome = isNavigationChromeVisible,
+                    applyTopSafePadding = !isFullBleedHeroRouteVisible,
+                    navigationChromeSlideProgress = { playerSheetState.fraction },
+                    playerOverlay = playerOverlay,
+                ) {
+                    SharedTransitionLayout {
+                        val sharedTransitionScope = this
+                        val navNavigator =
+                            remember(navigationState, sharedTransitionScope) {
+                                Navigator(
+                                    state = navigationState,
+                                    sharedTransitionScope = sharedTransitionScope,
+                                )
+                            }
+                        val provider =
+                            remember(appGraph, navNavigator) {
+                                entryProvider {
+                                    appGraph.entryProviderInstallers.forEach { installer ->
+                                        installer(navNavigator)
+                                    }
                                 }
                             }
+                        Box {
+                            val backStackDepth = navigationState.currentBackStack.size.toFloat()
+                            NavDisplay(
+                                entries = navigationState.toDecoratedEntries(provider),
+                                onBack = { navigator.goBack() },
+                                transitionSpec = {
+                                    timbreForwardTransition(
+                                        targetKey = targetState.key,
+                                        targetZIndex = backStackDepth,
+                                    )
+                                },
+                                popTransitionSpec = {
+                                    timbrePopTransition(
+                                        initialKey = initialState.key,
+                                        targetZIndex = backStackDepth,
+                                    )
+                                },
+                            )
+                            SnackbarHost(
+                                hostState = snackbarHostState,
+                                modifier =
+                                    Modifier.align(Alignment.BottomCenter)
+                                        .padding(bottom = snackbarBottomPadding),
+                            )
                         }
-                    Box {
-                        val backStackDepth = navigationState.currentBackStack.size.toFloat()
-                        NavDisplay(
-                            entries = navigationState.toDecoratedEntries(provider),
-                            onBack = { navigator.goBack() },
-                            transitionSpec = {
-                                timbreForwardTransition(
-                                    targetKey = targetState.key,
-                                    targetZIndex = backStackDepth,
-                                )
-                            },
-                            popTransitionSpec = {
-                                timbrePopTransition(
-                                    initialKey = initialState.key,
-                                    targetZIndex = backStackDepth,
-                                )
-                            },
-                        )
-                        SnackbarHost(
-                            hostState = snackbarHostState,
-                            modifier =
-                                Modifier.align(Alignment.BottomCenter)
-                                    .padding(bottom = snackbarBottomPadding),
-                        )
                     }
                 }
             }
@@ -410,12 +442,12 @@ private fun isDetailSceneKey(sceneKey: Any): Boolean =
             sceneKey.startsWith(LIBRARY_ALL_ALBUMS_CONTENT_KEY_PREFIX) ||
             sceneKey.startsWith(LIBRARY_ALL_ARTISTS_CONTENT_KEY_PREFIX))
 
-private fun TopLevelRoute.label(): String =
+private fun TopLevelRoute.labelRes(): StringResource =
     when (this) {
-        HomeRoute -> "Home"
-        DiscoverRoute -> "Discover"
-        LibraryRoute -> "Library"
-        SettingsRoute -> "Settings"
+        HomeRoute -> I18nRes.string.common_nav_home
+        DiscoverRoute -> I18nRes.string.common_nav_discover
+        LibraryRoute -> I18nRes.string.common_nav_library
+        SettingsRoute -> I18nRes.string.common_nav_settings
     }
 
 private fun TopLevelRoute.icon(): ImageVector =

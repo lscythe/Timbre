@@ -18,17 +18,26 @@
 package dev.lscythe.app.timbre.feature.detail.artist.catalog.component
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.detail_filter_section_sort
+import dev.lscythe.app.timbre.core.i18n.detail_filter_section_type
+import dev.lscythe.app.timbre.core.i18n.detail_filter_show_releases
+import dev.lscythe.app.timbre.core.i18n.detail_filter_show_songs
+import dev.lscythe.app.timbre.core.i18n.detail_filter_title_albums
+import dev.lscythe.app.timbre.core.i18n.detail_filter_title_songs
 import dev.lscythe.app.timbre.feature.detail.artist.DiscographyFilter
 import dev.lscythe.app.timbre.feature.detail.artist.catalog.ArtistAlbumSortOrder
 import dev.lscythe.app.timbre.feature.detail.artist.catalog.ArtistCatalogAction
 import dev.lscythe.app.timbre.feature.detail.artist.catalog.ArtistCatalogUiState
 import dev.lscythe.app.timbre.feature.detail.artist.catalog.ArtistSongSortOrder
+import dev.lscythe.app.timbre.feature.detail.artist.catalog.labelRes
+import dev.lscythe.app.timbre.feature.detail.artist.labelRes
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogFilterSegmentSection
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogFilterSheet
 import dev.lscythe.app.timbre.feature.detail.common.component.LikedOnlyToggleCard
-import dev.lscythe.app.timbre.feature.detail.common.formatDetailCountLabel
 import kotlinx.collections.immutable.toImmutableList
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ArtistSongsFilterSheet(
@@ -36,10 +45,16 @@ internal fun ArtistSongsFilterSheet(
     onAction: (ArtistCatalogAction) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sortLabels = remember { ArtistSongSortOrder.entries.map { it.label }.toImmutableList() }
+    val sortLabels =
+        ArtistSongSortOrder.entries.map { stringResource(it.labelRes()) }.toImmutableList()
     CatalogFilterSheet(
-        title = "SONGS",
-        ctaLabel = "SHOW ${formatDetailCountLabel(uiState.songs.size, "SONG", "SONGS")}",
+        title = stringResource(I18nRes.string.detail_filter_title_songs),
+        ctaLabel =
+            pluralStringResource(
+                I18nRes.plurals.detail_filter_show_songs,
+                uiState.songs.size,
+                uiState.songs.size,
+            ),
         onReset = {
             if (uiState.songSortOrder != ArtistSongSortOrder.POPULAR) {
                 onAction(ArtistCatalogAction.SelectSongSort(ArtistSongSortOrder.POPULAR))
@@ -51,7 +66,7 @@ internal fun ArtistSongsFilterSheet(
         onDismiss = onDismiss,
     ) {
         CatalogFilterSegmentSection(
-            eyebrow = "SORT",
+            eyebrow = stringResource(I18nRes.string.detail_filter_section_sort),
             labels = sortLabels,
             selectedIndex = uiState.songSortOrder.ordinal,
             onSelect = { idx ->
@@ -74,11 +89,18 @@ internal fun ArtistAlbumsFilterSheet(
     onAction: (ArtistCatalogAction) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sortLabels = remember { ArtistAlbumSortOrder.entries.map { it.label }.toImmutableList() }
-    val typeLabels = remember { DiscographyFilter.entries.map { it.label }.toImmutableList() }
+    val sortLabels =
+        ArtistAlbumSortOrder.entries.map { stringResource(it.labelRes()) }.toImmutableList()
+    val typeLabels =
+        DiscographyFilter.entries.map { stringResource(it.labelRes()) }.toImmutableList()
     CatalogFilterSheet(
-        title = "ALBUMS",
-        ctaLabel = "SHOW ${formatDetailCountLabel(uiState.releases.size, "RELEASE", "RELEASES")}",
+        title = stringResource(I18nRes.string.detail_filter_title_albums),
+        ctaLabel =
+            pluralStringResource(
+                I18nRes.plurals.detail_filter_show_releases,
+                uiState.releases.size,
+                uiState.releases.size,
+            ),
         onReset = {
             if (uiState.albumSortOrder != ArtistAlbumSortOrder.NEWEST) {
                 onAction(ArtistCatalogAction.SelectAlbumSort(ArtistAlbumSortOrder.NEWEST))
@@ -90,7 +112,7 @@ internal fun ArtistAlbumsFilterSheet(
         onDismiss = onDismiss,
     ) {
         CatalogFilterSegmentSection(
-            eyebrow = "SORT",
+            eyebrow = stringResource(I18nRes.string.detail_filter_section_sort),
             labels = sortLabels,
             selectedIndex = uiState.albumSortOrder.ordinal,
             onSelect = { idx ->
@@ -98,7 +120,7 @@ internal fun ArtistAlbumsFilterSheet(
             },
         )
         CatalogFilterSegmentSection(
-            eyebrow = "TYPE",
+            eyebrow = stringResource(I18nRes.string.detail_filter_section_type),
             labels = typeLabels,
             selectedIndex = uiState.discographyFilter.ordinal,
             onSelect = { idx ->

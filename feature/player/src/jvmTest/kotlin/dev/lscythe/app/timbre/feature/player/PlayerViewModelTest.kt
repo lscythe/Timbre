@@ -31,6 +31,16 @@ import dev.lscythe.app.timbre.core.database.DatabaseDriverFactory
 import dev.lscythe.app.timbre.core.database.JvmDatabaseDriverFactory
 import dev.lscythe.app.timbre.core.database.TimbreDatabase
 import dev.lscythe.app.timbre.core.database.createTimbreDatabase
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.common_origin_album
+import dev.lscythe.app.timbre.core.i18n.common_origin_autoplay
+import dev.lscythe.app.timbre.core.i18n.common_origin_autoplay_same_mood
+import dev.lscythe.app.timbre.core.i18n.common_origin_library_songs
+import dev.lscythe.app.timbre.core.i18n.common_origin_search
+import dev.lscythe.app.timbre.core.i18n.player_queue_next_from
+import dev.lscythe.app.timbre.core.i18n.player_queue_origin_library
+import dev.lscythe.app.timbre.core.i18n.player_queue_origin_search
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.AudioDeviceCapabilities
 import dev.lscythe.app.timbre.core.model.PlaybackOrigin
@@ -84,7 +94,6 @@ import kotlinx.coroutines.yield
 import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class PlayerViewModelTest :
     BehaviorSpec({
         val tempDirs = mutableListOf<JvmPath>()
@@ -388,17 +397,33 @@ class PlayerViewModelTest :
                         val harness = createHarness(tempDirs = tempDirs, drivers = drivers)
                         val tracks = harness.startSampleQueue()
 
-                        harness.viewModel.uiState.value.playbackOrigin.headerLabel shouldBe
-                            "YOUR LIBRARY · SONGS"
+                        harness.viewModel.uiState.value.playbackOrigin.headerLabelText shouldBe
+                            UiText.Resource(I18nRes.string.common_origin_library_songs)
+                        harness.viewModel.uiState.value.nextFromHeaderLabel shouldBe
+                            UiText.Resource(
+                                I18nRes.string.player_queue_next_from,
+                                UiText.Resource(I18nRes.string.player_queue_origin_library),
+                                tracks.size - 1,
+                            )
 
                         harness.playbackController.playQueue(
                             tracks = tracks,
                             startIndex = 0,
                             origin = PlaybackOrigin.Album(AlbumId("al-1"), "Low Tide Radio"),
                         )
+                        val expectedAlbumHeader =
+                            UiText.Resource(I18nRes.string.common_origin_album, "LOW TIDE RADIO")
                         harness.settleUiState { state ->
-                            state.playbackOrigin.headerLabel == "ALBUM · LOW TIDE RADIO"
+                            state.playbackOrigin.headerLabelText == expectedAlbumHeader
                         }
+                        harness.viewModel.uiState.value.playbackOrigin.headerLabelText shouldBe
+                            expectedAlbumHeader
+                        harness.viewModel.uiState.value.nextFromHeaderLabel shouldBe
+                            UiText.Resource(
+                                I18nRes.string.player_queue_next_from,
+                                "LOW TIDE RADIO",
+                                tracks.size - 1,
+                            )
                         harness.viewModel.uiState.value.playbackOrigin.action shouldBe
                             PlaybackOriginAction.OpenAlbum(AlbumId("al-1"), "Low Tide Radio")
 
@@ -407,9 +432,22 @@ class PlayerViewModelTest :
                             startIndex = 0,
                             origin = PlaybackOrigin.Search("Harbour"),
                         )
+                        val expectedSearchHeader =
+                            UiText.Resource(I18nRes.string.common_origin_search, "HARBOUR")
                         harness.settleUiState { state ->
-                            state.playbackOrigin.headerLabel == "SEARCH · \"HARBOUR\""
+                            state.playbackOrigin.headerLabelText == expectedSearchHeader
                         }
+                        harness.viewModel.uiState.value.playbackOrigin.headerLabelText shouldBe
+                            expectedSearchHeader
+                        harness.viewModel.uiState.value.nextFromHeaderLabel shouldBe
+                            UiText.Resource(
+                                I18nRes.string.player_queue_next_from,
+                                UiText.Resource(
+                                    I18nRes.string.player_queue_origin_search,
+                                    "HARBOUR",
+                                ),
+                                tracks.size - 1,
+                            )
                         harness.viewModel.uiState.value.playbackOrigin.action shouldBe
                             PlaybackOriginAction.OpenSearch("Harbour")
 
@@ -418,9 +456,22 @@ class PlayerViewModelTest :
                             startIndex = 0,
                             origin = PlaybackOrigin.Autoplay("Same mood"),
                         )
+                        val expectedAutoplayHeader =
+                            UiText.Resource(
+                                I18nRes.string.common_origin_autoplay,
+                                UiText.Resource(I18nRes.string.common_origin_autoplay_same_mood),
+                            )
                         harness.settleUiState { state ->
-                            state.playbackOrigin.headerLabel == "AUTOPLAY · SAME MOOD"
+                            state.playbackOrigin.headerLabelText == expectedAutoplayHeader
                         }
+                        harness.viewModel.uiState.value.playbackOrigin.headerLabelText shouldBe
+                            expectedAutoplayHeader
+                        harness.viewModel.uiState.value.nextFromHeaderLabel shouldBe
+                            UiText.Resource(
+                                I18nRes.string.player_queue_next_from,
+                                UiText.Resource(I18nRes.string.common_origin_autoplay_same_mood),
+                                tracks.size - 1,
+                            )
                         harness.viewModel.uiState.value.playbackOrigin.action shouldBe
                             PlaybackOriginAction.OpenUpNext
                     }
@@ -515,7 +566,6 @@ private class PlayerTestHarness(
     }
 }
 
-@OptIn(ExperimentalCoroutinesApi::class)
 private fun TestScope.createTestDispatchers(): AppDispatchers {
     val dispatcher = StandardTestDispatcher(testScheduler)
     return object : AppDispatchers {
@@ -548,7 +598,6 @@ private fun createRecordingDatabase(drivers: MutableList<SqlDriver>): TimbreData
         },
     )
 
-@OptIn(ExperimentalCoroutinesApi::class)
 private fun TestScope.createHarness(
     tempDirs: MutableList<JvmPath>,
     drivers: MutableList<SqlDriver>,

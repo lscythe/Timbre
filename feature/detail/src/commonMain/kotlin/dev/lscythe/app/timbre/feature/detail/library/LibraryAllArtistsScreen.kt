@@ -19,6 +19,8 @@ package dev.lscythe.app.timbre.feature.detail.library
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,12 +47,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -68,8 +70,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
 import dev.lscythe.app.timbre.core.designsystem.shape.ExpressiveShapeRole
 import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveShape
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.asString
+import dev.lscythe.app.timbre.core.i18n.detail_artist_count_upper
+import dev.lscythe.app.timbre.core.i18n.detail_eyebrow_your_collection
+import dev.lscythe.app.timbre.core.i18n.detail_eyebrow_your_library
+import dev.lscythe.app.timbre.core.i18n.detail_filter_section_sort
+import dev.lscythe.app.timbre.core.i18n.detail_filter_show_artists
+import dev.lscythe.app.timbre.core.i18n.detail_filter_title_artists
+import dev.lscythe.app.timbre.core.i18n.detail_library_all_artists_title
+import dev.lscythe.app.timbre.core.i18n.detail_library_artists_search_placeholder
+import dev.lscythe.app.timbre.core.i18n.detail_section_artists
+import dev.lscythe.app.timbre.core.i18n.detail_song_count_upper
 import dev.lscythe.app.timbre.core.model.ArtistId
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.navigation.sharedArtistArtwork
@@ -86,8 +101,9 @@ import dev.lscythe.app.timbre.feature.detail.common.component.CatalogFilterSheet
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogTopBarTitle
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogViewMode
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogViewModeToggle
-import dev.lscythe.app.timbre.feature.detail.common.formatDetailCountLabel
 import kotlinx.collections.immutable.toImmutableList
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 private const val LIBRARY_ARTIST_GRID_DECODE_PX = 256
 private const val LIBRARY_ARTIST_LIST_DECODE_PX = 160
@@ -116,7 +132,8 @@ fun LibraryAllArtistsScreen(
             DetailExpandingSearchTopBarRow(
                 isSearchOpen = isSearchVisible,
                 query = uiState.artistSearchQuery,
-                placeholder = "Search library artists",
+                placeholder =
+                    stringResource(I18nRes.string.detail_library_artists_search_placeholder),
                 onQueryChange = { q -> onAction(LibraryCatalogAction.UpdateArtistSearch(q)) },
                 onOpenSearch = { isSearchOpen = true },
                 onCloseSearch = {
@@ -127,7 +144,10 @@ fun LibraryAllArtistsScreen(
                 modifier =
                     Modifier.statusBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
-                CatalogTopBarTitle(title = "Artists", subtitle = "YOUR LIBRARY")
+                CatalogTopBarTitle(
+                    title = stringResource(I18nRes.string.detail_section_artists),
+                    subtitle = stringResource(I18nRes.string.detail_eyebrow_your_library),
+                )
             }
 
             if (viewMode == CatalogViewMode.GRID) {
@@ -273,7 +293,12 @@ private fun LibraryArtistsHeaderBlock(
     onSelectViewMode: (CatalogViewMode) -> Unit,
     onOpenFilter: () -> Unit,
 ) {
-    val countLabel = formatDetailCountLabel(uiState.artists.size, "ARTIST", "ARTISTS")
+    val countLabel =
+        pluralStringResource(
+            I18nRes.plurals.detail_artist_count_upper,
+            uiState.artists.size,
+            uiState.artists.size,
+        )
     val hasCustom = uiState.artistSort != LibraryCatalogArtistSort.MOST_PLAYED
     val badgeShape = MaterialShapes.Cookie12Sided.toShape()
 
@@ -290,7 +315,7 @@ private fun LibraryArtistsHeaderBlock(
                         .background(MaterialTheme.colorScheme.onSurface),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
+                PixelIcon(
                     imageVector = TimbreIcons.Artist,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.surface,
@@ -302,19 +327,19 @@ private fun LibraryArtistsHeaderBlock(
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 Text(
-                    text = "YOUR COLLECTION",
+                    text = stringResource(I18nRes.string.detail_eyebrow_your_collection),
                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.3.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                 )
                 Text(
-                    text = "ALL ARTISTS",
+                    text = stringResource(I18nRes.string.detail_library_all_artists_title),
                     style = MaterialTheme.typography.displaySmall.copy(fontSize = 24.sp),
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                 )
                 Text(
-                    text = uiState.artistsMetaLine,
+                    text = uiState.artistsMetaLine.asString(),
                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -335,7 +360,7 @@ private fun LibraryArtistsHeaderBlock(
                     maxLines = 1,
                 )
                 Text(
-                    text = uiState.artistSort.label,
+                    text = stringResource(uiState.artistSort.labelRes()),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -362,8 +387,16 @@ private fun LibraryArtistGridTile(
     onClick: () -> Unit,
 ) {
     val shape = rememberExpressiveShape(seed = artist.name, role = ExpressiveShapeRole.ARTIST)
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
-        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
+        modifier =
+            Modifier.fillMaxWidth()
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onClick,
+                ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         TimbreArtwork(
@@ -375,7 +408,9 @@ private fun LibraryArtistGridTile(
             modifier =
                 Modifier.fillMaxWidth()
                     .aspectRatio(1f)
-                    .sharedArtistArtwork(artistId = artist.id.value, host = sharedTransitionHost),
+                    .sharedArtistArtwork(artistId = artist.id.value, host = sharedTransitionHost)
+                    .clip(shape)
+                    .indication(interactionSource = interactionSource, indication = ripple()),
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
@@ -387,7 +422,12 @@ private fun LibraryArtistGridTile(
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            text = formatDetailCountLabel(artist.trackCount, "SONG", "SONGS"),
+            text =
+                pluralStringResource(
+                    I18nRes.plurals.detail_song_count_upper,
+                    artist.trackCount,
+                    artist.trackCount,
+                ),
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -432,7 +472,12 @@ private fun LibraryArtistListRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = formatDetailCountLabel(artist.trackCount, "SONG", "SONGS"),
+                text =
+                    pluralStringResource(
+                        I18nRes.plurals.detail_song_count_upper,
+                        artist.trackCount,
+                        artist.trackCount,
+                    ),
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -447,12 +492,16 @@ private fun LibraryAllArtistsFilterSheet(
     onAction: (LibraryCatalogAction) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sortLabels = remember {
-        LibraryCatalogArtistSort.entries.map { it.label }.toImmutableList()
-    }
+    val sortLabels =
+        LibraryCatalogArtistSort.entries.map { stringResource(it.labelRes()) }.toImmutableList()
     CatalogFilterSheet(
-        title = "ARTISTS",
-        ctaLabel = "SHOW ${formatDetailCountLabel(uiState.artists.size, "ARTIST", "ARTISTS")}",
+        title = stringResource(I18nRes.string.detail_filter_title_artists),
+        ctaLabel =
+            pluralStringResource(
+                I18nRes.plurals.detail_filter_show_artists,
+                uiState.artists.size,
+                uiState.artists.size,
+            ),
         onReset = {
             if (uiState.artistSort != LibraryCatalogArtistSort.MOST_PLAYED) {
                 onAction(
@@ -463,7 +512,7 @@ private fun LibraryAllArtistsFilterSheet(
         onDismiss = onDismiss,
     ) {
         CatalogFilterSegmentSection(
-            eyebrow = "SORT",
+            eyebrow = stringResource(I18nRes.string.detail_filter_section_sort),
             labels = sortLabels,
             selectedIndex = uiState.artistSort.ordinal,
             onSelect = { idx ->

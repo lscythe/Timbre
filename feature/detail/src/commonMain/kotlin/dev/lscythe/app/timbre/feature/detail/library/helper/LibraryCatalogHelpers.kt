@@ -17,6 +17,16 @@
 
 package dev.lscythe.app.timbre.feature.detail.library.helper
 
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.detail_album_count_upper
+import dev.lscythe.app.timbre.core.i18n.detail_artist_count_upper
+import dev.lscythe.app.timbre.core.i18n.detail_duration_hours_upper
+import dev.lscythe.app.timbre.core.i18n.detail_duration_min_upper
+import dev.lscythe.app.timbre.core.i18n.detail_no_releases_yet
+import dev.lscythe.app.timbre.core.i18n.detail_release_kind_single
+import dev.lscythe.app.timbre.core.i18n.detail_single_and_ep_count_upper
+import dev.lscythe.app.timbre.core.i18n.detail_song_count_upper
 import dev.lscythe.app.timbre.core.model.Album
 import dev.lscythe.app.timbre.core.model.Artist
 import dev.lscythe.app.timbre.core.model.ArtistId
@@ -31,7 +41,6 @@ import dev.lscythe.app.timbre.feature.detail.common.ArtistReleaseKind
 import dev.lscythe.app.timbre.feature.detail.common.ArtistReleaseUi
 import dev.lscythe.app.timbre.feature.detail.common.classifyDetailReleaseKind
 import dev.lscythe.app.timbre.feature.detail.common.formatCompactCount
-import dev.lscythe.app.timbre.feature.detail.common.formatDetailCountLabel
 import dev.lscythe.app.timbre.feature.detail.library.LibraryCatalogAlbumSort
 import dev.lscythe.app.timbre.feature.detail.library.LibraryCatalogArtistSort
 import dev.lscythe.app.timbre.feature.detail.library.LibraryCatalogSongSort
@@ -68,7 +77,12 @@ internal fun buildLibraryCatalogUiState(snapshot: LibraryCatalogSnapshot): Libra
     return LibraryCatalogUiState(
         songsMetaLine = buildDurationMetaLine(snapshot.allTracks),
         albumsMetaLine = buildAlbumsSummaryLine(albumCount, singlesCount),
-        artistsMetaLine = formatDetailCountLabel(snapshot.allArtists.size, "ARTIST", "ARTISTS"),
+        artistsMetaLine =
+            UiText.Plural(
+                I18nRes.plurals.detail_artist_count_upper,
+                snapshot.allArtists.size,
+                snapshot.allArtists.size,
+            ),
         totalSongCount = snapshot.allTracks.size,
         likedSongCount = snapshot.allTracks.count(Track::isFavorite),
         totalReleaseCount = allReleases.size,
@@ -173,16 +187,21 @@ private fun buildLibrarySongRows(
                 rank = index + 1,
                 track = track.toUi(),
                 subtitle = subtitle,
-                groupHeader = if (group != null && group != prevGroup) group.uppercase() else null,
+                groupHeader = if (group != null && group != prevGroup) group else null,
                 formattedPlayCount = if (plays > 0) formatCompactCount(plays) else null,
             )
         }
         .toImmutableList()
 
-private fun resolveSongGroupHeader(track: Track, sort: LibraryCatalogSongSort): String? =
+private fun resolveSongGroupHeader(track: Track, sort: LibraryCatalogSongSort): UiText? =
     when (sort) {
-        LibraryCatalogSongSort.ALBUM -> track.albumTitle?.takeIf(String::isNotBlank) ?: "Single"
-        LibraryCatalogSongSort.ARTIST -> track.artistDisplayName.takeIf(String::isNotBlank)
+        LibraryCatalogSongSort.ALBUM ->
+            track.albumTitle?.takeIf(String::isNotBlank)?.let { UiText.Dynamic(it.uppercase()) }
+                ?: UiText.Resource(I18nRes.string.detail_release_kind_single)
+        LibraryCatalogSongSort.ARTIST ->
+            track.artistDisplayName.takeIf(String::isNotBlank)?.let {
+                UiText.Dynamic(it.uppercase())
+            }
         LibraryCatalogSongSort.RECENT,
         LibraryCatalogSongSort.TITLE_AZ -> null
     }
@@ -203,15 +222,26 @@ private fun buildLibraryReleases(
         val count = albumTracks.size
         val kind = classifyDetailReleaseKind(count)
         val year = album.releaseYear ?: albumTracks.mapNotNull(Track::releaseYear).maxOrNull()
-        val metaLine = buildList {
-            if (album.artistName.isNotBlank()) add(album.artistName.uppercase())
-            if (year != null) {
-                add(year.toString())
-            } else {
-                add(formatDetailCountLabel(count, "SONG", "SONGS"))
-            }
-        }
-            .joinToString(separator = " · ")
+        val metaLine =
+            UiText.Joined(
+                buildList {
+                    if (album.artistName.isNotBlank()) {
+                        add(UiText.Dynamic(album.artistName.uppercase()))
+                    }
+                    if (year != null) {
+                        add(UiText.Dynamic(year.toString()))
+                    } else {
+                        add(
+                            UiText.Plural(
+                                I18nRes.plurals.detail_song_count_upper,
+                                count,
+                                count,
+                            ),
+                        )
+                    }
+                }
+                    .toImmutableList(),
+            )
         LibraryReleaseEntry(
             release =
                 ArtistReleaseUi(
@@ -307,26 +337,52 @@ private fun filterAndSortLibraryArtists(
         .toImmutableList()
 }
 
-private fun buildDurationMetaLine(tracks: List<Track>): String {
+private fun buildDurationMetaLine(tracks: List<Track>): UiText {
     val totalMinutes = (tracks.sumOf(Track::durationMs) / MS_PER_MINUTE).coerceAtLeast(0L)
-    val durationPart =
+    val durationPart: UiText? =
         when {
-            totalMinutes >= MINUTES_PER_HOUR -> "${totalMinutes / MINUTES_PER_HOUR} H"
-            totalMinutes > 0L -> "$totalMinutes MIN"
+            totalMinutes >= MINUTES_PER_HOUR ->
+                UiText.Resource(
+                    I18nRes.string.detail_duration_hours_upper,
+                    totalMinutes / MINUTES_PER_HOUR,
+                )
+            totalMinutes > 0L ->
+                UiText.Resource(I18nRes.string.detail_duration_min_upper, totalMinutes)
             else -> null
         }
-    return buildList {
-            add(formatDetailCountLabel(tracks.size, "SONG", "SONGS"))
+    return UiText.Joined(
+        buildList {
+            add(
+                UiText.Plural(
+                    I18nRes.plurals.detail_song_count_upper,
+                    tracks.size,
+                    tracks.size,
+                ),
+            )
             if (durationPart != null) add(durationPart)
         }
-        .joinToString(separator = " · ")
+            .toImmutableList(),
+    )
 }
 
-private fun buildAlbumsSummaryLine(albumCount: Int, singlesCount: Int): String = buildList {
-    if (albumCount > 0) add(formatDetailCountLabel(albumCount, "ALBUM", "ALBUMS"))
-    if (singlesCount > 0) {
-        add(formatDetailCountLabel(singlesCount, "SINGLE & EP", "SINGLES & EPS"))
+private fun buildAlbumsSummaryLine(albumCount: Int, singlesCount: Int): UiText {
+    val parts = buildList {
+        if (albumCount > 0) {
+            add(UiText.Plural(I18nRes.plurals.detail_album_count_upper, albumCount, albumCount))
+        }
+        if (singlesCount > 0) {
+            add(
+                UiText.Plural(
+                    I18nRes.plurals.detail_single_and_ep_count_upper,
+                    singlesCount,
+                    singlesCount,
+                ),
+            )
+        }
+    }
+    return if (parts.isEmpty()) {
+        UiText.Resource(I18nRes.string.detail_no_releases_yet)
+    } else {
+        UiText.Joined(parts.toImmutableList())
     }
 }
-    .joinToString(separator = " · ")
-    .ifEmpty { "NO RELEASES YET" }

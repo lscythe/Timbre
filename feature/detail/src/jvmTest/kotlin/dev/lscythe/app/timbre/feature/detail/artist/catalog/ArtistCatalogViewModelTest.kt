@@ -65,7 +65,6 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class ArtistCatalogViewModelTest :
     BehaviorSpec({
         Given("an artist with multiple songs and releases in the local library") {
@@ -141,7 +140,6 @@ private class ArtistCatalogTestHarness(
     }
 }
 
-@OptIn(ExperimentalCoroutinesApi::class)
 private fun TestScope.createCatalogHarness(): ArtistCatalogTestHarness {
     val dispatcher = StandardTestDispatcher(testScheduler)
     val dispatchers = CatalogTestDispatchers(dispatcher)

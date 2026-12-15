@@ -27,6 +27,8 @@ import dev.lscythe.app.timbre.core.common.BuildCapabilities
 import dev.lscythe.app.timbre.core.common.DefaultAppDispatchers
 import dev.lscythe.app.timbre.core.common.DistributionChannel
 import dev.lscythe.app.timbre.core.database.JvmDatabaseDriverFactory
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.app_name
 import dev.lscythe.app.timbre.core.preferences.JvmSecureCredentialStore
 import dev.lscythe.app.timbre.core.source.ExternalExtensionLoader
 import dev.lscythe.app.timbre.di.PlatformDependencies
@@ -45,6 +47,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import okio.FileSystem
 import okio.Path.Companion.toOkioPath
+import org.jetbrains.compose.resources.stringResource
 
 private const val STATE_STORE_FILE_NAME = "timbre_state_store.preferences_pb"
 
@@ -69,7 +72,7 @@ fun main() {
                 engineScope.cancel()
                 exitApplication()
             },
-            title = "Timbre",
+            title = stringResource(I18nRes.string.app_name),
             icon = windowIcon,
         ) {
             TimbreApp(appGraph = appGraph)

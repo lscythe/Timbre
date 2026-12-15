@@ -24,6 +24,22 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.lscythe.app.timbre.core.common.AppDispatchers
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.detail_message_added_to_queue_track
+import dev.lscythe.app.timbre.core.i18n.detail_message_already_in_playlists
+import dev.lscythe.app.timbre.core.i18n.detail_message_created_named
+import dev.lscythe.app.timbre.core.i18n.detail_message_downloads_coming_soon
+import dev.lscythe.app.timbre.core.i18n.detail_message_pinned_to_speed_dial
+import dev.lscythe.app.timbre.core.i18n.detail_message_playing_next_track
+import dev.lscythe.app.timbre.core.i18n.detail_message_playing_track
+import dev.lscythe.app.timbre.core.i18n.detail_message_removed_from_liked
+import dev.lscythe.app.timbre.core.i18n.detail_message_saved_to_liked
+import dev.lscythe.app.timbre.core.i18n.detail_message_saved_to_playlist
+import dev.lscythe.app.timbre.core.i18n.detail_message_saved_to_playlists
+import dev.lscythe.app.timbre.core.i18n.detail_message_share_coming_soon
+import dev.lscythe.app.timbre.core.i18n.detail_message_started_mix_from
+import dev.lscythe.app.timbre.core.i18n.detail_message_unpinned_from_speed_dial
 import dev.lscythe.app.timbre.core.model.Playlist
 import dev.lscythe.app.timbre.core.model.PlaylistId
 import dev.lscythe.app.timbre.core.model.TrackId
@@ -101,15 +117,19 @@ internal constructor(
         scope = null,
     )
 
-    fun onTrackOption(action: TrackOptionAction, track: TrackUi, onMessage: (String) -> Unit) {
+    fun onTrackOption(action: TrackOptionAction, track: TrackUi, onMessage: (UiText) -> Unit) {
         when (action) {
             TrackOptionAction.PLAY_NEXT -> queue(track.id, QueuePosition.NEXT, onMessage)
             TrackOptionAction.ADD_TO_QUEUE -> queue(track.id, QueuePosition.LAST, onMessage)
             TrackOptionAction.START_MIX -> startMix(track.id, onMessage)
             TrackOptionAction.TOGGLE_SAVE_TO_LIBRARY -> toggleFavorite(track, onMessage)
             TrackOptionAction.PIN_TO_SPEED_DIAL -> togglePin(track.id, track.title, onMessage)
-            TrackOptionAction.SHARE -> onMessage("Share ${track.title} coming soon")
-            TrackOptionAction.DOWNLOAD -> onMessage("Offline downloads coming soon")
+            TrackOptionAction.SHARE ->
+                onMessage(
+                    UiText.Resource(I18nRes.string.detail_message_share_coming_soon, track.title),
+                )
+            TrackOptionAction.DOWNLOAD ->
+                onMessage(UiText.Resource(I18nRes.string.detail_message_downloads_coming_soon))
             TrackOptionAction.SAVE_TO_PLAYLIST,
             TrackOptionAction.GO_TO_ALBUM,
             TrackOptionAction.GO_TO_ARTIST,
@@ -120,7 +140,7 @@ internal constructor(
     fun saveTrackToPlaylists(
         trackId: TrackId,
         playlistIds: List<PlaylistId>,
-        onMessage: (String) -> Unit,
+        onMessage: (UiText) -> Unit,
     ) {
         if (playlistIds.isEmpty()) return
         activeScope.launch {
@@ -138,7 +158,7 @@ internal constructor(
     fun createPlaylistWithTrack(
         draft: PlaylistFormDraft,
         trackId: TrackId,
-        onMessage: (String) -> Unit,
+        onMessage: (UiText) -> Unit,
     ) {
         activeScope.launch {
             playlistRepository
@@ -151,60 +171,77 @@ internal constructor(
                     subgenre = draft.subgenre,
                 )
                 .fold(
-                    ifLeft = { error -> onMessage(error.message) },
-                    ifRight = { onMessage("Created '${draft.name}'") },
-                )
-        }
-    }
-
-    private fun queue(trackId: TrackId, position: QueuePosition, onMessage: (String) -> Unit) {
-        activeScope.launch {
-            val queued = queueTrack(trackId, position) ?: return@launch
-            val label =
-                when {
-                    queued.hasStartedPlayback -> "Playing"
-                    position == QueuePosition.NEXT -> "Playing next:"
-                    else -> "Added to queue:"
-                }
-            onMessage("$label ${queued.title}")
-        }
-    }
-
-    private fun startMix(trackId: TrackId, onMessage: (String) -> Unit) {
-        activeScope.launch {
-            val seed = startTrackMix(trackId) ?: return@launch
-            onMessage("Started mix from ${seed.title}")
-        }
-    }
-
-    private fun toggleFavorite(track: TrackUi, onMessage: (String) -> Unit) {
-        activeScope.launch {
-            libraryRepository
-                .toggleFavorite(track.id)
-                .fold(
-                    ifLeft = { error -> onMessage(error.message) },
+                    ifLeft = { error -> onMessage(UiText.Dynamic(error.message)) },
                     ifRight = {
                         onMessage(
-                            if (track.isFavorite) {
-                                "Removed from liked songs"
-                            } else {
-                                "Saved to liked songs"
-                            },
+                            UiText.Resource(
+                                I18nRes.string.detail_message_created_named,
+                                draft.name,
+                            ),
                         )
                     },
                 )
         }
     }
 
-    private fun togglePin(trackId: TrackId, title: String, onMessage: (String) -> Unit) {
+    private fun queue(trackId: TrackId, position: QueuePosition, onMessage: (UiText) -> Unit) {
+        activeScope.launch {
+            val queued = queueTrack(trackId, position) ?: return@launch
+            val messageRes =
+                when {
+                    queued.hasStartedPlayback -> I18nRes.string.detail_message_playing_track
+                    position == QueuePosition.NEXT ->
+                        I18nRes.string.detail_message_playing_next_track
+                    else -> I18nRes.string.detail_message_added_to_queue_track
+                }
+            onMessage(UiText.Resource(messageRes, queued.title))
+        }
+    }
+
+    private fun startMix(trackId: TrackId, onMessage: (UiText) -> Unit) {
+        activeScope.launch {
+            val seed = startTrackMix(trackId) ?: return@launch
+            onMessage(UiText.Resource(I18nRes.string.detail_message_started_mix_from, seed.title))
+        }
+    }
+
+    private fun toggleFavorite(track: TrackUi, onMessage: (UiText) -> Unit) {
+        activeScope.launch {
+            libraryRepository
+                .toggleFavorite(track.id)
+                .fold(
+                    ifLeft = { error -> onMessage(UiText.Dynamic(error.message)) },
+                    ifRight = {
+                        onMessage(
+                            UiText.Resource(
+                                if (track.isFavorite) {
+                                    I18nRes.string.detail_message_removed_from_liked
+                                } else {
+                                    I18nRes.string.detail_message_saved_to_liked
+                                },
+                            ),
+                        )
+                    },
+                )
+        }
+    }
+
+    private fun togglePin(trackId: TrackId, title: String, onMessage: (UiText) -> Unit) {
         activeScope.launch {
             savedItemsRepository
                 .togglePinnedTrack(trackId)
                 .fold(
-                    ifLeft = { error -> onMessage(error.message) },
+                    ifLeft = { error -> onMessage(UiText.Dynamic(error.message)) },
                     ifRight = { isPinned ->
                         onMessage(
-                            if (isPinned) "Pinned $title to speed dial" else "Unpinned $title",
+                            UiText.Resource(
+                                if (isPinned) {
+                                    I18nRes.string.detail_message_pinned_to_speed_dial
+                                } else {
+                                    I18nRes.string.detail_message_unpinned_from_speed_dial
+                                },
+                                title,
+                            ),
                         )
                     },
                 )
@@ -212,9 +249,14 @@ internal constructor(
     }
 }
 
-private fun savedToPlaylistsMessage(addedCount: Int): String =
+private fun savedToPlaylistsMessage(addedCount: Int): UiText =
     when (addedCount) {
-        0 -> "Already in selected playlists"
-        1 -> "Saved to playlist"
-        else -> "Saved to $addedCount playlists"
+        0 -> UiText.Resource(I18nRes.string.detail_message_already_in_playlists)
+        1 -> UiText.Resource(I18nRes.string.detail_message_saved_to_playlist)
+        else ->
+            UiText.Plural(
+                res = I18nRes.plurals.detail_message_saved_to_playlists,
+                quantity = addedCount,
+                addedCount,
+            )
     }

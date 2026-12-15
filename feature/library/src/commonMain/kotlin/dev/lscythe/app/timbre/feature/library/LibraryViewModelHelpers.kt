@@ -19,6 +19,9 @@ package dev.lscythe.app.timbre.feature.library
 
 import androidx.appstate.statestore.StateStore
 import dev.lscythe.app.timbre.core.common.AppDispatchers
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.library_message_playlist_created
 import dev.lscythe.app.timbre.core.model.PlaybackOrigin
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.Track
@@ -110,10 +113,17 @@ internal fun launchPlaylistCreation(
                 artworkUri = action.artworkUri,
             )
             .fold(
-                ifLeft = { error -> effectChannel.send(LibraryEffect.ShowMessage(error.message)) },
+                ifLeft = { error ->
+                    effectChannel.send(LibraryEffect.ShowMessage(UiText.Dynamic(error.message)))
+                },
                 ifRight = {
                     effectChannel.send(
-                        LibraryEffect.ShowMessage("Created playlist \"${action.name}\""),
+                        LibraryEffect.ShowMessage(
+                            UiText.Resource(
+                                I18nRes.string.library_message_playlist_created,
+                                action.name,
+                            ),
+                        ),
                     )
                 },
             )

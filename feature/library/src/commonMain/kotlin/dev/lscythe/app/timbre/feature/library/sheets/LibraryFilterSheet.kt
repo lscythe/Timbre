@@ -36,7 +36,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +45,16 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.asString
+import dev.lscythe.app.timbre.core.i18n.library_filter_action_reset
+import dev.lscythe.app.timbre.core.i18n.library_filter_section_made_by
+import dev.lscythe.app.timbre.core.i18n.library_filter_section_sort
+import dev.lscythe.app.timbre.core.i18n.library_filter_section_source
+import dev.lscythe.app.timbre.core.i18n.library_filter_show_albums
+import dev.lscythe.app.timbre.core.i18n.library_filter_show_artists
+import dev.lscythe.app.timbre.core.i18n.library_filter_show_playlists
+import dev.lscythe.app.timbre.core.i18n.library_filter_show_songs
 import dev.lscythe.app.timbre.core.ui.PixelSheetDragHandle
 import dev.lscythe.app.timbre.feature.library.AlbumSortOrder
 import dev.lscythe.app.timbre.feature.library.ArtistSortOrder
@@ -56,9 +65,12 @@ import dev.lscythe.app.timbre.feature.library.LibraryUiState
 import dev.lscythe.app.timbre.feature.library.PlaylistMadeByFilter
 import dev.lscythe.app.timbre.feature.library.PlaylistSortOrder
 import dev.lscythe.app.timbre.feature.library.SongSortOrder
-import dev.lscythe.app.timbre.feature.library.sections.formatCountLabel
+import dev.lscythe.app.timbre.feature.library.label
+import dev.lscythe.app.timbre.feature.library.labelRes
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 private val SheetCornerRadius = 28.dp
 private val CtaButtonHeight = 56.dp
@@ -130,7 +142,7 @@ private fun FilterSheetHeader(
             color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
-            text = "RESET",
+            text = stringResource(I18nRes.string.library_filter_action_reset),
             style =
                 MaterialTheme.typography.labelMedium.copy(
                     fontWeight = FontWeight.Bold,
@@ -150,7 +162,7 @@ private fun FilterSheetTabSections(
     uiState: LibraryUiState,
     onUpdateFilterConfig: ((LibraryFilterConfig) -> LibraryFilterConfig) -> Unit,
 ) {
-    val sourceLabels = remember { LibrarySourceFilter.entries.map { it.label }.toImmutableList() }
+    val sourceLabels = LibrarySourceFilter.entries.map { it.label().asString() }.toImmutableList()
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(18.dp),
@@ -170,11 +182,13 @@ private fun PlaylistsFilterControls(
     uiState: LibraryUiState,
     onUpdateFilterConfig: ((LibraryFilterConfig) -> LibraryFilterConfig) -> Unit,
 ) {
-    val sortLabels = remember { PlaylistSortOrder.entries.map { it.label }.toImmutableList() }
-    val madeByLabels = remember { PlaylistMadeByFilter.entries.map { it.label }.toImmutableList() }
+    val sortLabels =
+        PlaylistSortOrder.entries.map { stringResource(it.labelRes()) }.toImmutableList()
+    val madeByLabels =
+        PlaylistMadeByFilter.entries.map { stringResource(it.labelRes()) }.toImmutableList()
     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
         FilterSectionBlock(
-            eyebrow = "SORT",
+            eyebrow = stringResource(I18nRes.string.library_filter_section_sort),
             labels = sortLabels,
             selectedIndex = uiState.playlistSortOrder.ordinal,
             onSelect = { idx ->
@@ -183,7 +197,7 @@ private fun PlaylistsFilterControls(
             },
         )
         FilterSectionBlock(
-            eyebrow = "MADE BY",
+            eyebrow = stringResource(I18nRes.string.library_filter_section_made_by),
             labels = madeByLabels,
             selectedIndex = uiState.playlistMadeByFilter.ordinal,
             onSelect = { idx ->
@@ -200,10 +214,10 @@ private fun ArtistsFilterControls(
     sourceLabels: ImmutableList<String>,
     onUpdateFilterConfig: ((LibraryFilterConfig) -> LibraryFilterConfig) -> Unit,
 ) {
-    val sortLabels = remember { ArtistSortOrder.entries.map { it.label }.toImmutableList() }
+    val sortLabels = ArtistSortOrder.entries.map { stringResource(it.labelRes()) }.toImmutableList()
     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
         FilterSectionBlock(
-            eyebrow = "SORT",
+            eyebrow = stringResource(I18nRes.string.library_filter_section_sort),
             labels = sortLabels,
             selectedIndex = uiState.artistSortOrder.ordinal,
             onSelect = { idx ->
@@ -212,7 +226,7 @@ private fun ArtistsFilterControls(
             },
         )
         FilterSectionBlock(
-            eyebrow = "SOURCE",
+            eyebrow = stringResource(I18nRes.string.library_filter_section_source),
             labels = sourceLabels,
             selectedIndex = uiState.artistSourceFilter.ordinal,
             onSelect = { idx ->
@@ -229,10 +243,10 @@ private fun AlbumsFilterControls(
     sourceLabels: ImmutableList<String>,
     onUpdateFilterConfig: ((LibraryFilterConfig) -> LibraryFilterConfig) -> Unit,
 ) {
-    val sortLabels = remember { AlbumSortOrder.entries.map { it.label }.toImmutableList() }
+    val sortLabels = AlbumSortOrder.entries.map { stringResource(it.labelRes()) }.toImmutableList()
     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
         FilterSectionBlock(
-            eyebrow = "SORT",
+            eyebrow = stringResource(I18nRes.string.library_filter_section_sort),
             labels = sortLabels,
             selectedIndex = uiState.albumSortOrder.ordinal,
             onSelect = { idx ->
@@ -241,7 +255,7 @@ private fun AlbumsFilterControls(
             },
         )
         FilterSectionBlock(
-            eyebrow = "SOURCE",
+            eyebrow = stringResource(I18nRes.string.library_filter_section_source),
             labels = sourceLabels,
             selectedIndex = uiState.albumSourceFilter.ordinal,
             onSelect = { idx ->
@@ -264,10 +278,10 @@ private fun SongsFilterControls(
     sourceLabels: ImmutableList<String>,
     onUpdateFilterConfig: ((LibraryFilterConfig) -> LibraryFilterConfig) -> Unit,
 ) {
-    val sortLabels = remember { SongSortOrder.entries.map { it.label }.toImmutableList() }
+    val sortLabels = SongSortOrder.entries.map { stringResource(it.labelRes()) }.toImmutableList()
     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
         FilterSectionBlock(
-            eyebrow = "SORT",
+            eyebrow = stringResource(I18nRes.string.library_filter_section_sort),
             labels = sortLabels,
             selectedIndex = uiState.songSortOrder.ordinal,
             onSelect = { idx ->
@@ -276,7 +290,7 @@ private fun SongsFilterControls(
             },
         )
         FilterSectionBlock(
-            eyebrow = "SOURCE",
+            eyebrow = stringResource(I18nRes.string.library_filter_section_source),
             labels = sourceLabels,
             selectedIndex = uiState.songSourceFilter.ordinal,
             onSelect = { idx ->
@@ -321,21 +335,42 @@ private fun FilterSheetShowButton(
     }
 }
 
+@Composable
 private fun filterSheetTitle(tab: LibraryTab): String =
     when (tab) {
-        LibraryTab.PLAYLISTS -> "PLAYLISTS"
-        LibraryTab.ARTISTS -> "ARTISTS"
-        LibraryTab.ALBUMS -> "ALBUMS"
+        LibraryTab.PLAYLISTS -> stringResource(LibraryTab.PLAYLISTS.labelRes())
+        LibraryTab.ARTISTS -> stringResource(LibraryTab.ARTISTS.labelRes())
+        LibraryTab.ALBUMS -> stringResource(LibraryTab.ALBUMS.labelRes())
         LibraryTab.ALL,
-        LibraryTab.TRACKS -> "SONGS"
+        LibraryTab.TRACKS -> stringResource(LibraryTab.TRACKS.labelRes())
     }
 
+@Composable
 private fun filterSheetCtaLabel(uiState: LibraryUiState): String =
     when (uiState.selectedTab) {
         LibraryTab.PLAYLISTS ->
-            "SHOW ${formatCountLabel(uiState.totalPlaylistCount, "PLAYLIST", "PLAYLISTS")}"
-        LibraryTab.ARTISTS -> "SHOW ${formatCountLabel(uiState.artists.size, "ARTIST", "ARTISTS")}"
-        LibraryTab.ALBUMS -> "SHOW ${formatCountLabel(uiState.albums.size, "ALBUM", "ALBUMS")}"
+            pluralStringResource(
+                I18nRes.plurals.library_filter_show_playlists,
+                uiState.totalPlaylistCount,
+                uiState.totalPlaylistCount,
+            )
+        LibraryTab.ARTISTS ->
+            pluralStringResource(
+                I18nRes.plurals.library_filter_show_artists,
+                uiState.artists.size,
+                uiState.artists.size,
+            )
+        LibraryTab.ALBUMS ->
+            pluralStringResource(
+                I18nRes.plurals.library_filter_show_albums,
+                uiState.albums.size,
+                uiState.albums.size,
+            )
         LibraryTab.ALL,
-        LibraryTab.TRACKS -> "SHOW ${formatCountLabel(uiState.tracks.size, "SONG", "SONGS")}"
+        LibraryTab.TRACKS ->
+            pluralStringResource(
+                I18nRes.plurals.library_filter_show_songs,
+                uiState.tracks.size,
+                uiState.tracks.size,
+            )
     }

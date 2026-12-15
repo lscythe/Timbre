@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -48,6 +47,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.player_cd_pause
+import dev.lscythe.app.timbre.core.i18n.player_cd_play
+import dev.lscythe.app.timbre.core.i18n.player_mini_live
 import dev.lscythe.app.timbre.core.resources.icons.Pause
 import dev.lscythe.app.timbre.core.resources.icons.PlayFilled
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
@@ -57,6 +61,7 @@ import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import org.jetbrains.compose.resources.stringResource
 
 private const val MAX_STATION_INITIALS = 2
 private const val SCALLOP_LOBES = 12
@@ -334,7 +339,7 @@ internal fun MiniLiveSignalRow(
                     drawCircle(color = palette.onAccent)
                 }
                 Text(
-                    text = "LIVE",
+                    text = stringResource(I18nRes.string.player_mini_live),
                     style =
                         MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
@@ -365,7 +370,10 @@ internal fun MiniPlayPauseSquircle(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val label = if (isPlaying) "Pause" else "Play"
+    val label =
+        stringResource(
+            if (isPlaying) I18nRes.string.player_cd_pause else I18nRes.string.player_cd_play,
+        )
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(MiniPlayButtonCorner),
@@ -374,7 +382,7 @@ internal fun MiniPlayPauseSquircle(
         modifier = modifier.size(MiniPlayButtonSize).semantics { contentDescription = label },
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(
+            PixelIcon(
                 imageVector = if (isPlaying) TimbreIcons.Pause else TimbreIcons.PlayFilled,
                 contentDescription = null,
                 modifier = Modifier.size(MiniPlayIconSize),

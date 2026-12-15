@@ -28,7 +28,6 @@ import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -38,11 +37,24 @@ import com.materialkolor.PaletteStyle
 import dev.lscythe.app.timbre.core.designsystem.glyph.DEFAULT_HALFTONE_GRID_SIZE
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
 import dev.lscythe.app.timbre.core.designsystem.theme.TimbreTheme
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.player_message_added_to_queue
+import dev.lscythe.app.timbre.core.i18n.player_message_album_view_coming_soon
+import dev.lscythe.app.timbre.core.i18n.player_message_artist_view_coming_soon
+import dev.lscythe.app.timbre.core.i18n.player_message_audio_details_copied
+import dev.lscythe.app.timbre.core.i18n.player_message_downloads_coming_soon
+import dev.lscythe.app.timbre.core.i18n.player_message_lyrics_coming_soon
+import dev.lscythe.app.timbre.core.i18n.player_message_playlists_coming_soon
+import dev.lscythe.app.timbre.core.i18n.player_message_share_coming_soon
+import dev.lscythe.app.timbre.core.i18n.player_message_song_credits_coming_soon
+import dev.lscythe.app.timbre.core.i18n.player_message_speed_dial_coming_soon
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.ArtistId
 import dev.lscythe.app.timbre.core.model.PlaylistId
 import dev.lscythe.app.timbre.core.ui.LibraryOriginJump
 import dev.lscythe.app.timbre.core.ui.glyph.rememberCoverGlyph
+import dev.lscythe.app.timbre.core.ui.i18n.rememberUiTextMessageShower
 import dev.lscythe.app.timbre.core.ui.model.PlaybackOriginAction
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import dev.lscythe.app.timbre.core.ui.playlist.CreateEditPlaylistSheet
@@ -57,7 +69,6 @@ import dev.lscythe.app.timbre.feature.player.queue.QueueBottomSheet
 import dev.lscythe.app.timbre.feature.player.queue.QueueSheetAction
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.collections.immutable.toImmutableSet
-import kotlinx.coroutines.launch
 
 private const val NOW_PLAYING_COLOR_TRANSITION_MS = 500
 
@@ -121,14 +132,7 @@ internal fun NowPlayingRouteContent(
     val uiState by viewModel.uiState
     var activeSheet by rememberSaveable { mutableStateOf(NowPlayingActiveSheet.NONE) }
     val snackbarHostState = remember { SnackbarHostState() }
-    val coroutineScope = rememberCoroutineScope()
-
-    val showMessage: (String) -> Unit = { message ->
-        coroutineScope.launch {
-            snackbarHostState.currentSnackbarData?.dismiss()
-            snackbarHostState.showSnackbar(message)
-        }
-    }
+    val showMessage = rememberUiTextMessageShower(snackbarHostState)
 
     val currentTrack = uiState.currentTrack
     val glyphSeed =
@@ -195,7 +199,9 @@ internal fun NowPlayingRouteContent(
                     }
                 },
                 onOpenQueue = { activeSheet = NowPlayingActiveSheet.QUEUE },
-                onOpenLyrics = { showMessage("Synced lyrics coming soon") },
+                onOpenLyrics = {
+                    showMessage(UiText.Resource(I18nRes.string.player_message_lyrics_coming_soon))
+                },
                 onToggleFavorite = viewModel::onToggleFavorite,
                 onTogglePlayPause = viewModel::onTogglePlayPause,
                 onSkipPrevious = viewModel::onSkipPrevious,
@@ -230,7 +236,9 @@ internal fun NowPlayingRouteContent(
                             activeSheet = NowPlayingActiveSheet.NONE
                         }
                         is QueueSheetAction.AddAutoplay -> {
-                            showMessage("Added to queue")
+                            showMessage(
+                                UiText.Resource(I18nRes.string.player_message_added_to_queue),
+                            )
                         }
                         is QueueSheetAction.Remove,
                         is QueueSheetAction.Move,
@@ -259,7 +267,7 @@ private fun NowPlayingModalSheets(
     onPlaylistAction: (PlayerPlaylistAction) -> Unit,
     onNavigateToArtist: (ArtistId) -> Unit,
     onNavigateToAlbum: (AlbumId) -> Unit,
-    onShowMessage: (String) -> Unit,
+    onShowMessage: (UiText) -> Unit,
     isDarkTheme: Boolean,
 ) {
     val track = uiState.currentTrack
@@ -312,7 +320,11 @@ private fun NowPlayingModalSheets(
                     isPlaying = uiState.isPlaying,
                     isBitPerfectEnabled = uiState.isBitPerfectEnabled,
                     onToggleBitPerfectMode = onToggleBitPerfectMode,
-                    onCopyDetails = { onShowMessage("Audio details copied") },
+                    onCopyDetails = {
+                        onShowMessage(
+                            UiText.Resource(I18nRes.string.player_message_audio_details_copied),
+                        )
+                    },
                     onDismiss = { onSelectSheet(NowPlayingActiveSheet.NONE) },
                 )
             }
@@ -343,7 +355,7 @@ private fun NowPlayingPlaylistSheets(
     isDarkTheme: Boolean,
     onSelectSheet: (NowPlayingActiveSheet) -> Unit,
     onPlaylistAction: (PlayerPlaylistAction) -> Unit,
-    onShowMessage: (String) -> Unit,
+    onShowMessage: (UiText) -> Unit,
 ) {
     TimbreTheme(isDarkTheme = isDarkTheme) {
         when (activeSheet) {
@@ -408,7 +420,7 @@ private data class NowPlayingOptionCallbacks(
     val onSelectSheet: (NowPlayingActiveSheet) -> Unit,
     val onNavigateToArtist: (ArtistId) -> Unit,
     val onNavigateToAlbum: (AlbumId) -> Unit,
-    val onShowMessage: (String) -> Unit,
+    val onShowMessage: (UiText) -> Unit,
 )
 
 private fun dispatchOptionAction(
@@ -435,7 +447,7 @@ private fun dispatchOptionAction(
         }
         else -> {
             callbacks.onSelectSheet(NowPlayingActiveSheet.NONE)
-            callbacks.onShowMessage(optionFeedbackMessage(action))
+            optionFeedbackMessage(action)?.let(callbacks.onShowMessage)
         }
     }
 }
@@ -479,14 +491,21 @@ private fun handlePlaybackOriginAction(
     }
 }
 
-private fun optionFeedbackMessage(action: NowPlayingOptionAction): String =
+private fun optionFeedbackMessage(action: NowPlayingOptionAction): UiText? =
     when (action) {
-        NowPlayingOptionAction.SAVE_TO_PLAYLIST -> "Playlists coming soon"
-        NowPlayingOptionAction.SHARE -> "Share coming soon"
-        NowPlayingOptionAction.DOWNLOAD -> "Offline downloads coming soon"
-        NowPlayingOptionAction.GO_TO_ALBUM -> "Album view coming soon"
-        NowPlayingOptionAction.GO_TO_ARTIST -> "Artist view coming soon"
-        NowPlayingOptionAction.VIEW_SONG_CREDITS -> "Song credits coming soon"
-        NowPlayingOptionAction.PIN_TO_SPEED_DIAL -> "Speed dial pins coming soon"
-        NowPlayingOptionAction.AUDIO_DETAILS -> ""
+        NowPlayingOptionAction.SAVE_TO_PLAYLIST ->
+            UiText.Resource(I18nRes.string.player_message_playlists_coming_soon)
+        NowPlayingOptionAction.SHARE ->
+            UiText.Resource(I18nRes.string.player_message_share_coming_soon)
+        NowPlayingOptionAction.DOWNLOAD ->
+            UiText.Resource(I18nRes.string.player_message_downloads_coming_soon)
+        NowPlayingOptionAction.GO_TO_ALBUM ->
+            UiText.Resource(I18nRes.string.player_message_album_view_coming_soon)
+        NowPlayingOptionAction.GO_TO_ARTIST ->
+            UiText.Resource(I18nRes.string.player_message_artist_view_coming_soon)
+        NowPlayingOptionAction.VIEW_SONG_CREDITS ->
+            UiText.Resource(I18nRes.string.player_message_song_credits_coming_soon)
+        NowPlayingOptionAction.PIN_TO_SPEED_DIAL ->
+            UiText.Resource(I18nRes.string.player_message_speed_dial_coming_soon)
+        NowPlayingOptionAction.AUDIO_DETAILS -> null
     }

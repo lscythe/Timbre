@@ -118,5 +118,7 @@ Thumbs.db
 ehthumbs.db
 Desktop.ini
 
-# Node / JS tooling (if used for docs/scripts)
+# Website (Astro)
 node_modules/
+website/.astro/
+website/dist/

@@ -43,7 +43,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -54,7 +53,6 @@ import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -68,6 +66,25 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.asString
+import dev.lscythe.app.timbre.core.i18n.detail_action_play_all
+import dev.lscythe.app.timbre.core.i18n.detail_action_shuffle
+import dev.lscythe.app.timbre.core.i18n.detail_cd_download_songs
+import dev.lscythe.app.timbre.core.i18n.detail_cd_more_options_for_track
+import dev.lscythe.app.timbre.core.i18n.detail_empty_matching_songs
+import dev.lscythe.app.timbre.core.i18n.detail_eyebrow_your_collection
+import dev.lscythe.app.timbre.core.i18n.detail_eyebrow_your_library
+import dev.lscythe.app.timbre.core.i18n.detail_filter_liked_tag
+import dev.lscythe.app.timbre.core.i18n.detail_filter_section_sort
+import dev.lscythe.app.timbre.core.i18n.detail_filter_show_songs
+import dev.lscythe.app.timbre.core.i18n.detail_filter_title_songs
+import dev.lscythe.app.timbre.core.i18n.detail_library_all_songs_title
+import dev.lscythe.app.timbre.core.i18n.detail_library_songs_search_placeholder
+import dev.lscythe.app.timbre.core.i18n.detail_section_songs
+import dev.lscythe.app.timbre.core.i18n.detail_song_count_upper
 import dev.lscythe.app.timbre.core.resources.icons.Download
 import dev.lscythe.app.timbre.core.resources.icons.PlayFilled
 import dev.lscythe.app.timbre.core.resources.icons.Shuffle
@@ -84,8 +101,9 @@ import dev.lscythe.app.timbre.feature.detail.common.component.CatalogFilterSegme
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogFilterSheet
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogTopBarTitle
 import dev.lscythe.app.timbre.feature.detail.common.component.LikedOnlyToggleCard
-import dev.lscythe.app.timbre.feature.detail.common.formatDetailCountLabel
 import kotlinx.collections.immutable.toImmutableList
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 private const val LIBRARY_SONG_DECODE_PX = 144
 private val SongsBannerBadgeSize = 64.dp
@@ -115,7 +133,8 @@ fun LibraryAllSongsScreen(
             DetailExpandingSearchTopBarRow(
                 isSearchOpen = isSearchVisible,
                 query = uiState.songSearchQuery,
-                placeholder = "Search library songs",
+                placeholder =
+                    stringResource(I18nRes.string.detail_library_songs_search_placeholder),
                 onQueryChange = { q -> onAction(LibraryCatalogAction.UpdateSongSearch(q)) },
                 onOpenSearch = { isSearchOpen = true },
                 onCloseSearch = {
@@ -126,7 +145,10 @@ fun LibraryAllSongsScreen(
                 modifier =
                     Modifier.statusBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
-                CatalogTopBarTitle(title = "Songs", subtitle = "YOUR LIBRARY")
+                CatalogTopBarTitle(
+                    title = stringResource(I18nRes.string.detail_section_songs),
+                    subtitle = stringResource(I18nRes.string.detail_eyebrow_your_library),
+                )
             }
 
             LibraryAllSongsList(
@@ -189,7 +211,7 @@ private fun LibraryAllSongsList(
         if (uiState.songs.isEmpty() && !uiState.isLoading) {
             item(key = "library_songs_empty", contentType = "empty") {
                 Text(
-                    text = "No matching songs found.",
+                    text = stringResource(I18nRes.string.detail_empty_matching_songs),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
@@ -215,8 +237,9 @@ private fun LibraryAllSongsList(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun LibraryAllSongsBanner(metaLine: String) {
+private fun LibraryAllSongsBanner(metaLine: UiText) {
     val badgeShape = MaterialShapes.Sunny.toShape()
+    val resolvedMetaLine = metaLine.asString()
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -229,7 +252,7 @@ private fun LibraryAllSongsBanner(metaLine: String) {
                     .background(MaterialTheme.colorScheme.onSurface),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
+            PixelIcon(
                 imageVector = TimbreIcons.Track,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.surface,
@@ -238,20 +261,20 @@ private fun LibraryAllSongsBanner(metaLine: String) {
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
-                text = "YOUR COLLECTION",
+                text = stringResource(I18nRes.string.detail_eyebrow_your_collection),
                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.3.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
             )
             Text(
-                text = "ALL SONGS",
+                text = stringResource(I18nRes.string.detail_library_all_songs_title),
                 style = MaterialTheme.typography.displaySmall.copy(fontSize = 24.sp),
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
             )
-            if (metaLine.isNotEmpty()) {
+            if (resolvedMetaLine.isNotEmpty()) {
                 Text(
-                    text = metaLine,
+                    text = resolvedMetaLine,
                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -285,13 +308,13 @@ private fun LibraryAllSongsActionRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             ) {
-                Icon(
+                PixelIcon(
                     imageVector = TimbreIcons.PlayFilled,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
                 )
                 Text(
-                    text = "PLAY ALL",
+                    text = stringResource(I18nRes.string.detail_action_play_all),
                     style =
                         MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Bold,
@@ -311,13 +334,13 @@ private fun LibraryAllSongsActionRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             ) {
-                Icon(
+                PixelIcon(
                     imageVector = TimbreIcons.Shuffle,
                     contentDescription = null,
                     modifier = Modifier.size(17.dp),
                 )
                 Text(
-                    text = "SHUFFLE",
+                    text = stringResource(I18nRes.string.detail_action_shuffle),
                     style =
                         MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Bold,
@@ -335,9 +358,10 @@ private fun LibraryAllSongsActionRow(
                 modifier = Modifier.size(SongsActionHeight),
             ) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Icon(
+                    PixelIcon(
                         imageVector = TimbreIcons.Download,
-                        contentDescription = "Download songs",
+                        contentDescription =
+                            stringResource(I18nRes.string.detail_cd_download_songs),
                         modifier = Modifier.size(19.dp),
                     )
                 }
@@ -351,10 +375,17 @@ private fun LibraryAllSongsSubHeader(
     uiState: LibraryCatalogUiState,
     onOpenFilter: () -> Unit,
 ) {
-    val countLabel = formatDetailCountLabel(uiState.songs.size, "SONG", "SONGS")
+    val countLabel =
+        pluralStringResource(
+            I18nRes.plurals.detail_song_count_upper,
+            uiState.songs.size,
+            uiState.songs.size,
+        )
+    val sortLabel = stringResource(uiState.songSort.labelRes())
+    val likedTag = stringResource(I18nRes.string.detail_filter_liked_tag)
     val summary = buildList {
-        add(uiState.songSort.label)
-        if (uiState.isLikedOnly) add("LIKED")
+        add(sortLabel)
+        if (uiState.isLikedOnly) add(likedTag)
     }
         .joinToString(separator = " · ")
     val hasCustom = uiState.songSort != LibraryCatalogSongSort.RECENT || uiState.isLikedOnly
@@ -402,7 +433,7 @@ private fun LibraryAllSongRow(
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
         item.groupHeader?.let { header ->
             Text(
-                text = header,
+                text = header.asString(),
                 style =
                     MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
@@ -465,7 +496,11 @@ private fun LibraryAllSongRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             TrackMoreVertButton(
-                contentDescription = "More options for ${item.track.title}",
+                contentDescription =
+                    stringResource(
+                        I18nRes.string.detail_cd_more_options_for_track,
+                        item.track.title,
+                    ),
                 onClick = onMoreClick,
             )
         }
@@ -485,10 +520,16 @@ private fun LibraryAllSongsFilterSheet(
     onAction: (LibraryCatalogAction) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sortLabels = remember { LibraryCatalogSongSort.entries.map { it.label }.toImmutableList() }
+    val sortLabels =
+        LibraryCatalogSongSort.entries.map { stringResource(it.labelRes()) }.toImmutableList()
     CatalogFilterSheet(
-        title = "SONGS",
-        ctaLabel = "SHOW ${formatDetailCountLabel(uiState.songs.size, "SONG", "SONGS")}",
+        title = stringResource(I18nRes.string.detail_filter_title_songs),
+        ctaLabel =
+            pluralStringResource(
+                I18nRes.plurals.detail_filter_show_songs,
+                uiState.songs.size,
+                uiState.songs.size,
+            ),
         onReset = {
             if (uiState.songSort != LibraryCatalogSongSort.RECENT) {
                 onAction(LibraryCatalogAction.SelectSongSort(LibraryCatalogSongSort.RECENT))
@@ -500,7 +541,7 @@ private fun LibraryAllSongsFilterSheet(
         onDismiss = onDismiss,
     ) {
         CatalogFilterSegmentSection(
-            eyebrow = "SORT",
+            eyebrow = stringResource(I18nRes.string.detail_filter_section_sort),
             labels = sortLabels,
             selectedIndex = uiState.songSort.ordinal,
             onSelect = { idx ->

@@ -46,7 +46,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -72,6 +71,17 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.common_cd_clear_search
+import dev.lscythe.app.timbre.core.i18n.library_action_add_folder
+import dev.lscythe.app.timbre.core.i18n.library_action_scan
+import dev.lscythe.app.timbre.core.i18n.library_action_scanning
+import dev.lscythe.app.timbre.core.i18n.library_cd_close_search
+import dev.lscythe.app.timbre.core.i18n.library_cd_search
+import dev.lscythe.app.timbre.core.i18n.library_header_eyebrow
+import dev.lscythe.app.timbre.core.i18n.library_header_title
+import dev.lscythe.app.timbre.core.i18n.library_search_placeholder
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.resources.icons.Close
 import dev.lscythe.app.timbre.core.resources.icons.FolderPlus
@@ -79,18 +89,16 @@ import dev.lscythe.app.timbre.core.resources.icons.Scan
 import dev.lscythe.app.timbre.core.resources.icons.Search
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import dev.lscythe.app.timbre.core.ui.LocalSnackbarBottomPadding
-import dev.lscythe.app.timbre.feature.library.components.ADD_FOLDER_LABEL
 import dev.lscythe.app.timbre.feature.library.components.LibraryEmptyState
 import dev.lscythe.app.timbre.feature.library.components.LibraryFoldersRow
 import dev.lscythe.app.timbre.feature.library.components.LibraryPermissionState
-import dev.lscythe.app.timbre.feature.library.components.SCANNING_LABEL
-import dev.lscythe.app.timbre.feature.library.components.SCAN_LIBRARY_LABEL
 import dev.lscythe.app.timbre.feature.library.sections.LibraryAlbumsSection
 import dev.lscythe.app.timbre.feature.library.sections.LibraryArtistsSection
 import dev.lscythe.app.timbre.feature.library.sections.LibraryOverviewSection
 import dev.lscythe.app.timbre.feature.library.sections.LibraryPlaylistsSection
 import dev.lscythe.app.timbre.feature.library.sections.LibrarySongsSection
 import kotlinx.coroutines.flow.drop
+import org.jetbrains.compose.resources.stringResource
 
 private val ScreenHorizontalPadding = 16.dp
 private val HeaderButtonSize = 44.dp
@@ -220,13 +228,13 @@ private fun LibraryTopHeader(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = "YOUR COLLECTION",
+                text = stringResource(I18nRes.string.library_header_eyebrow),
                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
             )
             Text(
-                text = "LIBRARY",
+                text = stringResource(I18nRes.string.library_header_title),
                 style = MaterialTheme.typography.displayMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
@@ -239,19 +247,33 @@ private fun LibraryTopHeader(
             if (onPickFolder != null) {
                 HeaderCircleButton(
                     icon = TimbreIcons.FolderPlus,
-                    contentDescription = ADD_FOLDER_LABEL,
+                    contentDescription = stringResource(I18nRes.string.library_action_add_folder),
                     onClick = onPickFolder,
                 )
             }
             HeaderCircleButton(
                 icon = TimbreIcons.Scan,
-                contentDescription = if (isScanning) SCANNING_LABEL else SCAN_LIBRARY_LABEL,
+                contentDescription =
+                    stringResource(
+                        if (isScanning) {
+                            I18nRes.string.library_action_scanning
+                        } else {
+                            I18nRes.string.library_action_scan
+                        },
+                    ),
                 isEnabled = !isScanning,
                 onClick = onRequestScan,
             )
             HeaderCircleButton(
                 icon = if (isSearchExpanded) TimbreIcons.Close else TimbreIcons.Search,
-                contentDescription = if (isSearchExpanded) "Close search" else "Search library",
+                contentDescription =
+                    stringResource(
+                        if (isSearchExpanded) {
+                            I18nRes.string.library_cd_close_search
+                        } else {
+                            I18nRes.string.library_cd_search
+                        },
+                    ),
                 onClick = onToggleSearch,
             )
         }
@@ -274,7 +296,7 @@ private fun HeaderCircleButton(
         modifier = Modifier.size(HeaderButtonSize),
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(
+            PixelIcon(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 modifier = Modifier.size(HeaderIconSize),
@@ -300,7 +322,7 @@ private fun LibraryCategoryChipRow(
             contentType = { "category_chip" },
         ) { tab ->
             LibraryCategoryChip(
-                label = tab.label,
+                label = stringResource(tab.labelRes()),
                 isSelected = tab == selectedTab,
                 onClick = { onSelectTab(tab) },
             )
@@ -533,7 +555,7 @@ private fun LibrarySearchFieldRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Icon(
+        PixelIcon(
             imageVector = TimbreIcons.Search,
             contentDescription = null,
             tint = colorScheme.onSurface,
@@ -554,9 +576,9 @@ private fun LibrarySearchFieldRow(
             },
         )
         if (textFieldState.text.isNotEmpty()) {
-            Icon(
+            PixelIcon(
                 imageVector = TimbreIcons.Close,
-                contentDescription = "Clear search",
+                contentDescription = stringResource(I18nRes.string.common_cd_clear_search),
                 tint = colorScheme.onSurfaceVariant,
                 modifier =
                     Modifier.size(18.dp)
@@ -578,7 +600,7 @@ private fun LibrarySearchPlaceholderBox(
     Box(modifier = Modifier.fillMaxWidth()) {
         if (isEmpty) {
             Text(
-                text = "Search songs, artists, albums, playlists",
+                text = stringResource(I18nRes.string.library_search_placeholder),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

@@ -20,6 +20,8 @@ package dev.lscythe.app.timbre.feature.detail.artist.catalog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,6 +53,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,6 +74,15 @@ import dev.lscythe.app.timbre.core.designsystem.shape.ExpressiveShapeRole
 import dev.lscythe.app.timbre.core.designsystem.shape.expressiveGlyphTileColorsFor
 import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveShape
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.asString
+import dev.lscythe.app.timbre.core.i18n.detail_artist_discography_eyebrow
+import dev.lscythe.app.timbre.core.i18n.detail_badge_new
+import dev.lscythe.app.timbre.core.i18n.detail_cd_play_item
+import dev.lscythe.app.timbre.core.i18n.detail_filter_chip_count
+import dev.lscythe.app.timbre.core.i18n.detail_release_count_upper
+import dev.lscythe.app.timbre.core.i18n.detail_section_albums
+import dev.lscythe.app.timbre.core.i18n.detail_song_count_upper
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.navigation.sharedAlbumArtwork
@@ -83,12 +95,14 @@ import dev.lscythe.app.timbre.feature.detail.artist.DiscographyFilter
 import dev.lscythe.app.timbre.feature.detail.artist.catalog.component.ArtistAlbumsFilterSheet
 import dev.lscythe.app.timbre.feature.detail.artist.catalog.component.ArtistCatalogIdentityBanner
 import dev.lscythe.app.timbre.feature.detail.artist.catalog.component.ArtistCatalogTopBar
+import dev.lscythe.app.timbre.feature.detail.artist.labelRes
 import dev.lscythe.app.timbre.feature.detail.common.ArtistReleaseUi
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogFilterButton
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogOutlineChip
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogViewMode
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogViewModeToggle
-import dev.lscythe.app.timbre.feature.detail.common.formatDetailCountLabel
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 private const val ALBUM_GRID_DECODE_PX = 384
 private const val ALBUM_LIST_DECODE_PX = 192
@@ -113,7 +127,7 @@ fun ArtistAlbumsScreen(
     Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Column(modifier = Modifier.fillMaxSize()) {
             ArtistCatalogTopBar(
-                title = "Albums",
+                title = stringResource(I18nRes.string.detail_section_albums),
                 artistName = uiState.artistName,
                 onNavigateBack = onNavigateBack,
                 trailingContent = {},
@@ -271,14 +285,19 @@ private fun ArtistAlbumsHeaderBlock(
     onOpenFilter: () -> Unit,
     onAction: (ArtistCatalogAction) -> Unit,
 ) {
-    val countLabel = formatDetailCountLabel(uiState.releases.size, "RELEASE", "RELEASES")
+    val countLabel =
+        pluralStringResource(
+            I18nRes.plurals.detail_release_count_upper,
+            uiState.releases.size,
+            uiState.releases.size,
+        )
     val hasCustomFilter =
         uiState.albumSortOrder != ArtistAlbumSortOrder.NEWEST ||
             uiState.discographyFilter != DiscographyFilter.ALL
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         ArtistCatalogIdentityBanner(
-            eyebrow = "DISCOGRAPHY",
+            eyebrow = stringResource(I18nRes.string.detail_artist_discography_eyebrow),
             artistName = uiState.artistName,
             artworkUri = uiState.artworkUri,
             metaLine = uiState.albumsMetaLine,
@@ -301,7 +320,12 @@ private fun ArtistAlbumsHeaderBlock(
                     }
                 val isSelected = filter == uiState.discographyFilter
                 CatalogOutlineChip(
-                    label = "${filter.label}  $count",
+                    label =
+                        stringResource(
+                            I18nRes.string.detail_filter_chip_count,
+                            stringResource(filter.labelRes()),
+                            count,
+                        ),
                     isSelected = isSelected,
                     leadingDotColor =
                         if (isSelected) {
@@ -327,7 +351,7 @@ private fun ArtistAlbumsHeaderBlock(
                     maxLines = 1,
                 )
                 Text(
-                    text = uiState.albumSortOrder.label,
+                    text = stringResource(uiState.albumSortOrder.labelRes()),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -365,7 +389,18 @@ private fun ArtistAlbumGridTile(
             expressiveGlyphTileColorsFor(seed = release.title, isDarkTheme = isDark)
         }
 
-    Column(modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)) {
+    val interactionSource = remember { MutableInteractionSource() }
+
+    Column(
+        modifier =
+            Modifier.fillMaxWidth()
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onClick,
+                ),
+    ) {
         Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f)) {
             TimbreArtwork(
                 artworkUri = release.artworkUri,
@@ -384,7 +419,9 @@ private fun ArtistAlbumGridTile(
                         .sharedAlbumArtwork(
                             albumId = release.id.value,
                             host = sharedTransitionHost,
-                        ),
+                        )
+                        .clip(shape)
+                        .indication(interactionSource = interactionSource, indication = ripple()),
             )
             if (isLatest) {
                 Surface(
@@ -394,7 +431,7 @@ private fun ArtistAlbumGridTile(
                     modifier = Modifier.align(Alignment.BottomStart).padding(10.dp),
                 ) {
                     Text(
-                        text = "NEW",
+                        text = stringResource(I18nRes.string.detail_badge_new),
                         style =
                             MaterialTheme.typography.labelSmall.copy(
                                 fontSize = 9.sp,
@@ -406,7 +443,8 @@ private fun ArtistAlbumGridTile(
                 }
             }
             AlbumQuickPlayButton(
-                contentDescription = "Play ${release.title}",
+                contentDescription =
+                    stringResource(I18nRes.string.detail_cd_play_item, release.title),
                 onClick = onQuickPlay,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp),
             )
@@ -421,7 +459,7 @@ private fun ArtistAlbumGridTile(
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
-            text = release.metaLine,
+            text = release.metaLine.asString(),
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -467,12 +505,18 @@ private fun ArtistAlbumListRow(
                 Modifier.size(AlbumListArtSize)
                     .sharedAlbumArtwork(albumId = release.id.value, host = sharedTransitionHost),
         )
+        val baseMetaLine = release.metaLine.asString()
         val listMetaLine =
             if (release.releaseYear != null) {
-                val songCountLabel = formatDetailCountLabel(release.trackCount, "SONG", "SONGS")
-                "${release.metaLine} · $songCountLabel"
+                val songCountLabel =
+                    pluralStringResource(
+                        I18nRes.plurals.detail_song_count_upper,
+                        release.trackCount,
+                        release.trackCount,
+                    )
+                "$baseMetaLine · $songCountLabel"
             } else {
-                release.metaLine
+                baseMetaLine
             }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
@@ -491,7 +535,7 @@ private fun ArtistAlbumListRow(
             )
         }
         AlbumQuickPlayButton(
-            contentDescription = "Play ${release.title}",
+            contentDescription = stringResource(I18nRes.string.detail_cd_play_item, release.title),
             onClick = onQuickPlay,
         )
     }

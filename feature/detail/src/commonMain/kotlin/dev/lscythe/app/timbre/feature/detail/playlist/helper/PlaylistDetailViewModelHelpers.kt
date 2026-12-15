@@ -17,13 +17,18 @@
 
 package dev.lscythe.app.timbre.feature.detail.playlist.helper
 
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.detail_duration_min_upper
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_eyebrow_by_you
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_eyebrow_smart
+import dev.lscythe.app.timbre.core.i18n.detail_song_count_upper
 import dev.lscythe.app.timbre.core.model.Playlist
 import dev.lscythe.app.timbre.core.model.PlaylistId
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.ui.model.toUi
-import dev.lscythe.app.timbre.feature.detail.common.formatDetailCountLabel
 import dev.lscythe.app.timbre.feature.detail.playlist.PlaylistDetailUiState
 import dev.lscythe.app.timbre.feature.detail.playlist.PlaylistSortOrder
 import dev.lscythe.app.timbre.feature.detail.playlist.PlaylistTrackRowUi
@@ -120,7 +125,7 @@ internal fun buildPlaylistDetailUiState(snapshot: PlaylistCatalogSnapshot): Play
         artworkUri = playlist.artworkUri,
         primaryGenre = playlist.primaryGenre,
         subgenre = playlist.subgenre,
-        eyebrowLabel = if (playlist.isSmart) "PLAYLIST · SMART" else "PLAYLIST · BY YOU",
+        eyebrowLabel = playlistEyebrowLabel(playlist.isSmart),
         heroMetaLine = buildPlaylistHeroMetaLine(playlist, orderedTracks.size, totalDurationMs),
         collapsedSubtitle = buildPlaylistDurationSummary(orderedTracks.size, totalDurationMs),
         availableSubgenres = availableSubgenres,
@@ -138,6 +143,15 @@ internal fun buildPlaylistDetailUiState(snapshot: PlaylistCatalogSnapshot): Play
         isLoading = false,
     )
 }
+
+private fun playlistEyebrowLabel(isSmart: Boolean): UiText =
+    UiText.Resource(
+        if (isSmart) {
+            I18nRes.string.detail_playlist_eyebrow_smart
+        } else {
+            I18nRes.string.detail_playlist_eyebrow_by_you
+        },
+    )
 
 private fun isPlaylistLocalOnly(
     tracks: List<Track>,
@@ -170,11 +184,11 @@ private fun buildPlaylistHeroMetaLine(
     playlist: Playlist,
     trackCount: Int,
     totalDurationMs: Long,
-): String {
+): UiText {
     val genreBreadcrumb = buildGenreBreadcrumb(playlist.primaryGenre, playlist.subgenre)
     val countAndDuration = buildPlaylistDurationSummary(trackCount, totalDurationMs)
     return if (genreBreadcrumb != null) {
-        "$genreBreadcrumb · $countAndDuration"
+        UiText.Joined(UiText.Dynamic(genreBreadcrumb), countAndDuration)
     } else {
         countAndDuration
     }
@@ -197,11 +211,18 @@ private fun buildGenreBreadcrumb(
 private fun buildPlaylistDurationSummary(
     trackCount: Int,
     totalDurationMs: Long,
-): String {
-    val songLabel = formatDetailCountLabel(trackCount, "SONG", "SONGS")
+): UiText {
+    val songLabel = UiText.Plural(I18nRes.plurals.detail_song_count_upper, trackCount, trackCount)
     val totalMinutes =
         (totalDurationMs / MS_PER_MINUTE).coerceAtLeast(if (trackCount > 0) 1L else 0L)
-    return if (totalMinutes > 0L) "$songLabel · $totalMinutes MIN" else songLabel
+    return if (totalMinutes > 0L) {
+        UiText.Joined(
+            songLabel,
+            UiText.Resource(I18nRes.string.detail_duration_min_upper, totalMinutes),
+        )
+    } else {
+        songLabel
+    }
 }
 
 private fun buildPlaylistTrackRows(tracks: List<Track>): ImmutableList<PlaylistTrackRowUi> =

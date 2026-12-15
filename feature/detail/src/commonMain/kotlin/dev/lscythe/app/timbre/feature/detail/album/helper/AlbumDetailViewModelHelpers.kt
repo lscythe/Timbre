@@ -17,6 +17,12 @@
 
 package dev.lscythe.app.timbre.feature.detail.album.helper
 
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.detail_album_released_year
+import dev.lscythe.app.timbre.core.i18n.detail_duration_min_upper
+import dev.lscythe.app.timbre.core.i18n.detail_local_library_upper
+import dev.lscythe.app.timbre.core.i18n.detail_song_count_upper
 import dev.lscythe.app.timbre.core.model.Album
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.Artist
@@ -30,7 +36,7 @@ import dev.lscythe.app.timbre.feature.detail.album.AlbumDetailUiState
 import dev.lscythe.app.timbre.feature.detail.album.AlbumTrackRowUi
 import dev.lscythe.app.timbre.feature.detail.common.ArtistReleaseKind
 import dev.lscythe.app.timbre.feature.detail.common.ArtistReleaseUi
-import dev.lscythe.app.timbre.feature.detail.common.formatDetailCountLabel
+import dev.lscythe.app.timbre.feature.detail.common.labelRes
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
@@ -142,21 +148,28 @@ private fun findPrimaryAlbumGenre(tracks: List<Track>): String? =
 private fun buildReleaseEyebrow(
     kind: ArtistReleaseKind,
     releaseYear: Int?,
-): String = if (releaseYear != null) "${kind.label} · $releaseYear" else kind.label
+): UiText =
+    if (releaseYear != null) {
+        UiText.Joined(UiText.Resource(kind.labelRes()), UiText.Dynamic(releaseYear.toString()))
+    } else {
+        UiText.Resource(kind.labelRes())
+    }
 
 private fun buildAlbumHeroMetaLine(
     primaryGenre: String?,
     trackCount: Int,
     totalDurationMs: Long,
-): String {
+): UiText {
     val totalMinutes =
         (totalDurationMs / MS_PER_MINUTE).coerceAtLeast(if (trackCount > 0) 1L else 0L)
     val parts = buildList {
-        if (primaryGenre != null) add(primaryGenre)
-        add(formatDetailCountLabel(trackCount, "SONG", "SONGS"))
-        if (totalMinutes > 0L) add("$totalMinutes MIN")
+        if (primaryGenre != null) add(UiText.Dynamic(primaryGenre))
+        add(UiText.Plural(I18nRes.plurals.detail_song_count_upper, trackCount, trackCount))
+        if (totalMinutes > 0L) {
+            add(UiText.Resource(I18nRes.string.detail_duration_min_upper, totalMinutes))
+        }
     }
-    return parts.joinToString(separator = " · ")
+    return UiText.Joined(parts.toImmutableList())
 }
 
 private fun buildAlbumCollapsedSubtitle(
@@ -173,32 +186,38 @@ private fun buildReleaseFooterPrimary(
     releaseYear: Int?,
     trackCount: Int,
     totalDurationMs: Long,
-): String {
+): UiText {
     val totalMinutes =
         (totalDurationMs / MS_PER_MINUTE).coerceAtLeast(if (trackCount > 0) 1L else 0L)
-    val songLabel = formatDetailCountLabel(trackCount, "SONG", "SONGS")
-    return if (releaseYear != null) {
-        "RELEASED $releaseYear · $songLabel · $totalMinutes MIN"
-    } else {
-        "$songLabel · $totalMinutes MIN"
+    val parts = buildList {
+        if (releaseYear != null) {
+            add(UiText.Resource(I18nRes.string.detail_album_released_year, releaseYear))
+        }
+        add(UiText.Plural(I18nRes.plurals.detail_song_count_upper, trackCount, trackCount))
+        add(UiText.Resource(I18nRes.string.detail_duration_min_upper, totalMinutes))
     }
+    return UiText.Joined(parts.toImmutableList())
 }
 
 private fun formatReleaseFooterSecondary(
     isLocalAlbum: Boolean,
     artistName: String,
-): String =
+): UiText =
     if (isLocalAlbum) {
-        "LOCAL LIBRARY · ${artistName.uppercase()}"
+        UiText.Joined(
+            UiText.Resource(I18nRes.string.detail_local_library_upper),
+            UiText.Dynamic(artistName.uppercase()),
+        )
     } else {
-        artistName.uppercase()
+        UiText.Dynamic(artistName.uppercase())
     }
 
 private fun buildAlbumTrackRows(tracks: List<Track>): ImmutableList<AlbumTrackRowUi> =
     tracks
         .mapIndexed { index, track ->
+            val fallbackNumber = index + 1
             AlbumTrackRowUi(
-                displayNumber = track.trackNumber?.takeIf { it > 0 } ?: index + 1,
+                displayNumber = track.trackNumber?.takeIf { it > 0 } ?: fallbackNumber,
                 track = track.toUi(),
             )
         }
@@ -226,9 +245,19 @@ private fun buildMoreByArtistReleases(
             val year = album.releaseYear ?: albumTracks.mapNotNull(Track::releaseYear).maxOrNull()
             val metaLine =
                 if (year != null) {
-                    "${kind.label} · $year"
+                    UiText.Joined(
+                        UiText.Resource(kind.labelRes()),
+                        UiText.Dynamic(year.toString()),
+                    )
                 } else {
-                    "${kind.label} · ${formatDetailCountLabel(albumTracks.size, "SONG", "SONGS")}"
+                    UiText.Joined(
+                        UiText.Resource(kind.labelRes()),
+                        UiText.Plural(
+                            I18nRes.plurals.detail_song_count_upper,
+                            albumTracks.size,
+                            albumTracks.size,
+                        ),
+                    )
                 }
             ArtistReleaseUi(
                 id = album.id,

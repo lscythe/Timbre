@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -42,10 +41,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.library_filter_downloaded_only_subtitle
+import dev.lscythe.app.timbre.core.i18n.library_filter_downloaded_only_title
 import dev.lscythe.app.timbre.core.resources.icons.Check
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import kotlinx.collections.immutable.ImmutableList
+import org.jetbrains.compose.resources.stringResource
 
 private const val SELECTED_SEGMENT_WEIGHT = 1.35f
 private val SegmentHeight = 48.dp
@@ -141,7 +145,7 @@ private fun ExpressiveConnectedSegment(
             horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
         ) {
             if (isSelected) {
-                Icon(
+                PixelIcon(
                     imageVector = TimbreIcons.Check,
                     contentDescription = null,
                     modifier = Modifier.size(14.dp),
@@ -192,13 +196,13 @@ internal fun DownloadedOnlyToggleCard(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
-                    text = "Downloaded only",
+                    text = stringResource(I18nRes.string.library_filter_downloaded_only_title),
                     style =
                         MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "Play without a connection",
+                    text = stringResource(I18nRes.string.library_filter_downloaded_only_subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

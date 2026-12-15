@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.vector.VectorPainter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import dev.lscythe.app.timbre.core.designsystem.component.snapToPixelGrid
 import kotlin.math.PI
 import kotlin.math.hypot
 import kotlin.math.sin
@@ -235,7 +236,7 @@ internal fun RadialWaveNavIcon(
 
     Canvas(
         modifier =
-            semanticsModifier.graphicsLayer {
+            semanticsModifier.snapToPixelGrid(imageVector).graphicsLayer {
                 scaleX = scale
                 scaleY = scale
                 if (isAnimating) {

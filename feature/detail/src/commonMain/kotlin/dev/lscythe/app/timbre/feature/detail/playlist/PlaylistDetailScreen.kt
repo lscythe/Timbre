@@ -44,6 +44,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_not_found_message
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_not_found_title
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.ui.LocalSnackbarBottomPadding
 import dev.lscythe.app.timbre.core.ui.TrackScrollJank
@@ -55,6 +58,7 @@ import dev.lscythe.app.timbre.feature.detail.playlist.component.PlaylistSongsHea
 import dev.lscythe.app.timbre.feature.detail.playlist.component.PlaylistSubgenreFilterRow
 import dev.lscythe.app.timbre.feature.detail.playlist.component.PlaylistTracklistSection
 import dev.lscythe.app.timbre.feature.detail.playlist.component.rememberPlaylistCollapsingToolbarState
+import org.jetbrains.compose.resources.stringResource
 
 private val PlaylistContentTopPadding = 16.dp
 private val PlaylistContentBottomPadding = 104.dp
@@ -92,8 +96,8 @@ fun PlaylistDetailScreen(
             }
             !uiState.isFound -> {
                 DetailNotFoundState(
-                    title = "PLAYLIST NOT FOUND",
-                    message = "This playlist is no longer available in your library.",
+                    title = stringResource(I18nRes.string.detail_playlist_not_found_title),
+                    message = stringResource(I18nRes.string.detail_playlist_not_found_message),
                     onNavigateBack = actions.onNavigateBack,
                     modifier = Modifier.align(Alignment.Center),
                 )

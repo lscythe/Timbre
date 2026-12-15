@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -52,6 +51,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.asString
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_delivery
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_file
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_meter_idle
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_meter_peak
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_output_level
+import dev.lscythe.app.timbre.core.i18n.player_audio_details_signal_path
 import dev.lscythe.app.timbre.core.resources.icons.CircleFilled
 import dev.lscythe.app.timbre.core.resources.icons.SquareFilled
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
@@ -61,6 +70,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 
 private const val METER_DOT_COUNT = 24
 private const val METER_TICK_MS = 140L
@@ -103,7 +113,7 @@ internal fun SignalPathSection(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(SignalRowBottomPadding),
     ) {
-        AudioSectionCaption(text = "SIGNAL PATH")
+        AudioSectionCaption(text = stringResource(I18nRes.string.player_audio_details_signal_path))
         Column(modifier = Modifier.fillMaxWidth()) {
             stages.forEachIndexed { index, stage ->
                 SignalPathRow(
@@ -152,13 +162,13 @@ private fun SignalPathStageContent(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stage.title,
+                    text = stage.title.asString(),
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                 )
                 Text(
-                    text = stage.subtitle,
+                    text = stage.subtitle.asString(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -166,7 +176,7 @@ private fun SignalPathStageContent(
                 )
             }
             Text(
-                text = stage.trailingValue,
+                text = stage.trailingValue.asString(),
                 style = MaterialTheme.typography.labelMedium,
                 color = trailingColor,
                 maxLines = 1,
@@ -195,7 +205,7 @@ private fun SignalPathIndicatorColumn(
         modifier = modifier.width(SignalNodeColumnWidth),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(
+        PixelIcon(
             imageVector =
                 if (shape == SignalNodeShape.SQUARE) {
                     TimbreIcons.SquareFilled
@@ -232,11 +242,11 @@ private fun SignalPathIndicatorColumn(
 
 @Composable
 internal fun TelemetryCardsRow(
-    bitrateTitle: String,
+    bitrateTitle: UiText,
     bitrateValue: String,
-    bitrateCaption: String,
-    deliveryValue: String,
-    deliveryCaption: String,
+    bitrateCaption: UiText,
+    deliveryValue: UiText,
+    deliveryCaption: UiText,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -244,15 +254,15 @@ internal fun TelemetryCardsRow(
         horizontalArrangement = Arrangement.spacedBy(TelemetryCardSpacing),
     ) {
         TelemetryMetricCard(
-            title = bitrateTitle,
+            title = bitrateTitle.asString(),
             value = bitrateValue,
-            caption = bitrateCaption,
+            caption = bitrateCaption.asString(),
             modifier = Modifier.weight(1f),
         )
         TelemetryMetricCard(
-            title = "DELIVERY",
-            value = deliveryValue,
-            caption = deliveryCaption,
+            title = stringResource(I18nRes.string.player_audio_details_delivery),
+            value = deliveryValue.asString(),
+            caption = deliveryCaption.asString(),
             modifier = Modifier.weight(1f),
         )
     }
@@ -313,13 +323,13 @@ internal fun OutputLevelMeterCard(
     val peakFraction = maxOf(leftCount, rightCount).toDouble() / METER_DOT_COUNT.toDouble()
     val peakReadout =
         if (!isPlaying) {
-            "IDLE"
+            stringResource(I18nRes.string.player_audio_details_meter_idle)
         } else {
             val dbTenths =
                 ((METER_DB_BASE + peakFraction * METER_DB_RANGE) * TENTHS_FACTOR).roundToInt()
             val whole = dbTenths / TENTHS_FACTOR
             val frac = abs(dbTenths % TENTHS_FACTOR)
-            "$whole.$frac dBFS PEAK"
+            stringResource(I18nRes.string.player_audio_details_meter_peak, "$whole.$frac")
         }
 
     Surface(
@@ -336,7 +346,9 @@ internal fun OutputLevelMeterCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AudioSectionCaption(text = "OUTPUT LEVEL")
+                AudioSectionCaption(
+                    text = stringResource(I18nRes.string.player_audio_details_output_level),
+                )
                 Text(
                     text = peakReadout,
                     style = MaterialTheme.typography.labelSmall,
@@ -409,7 +421,7 @@ internal fun FileSpecSection(
 ) {
     Column(modifier = modifier) {
         AudioSectionCaption(
-            text = "FILE",
+            text = stringResource(I18nRes.string.player_audio_details_file),
             modifier = Modifier.padding(bottom = SignalRowBottomPadding),
         )
         specs.forEachIndexed { index, spec ->
@@ -418,13 +430,13 @@ internal fun FileSpecSection(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = spec.label,
+                    text = spec.label.asString(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                 )
                 Text(
-                    text = spec.value,
+                    text = spec.value.asString(),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,

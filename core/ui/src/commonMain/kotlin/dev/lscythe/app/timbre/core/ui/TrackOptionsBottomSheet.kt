@@ -35,7 +35,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
@@ -55,7 +54,25 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.asString
+import dev.lscythe.app.timbre.core.i18n.common_track_option_add_to_queue
+import dev.lscythe.app.timbre.core.i18n.common_track_option_download
+import dev.lscythe.app.timbre.core.i18n.common_track_option_go_to_album
+import dev.lscythe.app.timbre.core.i18n.common_track_option_go_to_artist
+import dev.lscythe.app.timbre.core.i18n.common_track_option_pin_to_speed_dial
+import dev.lscythe.app.timbre.core.i18n.common_track_option_pinned_to_speed_dial
+import dev.lscythe.app.timbre.core.i18n.common_track_option_play_next
+import dev.lscythe.app.timbre.core.i18n.common_track_option_playlist
+import dev.lscythe.app.timbre.core.i18n.common_track_option_radio_badge
+import dev.lscythe.app.timbre.core.i18n.common_track_option_remove_from_playlist
+import dev.lscythe.app.timbre.core.i18n.common_track_option_save_to_library
+import dev.lscythe.app.timbre.core.i18n.common_track_option_saved_to_library
+import dev.lscythe.app.timbre.core.i18n.common_track_option_share
+import dev.lscythe.app.timbre.core.i18n.common_track_option_start_mix
 import dev.lscythe.app.timbre.core.resources.icons.AddToQueue
 import dev.lscythe.app.timbre.core.resources.icons.Album
 import dev.lscythe.app.timbre.core.resources.icons.Artist
@@ -72,6 +89,8 @@ import dev.lscythe.app.timbre.core.resources.icons.Share
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import dev.lscythe.app.timbre.core.resources.icons.Trash
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 private const val TRACK_OPTIONS_ARTWORK_DECODE_PX = 160
 private const val LOCAL_SOURCE_ID_VALUE = "builtin.local"
@@ -108,9 +127,9 @@ data class TrackOptionsConfig(
 @Immutable
 private data class TrackOptionRowModel(
     val action: TrackOptionAction,
-    val label: String,
+    val labelRes: StringResource,
     val icon: ImageVector,
-    val trailing: String? = null,
+    val trailing: UiText? = null,
     val isAccent: Boolean = false,
     val isDestructive: Boolean = false,
 )
@@ -129,7 +148,7 @@ fun TrackMoreVertButton(
                 .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
+        PixelIcon(
             imageVector = TimbreIcons.MoreVertical,
             contentDescription = contentDescription,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -253,19 +272,19 @@ private fun TrackOptionsSpeedDialRow(onSelectAction: (TrackOptionAction) -> Unit
     ) {
         TrackSpeedDialCard(
             icon = TimbreIcons.PlayNext,
-            label = "PLAY NEXT",
+            label = stringResource(I18nRes.string.common_track_option_play_next),
             onClick = { onSelectAction(TrackOptionAction.PLAY_NEXT) },
             modifier = Modifier.weight(1f),
         )
         TrackSpeedDialCard(
             icon = TimbreIcons.FolderPlus,
-            label = "PLAYLIST",
+            label = stringResource(I18nRes.string.common_track_option_playlist),
             onClick = { onSelectAction(TrackOptionAction.SAVE_TO_PLAYLIST) },
             modifier = Modifier.weight(1f),
         )
         TrackSpeedDialCard(
             icon = TimbreIcons.Share,
-            label = "SHARE",
+            label = stringResource(I18nRes.string.common_track_option_share),
             onClick = { onSelectAction(TrackOptionAction.SHARE) },
             modifier = Modifier.weight(1f),
         )
@@ -291,7 +310,7 @@ private fun TrackSpeedDialCard(
             verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Icon(
+            PixelIcon(
                 imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
@@ -345,16 +364,16 @@ private fun TrackOptionItemRow(
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
+            PixelIcon(
                 imageVector = row.icon,
                 contentDescription = null,
                 tint = iconTint,
                 modifier = Modifier.size(19.dp),
             )
         }
-        val trailingText = row.trailing?.takeIf(String::isNotBlank)
+        val trailingText = row.trailing?.asString()?.takeIf(String::isNotBlank)
         Text(
-            text = row.label,
+            text = stringResource(row.labelRes),
             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
             color = titleColor,
             maxLines = 1,
@@ -390,23 +409,28 @@ private fun buildPlaybackAndLibraryRows(track: TrackUi): List<TrackOptionRowMode
         add(
             TrackOptionRowModel(
                 action = TrackOptionAction.START_MIX,
-                label = "Start mix",
+                labelRes = I18nRes.string.common_track_option_start_mix,
                 icon = TimbreIcons.Radio,
-                trailing = "RADIO",
+                trailing = UiText.Resource(I18nRes.string.common_track_option_radio_badge),
                 isAccent = true,
             ),
         )
         add(
             TrackOptionRowModel(
                 action = TrackOptionAction.ADD_TO_QUEUE,
-                label = "Add to queue",
+                labelRes = I18nRes.string.common_track_option_add_to_queue,
                 icon = TimbreIcons.AddToQueue,
             ),
         )
         add(
             TrackOptionRowModel(
                 action = TrackOptionAction.TOGGLE_SAVE_TO_LIBRARY,
-                label = if (track.isFavorite) "Saved to library" else "Save to library",
+                labelRes =
+                    if (track.isFavorite) {
+                        I18nRes.string.common_track_option_saved_to_library
+                    } else {
+                        I18nRes.string.common_track_option_save_to_library
+                    },
                 icon = if (track.isFavorite) TimbreIcons.HeartFilled else TimbreIcons.Heart,
                 isAccent = track.isFavorite,
             ),
@@ -415,7 +439,7 @@ private fun buildPlaybackAndLibraryRows(track: TrackUi): List<TrackOptionRowMode
             add(
                 TrackOptionRowModel(
                     action = TrackOptionAction.DOWNLOAD,
-                    label = "Download",
+                    labelRes = I18nRes.string.common_track_option_download,
                     icon = TimbreIcons.Download,
                 ),
             )
@@ -431,9 +455,9 @@ private fun buildNavigationAndExtraRows(
         add(
             TrackOptionRowModel(
                 action = TrackOptionAction.GO_TO_ALBUM,
-                label = "Go to album",
+                labelRes = I18nRes.string.common_track_option_go_to_album,
                 icon = TimbreIcons.Album,
-                trailing = track.albumTitle?.uppercase(),
+                trailing = track.albumTitle?.uppercase()?.let(UiText::Dynamic),
             ),
         )
     }
@@ -441,19 +465,24 @@ private fun buildNavigationAndExtraRows(
         add(
             TrackOptionRowModel(
                 action = TrackOptionAction.GO_TO_ARTIST,
-                label = "Go to artist",
+                labelRes = I18nRes.string.common_track_option_go_to_artist,
                 icon = TimbreIcons.Artist,
-                trailing = track.artistDisplayName.uppercase(),
+                trailing = UiText.Dynamic(track.artistDisplayName.uppercase()),
             ),
         )
     }
     val pinIcon =
         if (config.isPinnedToSpeedDial) TimbreIcons.BookmarkFilled else TimbreIcons.Bookmark
-    val pinLabel = if (config.isPinnedToSpeedDial) "Pinned to speed dial" else "Pin to speed dial"
+    val pinLabelRes =
+        if (config.isPinnedToSpeedDial) {
+            I18nRes.string.common_track_option_pinned_to_speed_dial
+        } else {
+            I18nRes.string.common_track_option_pin_to_speed_dial
+        }
     add(
         TrackOptionRowModel(
             action = TrackOptionAction.PIN_TO_SPEED_DIAL,
-            label = pinLabel,
+            labelRes = pinLabelRes,
             icon = pinIcon,
             isAccent = config.isPinnedToSpeedDial,
         ),
@@ -462,7 +491,7 @@ private fun buildNavigationAndExtraRows(
         add(
             TrackOptionRowModel(
                 action = TrackOptionAction.REMOVE_FROM_PLAYLIST,
-                label = "Remove from playlist",
+                labelRes = I18nRes.string.common_track_option_remove_from_playlist,
                 icon = TimbreIcons.Trash,
                 isDestructive = true,
             ),

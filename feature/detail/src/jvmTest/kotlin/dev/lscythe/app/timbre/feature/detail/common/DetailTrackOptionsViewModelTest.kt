@@ -28,6 +28,16 @@ import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.common.AppError
 import dev.lscythe.app.timbre.core.database.JvmDatabaseDriverFactory
 import dev.lscythe.app.timbre.core.database.createTimbreDatabase
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.detail_message_added_to_queue_track
+import dev.lscythe.app.timbre.core.i18n.detail_message_already_in_playlists
+import dev.lscythe.app.timbre.core.i18n.detail_message_pinned_to_speed_dial
+import dev.lscythe.app.timbre.core.i18n.detail_message_playing_next_track
+import dev.lscythe.app.timbre.core.i18n.detail_message_playing_track
+import dev.lscythe.app.timbre.core.i18n.detail_message_saved_to_liked
+import dev.lscythe.app.timbre.core.i18n.detail_message_saved_to_playlists
+import dev.lscythe.app.timbre.core.i18n.detail_message_unpinned_from_speed_dial
 import dev.lscythe.app.timbre.core.model.AudioDeviceCapabilities
 import dev.lscythe.app.timbre.core.model.PlaylistId
 import dev.lscythe.app.timbre.core.preferences.TimbreSettings
@@ -72,7 +82,6 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class DetailTrackOptionsViewModelTest :
     BehaviorSpec({
         Given("a synced library with nothing playing") {
@@ -88,9 +97,18 @@ class DetailTrackOptionsViewModelTest :
 
                         harness.messages shouldContainExactly
                             listOf(
-                                "Playing Harbour Lights",
-                                "Added to queue: Night Ferry",
-                                "Playing next: Night Ferry",
+                                UiText.Resource(
+                                    I18nRes.string.detail_message_playing_track,
+                                    "Harbour Lights",
+                                ),
+                                UiText.Resource(
+                                    I18nRes.string.detail_message_added_to_queue_track,
+                                    "Night Ferry",
+                                ),
+                                UiText.Resource(
+                                    I18nRes.string.detail_message_playing_next_track,
+                                    "Night Ferry",
+                                ),
                             )
                     }
                 }
@@ -109,7 +127,16 @@ class DetailTrackOptionsViewModelTest :
                         harness.viewModel.uiState.value.pinnedTrackIds shouldBe emptySet()
 
                         harness.messages shouldContainExactly
-                            listOf("Pinned Harbour Lights to speed dial", "Unpinned Harbour Lights")
+                            listOf(
+                                UiText.Resource(
+                                    I18nRes.string.detail_message_pinned_to_speed_dial,
+                                    "Harbour Lights",
+                                ),
+                                UiText.Resource(
+                                    I18nRes.string.detail_message_unpinned_from_speed_dial,
+                                    "Harbour Lights",
+                                ),
+                            )
                     }
                 }
             }
@@ -126,7 +153,16 @@ class DetailTrackOptionsViewModelTest :
                         harness.save(first, listOf(morning, evening))
 
                         harness.messages shouldContainExactly
-                            listOf("Saved to 2 playlists", "Already in selected playlists")
+                            listOf(
+                                UiText.Plural(
+                                    res = I18nRes.plurals.detail_message_saved_to_playlists,
+                                    quantity = 2,
+                                    2,
+                                ),
+                                UiText.Resource(
+                                    I18nRes.string.detail_message_already_in_playlists,
+                                ),
+                            )
                     }
                 }
             }
@@ -139,7 +175,8 @@ class DetailTrackOptionsViewModelTest :
 
                         harness.select(TrackOptionAction.TOGGLE_SAVE_TO_LIBRARY, first)
 
-                        harness.messages shouldContainExactly listOf("Saved to liked songs")
+                        harness.messages shouldContainExactly
+                            listOf(UiText.Resource(I18nRes.string.detail_message_saved_to_liked))
                     }
                 }
             }
@@ -153,7 +190,7 @@ private class TrackOptionsTestHarness(
     private val playlistRepository: PlaylistRepository,
     val viewModel: DetailTrackOptionsViewModel,
 ) {
-    val messages = mutableListOf<String>()
+    val messages = mutableListOf<UiText>()
 
     suspend fun syncedTracks(): Pair<TrackUi, TrackUi> {
         libraryRepository.syncSource(DetailDefaultLocalSourceId)
@@ -193,7 +230,6 @@ private class TrackOptionsTestHarness(
 
 private const val SETTLE_ROUNDS = 5
 
-@OptIn(ExperimentalCoroutinesApi::class)
 private fun TestScope.createTrackOptionsHarness(): TrackOptionsTestHarness {
     val dispatchers = TrackOptionsTestDispatchers(StandardTestDispatcher(testScheduler))
     val database = createTimbreDatabase(JvmDatabaseDriverFactory.inMemory())

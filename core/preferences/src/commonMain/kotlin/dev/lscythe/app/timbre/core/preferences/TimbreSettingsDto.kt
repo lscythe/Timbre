@@ -38,6 +38,7 @@ internal data class AudioQualitySettingsDto(
 internal data class TimbreSettingsDto(
     val audioQuality: AudioQualitySettingsDto = AudioQualitySettingsDto(),
     val themeMode: String = ThemeMode.SYSTEM.name,
+    val appLanguage: String = AppLanguage.SYSTEM.name,
     val isDynamicColorEnabled: Boolean = true,
     val activeSduiTemplateId: String? = null,
     val streamInfoBadgeTemplate: String = TimbreSettings.DEFAULT_STREAM_INFO_BADGE_TEMPLATE,
@@ -61,6 +62,8 @@ internal fun TimbreSettingsDto.toDomain(): TimbreSettings =
                 providerOrder = audioQuality.providerOrder.map(::SourceId),
             ),
         themeMode = ThemeMode.entries.firstOrNull { it.name == themeMode } ?: ThemeMode.SYSTEM,
+        appLanguage =
+            AppLanguage.entries.firstOrNull { it.name == appLanguage } ?: AppLanguage.SYSTEM,
         isDynamicColorEnabled = isDynamicColorEnabled,
         activeSduiTemplateId = activeSduiTemplateId,
         streamInfoBadgeTemplate = streamInfoBadgeTemplate,
@@ -82,6 +85,7 @@ internal fun TimbreSettings.toDto(): TimbreSettingsDto =
                 providerOrder = audioQuality.providerOrder.map(SourceId::value),
             ),
         themeMode = themeMode.name,
+        appLanguage = appLanguage.name,
         isDynamicColorEnabled = isDynamicColorEnabled,
         activeSduiTemplateId = activeSduiTemplateId,
         streamInfoBadgeTemplate = streamInfoBadgeTemplate,

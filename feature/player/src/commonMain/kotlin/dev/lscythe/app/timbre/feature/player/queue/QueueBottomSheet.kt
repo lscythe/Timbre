@@ -38,6 +38,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.asString
+import dev.lscythe.app.timbre.core.i18n.player_queue_empty
+import dev.lscythe.app.timbre.core.i18n.player_queue_now_playing
+import dev.lscythe.app.timbre.core.i18n.player_queue_title
 import dev.lscythe.app.timbre.core.ui.PixelSheetDragHandle
 import dev.lscythe.app.timbre.core.ui.TrackScrollJank
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
@@ -45,6 +51,7 @@ import dev.lscythe.app.timbre.feature.player.QueueTrackUi
 import dev.lscythe.app.timbre.feature.player.audiodetails.AudioSectionCaption
 import dev.lscythe.app.timbre.feature.player.nowplaying.SheetTitleHeader
 import kotlinx.collections.immutable.ImmutableList
+import org.jetbrains.compose.resources.stringResource
 
 private const val SECTION_HEADER_CONTENT_TYPE = "queue_section_header"
 private const val NOW_PLAYING_CONTENT_TYPE = "queue_now_playing"
@@ -65,7 +72,7 @@ private val QueueBottomPadding = 28.dp
 fun QueueBottomSheet(
     currentTrack: TrackUi?,
     isPlaying: Boolean,
-    nextFromHeaderLabel: String,
+    nextFromHeaderLabel: UiText,
     upcomingQueueItems: ImmutableList<QueueTrackUi>,
     isAutoplayEnabled: Boolean,
     selectedAutoplayMood: AutoplayMood,
@@ -94,7 +101,7 @@ fun QueueBottomSheet(
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             SheetTitleHeader(
-                title = "UP NEXT",
+                title = stringResource(I18nRes.string.player_queue_title),
                 modifier =
                     Modifier.fillMaxWidth()
                         .padding(
@@ -142,7 +149,7 @@ fun QueueBottomSheet(
 private fun QueueSectionsList(
     currentTrack: TrackUi?,
     isPlaying: Boolean,
-    nextFromHeaderLabel: String,
+    nextFromHeaderLabel: UiText,
     upcomingQueueItems: ImmutableList<QueueTrackUi>,
     selectedAutoplayMood: AutoplayMood,
     autoplayTracks: ImmutableList<AutoplayTrackUi>,
@@ -188,7 +195,7 @@ private fun LazyListScope.nowPlayingSection(
 ) {
     item(key = "now_playing_header", contentType = SECTION_HEADER_CONTENT_TYPE) {
         AudioSectionCaption(
-            text = "NOW PLAYING",
+            text = stringResource(I18nRes.string.player_queue_now_playing),
             modifier =
                 Modifier.fillMaxWidth()
                     .padding(
@@ -208,7 +215,7 @@ private fun LazyListScope.nowPlayingSection(
 }
 
 private fun LazyListScope.upcomingQueueSection(
-    headerLabel: String,
+    headerLabel: UiText,
     items: List<QueueTrackUi>,
     reorderState: QueueDragReorderState,
     onQueueAction: (QueueSheetAction) -> Unit,
@@ -216,7 +223,7 @@ private fun LazyListScope.upcomingQueueSection(
     if (items.isEmpty()) return
     item(key = "upcoming_header", contentType = SECTION_HEADER_CONTENT_TYPE) {
         AudioSectionCaption(
-            text = headerLabel,
+            text = headerLabel.asString(),
             modifier =
                 Modifier.fillMaxWidth()
                     .padding(
@@ -283,7 +290,7 @@ private fun QueueEmptyPlaceholder(modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = "Queue is empty",
+            text = stringResource(I18nRes.string.player_queue_empty),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

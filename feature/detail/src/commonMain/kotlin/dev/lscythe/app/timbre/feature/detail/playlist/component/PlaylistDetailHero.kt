@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -57,7 +56,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.asString
+import dev.lscythe.app.timbre.core.i18n.detail_action_play
+import dev.lscythe.app.timbre.core.i18n.detail_cd_add_songs
+import dev.lscythe.app.timbre.core.i18n.detail_cd_download_playlist
+import dev.lscythe.app.timbre.core.i18n.detail_cd_edit_playlist
+import dev.lscythe.app.timbre.core.i18n.detail_cd_more_playlist_options
+import dev.lscythe.app.timbre.core.i18n.detail_cd_play_item
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_search_placeholder
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.navigation.sharedPlaylistArtwork
 import dev.lscythe.app.timbre.core.resources.icons.Download
@@ -73,6 +82,7 @@ import dev.lscythe.app.timbre.feature.detail.common.rememberDetailCollapsingTool
 import dev.lscythe.app.timbre.feature.detail.playlist.PlaylistDetailAction
 import dev.lscythe.app.timbre.feature.detail.playlist.PlaylistDetailScreenActions
 import dev.lscythe.app.timbre.feature.detail.playlist.PlaylistDetailUiState
+import org.jetbrains.compose.resources.stringResource
 
 private const val PLAYLIST_HERO_DECODE_PX = 384
 private const val PLAYLIST_COLLAPSED_DECODE_PX = 128
@@ -182,7 +192,7 @@ internal fun PlaylistCollapsingToolbar(
             DetailExpandingSearchTopBarRow(
                 isSearchOpen = isSearchOpen,
                 query = searchQuery,
-                placeholder = "Search this playlist",
+                placeholder = stringResource(I18nRes.string.detail_playlist_search_placeholder),
                 onQueryChange = onSearchQueryChange,
                 onOpenSearch = onOpenSearch,
                 onCloseSearch = onCloseSearch,
@@ -257,6 +267,7 @@ private fun PlaylistHeroMetadataColumn(
     uiState: PlaylistDetailUiState,
     modifier: Modifier = Modifier,
 ) {
+    val resolvedHeroMetaLine = uiState.heroMetaLine.asString()
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -272,7 +283,7 @@ private fun PlaylistHeroMetadataColumn(
                         .background(MaterialTheme.colorScheme.primary),
             )
             Text(
-                text = uiState.eyebrowLabel,
+                text = uiState.eyebrowLabel.asString(),
                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.3.sp),
                 color = PlaylistHeroMutedText,
                 maxLines = 1,
@@ -287,9 +298,9 @@ private fun PlaylistHeroMetadataColumn(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        if (uiState.heroMetaLine.isNotEmpty()) {
+        if (resolvedHeroMetaLine.isNotEmpty()) {
             Text(
-                text = uiState.heroMetaLine,
+                text = resolvedHeroMetaLine,
                 style =
                     MaterialTheme.typography.labelSmall.copy(
                         letterSpacing = 0.9.sp,
@@ -329,13 +340,13 @@ private fun PlaylistHeroActionRow(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
             ) {
-                Icon(
+                PixelIcon(
                     imageVector = TimbreIcons.PlayFilled,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
                 )
                 Text(
-                    text = "PLAY",
+                    text = stringResource(I18nRes.string.detail_action_play),
                     style =
                         MaterialTheme.typography.labelLarge.copy(
                             fontWeight = FontWeight.Bold,
@@ -348,24 +359,24 @@ private fun PlaylistHeroActionRow(
 
         PlaylistActionCircleButton(
             icon = TimbreIcons.Plus,
-            contentDescription = "Add songs",
+            contentDescription = stringResource(I18nRes.string.detail_cd_add_songs),
             onClick = onAddSongs,
         )
         PlaylistActionCircleButton(
             icon = TimbreIcons.Edit,
-            contentDescription = "Edit playlist",
+            contentDescription = stringResource(I18nRes.string.detail_cd_edit_playlist),
             onClick = onEditPlaylist,
         )
         if (isDownloadVisible) {
             PlaylistActionCircleButton(
                 icon = TimbreIcons.Download,
-                contentDescription = "Download playlist",
+                contentDescription = stringResource(I18nRes.string.detail_cd_download_playlist),
                 onClick = onDownload,
             )
         }
         PlaylistActionCircleButton(
             icon = TimbreIcons.MoreHorizontal,
-            contentDescription = "More playlist options",
+            contentDescription = stringResource(I18nRes.string.detail_cd_more_playlist_options),
             onClick = onOpenOptions,
         )
     }
@@ -385,7 +396,7 @@ private fun PlaylistActionCircleButton(
         modifier = Modifier.size(PlaylistActionCircleSize),
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(
+            PixelIcon(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 modifier = Modifier.size(19.dp),
@@ -435,7 +446,7 @@ private fun PlaylistCollapsedToolbarContent(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = uiState.collapsedSubtitle,
+                text = uiState.collapsedSubtitle.asString(),
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                 color = PlaylistHeroMutedText,
                 maxLines = 1,
@@ -450,9 +461,10 @@ private fun PlaylistCollapsedToolbarContent(
             modifier = Modifier.size(PlaylistToolbarCircleSize),
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(
+                PixelIcon(
                     imageVector = TimbreIcons.PlayFilled,
-                    contentDescription = "Play ${uiState.name}",
+                    contentDescription =
+                        stringResource(I18nRes.string.detail_cd_play_item, uiState.name),
                     modifier = Modifier.size(20.dp).offset(x = PlaylistPlayOpticalOffsetX),
                 )
             }

@@ -20,6 +20,8 @@ package dev.lscythe.app.timbre.feature.detail.artist.component
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +41,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -56,6 +59,16 @@ import dev.lscythe.app.timbre.core.designsystem.shape.ExpressiveShapeRole
 import dev.lscythe.app.timbre.core.designsystem.shape.expressiveGlyphTileColorsFor
 import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveShape
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.asString
+import dev.lscythe.app.timbre.core.i18n.detail_action_see_all_chevron
+import dev.lscythe.app.timbre.core.i18n.detail_artist_empty_discography
+import dev.lscythe.app.timbre.core.i18n.detail_artist_empty_popular
+import dev.lscythe.app.timbre.core.i18n.detail_artist_latest_release
+import dev.lscythe.app.timbre.core.i18n.detail_artist_section_discography
+import dev.lscythe.app.timbre.core.i18n.detail_artist_section_popular
+import dev.lscythe.app.timbre.core.i18n.detail_cd_more_options_for_track
+import dev.lscythe.app.timbre.core.i18n.detail_cd_play_item
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
@@ -67,8 +80,10 @@ import dev.lscythe.app.timbre.core.ui.TrackMoreVertButton
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import dev.lscythe.app.timbre.feature.detail.artist.ArtistPopularTrackUi
 import dev.lscythe.app.timbre.feature.detail.artist.DiscographyFilter
+import dev.lscythe.app.timbre.feature.detail.artist.labelRes
 import dev.lscythe.app.timbre.feature.detail.common.ArtistReleaseUi
 import kotlinx.collections.immutable.ImmutableList
+import org.jetbrains.compose.resources.stringResource
 
 private const val LATEST_RELEASE_DECODE_PX = 256
 private const val DISCOGRAPHY_DECODE_PX = 384
@@ -92,7 +107,7 @@ internal fun ArtistPopularSection(
 ) {
     Column(modifier = modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
         ArtistSectionHeaderRow(
-            title = "Popular",
+            title = stringResource(I18nRes.string.detail_artist_section_popular),
             showSeeAll = showSeeAll,
             onSeeAll = onSeeAllSongs,
         )
@@ -100,7 +115,7 @@ internal fun ArtistPopularSection(
 
         if (tracks.isEmpty()) {
             Text(
-                text = "No songs in your library for this artist yet.",
+                text = stringResource(I18nRes.string.detail_artist_empty_popular),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -144,7 +159,7 @@ private fun ArtistSectionHeaderRow(
         )
         if (showSeeAll) {
             Text(
-                text = "SEE ALL  ›",
+                text = stringResource(I18nRes.string.detail_action_see_all_chevron),
                 style =
                     MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
@@ -206,7 +221,7 @@ private fun PopularTrackRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = item.albumSubtitle,
+                text = item.albumSubtitle.asString(),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -231,7 +246,11 @@ private fun PopularTrackRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             TrackMoreVertButton(
-                contentDescription = "More options for ${item.track.title}",
+                contentDescription =
+                    stringResource(
+                        I18nRes.string.detail_cd_more_options_for_track,
+                        item.track.title,
+                    ),
                 onClick = onMoreClick,
             )
         }
@@ -299,7 +318,7 @@ private fun LatestReleaseMetaColumn(
                         .background(MaterialTheme.colorScheme.primary),
             )
             Text(
-                text = "LATEST RELEASE",
+                text = stringResource(I18nRes.string.detail_artist_latest_release),
                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
                 color = DarkCardMutedText,
             )
@@ -312,7 +331,7 @@ private fun LatestReleaseMetaColumn(
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            text = release.metaLine,
+            text = release.metaLine.asString(),
             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
             color = DarkCardMutedText,
             maxLines = 1,
@@ -335,7 +354,7 @@ internal fun ArtistDiscographySection(
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         ArtistSectionHeaderRow(
-            title = "Discography",
+            title = stringResource(I18nRes.string.detail_artist_section_discography),
             showSeeAll = showSeeAll,
             onSeeAll = onSeeAllAlbums,
             modifier = Modifier.padding(horizontal = 20.dp),
@@ -348,7 +367,7 @@ internal fun ArtistDiscographySection(
         ) {
             items(items = DiscographyFilter.entries, key = { filter -> filter.name }) { filter ->
                 DiscographyFilterPill(
-                    label = filter.label,
+                    label = stringResource(filter.labelRes()),
                     isSelected = filter == selectedFilter,
                     onClick = { onSelectFilter(filter) },
                 )
@@ -359,7 +378,7 @@ internal fun ArtistDiscographySection(
 
         if (releases.isEmpty()) {
             Text(
-                text = "No releases match this filter.",
+                text = stringResource(I18nRes.string.detail_artist_empty_discography),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 20.dp),
@@ -437,9 +456,17 @@ private fun DiscographyReleaseCard(
             expressiveGlyphTileColorsFor(seed = release.title, isDarkTheme = isDark)
         }
 
+    val interactionSource = remember { MutableInteractionSource() }
+
     Column(
         modifier =
-            Modifier.width(DiscographyTileSize).clickable(role = Role.Button, onClick = onClick),
+            Modifier.width(DiscographyTileSize)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onClick,
+                ),
     ) {
         Box(modifier = Modifier.size(DiscographyTileSize)) {
             TimbreArtwork(
@@ -459,10 +486,13 @@ private fun DiscographyReleaseCard(
                         .sharedAlbumArtwork(
                             albumId = release.id.value,
                             host = sharedTransitionHost,
-                        ),
+                        )
+                        .clip(shape)
+                        .indication(interactionSource = interactionSource, indication = ripple()),
             )
             AlbumQuickPlayButton(
-                contentDescription = "Play ${release.title}",
+                contentDescription =
+                    stringResource(I18nRes.string.detail_cd_play_item, release.title),
                 onClick = onQuickPlay,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp),
             )
@@ -477,7 +507,7 @@ private fun DiscographyReleaseCard(
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
-            text = release.metaLine,
+            text = release.metaLine.asString(),
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,

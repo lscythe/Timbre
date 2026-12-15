@@ -21,6 +21,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import dev.lscythe.app.timbre.core.designsystem.component.TimbreOptionRow
 import dev.lscythe.app.timbre.core.designsystem.shape.ExpressiveShapeRole
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.common_track_option_add_to_queue
+import dev.lscythe.app.timbre.core.i18n.common_track_option_go_to_artist
+import dev.lscythe.app.timbre.core.i18n.common_track_option_start_mix
+import dev.lscythe.app.timbre.core.i18n.detail_album_option_mix_badge
+import dev.lscythe.app.timbre.core.i18n.detail_album_option_view_credits
+import dev.lscythe.app.timbre.core.i18n.detail_option_add_to_playlist
+import dev.lscythe.app.timbre.core.i18n.detail_option_play_next
+import dev.lscythe.app.timbre.core.i18n.detail_option_share
+import dev.lscythe.app.timbre.core.i18n.detail_option_shuffle_play
 import dev.lscythe.app.timbre.core.resources.icons.AddToQueue
 import dev.lscythe.app.timbre.core.resources.icons.Artist
 import dev.lscythe.app.timbre.core.resources.icons.FolderPlus
@@ -35,11 +45,14 @@ import dev.lscythe.app.timbre.core.ui.TimbreOptionsSheetSummary
 import dev.lscythe.app.timbre.feature.detail.album.AlbumDetailAction
 import dev.lscythe.app.timbre.feature.detail.album.AlbumDetailUiState
 import dev.lscythe.app.timbre.feature.detail.common.component.ExpressiveSummaryArtwork
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 private data class AlbumOptionItem(
     val icon: ImageVector,
-    val label: String,
-    val trailingBadge: String? = null,
+    val labelRes: StringResource,
+    val trailingBadgeRes: StringResource? = null,
+    val trailingBadgeDynamic: String? = null,
     val isAccentIcon: Boolean = false,
     val onSelect: () -> Unit,
 )
@@ -77,8 +90,9 @@ internal fun AlbumOptionsBottomSheet(
         options.forEach { item ->
             TimbreOptionRow(
                 icon = item.icon,
-                label = item.label,
-                trailingText = item.trailingBadge,
+                label = stringResource(item.labelRes),
+                trailingText =
+                    item.trailingBadgeRes?.let { stringResource(it) } ?: item.trailingBadgeDynamic,
                 isAccentIcon = item.isAccentIcon,
                 onClick = {
                     onDismiss()
@@ -103,24 +117,24 @@ private fun buildAlbumPlaybackOptionItems(
     listOf(
         AlbumOptionItem(
             icon = TimbreIcons.Shuffle,
-            label = "Shuffle play",
+            labelRes = I18nRes.string.detail_option_shuffle_play,
             onSelect = { onAction(AlbumDetailAction.ShuffleAll) },
         ),
         AlbumOptionItem(
             icon = TimbreIcons.Radio,
-            label = "Start mix",
-            trailingBadge = "FROM THIS ALBUM",
+            labelRes = I18nRes.string.common_track_option_start_mix,
+            trailingBadgeRes = I18nRes.string.detail_album_option_mix_badge,
             isAccentIcon = true,
             onSelect = { onAction(AlbumDetailAction.StartAlbumMix) },
         ),
         AlbumOptionItem(
             icon = TimbreIcons.PlayNext,
-            label = "Play next",
+            labelRes = I18nRes.string.detail_option_play_next,
             onSelect = { onAction(AlbumDetailAction.PlayNext) },
         ),
         AlbumOptionItem(
             icon = TimbreIcons.AddToQueue,
-            label = "Add to queue",
+            labelRes = I18nRes.string.common_track_option_add_to_queue,
             onSelect = { onAction(AlbumDetailAction.AddToQueue) },
         ),
     )
@@ -133,21 +147,21 @@ private fun buildAlbumLibraryOptionItems(
     add(
         AlbumOptionItem(
             icon = TimbreIcons.FolderPlus,
-            label = "Add to playlist",
+            labelRes = I18nRes.string.detail_option_add_to_playlist,
             onSelect = { onAction(AlbumDetailAction.AddToPlaylist) },
         ),
     )
     add(
         AlbumOptionItem(
             icon = TimbreIcons.Share,
-            label = "Share",
+            labelRes = I18nRes.string.detail_option_share,
             onSelect = { onAction(AlbumDetailAction.ShareAlbum) },
         ),
     )
     add(
         AlbumOptionItem(
             icon = TimbreIcons.InfoBox,
-            label = "View credits",
+            labelRes = I18nRes.string.detail_album_option_view_credits,
             onSelect = { onAction(AlbumDetailAction.ViewCredits) },
         ),
     )
@@ -155,8 +169,8 @@ private fun buildAlbumLibraryOptionItems(
         add(
             AlbumOptionItem(
                 icon = TimbreIcons.Artist,
-                label = "Go to artist",
-                trailingBadge = artistName.uppercase(),
+                labelRes = I18nRes.string.common_track_option_go_to_artist,
+                trailingBadgeDynamic = artistName.uppercase(),
                 onSelect = onOpenArtist,
             ),
         )

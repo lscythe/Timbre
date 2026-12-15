@@ -35,12 +35,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.library_action_add_folder
+import dev.lscythe.app.timbre.core.i18n.library_action_scan
+import dev.lscythe.app.timbre.core.i18n.library_action_scanning
+import dev.lscythe.app.timbre.core.i18n.library_empty_body_desktop
+import dev.lscythe.app.timbre.core.i18n.library_empty_body_device
+import dev.lscythe.app.timbre.core.i18n.library_empty_title
+import dev.lscythe.app.timbre.core.i18n.library_permission_action
+import dev.lscythe.app.timbre.core.i18n.library_permission_body
+import dev.lscythe.app.timbre.core.i18n.library_permission_title
 import kotlinx.collections.immutable.ImmutableList
+import org.jetbrains.compose.resources.stringResource
 
 private const val FOLDER_CONTENT_TYPE = "folder"
-internal const val ADD_FOLDER_LABEL = "Add folder"
-internal const val SCAN_LIBRARY_LABEL = "Scan library"
-internal const val SCANNING_LABEL = "Scanning"
 private val FoldersHorizontalPadding = 16.dp
 
 @Composable
@@ -79,18 +87,18 @@ internal fun LibraryPermissionState(
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
     ) {
         Text(
-            text = "Audio access needed",
+            text = stringResource(I18nRes.string.library_permission_title),
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
         )
         Text(
-            text = "Allow Timbre to read audio files on this device so it can index your library.",
+            text = stringResource(I18nRes.string.library_permission_body),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
         Button(onClick = onGrantPermission, shape = CircleShape) {
-            Text("Grant permission")
+            Text(stringResource(I18nRes.string.library_permission_action))
         }
     }
 }
@@ -109,18 +117,20 @@ internal fun LibraryEmptyState(
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
     ) {
         Text(
-            text = "Your library is empty",
+            text = stringResource(I18nRes.string.library_empty_title),
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
         )
         Text(
             text =
                 scanError
-                    ?: if (onPickFolder != null) {
-                        "Choose a music folder or scan your default Music directory."
-                    } else {
-                        "Scan your device to index local audio files into Timbre."
-                    },
+                    ?: stringResource(
+                        if (onPickFolder != null) {
+                            I18nRes.string.library_empty_body_desktop
+                        } else {
+                            I18nRes.string.library_empty_body_device
+                        },
+                    ),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -128,7 +138,7 @@ internal fun LibraryEmptyState(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (onPickFolder != null) {
                 OutlinedButton(onClick = onPickFolder, shape = CircleShape) {
-                    Text(ADD_FOLDER_LABEL)
+                    Text(stringResource(I18nRes.string.library_action_add_folder))
                 }
             }
             Button(
@@ -136,7 +146,15 @@ internal fun LibraryEmptyState(
                 enabled = !isScanning,
                 shape = CircleShape,
             ) {
-                Text(if (isScanning) SCANNING_LABEL else SCAN_LIBRARY_LABEL)
+                Text(
+                    stringResource(
+                        if (isScanning) {
+                            I18nRes.string.library_action_scanning
+                        } else {
+                            I18nRes.string.library_action_scan
+                        },
+                    ),
+                )
             }
         }
     }

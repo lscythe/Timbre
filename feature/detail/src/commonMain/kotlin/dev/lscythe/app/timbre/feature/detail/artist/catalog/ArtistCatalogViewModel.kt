@@ -24,6 +24,11 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.lscythe.app.timbre.core.common.AppDispatchers
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.detail_message_downloads_coming_soon
+import dev.lscythe.app.timbre.core.i18n.detail_message_no_matching_songs_to_play
+import dev.lscythe.app.timbre.core.i18n.detail_message_no_playable_songs_release
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.ArtistId
 import dev.lscythe.app.timbre.core.model.PlaybackOrigin
@@ -205,7 +210,8 @@ internal constructor(
             is ArtistCatalogAction.SelectDiscographyFilter ->
                 discographyFilterState.value = action.filter
             is ArtistCatalogAction.SelectAlbumSort -> albumSortState.value = action.sortOrder
-            ArtistCatalogAction.DownloadAllSongs -> sendMessage("Offline downloads coming soon")
+            ArtistCatalogAction.DownloadAllSongs ->
+                sendMessage(UiText.Resource(I18nRes.string.detail_message_downloads_coming_soon))
         }
     }
 
@@ -215,7 +221,7 @@ internal constructor(
     ) {
         val tracks = visibleDomainSongs.value
         if (tracks.isEmpty()) {
-            sendMessage("No matching songs to play")
+            sendMessage(UiText.Resource(I18nRes.string.detail_message_no_matching_songs_to_play))
             return
         }
         val queue = if (isShuffled) tracks.shuffled() else tracks
@@ -243,7 +249,7 @@ internal constructor(
                         .thenBy { track -> track.title.lowercase() },
                 )
         if (tracks.isEmpty()) {
-            sendMessage("No playable songs in this release")
+            sendMessage(UiText.Resource(I18nRes.string.detail_message_no_playable_songs_release))
             return
         }
         val title =
@@ -256,7 +262,7 @@ internal constructor(
         )
     }
 
-    private fun sendMessage(message: String) {
+    private fun sendMessage(message: UiText) {
         activeScope.launch(dispatchers.default) {
             effectChannel.send(ArtistCatalogEffect.ShowMessage(message))
         }

@@ -18,6 +18,13 @@
 package dev.lscythe.app.timbre.feature.detail.artist.catalog
 
 import androidx.compose.runtime.Immutable
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.detail_sort_by_album
+import dev.lscythe.app.timbre.core.i18n.detail_sort_newest
+import dev.lscythe.app.timbre.core.i18n.detail_sort_oldest
+import dev.lscythe.app.timbre.core.i18n.detail_sort_popular
+import dev.lscythe.app.timbre.core.i18n.detail_sort_title_az
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.ArtistId
 import dev.lscythe.app.timbre.core.model.TrackId
@@ -26,26 +33,42 @@ import dev.lscythe.app.timbre.feature.detail.artist.DiscographyFilter
 import dev.lscythe.app.timbre.feature.detail.common.ArtistReleaseUi
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import org.jetbrains.compose.resources.StringResource
 
-enum class ArtistSongSortOrder(val label: String) {
-    POPULAR("POPULAR"),
-    TITLE_AZ("A–Z"),
-    NEWEST("NEWEST"),
-    BY_ALBUM("BY ALBUM"),
+enum class ArtistSongSortOrder {
+    POPULAR,
+    TITLE_AZ,
+    NEWEST,
+    BY_ALBUM,
 }
 
-enum class ArtistAlbumSortOrder(val label: String) {
-    NEWEST("NEWEST"),
-    OLDEST("OLDEST"),
-    TITLE_AZ("A–Z"),
+fun ArtistSongSortOrder.labelRes(): StringResource =
+    when (this) {
+        ArtistSongSortOrder.POPULAR -> I18nRes.string.detail_sort_popular
+        ArtistSongSortOrder.TITLE_AZ -> I18nRes.string.detail_sort_title_az
+        ArtistSongSortOrder.NEWEST -> I18nRes.string.detail_sort_newest
+        ArtistSongSortOrder.BY_ALBUM -> I18nRes.string.detail_sort_by_album
+    }
+
+enum class ArtistAlbumSortOrder {
+    NEWEST,
+    OLDEST,
+    TITLE_AZ,
 }
+
+fun ArtistAlbumSortOrder.labelRes(): StringResource =
+    when (this) {
+        ArtistAlbumSortOrder.NEWEST -> I18nRes.string.detail_sort_newest
+        ArtistAlbumSortOrder.OLDEST -> I18nRes.string.detail_sort_oldest
+        ArtistAlbumSortOrder.TITLE_AZ -> I18nRes.string.detail_sort_title_az
+    }
 
 @Immutable
 data class ArtistCatalogSongUi(
     val rank: Int,
     val track: TrackUi,
-    val albumSubtitle: String,
-    val albumGroupHeader: String?,
+    val albumSubtitle: UiText,
+    val albumGroupHeader: UiText?,
     val formattedPlayCount: String?,
     val isLocalTrack: Boolean,
 )
@@ -55,8 +78,8 @@ data class ArtistCatalogUiState(
     val artistId: ArtistId = ArtistId(""),
     val artistName: String = "",
     val artworkUri: String? = null,
-    val songsMetaLine: String = "",
-    val albumsMetaLine: String = "",
+    val songsMetaLine: UiText = UiText.Dynamic(""),
+    val albumsMetaLine: UiText = UiText.Dynamic(""),
     val totalSongCount: Int = 0,
     val likedSongCount: Int = 0,
     val totalReleaseCount: Int = 0,
@@ -77,7 +100,7 @@ data class ArtistCatalogUiState(
 )
 
 sealed interface ArtistCatalogEffect {
-    data class ShowMessage(val message: String) : ArtistCatalogEffect
+    data class ShowMessage(val message: UiText) : ArtistCatalogEffect
 }
 
 sealed interface ArtistCatalogAction {

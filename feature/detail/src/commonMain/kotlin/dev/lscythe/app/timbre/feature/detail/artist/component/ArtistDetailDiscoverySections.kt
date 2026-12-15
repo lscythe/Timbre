@@ -21,6 +21,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -43,6 +45,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,6 +67,20 @@ import dev.lscythe.app.timbre.core.designsystem.shape.ExpressiveShapeRole
 import dev.lscythe.app.timbre.core.designsystem.shape.expressiveGlyphTileColorsFor
 import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveShape
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.asString
+import dev.lscythe.app.timbre.core.i18n.detail_action_read_more
+import dev.lscythe.app.timbre.core.i18n.detail_action_show_less
+import dev.lscythe.app.timbre.core.i18n.detail_artist_bio_about
+import dev.lscythe.app.timbre.core.i18n.detail_artist_genre_map_eyebrow
+import dev.lscythe.app.timbre.core.i18n.detail_artist_genre_map_open
+import dev.lscythe.app.timbre.core.i18n.detail_artist_section_biography
+import dev.lscythe.app.timbre.core.i18n.detail_artist_section_fans_also_like
+import dev.lscythe.app.timbre.core.i18n.detail_stat_plays
+import dev.lscythe.app.timbre.core.i18n.detail_stat_releases
+import dev.lscythe.app.timbre.core.i18n.detail_stat_songs
+import dev.lscythe.app.timbre.core.i18n.detail_stat_years
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.navigation.sharedArtistArtwork
 import dev.lscythe.app.timbre.core.ui.GlyphPalette
@@ -74,6 +91,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlinx.collections.immutable.ImmutableList
+import org.jetbrains.compose.resources.stringResource
 
 private const val RELATED_ARTIST_DECODE_PX = 256
 
@@ -98,13 +116,14 @@ private val BiographyCardRadius = 24.dp
 @Composable
 internal fun ArtistGenreMapCard(
     artistName: String,
-    clusterLabel: String,
+    clusterLabel: UiText,
     onOpenMap: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val isDark = LocalTimbreDarkTheme.current
     val cardBorder = if (isDark) BorderStroke(1.dp, Color(0x1AFFFFFF)) else null
     val primaryColor = MaterialTheme.colorScheme.primary
+    val resolvedClusterLabel = clusterLabel.asString()
     val seedHash = remember(artistName, clusterLabel) { "$artistName:$clusterLabel".hashCode() }
 
     Surface(
@@ -124,12 +143,12 @@ internal fun ArtistGenreMapCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = "ON THE GENRE MAP",
+                    text = stringResource(I18nRes.string.detail_artist_genre_map_eyebrow),
                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
                     color = GenreMapMutedText,
                 )
                 Text(
-                    text = "OPEN MAP ›",
+                    text = stringResource(I18nRes.string.detail_artist_genre_map_open),
                     style =
                         MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
@@ -171,7 +190,7 @@ internal fun ArtistGenreMapCard(
                 )
 
                 Text(
-                    text = clusterLabel,
+                    text = resolvedClusterLabel,
                     style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp),
                     color = Color(0xCCFFFFFF),
                     maxLines = 1,
@@ -253,7 +272,7 @@ internal fun ArtistFansAlsoLikeSection(
 
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
-            text = "Fans also like",
+            text = stringResource(I18nRes.string.detail_artist_section_fans_also_like),
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(horizontal = 20.dp),
@@ -288,9 +307,17 @@ private fun RelatedArtistTile(
             expressiveGlyphTileColorsFor(seed = artist.name, isDarkTheme = isDark)
         }
 
+    val interactionSource = remember { MutableInteractionSource() }
+
     Column(
         modifier =
-            Modifier.width(RelatedArtistSize).clickable(role = Role.Button, onClick = onClick),
+            Modifier.width(RelatedArtistSize)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onClick,
+                ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         TimbreArtwork(
@@ -307,7 +334,9 @@ private fun RelatedArtistTile(
                 ),
             modifier =
                 Modifier.size(RelatedArtistSize)
-                    .sharedArtistArtwork(artistId = artist.id.value, host = sharedTransitionHost),
+                    .sharedArtistArtwork(artistId = artist.id.value, host = sharedTransitionHost)
+                    .clip(shape)
+                    .indication(interactionSource = interactionSource, indication = ripple()),
         )
         Spacer(modifier = Modifier.height(10.dp))
         Text(
@@ -332,7 +361,7 @@ internal fun ArtistBiographySection(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            text = "Biography",
+            text = stringResource(I18nRes.string.detail_artist_section_biography),
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.onSurface,
         )
@@ -369,7 +398,7 @@ private fun ArtistBiographyCard(
         ) {
             BiographyEyebrow(artistName = artistName)
             BiographyBodyCopy(
-                summaryText = biography.summaryText,
+                summaryText = biography.summaryText.asString(),
                 isExpanded = isExpanded,
                 onToggleExpand = { isExpanded = !isExpanded },
             )
@@ -379,7 +408,7 @@ private fun ArtistBiographyCard(
             )
             BiographyStatsRow(biography = biography)
             Text(
-                text = biography.sourceCaption,
+                text = biography.sourceCaption.asString(),
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
             )
@@ -398,7 +427,7 @@ private fun BiographyEyebrow(artistName: String) {
                 Modifier.size(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
         )
         Text(
-            text = "ABOUT · ${artistName.uppercase()}",
+            text = stringResource(I18nRes.string.detail_artist_bio_about, artistName.uppercase()),
             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -423,7 +452,14 @@ private fun BiographyBodyCopy(
         )
         if (summaryText.length >= BIO_EXPAND_MIN_CHARS) {
             Text(
-                text = if (isExpanded) "SHOW LESS" else "READ MORE",
+                text =
+                    stringResource(
+                        if (isExpanded) {
+                            I18nRes.string.detail_action_show_less
+                        } else {
+                            I18nRes.string.detail_action_read_more
+                        },
+                    ),
                 style =
                     MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
@@ -445,10 +481,23 @@ private fun BiographyStatsRow(biography: ArtistBiographyUi) {
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        BiographyStatColumn(label = "SONGS", value = biography.songCount.toString())
-        BiographyStatColumn(label = "RELEASES", value = biography.albumCount.toString())
         BiographyStatColumn(
-            label = if (biography.activeYearsLabel != null) "YEARS" else "PLAYS",
+            label = stringResource(I18nRes.string.detail_stat_songs),
+            value = biography.songCount.toString(),
+        )
+        BiographyStatColumn(
+            label = stringResource(I18nRes.string.detail_stat_releases),
+            value = biography.albumCount.toString(),
+        )
+        BiographyStatColumn(
+            label =
+                stringResource(
+                    if (biography.activeYearsLabel != null) {
+                        I18nRes.string.detail_stat_years
+                    } else {
+                        I18nRes.string.detail_stat_plays
+                    },
+                ),
             value = biography.activeYearsLabel ?: biography.totalPlays.toString(),
         )
     }

@@ -39,7 +39,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -63,6 +62,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.detail_cd_drag_to_reorder
+import dev.lscythe.app.timbre.core.i18n.detail_cd_more_options_for_track
+import dev.lscythe.app.timbre.core.i18n.detail_filter_all
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_action_add_songs
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_empty_body
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_empty_filter
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_empty_title
+import dev.lscythe.app.timbre.core.i18n.detail_section_songs
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.resources.icons.DragHandle
 import dev.lscythe.app.timbre.core.resources.icons.Plus
@@ -71,8 +80,10 @@ import dev.lscythe.app.timbre.core.ui.TrackMoreVertButton
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import dev.lscythe.app.timbre.feature.detail.playlist.PlaylistSortOrder
 import dev.lscythe.app.timbre.feature.detail.playlist.PlaylistTrackRowUi
+import dev.lscythe.app.timbre.feature.detail.playlist.labelRes
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
+import org.jetbrains.compose.resources.stringResource
 
 private val SectionHorizontalPadding = 20.dp
 private val FilterPillDotSize = 6.dp
@@ -92,7 +103,7 @@ internal fun PlaylistSubgenreFilterRow(
     ) {
         item(key = "subgenre_all") {
             PlaylistFilterChip(
-                label = "ALL",
+                label = stringResource(I18nRes.string.detail_filter_all),
                 isSelected = selectedSubgenre == null,
                 onClick = { onSelectSubgenre(null) },
             )
@@ -161,12 +172,12 @@ internal fun PlaylistSongsHeaderRow(
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
-            text = "Songs",
+            text = stringResource(I18nRes.string.detail_section_songs),
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
-            text = sortOrder.label,
+            text = stringResource(sortOrder.labelRes()),
             style =
                 MaterialTheme.typography.labelSmall.copy(
                     fontWeight = FontWeight.Medium,
@@ -205,7 +216,7 @@ internal fun PlaylistTracklistSection(
 
         if (tracks.isEmpty()) {
             Text(
-                text = "No songs match this filter.",
+                text = stringResource(I18nRes.string.detail_playlist_empty_filter),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 12.dp),
@@ -375,7 +386,8 @@ private fun PlaylistTrackRow(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         TrackMoreVertButton(
-            contentDescription = "More options for ${row.track.title}",
+            contentDescription =
+                stringResource(I18nRes.string.detail_cd_more_options_for_track, row.track.title),
             onClick = onMoreClick,
         )
     }
@@ -402,9 +414,9 @@ private fun PlaylistDragHandleIcon(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
+        PixelIcon(
             imageVector = TimbreIcons.DragHandle,
-            contentDescription = "Drag to reorder",
+            contentDescription = stringResource(I18nRes.string.detail_cd_drag_to_reorder),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(18.dp),
         )
@@ -424,12 +436,12 @@ private fun PlaylistEmptyTracksCard(onAddSongs: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
-                text = "NO SONGS YET",
+                text = stringResource(I18nRes.string.detail_playlist_empty_title),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                text = "Add tracks from your library to start building this playlist.",
+                text = stringResource(I18nRes.string.detail_playlist_empty_body),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -443,14 +455,14 @@ private fun PlaylistEmptyTracksCard(onAddSongs: () -> Unit) {
                         contentColor = MaterialTheme.colorScheme.surface,
                     ),
             ) {
-                Icon(
+                PixelIcon(
                     imageVector = TimbreIcons.Plus,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "ADD SONGS",
+                    text = stringResource(I18nRes.string.detail_playlist_action_add_songs),
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                 )
             }

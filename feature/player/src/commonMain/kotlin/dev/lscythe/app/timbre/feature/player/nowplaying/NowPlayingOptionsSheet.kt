@@ -28,6 +28,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.lscythe.app.timbre.core.designsystem.component.TimbreOptionRow
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.common_track_option_download
+import dev.lscythe.app.timbre.core.i18n.common_track_option_go_to_album
+import dev.lscythe.app.timbre.core.i18n.common_track_option_go_to_artist
+import dev.lscythe.app.timbre.core.i18n.common_track_option_pin_to_speed_dial
+import dev.lscythe.app.timbre.core.i18n.player_option_audio_details
+import dev.lscythe.app.timbre.core.i18n.player_option_save_to_playlist
+import dev.lscythe.app.timbre.core.i18n.player_option_share
+import dev.lscythe.app.timbre.core.i18n.player_option_view_song_credits
+import dev.lscythe.app.timbre.core.i18n.player_options_title
 import dev.lscythe.app.timbre.core.resources.icons.Album
 import dev.lscythe.app.timbre.core.resources.icons.Artist
 import dev.lscythe.app.timbre.core.resources.icons.AudioWaveform
@@ -42,6 +52,8 @@ import dev.lscythe.app.timbre.core.ui.TimbreOptionsSheet
 import dev.lscythe.app.timbre.core.ui.TimbreOptionsSheetSummary
 import dev.lscythe.app.timbre.core.ui.model.AudioStreamUi
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 private val TrackSummaryArtworkSize = 48.dp
 
@@ -77,7 +89,7 @@ internal fun NowPlayingOptionsSheet(
             )
         }
     TimbreOptionsSheet(
-        title = "OPTIONS",
+        title = stringResource(I18nRes.string.player_options_title),
         onDismiss = onDismiss,
         modifier = modifier,
         summary = {
@@ -98,7 +110,7 @@ internal fun NowPlayingOptionsSheet(
         options.forEach { item ->
             TimbreOptionRow(
                 icon = item.icon,
-                label = item.label,
+                label = stringResource(item.labelRes),
                 trailingText = item.trailingText,
                 onClick = { onAction(item.action) },
             )
@@ -123,7 +135,7 @@ internal fun SheetTitleHeader(
 
 private data class OptionRowItem(
     val action: NowPlayingOptionAction,
-    val label: String,
+    val labelRes: StringResource,
     val icon: ImageVector,
     val trailingText: String? = null,
 )
@@ -137,41 +149,49 @@ private fun buildOptionItems(
     listOfNotNull(
         OptionRowItem(
             NowPlayingOptionAction.SAVE_TO_PLAYLIST,
-            "Save to playlist",
+            I18nRes.string.player_option_save_to_playlist,
             TimbreIcons.FolderPlus,
         ),
-        OptionRowItem(NowPlayingOptionAction.SHARE, "Share", TimbreIcons.Share),
+        OptionRowItem(
+            NowPlayingOptionAction.SHARE,
+            I18nRes.string.player_option_share,
+            TimbreIcons.Share,
+        ),
         if (isDownloadVisible) {
-            OptionRowItem(NowPlayingOptionAction.DOWNLOAD, "Download", TimbreIcons.Download)
+            OptionRowItem(
+                NowPlayingOptionAction.DOWNLOAD,
+                I18nRes.string.common_track_option_download,
+                TimbreIcons.Download,
+            )
         } else {
             null
         },
         OptionRowItem(
             NowPlayingOptionAction.GO_TO_ALBUM,
-            "Go to album",
+            I18nRes.string.common_track_option_go_to_album,
             TimbreIcons.Album,
             albumTitle?.uppercase(),
         ),
         OptionRowItem(
             NowPlayingOptionAction.GO_TO_ARTIST,
-            "Go to artist",
+            I18nRes.string.common_track_option_go_to_artist,
             TimbreIcons.Artist,
             artistDisplayName.uppercase(),
         ),
         OptionRowItem(
             NowPlayingOptionAction.VIEW_SONG_CREDITS,
-            "View song credits",
+            I18nRes.string.player_option_view_song_credits,
             TimbreIcons.InfoBox,
         ),
         OptionRowItem(
             NowPlayingOptionAction.AUDIO_DETAILS,
-            "Audio details",
+            I18nRes.string.player_option_audio_details,
             TimbreIcons.AudioWaveform,
             streamSummary?.uppercase(),
         ),
         OptionRowItem(
             NowPlayingOptionAction.PIN_TO_SPEED_DIAL,
-            "Pin to speed dial",
+            I18nRes.string.common_track_option_pin_to_speed_dial,
             TimbreIcons.Bookmark,
         ),
     )

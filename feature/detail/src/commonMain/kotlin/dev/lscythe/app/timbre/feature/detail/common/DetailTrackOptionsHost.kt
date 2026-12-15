@@ -19,6 +19,7 @@ package dev.lscythe.app.timbre.feature.detail.common
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.ArtistId
 import dev.lscythe.app.timbre.core.model.TrackId
@@ -31,7 +32,7 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 internal fun DetailTrackOptionsHost(
     selectedTrack: TrackUi?,
     onDismiss: () -> Unit,
-    onShowMessage: (String) -> Unit,
+    onShowMessage: (UiText) -> Unit,
     onOpenAlbum: ((AlbumId) -> Unit)? = null,
     onOpenArtist: ((ArtistId) -> Unit)? = null,
     onRemoveFromPlaylist: ((TrackId) -> Unit)? = null,

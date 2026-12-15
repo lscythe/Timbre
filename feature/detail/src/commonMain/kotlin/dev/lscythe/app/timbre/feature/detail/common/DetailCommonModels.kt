@@ -18,23 +18,35 @@
 package dev.lscythe.app.timbre.feature.detail.common
 
 import androidx.compose.runtime.Immutable
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.detail_release_kind_album
+import dev.lscythe.app.timbre.core.i18n.detail_release_kind_ep
+import dev.lscythe.app.timbre.core.i18n.detail_release_kind_single
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.SourceId
+import org.jetbrains.compose.resources.StringResource
 
 private const val SINGLE_TRACK_LIMIT = 3
 private const val EP_TRACK_LIMIT = 5
-private const val THOUSANDS_GROUP_SIZE = 3
 private const val COMPACT_THOUSAND = 1_000
 private const val COMPACT_MILLION = 1_000_000
 private const val COMPACT_TENTHS_SCALE = 10
 
 val DetailDefaultLocalSourceId: SourceId = SourceId("builtin.local")
 
-enum class ArtistReleaseKind(val label: String) {
-    ALBUM("ALBUM"),
-    EP("EP"),
-    SINGLE("SINGLE"),
+enum class ArtistReleaseKind {
+    ALBUM,
+    EP,
+    SINGLE,
 }
+
+fun ArtistReleaseKind.labelRes(): StringResource =
+    when (this) {
+        ArtistReleaseKind.ALBUM -> I18nRes.string.detail_release_kind_album
+        ArtistReleaseKind.EP -> I18nRes.string.detail_release_kind_ep
+        ArtistReleaseKind.SINGLE -> I18nRes.string.detail_release_kind_single
+    }
 
 @Immutable
 data class ArtistReleaseUi(
@@ -44,7 +56,7 @@ data class ArtistReleaseUi(
     val releaseYear: Int?,
     val trackCount: Int,
     val artworkUri: String?,
-    val metaLine: String,
+    val metaLine: UiText,
 )
 
 internal fun classifyDetailReleaseKind(trackCount: Int): ArtistReleaseKind =
@@ -66,26 +78,4 @@ private fun formatScaledCount(count: Int, unit: Int, suffix: String): String {
     val whole = scaled / COMPACT_TENTHS_SCALE
     val tenths = scaled % COMPACT_TENTHS_SCALE
     return if (tenths == 0L) "$whole$suffix" else "$whole.$tenths$suffix"
-}
-
-internal fun formatDetailCountLabel(
-    count: Int,
-    singular: String,
-    plural: String,
-): String {
-    val noun = if (count == 1) singular else plural
-    return "${formatGroupedInt(count)} $noun"
-}
-
-private fun formatGroupedInt(value: Int): String {
-    val digits = value.toString()
-    if (digits.length <= THOUSANDS_GROUP_SIZE) return digits
-    return buildString {
-        digits.forEachIndexed { index, ch ->
-            if (index > 0 && (digits.length - index) % THOUSANDS_GROUP_SIZE == 0) {
-                append(',')
-            }
-            append(ch)
-        }
-    }
 }

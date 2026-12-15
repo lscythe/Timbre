@@ -44,12 +44,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.lscythe.app.timbre.core.designsystem.glyph.GlyphPattern
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.asString
+import dev.lscythe.app.timbre.core.i18n.player_empty_subtitle
+import dev.lscythe.app.timbre.core.i18n.player_empty_title
 import dev.lscythe.app.timbre.core.model.RepeatMode
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import dev.lscythe.app.timbre.feature.player.NowPlayingArtworkMode
 import dev.lscythe.app.timbre.feature.player.PlayerUiState
 import dev.lscythe.app.timbre.feature.player.components.DotMatrixSeekBarSection
 import dev.lscythe.app.timbre.feature.player.miniplayer.PlayerSheetMorphBridge
+import org.jetbrains.compose.resources.stringResource
 
 private val PlayerContentMaxWidth = 480.dp
 private val PlayerHorizontalPadding = 24.dp
@@ -148,8 +153,8 @@ internal fun NowPlayingScreenContent(
     ) {
         Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             NowPlayingHeaderBar(
-                originLabel = uiState.playbackOrigin.headerLabel,
-                originContentDescription = uiState.playbackOrigin.contentDescription,
+                originLabel = uiState.playbackOrigin.headerLabelText.asString(),
+                originContentDescription = uiState.playbackOrigin.contentDescriptionText.asString(),
                 onOpenOrigin = onOpenPlaybackOrigin,
                 onNavigateBack = onNavigateBack,
                 onOpenOptions = onOpenOptions,
@@ -310,12 +315,12 @@ private fun NowPlayingEmptyState(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(EmptyStateSpacing, Alignment.CenterVertically),
     ) {
         Text(
-            text = "Nothing playing",
+            text = stringResource(I18nRes.string.player_empty_title),
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
         )
         Text(
-            text = "Pick a track from your library to start playback.",
+            text = stringResource(I18nRes.string.player_empty_subtitle),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,17 +49,25 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.common_action_back
+import dev.lscythe.app.timbre.core.i18n.player_cd_add_to_favorites
+import dev.lscythe.app.timbre.core.i18n.player_cd_more_options
+import dev.lscythe.app.timbre.core.i18n.player_cd_remove_from_favorites
 import dev.lscythe.app.timbre.core.resources.icons.ChevronDown
 import dev.lscythe.app.timbre.core.resources.icons.Heart
 import dev.lscythe.app.timbre.core.resources.icons.HeartFilled
 import dev.lscythe.app.timbre.core.resources.icons.MoreHorizontal
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import dev.lscythe.app.timbre.feature.player.NowPlayingArtworkMode
+import dev.lscythe.app.timbre.feature.player.labelRes
+import org.jetbrains.compose.resources.stringResource
 
 private const val DISABLED_MODE_ALPHA = 0.42f
 private const val FAVORITE_ACTIVE_CONTAINER_ALPHA = 0.14f
-private const val MARQUEE_INITIAL_DELAY_MS = 1_500
-private const val MARQUEE_REPEAT_DELAY_MS = 2_000
+internal const val MARQUEE_INITIAL_DELAY_MS = 1_500
+internal const val MARQUEE_REPEAT_DELAY_MS = 2_000
 private val MarqueeVelocity = 36.dp
 private val HeaderHorizontalPadding = 20.dp
 private val HeaderTopPadding = 12.dp
@@ -101,7 +108,7 @@ internal fun NowPlayingHeaderBar(
     ) {
         OutlinedCircleIconButton(
             icon = TimbreIcons.ChevronDown,
-            contentDescription = "Back",
+            contentDescription = stringResource(I18nRes.string.common_action_back),
             onClick = onNavigateBack,
         )
 
@@ -137,7 +144,7 @@ internal fun NowPlayingHeaderBar(
 
         OutlinedCircleIconButton(
             icon = TimbreIcons.MoreHorizontal,
-            contentDescription = "More options",
+            contentDescription = stringResource(I18nRes.string.player_cd_more_options),
             onClick = onOpenOptions,
         )
     }
@@ -188,6 +195,8 @@ private fun ArtworkModePill(
             MaterialTheme.colorScheme.onSurfaceVariant
         }
 
+    val modeLabel = stringResource(mode.labelRes())
+
     Surface(
         shape = CircleShape,
         color = backgroundColor,
@@ -198,7 +207,7 @@ private fun ArtworkModePill(
                 .alpha(if (isEnabled) 1f else DISABLED_MODE_ALPHA)
                 .semantics {
                     selected = isSelected
-                    contentDescription = mode.label
+                    contentDescription = modeLabel
                 }
                 .clickable(
                     enabled = isEnabled,
@@ -207,7 +216,7 @@ private fun ArtworkModePill(
                 ),
     ) {
         Text(
-            text = mode.label,
+            text = modeLabel,
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
             modifier =
                 Modifier.padding(
@@ -336,7 +345,14 @@ private fun FavoriteCircleButton(
     val colors = MaterialTheme.colorScheme
     OutlinedCircleIconButton(
         icon = if (isFavorite) TimbreIcons.HeartFilled else TimbreIcons.Heart,
-        contentDescription = if (isFavorite) "Remove from favorites" else "Add to favorites",
+        contentDescription =
+            stringResource(
+                if (isFavorite) {
+                    I18nRes.string.player_cd_remove_from_favorites
+                } else {
+                    I18nRes.string.player_cd_add_to_favorites
+                },
+            ),
         iconTint = if (isFavorite) colors.primary else colors.onSurface,
         containerColor =
             if (isFavorite) {
@@ -368,7 +384,7 @@ private fun OutlinedCircleIconButton(
         modifier = modifier.size(CircleActionButtonSize),
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(
+            PixelIcon(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 tint = iconTint,

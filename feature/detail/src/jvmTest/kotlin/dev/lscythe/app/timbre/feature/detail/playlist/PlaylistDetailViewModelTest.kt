@@ -29,6 +29,9 @@ import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.common.AppError
 import dev.lscythe.app.timbre.core.database.JvmDatabaseDriverFactory
 import dev.lscythe.app.timbre.core.database.createTimbreDatabase
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.detail_song_count_upper
 import dev.lscythe.app.timbre.core.model.AudioDeviceCapabilities
 import dev.lscythe.app.timbre.core.model.PlaybackOrigin
 import dev.lscythe.app.timbre.core.preferences.TimbreSettings
@@ -58,7 +61,7 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -107,8 +110,11 @@ class PlaylistDetailViewModelTest :
 
                         val state = harness.viewModel.uiState.value
                         state.name shouldBe "Wall of Fuzz"
-                        state.heroMetaLine shouldContain "ROCK › SHOEGAZE"
-                        state.heroMetaLine shouldContain "3 SONGS"
+                        val heroMetaParts =
+                            state.heroMetaLine.shouldBeInstanceOf<UiText.Joined>().parts
+                        heroMetaParts shouldContain UiText.Dynamic("ROCK › SHOEGAZE")
+                        heroMetaParts[1].shouldBeInstanceOf<UiText.Joined>().parts shouldContain
+                            UiText.Plural(I18nRes.plurals.detail_song_count_upper, 3, 3)
                         state.tracks.map { it.track.title } shouldContainExactly
                             listOf("Undertow", "Slow Bloom", "Lanterns")
                         state.availableSubgenres shouldContain "SHOEGAZE"
@@ -161,8 +167,9 @@ class PlaylistDetailViewModelTest :
                             ),
                         )
                         harness.settle { it.name == "Wall of Fuzz II" }
-                        harness.viewModel.uiState.value.heroMetaLine shouldContain
-                            "INDIE › DREAM POP"
+                        harness.viewModel.uiState.value.heroMetaLine
+                            .shouldBeInstanceOf<UiText.Joined>()
+                            .parts shouldContain UiText.Dynamic("INDIE › DREAM POP")
                     }
                 }
             }
@@ -255,7 +262,6 @@ class PlaylistDetailViewModelTest :
         }
     })
 
-@OptIn(ExperimentalCoroutinesApi::class)
 private fun TestScope.createPlaylistHarness(): PlaylistDetailTestHarness {
     val dispatcher = StandardTestDispatcher(testScheduler)
     val dispatchers = PlaylistTestDispatchers(dispatcher)

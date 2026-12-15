@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 Lscythe
+
+     This program is free software: you can redistribute it and/or modify
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation, either version 3 of the License, or
+     (at your option) any later version.
+
+     This program is distributed in the hope that it will be useful,
+     but WITHOUT ANY WARRANTY; without even the implied warranty of
+     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+     GNU General Public License for more details.
+
+     You should have received a copy of the GNU General Public License
+     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+-->
+<resources>
+    <string name="app_name">Timbre</string>
+
+    <string name="common_action_cancel">Cancel</string>
+    <string name="common_action_save">Save</string>
+    <string name="common_action_close">Close</string>
+    <string name="common_action_back">Back</string>
+    <string name="common_action_retry">Retry</string>
+    <string name="common_action_see_all">See all</string>
+
+    <string name="common_nav_home">Home</string>
+    <string name="common_nav_discover">Discover</string>
+    <string name="common_nav_library">Library</string>
+    <string name="common_nav_settings">Settings</string>
+    <string name="common_placeholder_home_subtitle">Recent listening and quick resumes</string>
+    <string name="common_placeholder_discover_subtitle">Radio, genre exploration, and Local Rewind</string>
+
+    <plurals name="common_song_count">
+        <item quantity="one">%1$d song</item>
+        <item quantity="other">%1$d songs</item>
+    </plurals>
+    <plurals name="common_album_count">
+        <item quantity="one">%1$d album</item>
+        <item quantity="other">%1$d albums</item>
+    </plurals>
+    <plurals name="common_playlist_count">
+        <item quantity="one">%1$d playlist</item>
+        <item quantity="other">%1$d playlists</item>
+    </plurals>
+    <plurals name="common_track_count">
+        <item quantity="one">%1$d track</item>
+        <item quantity="other">%1$d tracks</item>
+    </plurals>
+    <plurals name="common_subgenre_count">
+        <item quantity="one">%1$d subgenre</item>
+        <item quantity="other">%1$d subgenres</item>
+    </plurals>
+
+    <string name="common_cd_drag_handle">Drag handle</string>
+    <string name="common_cd_clear_search">Clear search</string>
+    <string name="common_cd_already_in_playlist">Already in playlist</string>
+    <string name="common_cd_selected">Selected</string>
+    <string name="common_character_counter">%1$d/%2$d</string>
+
+    <string name="common_track_option_play_next">PLAY NEXT</string>
+    <string name="common_track_option_playlist">PLAYLIST</string>
+    <string name="common_track_option_share">SHARE</string>
+    <string name="common_track_option_start_mix">Start mix</string>
+    <string name="common_track_option_radio_badge">RADIO</string>
+    <string name="common_track_option_add_to_queue">Add to queue</string>
+    <string name="common_track_option_save_to_library">Save to library</string>
+    <string name="common_track_option_saved_to_library">Saved to library</string>
+    <string name="common_track_option_download">Download</string>
+    <string name="common_track_option_go_to_album">Go to album</string>
+    <string name="common_track_option_go_to_artist">Go to artist</string>
+    <string name="common_track_option_pin_to_speed_dial">Pin to speed dial</string>
+    <string name="common_track_option_pinned_to_speed_dial">Pinned to speed dial</string>
+    <string name="common_track_option_remove_from_playlist">Remove from playlist</string>
+
+    <string name="common_playlist_new_title">NEW PLAYLIST</string>
+    <string name="common_playlist_edit_title">EDIT PLAYLIST</string>
+    <string name="common_playlist_action_create">CREATE</string>
+    <string name="common_playlist_action_save">SAVE</string>
+    <string name="common_playlist_field_name">NAME</string>
+    <string name="common_playlist_name_placeholder">LATE BUS HOME</string>
+    <string name="common_playlist_name_helper">YOU CAN RENAME IT LATER</string>
+    <string name="common_playlist_field_description_optional">DESCRIPTION · OPTIONAL</string>
+    <string name="common_playlist_description_placeholder">For the ride after midnight</string>
+    <string name="common_playlist_field_shape">SHAPE</string>
+    <string name="common_playlist_field_pattern">PATTERN</string>
+    <string name="common_playlist_field_colour">COLOUR</string>
+    <string name="common_playlist_pin_to_home_title">Pin to Home</string>
+    <string name="common_playlist_pin_to_home_subtitle">Shows in Jump back in</string>
+
+    <string name="common_playlist_shape_cookie_6">6-sided cookie</string>
+    <string name="common_playlist_shape_cookie_9">9-sided cookie</string>
+    <string name="common_playlist_shape_ghostish">Ghost-ish</string>
+    <string name="common_playlist_shape_cookie_12">12-sided cookie</string>
+    <string name="common_playlist_shape_sunny">Sunny</string>
+    <string name="common_playlist_shape_pixel_circle">Pixel circle</string>
+    <string name="common_playlist_shape_arch">Arch</string>
+    <string name="common_playlist_shape_square">Square</string>
+
+    <string name="common_playlist_pattern_rings">RINGS</string>
+    <string name="common_playlist_pattern_grid">GRID</string>
+    <string name="common_playlist_pattern_spiral">SPIRAL</string>
+    <string name="common_playlist_pattern_halftone">HALFTONE</string>
+    <string name="common_playlist_pattern_eq">EQ</string>
+
+    <string name="common_playlist_color_obsidian">Obsidian</string>
+    <string name="common_playlist_color_crimson">Crimson</string>
+    <string name="common_playlist_color_navy">Midnight navy</string>
+    <string name="common_playlist_color_stone">Warm stone</string>
+    <string name="common_playlist_color_blush">Blush</string>
+    <string name="common_playlist_color_paper">Paper white</string>
+
+    <string name="common_playlist_save_eyebrow">SAVE TO PLAYLIST</string>
+    <string name="common_playlist_already_has_song">Already has this song</string>
+    <string name="common_playlist_pick_cta">PICK A PLAYLIST</string>
+    <plurals name="common_playlist_save_to_count">
+        <item quantity="one">SAVE TO %1$d PLAYLIST</item>
+        <item quantity="other">SAVE TO %1$d PLAYLISTS</item>
+    </plurals>
+    <string name="common_playlist_recent_first">RECENT FIRST</string>
+    <string name="common_playlist_empty_search">No matching playlists yet</string>
+    <string name="common_playlist_search_placeholder">Find a playlist</string>
+    <string name="common_playlist_create_new_title">New playlist</string>
+    <string name="common_playlist_create_new_subtitle">Made here, saved on this phone</string>
+
+    <string name="common_genre_other">OTHER</string>
+    <string name="common_subgenre_general">GENERAL</string>
+
+    <string name="common_quality_auto">Auto</string>
+    <string name="common_quality_low">Low</string>
+    <string name="common_quality_medium">Medium</string>
+    <string name="common_quality_high">High</string>
+    <string name="common_quality_lossless">Lossless</string>
+    <string name="common_quality_hi_res_lossless">Hi-Res Lossless</string>
+    <string name="common_quality_dolby_atmos">Dolby Atmos</string>
+
+    <string name="common_artwork_style_cover">COVER</string>
+    <string name="common_artwork_style_dots">DOTS</string>
+
+    <string name="common_origin_playlist">PLAYLIST · %1$s</string>
+    <string name="common_origin_album">ALBUM · %1$s</string>
+    <string name="common_origin_artist">ARTIST · %1$s</string>
+    <string name="common_origin_library_songs">YOUR LIBRARY · SONGS</string>
+    <string name="common_origin_liked_songs">YOUR LIBRARY · LIKED SONGS</string>
+    <string name="common_origin_quick_picks">QUICK PICKS</string>
+    <string name="common_origin_search">SEARCH · &quot;%1$s&quot;</string>
+    <string name="common_origin_autoplay">AUTOPLAY · %1$s</string>
+    <string name="common_origin_autoplay_same_mood">SAME MOOD</string>
+    <string name="common_cd_open_playlist">Open playlist %1$s</string>
+    <string name="common_cd_open_album">Open album %1$s</string>
+    <string name="common_cd_open_artist">Open artist %1$s</string>
+    <string name="common_cd_open_library_songs">Open Library Songs</string>
+    <string name="common_cd_open_liked_songs">Open Liked Songs</string>
+    <string name="common_cd_open_quick_picks">Open Home Quick Picks</string>
+    <string name="common_cd_open_search">Open search for %1$s</string>
+    <string name="common_cd_open_up_next">Open Up next queue</string>
+</resources>

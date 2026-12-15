@@ -25,15 +25,17 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.detail_album_already_in_playlist
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.ArtistId
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.ui.CollectEffects
 import dev.lscythe.app.timbre.core.ui.TrackOptionsConfig
+import dev.lscythe.app.timbre.core.ui.i18n.rememberUiTextMessageShower
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import dev.lscythe.app.timbre.core.ui.playlist.CreateEditPlaylistSheet
 import dev.lscythe.app.timbre.core.ui.playlist.SaveToPlaylistSheet
@@ -42,7 +44,7 @@ import dev.lscythe.app.timbre.feature.detail.album.component.AlbumOptionsBottomS
 import dev.lscythe.app.timbre.feature.detail.common.DetailTrackOptionsHost
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.collections.immutable.toImmutableSet
-import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 private enum class AlbumActiveSheet {
     NONE,
@@ -65,16 +67,10 @@ fun AlbumDetailRoute(
 
     val uiState by viewModel.uiState
     val snackbarHostState = remember { SnackbarHostState() }
-    val coroutineScope = rememberCoroutineScope()
     var activeSheet by rememberSaveable { mutableStateOf(AlbumActiveSheet.NONE) }
     var selectedTrack by remember { mutableStateOf<TrackUi?>(null) }
 
-    val showMessage: (String) -> Unit = { message ->
-        coroutineScope.launch {
-            snackbarHostState.currentSnackbarData?.dismiss()
-            snackbarHostState.showSnackbar(message)
-        }
-    }
+    val showMessage = rememberUiTextMessageShower(snackbarHostState)
 
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
@@ -173,7 +169,8 @@ private fun AlbumModalSheets(
                         subtitle = uiState.artistName,
                         artworkUri = uiState.artworkUri,
                         glyphSeed = uiState.title,
-                        alreadyIncludedLabel = "Already has this album",
+                        alreadyIncludedLabel =
+                            stringResource(I18nRes.string.detail_album_already_in_playlist),
                     ),
                 playlists = uiState.playlists,
                 alreadyContainsPlaylistIds = alreadyContainsIds,

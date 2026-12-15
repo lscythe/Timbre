@@ -24,6 +24,20 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.lscythe.app.timbre.core.common.AppDispatchers
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.detail_artist_message_dont_play
+import dev.lscythe.app.timbre.core.i18n.detail_artist_message_following
+import dev.lscythe.app.timbre.core.i18n.detail_artist_message_genre_map_coming_soon
+import dev.lscythe.app.timbre.core.i18n.detail_artist_message_no_playable_mix
+import dev.lscythe.app.timbre.core.i18n.detail_artist_message_no_playable_songs
+import dev.lscythe.app.timbre.core.i18n.detail_artist_message_unfollowed
+import dev.lscythe.app.timbre.core.i18n.detail_fallback_artist
+import dev.lscythe.app.timbre.core.i18n.detail_fallback_artist_lower
+import dev.lscythe.app.timbre.core.i18n.detail_message_no_playable_songs_release
+import dev.lscythe.app.timbre.core.i18n.detail_message_pinned_to_speed_dial
+import dev.lscythe.app.timbre.core.i18n.detail_message_share_coming_soon
+import dev.lscythe.app.timbre.core.i18n.detail_message_started_mix_named
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.ArtistId
 import dev.lscythe.app.timbre.core.model.PlaybackOrigin
@@ -179,10 +193,31 @@ internal constructor(
             is ArtistDetailAction.PlayTrack -> playTrackById(action.trackId)
             is ArtistDetailAction.PlayRelease -> playReleaseById(action.albumId)
             is ArtistDetailAction.SelectDiscographyFilter -> updateDiscographyFilter(action.filter)
-            ArtistDetailAction.OpenGenreMap -> sendMessage("Genre Map coming soon")
-            ArtistDetailAction.ShareArtist -> sendArtistMessage { "Share $it coming soon" }
-            ArtistDetailAction.PinToSpeedDial -> sendArtistMessage { "Pinned $it to speed dial" }
-            ArtistDetailAction.DontPlayArtist -> sendArtistMessage { "Won't play $it in mixes" }
+            ArtistDetailAction.OpenGenreMap ->
+                sendMessage(
+                    UiText.Resource(I18nRes.string.detail_artist_message_genre_map_coming_soon),
+                )
+            ArtistDetailAction.ShareArtist ->
+                sendMessage(
+                    UiText.Resource(
+                        I18nRes.string.detail_message_share_coming_soon,
+                        artistNameArg(),
+                    ),
+                )
+            ArtistDetailAction.PinToSpeedDial ->
+                sendMessage(
+                    UiText.Resource(
+                        I18nRes.string.detail_message_pinned_to_speed_dial,
+                        artistNameArg(),
+                    ),
+                )
+            ArtistDetailAction.DontPlayArtist ->
+                sendMessage(
+                    UiText.Resource(
+                        I18nRes.string.detail_artist_message_dont_play,
+                        artistNameArg(),
+                    ),
+                )
         }
     }
 
@@ -199,7 +234,7 @@ internal constructor(
                 .shuffled()
         val mixQueue = artistTracks + neighborTracks
         if (mixQueue.isEmpty()) {
-            sendMessage("No playable songs for an artist mix")
+            sendMessage(UiText.Resource(I18nRes.string.detail_artist_message_no_playable_mix))
             return
         }
         val artistName = uiState.value.artistName.ifBlank { "Artist" }
@@ -208,16 +243,18 @@ internal constructor(
             startIndex = 0,
             origin = PlaybackOrigin.Autoplay(reason = "$artistName mix"),
         )
-        sendMessage("Started $artistName mix")
+        sendMessage(
+            UiText.Resource(I18nRes.string.detail_message_started_mix_named, artistNameArg()),
+        )
     }
 
     private fun updateDiscographyFilter(filter: DiscographyFilter) {
         discographyFilterState.value = filter
     }
 
-    private fun sendArtistMessage(format: (String) -> String) {
-        sendMessage(format(uiState.value.artistName.ifBlank { "Artist" }))
-    }
+    private fun artistNameArg(): Any =
+        uiState.value.artistName.takeIf(String::isNotBlank)
+            ?: UiText.Resource(I18nRes.string.detail_fallback_artist)
 
     private fun playPopularTracks(
         startIndex: Int,
@@ -225,7 +262,7 @@ internal constructor(
     ) {
         val tracks = popularDomainTracks.value
         if (tracks.isEmpty()) {
-            sendMessage("No playable songs for this artist")
+            sendMessage(UiText.Resource(I18nRes.string.detail_artist_message_no_playable_songs))
             return
         }
         val queue = if (isShuffled) tracks.shuffled() else tracks
@@ -254,7 +291,7 @@ internal constructor(
                         .thenBy { track -> track.title.lowercase() },
                 )
         if (tracks.isEmpty()) {
-            sendMessage("No playable songs in this release")
+            sendMessage(UiText.Resource(I18nRes.string.detail_message_no_playable_songs_release))
             return
         }
         val releaseTitle =
@@ -270,20 +307,31 @@ internal constructor(
 
     private fun toggleFollowCurrentArtist() {
         val artistId = selectedArtistIdState.value ?: return
-        val name = uiState.value.artistName.ifBlank { "artist" }
+        val nameArg: Any =
+            uiState.value.artistName.takeIf(String::isNotBlank)
+                ?: UiText.Resource(I18nRes.string.detail_fallback_artist_lower)
         activeScope.launch {
             savedItemsRepository
                 .toggleFollowedArtist(artistId)
                 .fold(
-                    ifLeft = { error -> sendMessage(error.message) },
+                    ifLeft = { error -> sendMessage(UiText.Dynamic(error.message)) },
                     ifRight = { isFollowing ->
-                        sendMessage(if (isFollowing) "Following $name" else "Unfollowed $name")
+                        sendMessage(
+                            UiText.Resource(
+                                if (isFollowing) {
+                                    I18nRes.string.detail_artist_message_following
+                                } else {
+                                    I18nRes.string.detail_artist_message_unfollowed
+                                },
+                                nameArg,
+                            ),
+                        )
                     },
                 )
         }
     }
 
-    private fun sendMessage(message: String) {
+    private fun sendMessage(message: UiText) {
         activeScope.launch(dispatchers.default) {
             effectChannel.send(ArtistDetailEffect.ShowMessage(message))
         }
