@@ -100,6 +100,7 @@ include(
     ":feature:detail",
     ":feature:library",
     ":feature:player",
+    ":feature:settings",
 )
 
 // Architecture & Verification

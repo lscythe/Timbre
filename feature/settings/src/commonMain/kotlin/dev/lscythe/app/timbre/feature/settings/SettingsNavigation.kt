@@ -1,0 +1,77 @@
+/*
+ * Copyright (C) 2026 Lscythe
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package dev.lscythe.app.timbre.feature.settings
+
+import dev.lscythe.app.timbre.core.navigation.EntryProviderInstaller
+import dev.lscythe.app.timbre.core.navigation.SETTINGS_SUB_CONTENT_KEY_PREFIX
+import dev.lscythe.app.timbre.core.navigation.SettingsAboutDestination
+import dev.lscythe.app.timbre.core.navigation.SettingsAppearanceDestination
+import dev.lscythe.app.timbre.core.navigation.SettingsExtensionsDestination
+import dev.lscythe.app.timbre.core.navigation.SettingsQualityDestination
+import dev.lscythe.app.timbre.core.navigation.SettingsRoute as SettingsDestination
+import dev.lscythe.app.timbre.core.navigation.SettingsServerDetailDestination
+import dev.lscythe.app.timbre.core.navigation.SettingsSourcesDestination
+
+fun settingsEntryProviderInstaller(): EntryProviderInstaller = { navigator ->
+    entry<SettingsDestination> {
+        SettingsRoute(
+            onOpenSources = { navigator.navigate(SettingsSourcesDestination) },
+            onOpenAppearance = { navigator.navigate(SettingsAppearanceDestination) },
+            onOpenQuality = { navigator.navigate(SettingsQualityDestination) },
+            onOpenAbout = { navigator.navigate(SettingsAboutDestination) },
+        )
+    }
+    entry<SettingsSourcesDestination>(
+        clazzContentKey = { "${SETTINGS_SUB_CONTENT_KEY_PREFIX}sources" },
+    ) {
+        SettingsSourcesRoute(
+            onBack = navigator::goBack,
+            onOpenServer = { serverId ->
+                navigator.navigate(SettingsServerDetailDestination(serverId.value))
+            },
+            onOpenExtensions = { navigator.navigate(SettingsExtensionsDestination) },
+        )
+    }
+    entry<SettingsServerDetailDestination>(
+        clazzContentKey = { destination ->
+            "${SETTINGS_SUB_CONTENT_KEY_PREFIX}server:${destination.accountId}"
+        },
+    ) { destination ->
+        SettingsServerDetailRoute(accountId = destination.accountId, onBack = navigator::goBack)
+    }
+    entry<SettingsExtensionsDestination>(
+        clazzContentKey = { "${SETTINGS_SUB_CONTENT_KEY_PREFIX}extensions" },
+    ) {
+        SettingsExtensionsRoute(onBack = navigator::goBack)
+    }
+    entry<SettingsAppearanceDestination>(
+        clazzContentKey = { "${SETTINGS_SUB_CONTENT_KEY_PREFIX}appearance" },
+    ) {
+        SettingsAppearanceRoute(onBack = navigator::goBack)
+    }
+    entry<SettingsQualityDestination>(
+        clazzContentKey = { "${SETTINGS_SUB_CONTENT_KEY_PREFIX}quality" },
+    ) {
+        SettingsQualityRoute(onBack = navigator::goBack)
+    }
+    entry<SettingsAboutDestination>(
+        clazzContentKey = { "${SETTINGS_SUB_CONTENT_KEY_PREFIX}about" },
+    ) {
+        SettingsAboutRoute(onBack = navigator::goBack)
+    }
+}

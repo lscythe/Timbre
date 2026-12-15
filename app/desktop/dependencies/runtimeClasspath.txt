@@ -21,6 +21,7 @@
 :feature:detail
 :feature:library
 :feature:player
+:feature:settings
 :source:local
 :source:opensubsonic
 androidx.annotation:annotation-jvm:1.9.1

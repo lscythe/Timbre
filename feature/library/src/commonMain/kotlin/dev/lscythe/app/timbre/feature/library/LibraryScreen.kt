@@ -46,7 +46,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -71,6 +70,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.designsystem.component.DotProgressIndicator
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.common_cd_clear_search
@@ -188,9 +188,9 @@ private fun LibrarySearchAndScanChrome(
         }
 
         if (uiState.isScanning) {
-            LinearProgressIndicator(
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                color = MaterialTheme.colorScheme.primary,
+            DotProgressIndicator(
+                modifier = Modifier.padding(top = 4.dp),
+                litColor = MaterialTheme.colorScheme.primary,
             )
         }
 

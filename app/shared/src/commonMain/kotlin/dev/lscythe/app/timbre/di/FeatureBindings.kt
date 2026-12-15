@@ -17,13 +17,13 @@
 
 package dev.lscythe.app.timbre.di
 
-import dev.lscythe.app.timbre.core.common.BuildCapabilities
 import dev.lscythe.app.timbre.core.navigation.EntryProviderInstaller
 import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
 import dev.lscythe.app.timbre.extension.api.MusicSource
 import dev.lscythe.app.timbre.feature.detail.detailEntryProviderInstaller
 import dev.lscythe.app.timbre.feature.library.libraryEntryProviderInstaller
 import dev.lscythe.app.timbre.feature.player.playerEntryProviderInstaller
+import dev.lscythe.app.timbre.feature.settings.settingsEntryProviderInstaller
 import dev.lscythe.app.timbre.source.local.LocalMusicSource
 import dev.lscythe.app.timbre.ui.corePlaceholderEntries
 import dev.zacsweers.metro.BindingContainer
@@ -46,10 +46,7 @@ object FeatureBindings {
 
     @Provides
     @IntoSet
-    fun provideCorePlaceholderEntries(
-        settingsRepository: TimbreSettingsRepository,
-        buildCapabilities: BuildCapabilities,
-    ): EntryProviderInstaller = corePlaceholderEntries(settingsRepository, buildCapabilities)
+    fun provideCorePlaceholderEntries(): EntryProviderInstaller = corePlaceholderEntries()
 
     @Provides
     @IntoSet
@@ -62,4 +59,8 @@ object FeatureBindings {
     @Provides
     @IntoSet
     fun providePlayerEntries(): EntryProviderInstaller = playerEntryProviderInstaller()
+
+    @Provides
+    @IntoSet
+    fun provideSettingsEntries(): EntryProviderInstaller = settingsEntryProviderInstaller()
 }

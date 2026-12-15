@@ -21,6 +21,7 @@
 :feature:detail
 :feature:library
 :feature:player
+:feature:settings
 :source:local
 :source:opensubsonic
 androidx.activity:activity-compose:1.14.0-alpha03

@@ -1,0 +1,277 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 Lscythe
+
+     This program is free software: you can redistribute it and/or modify
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation, either version 3 of the License, or
+     (at your option) any later version.
+
+     This program is distributed in the hope that it will be useful,
+     but WITHOUT ANY WARRANTY; without even the implied warranty of
+     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+     GNU General Public License for more details.
+
+     You should have received a copy of the GNU General Public License
+     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+-->
+<resources>
+    <string name="settings_header_title">SETTINGS</string>
+    <string name="settings_profile_local_subtitle">LOCAL PROFILE</string>
+    <string name="settings_rewind_in_dots">IN DOTS</string>
+    <string name="settings_cd_play_rewind">Play 2026 in Dots</string>
+
+    <string name="settings_coming_soon_rewind">2026 in Dots (Local Rewind) coming soon</string>
+    <string name="settings_coming_soon_audio_labs">Audio Labs (EQ &amp; DSP) coming soon</string>
+    <string name="settings_coming_soon_visualizer">Visualizer customization coming soon</string>
+    <string name="settings_coming_soon_radio_home">Radio Home coming soon</string>
+
+    <string name="settings_bento_audio_labs_eyebrow">AUDIO&#10;LABS</string>
+    <string name="settings_bento_audio_labs_subtitle">EQ, effects,&#10;transitions, mixer</string>
+    <string name="settings_bento_audio_labs_status">FLAT · DSP READY</string>
+
+    <string name="settings_bento_sources_eyebrow">SOURCES</string>
+
+    <string name="settings_bento_appearance_eyebrow">APPEARANCE</string>
+    <string name="settings_bento_appearance_subtitle">Theme, language</string>
+    <string name="settings_bento_appearance_status">%1$s · %2$s</string>
+
+    <string name="settings_bento_downloads_eyebrow">DOWNLOADS</string>
+    <string name="settings_bento_downloads_subtitle">Quality, storage</string>
+    <string name="settings_bento_downloads_status_saver">%1$s · SAVER</string>
+
+    <string name="settings_bento_visualizer_eyebrow">VISUALIZER</string>
+    <string name="settings_bento_visualizer_subtitle">Dots that dance</string>
+    <string name="settings_bento_visualizer_status">BARS · ACCENT PEAKS</string>
+
+    <string name="settings_bento_radio_home_eyebrow">RADIO HOME</string>
+    <string name="settings_bento_radio_home_status">PICKED, NOT TRACKED</string>
+
+    <string name="settings_bento_about_eyebrow">ABOUT</string>
+    <string name="settings_bento_about_subtitle">Repo, license, credits</string>
+    <string name="settings_bento_about_status">V1.0 · %1$s</string>
+
+    <string name="settings_appearance_theme_mode_section">THEME MODE</string>
+    <string name="settings_theme_mode_system">SYSTEM</string>
+    <string name="settings_theme_mode_light">LIGHT</string>
+    <string name="settings_theme_mode_dark">DARK</string>
+
+    <string name="settings_appearance_language_section">LANGUAGE</string>
+    <string name="settings_language_system">SYSTEM</string>
+    <string name="settings_language_english">ENGLISH</string>
+    <string name="settings_language_code_system">AUTO</string>
+    <string name="settings_language_code_english">EN</string>
+
+    <string name="settings_appearance_artwork_style_section">ARTWORK STYLE</string>
+
+    <string name="settings_quality_title">QUALITY &amp; STORAGE</string>
+    <string name="settings_quality_section_title">AUDIO QUALITY</string>
+    <string name="settings_quality_effective_badge">EFFECTIVE: %1$s</string>
+    <string name="settings_quality_data_saver_title">Data Saver</string>
+    <string name="settings_quality_data_saver_subtitle">Caps Lossless and Hi-Res streaming to High</string>
+    <string name="settings_quality_stream_badge_preview">STREAM BADGE PREVIEW</string>
+
+    <string name="settings_state_enabled">ENABLED</string>
+    <string name="settings_state_disabled">DISABLED</string>
+    <string name="settings_distribution_extensions_status">DISTRIBUTION: %1$s · EXTERNAL EXTENSIONS: %2$s</string>
+
+    <string name="settings_about_description">Cross-platform Kotlin Multiplatform music player for local and self-hosted libraries.</string>
+    <string name="settings_about_version_license">VERSION 1.0 · GNU GPLv3</string>
+
+    <string name="settings_message_coming_soon">Coming in a later update</string>
+    <string name="settings_message_scan_local_from_library">Scan local files from the Library tab</string>
+    <string name="settings_message_server_saved">Saved %1$s</string>
+    <string name="settings_message_server_removed">Removed %1$s</string>
+    <string name="settings_message_server_removed_generic">Removed server</string>
+    <plurals name="settings_message_synced_tracks">
+        <item quantity="one">Synced %1$d track</item>
+        <item quantity="other">Synced %1$d tracks</item>
+    </plurals>
+    <plurals name="settings_message_synced_tracks_from_server">
+        <item quantity="one">Synced %1$d track from %2$s</item>
+        <item quantity="other">Synced %1$d tracks from %2$s</item>
+    </plurals>
+
+    <string name="settings_connection_connected">Connected · %1$s</string>
+    <string name="settings_connection_protocol_with_api">%1$s API %2$s</string>
+    <string name="settings_connection_not_tested">NOT TESTED YET</string>
+    <string name="settings_connection_testing">TESTING…</string>
+    <string name="settings_connection_action_test">TEST</string>
+
+    <string name="settings_sources_eyebrow">SETTINGS ›</string>
+    <string name="settings_sources_sub_eyebrow">SETTINGS › SOURCES ›</string>
+    <string name="settings_sources_intro">Timbre plays from all of these at once. When a song is in more than one place, the higher source wins.</string>
+    <string name="settings_sources_playing_from_header">PLAYING FROM · %1$d</string>
+    <string name="settings_sources_action_done">DONE</string>
+    <string name="settings_sources_action_edit_order">EDIT ORDER</string>
+    <string name="settings_sources_add_action">+ ADD A SOURCE</string>
+    <string name="settings_sources_sync_section">SYNC</string>
+    <string name="settings_sources_auto_sync_title">Auto-sync on Wi-Fi</string>
+    <string name="settings_sources_auto_sync_subtitle">Refreshes servers that are on, on unmetered networks.</string>
+    <string name="settings_sources_service_configs_header">SERVICE CONFIGS · %1$d</string>
+    <string name="settings_sources_service_configs_empty_note">Files that teach Timbre a service. None installed yet. Built-in sources don't need one.</string>
+    <string name="settings_sources_service_configs_note">Files that teach Timbre a service. Built-in sources don't need one.</string>
+    <string name="settings_sources_duplicate_section">WHEN A SONG IS IN TWO PLACES</string>
+    <string name="settings_sources_duplicate_title">Play it from</string>
+    <string name="settings_sources_plain_http_section">PLAIN HTTP</string>
+    <string name="settings_sources_plain_http_title">Which servers can use it</string>
+    <string name="settings_sources_always_on_section">ALWAYS ON</string>
+    <string name="settings_sources_live_radio_title">Live radio</string>
+    <string name="settings_sources_live_radio_subtitle">Radio Browser's community list of stations. No sign-in.</string>
+    <string name="settings_sources_extensions_title">Extensions</string>
+    <string name="settings_sources_extensions_subtitle">Browse and install code extensions from repos you add.</string>
+    <string name="settings_sources_action_review">REVIEW</string>
+
+    <string name="settings_sources_local_files_name">Local files</string>
+    <string name="settings_sources_local_files_kind">ON THIS PHONE</string>
+    <string name="settings_source_status_scan_from_library">SCAN FROM LIBRARY</string>
+    <string name="settings_source_status_syncing">SYNCING…</string>
+    <string name="settings_source_status_paused">PAUSED</string>
+    <string name="settings_source_status_sync_failed">SYNC FAILED</string>
+    <plurals name="settings_source_status_songs_synced">
+        <item quantity="one">%1$d SONG · SYNCED</item>
+        <item quantity="other">%1$d SONGS · SYNCED</item>
+    </plurals>
+    <string name="settings_source_status_not_synced">NOT SYNCED YET</string>
+
+    <plurals name="settings_sources_count">
+        <item quantity="one">%1$d source</item>
+        <item quantity="other">%1$d sources</item>
+    </plurals>
+    <plurals name="settings_configs_count">
+        <item quantity="one">%1$d config</item>
+        <item quantity="other">%1$d configs</item>
+    </plurals>
+    <string name="settings_sources_tile_title_with_configs">%1$s, %2$s</string>
+    <plurals name="settings_sources_updates_to_review">
+        <item quantity="one">%1$d UPDATE TO REVIEW</item>
+        <item quantity="other">%1$d UPDATES TO REVIEW</item>
+    </plurals>
+    <string name="settings_sources_sync_failed_count">%1$d SYNC FAILED</string>
+    <string name="settings_sources_all_online">ALL ONLINE</string>
+
+    <string name="settings_source_service_jellyfin_signin">QUICK CONNECT</string>
+    <string name="settings_source_service_plex_signin">PLEX.TV SIGN-IN</string>
+
+    <string name="settings_source_trust_built_in">BUILT IN</string>
+    <string name="settings_source_trust_official">OFFICIAL</string>
+    <string name="settings_source_trust_unofficial">UNOFFICIAL</string>
+
+    <string name="settings_song_preference_list_order_label">LIST ORDER</string>
+    <string name="settings_song_preference_list_order_desc">Whichever source is higher in the list</string>
+    <string name="settings_song_preference_best_quality_label">BEST QUALITY</string>
+    <string name="settings_song_preference_best_quality_desc">Whichever has the best audio file</string>
+    <string name="settings_song_preference_on_phone_label">ON PHONE</string>
+    <string name="settings_song_preference_on_phone_desc">Downloaded or local copies first, saves data</string>
+
+    <string name="settings_plain_http_never_label">NEVER</string>
+    <string name="settings_plain_http_never_desc">Every server must use https. The per-server switch is hidden.</string>
+    <string name="settings_plain_http_home_label">HOME NETWORK</string>
+    <string name="settings_plain_http_home_desc">Servers at a home network address can turn it on, one by one.</string>
+    <string name="settings_plain_http_any_label">ANY SERVER</string>
+    <string name="settings_plain_http_any_desc">Any server can turn it on, one by one. What you send is not encrypted.</string>
+
+    <string name="settings_sources_link_config_unsupported">Configs from a link aren't supported yet.</string>
+
+    <string name="settings_cd_source_row">%1$s, %2$s, %3$s</string>
+    <string name="settings_cd_move_source_up">Move %1$s up</string>
+    <string name="settings_cd_move_source_down">Move %1$s down</string>
+    <string name="settings_cd_hide_field">Hide %1$s</string>
+    <string name="settings_cd_show_field">Show %1$s</string>
+
+    <string name="settings_config_update_title">CONFIG UPDATE</string>
+    <string name="settings_config_update_changes_section">WHAT CHANGES</string>
+    <string name="settings_config_update_auto_install">Install future updates on their own</string>
+    <string name="settings_config_update_action_not_now">NOT NOW</string>
+    <string name="settings_config_update_action_install">INSTALL</string>
+
+    <string name="settings_extensions_title">EXTENSIONS</string>
+    <string name="settings_extensions_intro">Code extensions add sources Timbre doesn't ship with. They run inside the app, so add repos only from people you trust.</string>
+    <string name="settings_extensions_repos_header">REPOS · %1$d</string>
+    <string name="settings_extensions_repos_empty">No repos yet. Add one to browse its extensions.</string>
+    <string name="settings_extensions_action_add_repo">+ ADD A REPO</string>
+    <string name="settings_extensions_installed_header">INSTALLED · %1$d</string>
+    <string name="settings_extensions_installed_empty">Nothing installed.</string>
+
+    <string name="settings_add_source_step_caption">STEP %1$d OF %2$d</string>
+    <string name="settings_add_source_title_service">ADD A SOURCE</string>
+    <string name="settings_add_source_title_review">CHECK THE CONFIG</string>
+    <string name="settings_add_source_title_address">WHERE IS IT?</string>
+    <string name="settings_add_source_title_sign_in">SIGN IN</string>
+    <string name="settings_add_source_action_looks_right">LOOKS RIGHT</string>
+    <string name="settings_add_source_action_next">NEXT</string>
+    <string name="settings_add_source_action_saving">SAVING…</string>
+    <string name="settings_add_source_action_save_sync">SAVE &amp; SYNC</string>
+    <string name="settings_add_source_action_add_sync">ADD &amp; SYNC</string>
+
+    <string name="settings_add_source_search_label">SEARCH</string>
+    <string name="settings_add_source_official_configs_section">OFFICIAL CONFIGS · SIGNED BY TIMBRE</string>
+    <string name="settings_add_source_official_configs_empty">None published yet. Signed configs for more services come with app updates.</string>
+    <string name="settings_add_source_from_link_section">FROM A LINK</string>
+    <string name="settings_add_source_config_url_label">CONFIG URL</string>
+    <string name="settings_add_source_action_check">CHECK</string>
+    <string name="settings_add_source_from_link_note">A config from a link is unofficial. You'll see what it can reach first.</string>
+    <string name="settings_add_source_badge_soon">SOON</string>
+    <string name="settings_add_source_review_reaches_section">WHAT IT CAN REACH</string>
+    <string name="settings_add_source_review_reaches_empty">Only the server address you give it.</string>
+    <string name="settings_add_source_review_unofficial_warning">Timbre hasn't checked this config. Add it only if you trust its source.</string>
+    <string name="settings_add_source_review_official_note">Signed by Timbre. Updates install on their own unless you change that.</string>
+    <string name="settings_add_source_server_address_label">SERVER ADDRESS</string>
+    <string name="settings_add_source_plain_http_blocked">Plain HTTP is off for this address. Use https, or change it under Sources › Plain HTTP.</string>
+    <string name="settings_add_source_address_port_note">Include the port if your server uses one, like :4533.</string>
+    <string name="settings_plain_http_allow_title">Allow plain HTTP</string>
+    <string name="settings_plain_http_allow_subtitle">For a server on your home network only. What you send is not encrypted.</string>
+    <string name="settings_add_source_plain_http_required_notice">Allow plain HTTP or use an https address to continue.</string>
+
+    <string name="settings_sign_in_display_name_label">NAME IN TIMBRE</string>
+    <string name="settings_sign_in_display_name_placeholder">Home server</string>
+    <string name="settings_sign_in_none_note">This source needs no sign-in.</string>
+    <string name="settings_sign_in_api_key_label">API KEY</string>
+    <string name="settings_sign_in_api_key_placeholder">From the server's settings</string>
+    <string name="settings_sign_in_username_label">USER NAME</string>
+    <string name="settings_sign_in_username_placeholder">alice</string>
+    <string name="settings_sign_in_password_label">PASSWORD</string>
+    <string name="settings_sign_in_password_optional_label">PASSWORD · OPTIONAL</string>
+    <string name="settings_sign_in_password_placeholder">Password</string>
+    <string name="settings_sign_in_password_edit_placeholder">Leave blank to keep the saved one</string>
+    <string name="settings_sign_in_password_scheme_note">One screen for every password scheme. Timbre uses the safest one it can.</string>
+    <string name="settings_sign_in_legacy_auth_title">Older Subsonic server?</string>
+    <string name="settings_sign_in_legacy_auth_subtitle">Sends the password the way older servers expect. Use it if sign-in fails.</string>
+    <string name="settings_sign_in_browser_note">You sign in on the service's own page, then come back here.</string>
+    <string name="settings_sign_in_action_open_browser">OPEN BROWSER</string>
+    <string name="settings_sign_in_client_id_label">CLIENT ID</string>
+    <string name="settings_sign_in_client_id_placeholder">From the service's developer settings</string>
+    <string name="settings_sign_in_redirect_address_title">Redirect address</string>
+    <string name="settings_sign_in_client_id_note">Register Timbre with this redirect address, then sign in.</string>
+    <string name="settings_sign_in_device_code_note">Enter this code on a device signed in to the service. Timbre carries on itself.</string>
+
+    <string name="settings_warning_unencrypted_connection">Plain http isn't encrypted, so anyone on the network can see what you play. Use https if your server supports it.</string>
+    <string name="settings_warning_password_in_cleartext">Legacy Auth over plain http sends your password in a form anyone on the network can read. Use https, or turn off Legacy Auth if your server allows it.</string>
+
+    <string name="settings_server_action_remove">REMOVE SERVER</string>
+    <string name="settings_server_detail_remove_note">Removing a server also removes its songs, playlists and history from Timbre.</string>
+    <string name="settings_server_detail_auth_legacy">PASSWORD · OLDER SERVER MODE</string>
+    <string name="settings_server_detail_connection_section">CONNECTION</string>
+    <string name="settings_server_detail_address_title">Address</string>
+    <string name="settings_server_detail_plain_http_blocked_notice">Timbre won't connect until plain HTTP is allowed or the address starts with https.</string>
+    <string name="settings_server_detail_plain_http_off_title">Plain HTTP is off</string>
+    <string name="settings_server_detail_plain_http_off_subtitle">Your plain HTTP setting doesn't cover this address. Change it under Sources.</string>
+    <string name="settings_server_detail_sign_in_section">SIGN-IN</string>
+    <string name="settings_server_detail_signed_in_as">Signed in as %1$s</string>
+    <string name="settings_server_detail_action_sign_in_again">SIGN IN AGAIN</string>
+    <string name="settings_server_detail_action_sign_out">SIGN OUT</string>
+    <string name="settings_server_detail_this_source_section">THIS SOURCE</string>
+    <string name="settings_server_detail_pause_title">Pause this source</string>
+    <string name="settings_server_detail_pause_subtitle">Its songs hide from Home, Search and Library until you turn it back on.</string>
+    <string name="settings_server_detail_sync_now_title">Sync now</string>
+    <string name="settings_server_detail_sync_now_subtitle">Fetches new and changed songs from this server.</string>
+    <string name="settings_server_detail_action_sync">SYNC</string>
+    <string name="settings_server_detail_service_title">Service</string>
+    <string name="settings_server_detail_service_subtitle">OpenSubsonic is built in, so it needs no config.</string>
+
+    <string name="settings_remove_server_dialog_title">REMOVE %1$s?</string>
+    <plurals name="settings_remove_server_dialog_body">
+        <item quantity="one">%1$d song from this server leaves Timbre, with its likes, queue entries and history.</item>
+        <item quantity="other">%1$d songs from this server leave Timbre, with their likes, queue entries and history.</item>
+    </plurals>
+</resources>

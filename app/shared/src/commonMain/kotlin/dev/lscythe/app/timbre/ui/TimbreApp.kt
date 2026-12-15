@@ -84,7 +84,14 @@ import dev.lscythe.app.timbre.core.navigation.LikedSongsDestination
 import dev.lscythe.app.timbre.core.navigation.Navigator
 import dev.lscythe.app.timbre.core.navigation.PLAYLIST_DETAIL_CONTENT_KEY_PREFIX
 import dev.lscythe.app.timbre.core.navigation.PlaylistDetailDestination
+import dev.lscythe.app.timbre.core.navigation.SETTINGS_SUB_CONTENT_KEY_PREFIX
+import dev.lscythe.app.timbre.core.navigation.SettingsAboutDestination
+import dev.lscythe.app.timbre.core.navigation.SettingsAppearanceDestination
+import dev.lscythe.app.timbre.core.navigation.SettingsExtensionsDestination
+import dev.lscythe.app.timbre.core.navigation.SettingsQualityDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsRoute
+import dev.lscythe.app.timbre.core.navigation.SettingsServerDetailDestination
+import dev.lscythe.app.timbre.core.navigation.SettingsSourcesDestination
 import dev.lscythe.app.timbre.core.navigation.TopLevelRoute
 import dev.lscythe.app.timbre.core.navigation.TopLevelRoutes
 import dev.lscythe.app.timbre.core.navigation.rememberNavigationState
@@ -215,7 +222,11 @@ private fun TimbreAppContent(
             remember(playerViewModel) {
                 derivedStateOf { playerViewModel.uiState.value.currentTrack != null }
             }
-        val isPlayerOverlayVisible = hasActiveTrack && !isNowPlayingRouteVisible
+        val isPlayerOverlayHiddenByRoute by
+            remember(navigationState) {
+                derivedStateOf { hidesPlayerOverlay(navigationState.currentBackStack.lastOrNull()) }
+            }
+        val isPlayerOverlayVisible = hasActiveTrack && !isPlayerOverlayHiddenByRoute
         val playerOverlay: (@Composable (Dp, Dp) -> Unit)? =
             if (isPlayerOverlayVisible) {
                 { bottomInset, startInset ->
@@ -414,7 +425,19 @@ private fun isFullBleedDetailRoute(key: Any?): Boolean =
         key is LikedSongsDestination ||
         key is LibraryAllSongsDestination ||
         key is LibraryAllAlbumsDestination ||
-        key is LibraryAllArtistsDestination
+        key is LibraryAllArtistsDestination ||
+        isSettingsSubRoute(key)
+
+internal fun hidesPlayerOverlay(key: Any?): Boolean =
+    key == NowPlayingRoute || isSettingsSubRoute(key)
+
+private fun isSettingsSubRoute(key: Any?): Boolean =
+    key is SettingsSourcesDestination ||
+        key is SettingsServerDetailDestination ||
+        key is SettingsExtensionsDestination ||
+        key is SettingsAppearanceDestination ||
+        key is SettingsQualityDestination ||
+        key is SettingsAboutDestination
 
 private fun resolveSnackbarBottomPadding(
     isPlayerOverlayVisible: Boolean,
@@ -440,7 +463,8 @@ private fun isDetailSceneKey(sceneKey: Any): Boolean =
             sceneKey.startsWith(LIKED_SONGS_CONTENT_KEY_PREFIX) ||
             sceneKey.startsWith(LIBRARY_ALL_SONGS_CONTENT_KEY_PREFIX) ||
             sceneKey.startsWith(LIBRARY_ALL_ALBUMS_CONTENT_KEY_PREFIX) ||
-            sceneKey.startsWith(LIBRARY_ALL_ARTISTS_CONTENT_KEY_PREFIX))
+            sceneKey.startsWith(LIBRARY_ALL_ARTISTS_CONTENT_KEY_PREFIX) ||
+            sceneKey.startsWith(SETTINGS_SUB_CONTENT_KEY_PREFIX))
 
 private fun TopLevelRoute.labelRes(): StringResource =
     when (this) {
