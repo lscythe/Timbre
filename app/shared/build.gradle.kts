@@ -60,6 +60,7 @@ kotlin {
             api(project(":feature:detail"))
             api(project(":feature:library"))
             api(project(":feature:player"))
+            api(project(":feature:settings"))
             api(project(":source:local"))
             api(project(":source:opensubsonic"))
             api(libs.coil.compose)
