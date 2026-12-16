@@ -21,12 +21,30 @@ import dev.lscythe.app.timbre.core.database.TimbreDatabaseQueries
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.domain.library.SyncSummary
 import dev.lscythe.app.timbre.extension.api.CatalogScan
+import dev.lscythe.app.timbre.extension.api.ScanCoverage
 import dev.lscythe.app.timbre.extension.api.SourceTrack
 
 internal object CatalogSyncWriter {
     private const val DEFAULT_SLUG = "unknown"
     private const val UNKNOWN_ARTIST_NAME = "Unknown Artist"
     private const val EMPTY_JSON_ARRAY = "[]"
+
+    fun persistCatalogSyncUnlessEmptied(
+        queries: TimbreDatabaseQueries,
+        sourceId: SourceId,
+        scan: CatalogScan,
+        nowEpochMs: Long,
+    ): SyncSummary? {
+        val isErasingKnownCatalog =
+            scan.tracks.isEmpty() &&
+                scan.coverage == ScanCoverage.Complete &&
+                queries.selectTrackSourcesBySourceId(sourceId.value).executeAsList().isNotEmpty()
+        return if (isErasingKnownCatalog) {
+            null
+        } else {
+            persistCatalogSync(queries, sourceId, scan, nowEpochMs)
+        }
+    }
 
     fun persistCatalogSync(
         queries: TimbreDatabaseQueries,

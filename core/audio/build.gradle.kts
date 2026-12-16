@@ -23,6 +23,9 @@ kotlin {
             api(project(":core:common"))
             api(project(":core:model"))
         }
-        androidMain.dependencies { implementation(libs.bundles.media3) }
+        androidMain.dependencies {
+            implementation(libs.androidx.core.ktx)
+            implementation(libs.bundles.media3)
+        }
     }
 }

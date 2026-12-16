@@ -316,4 +316,75 @@ class TimbreDatabaseTest :
             queries.clearQueueItems()
             queries.selectQueueItems().executeAsList().shouldBeEmpty()
         }
+
+        test("persists, updates, toggles, and deletes server accounts") {
+            val database = createTimbreDatabase(JvmDatabaseDriverFactory.inMemory())
+            val queries = database.timbreDatabaseQueries
+
+            queries.upsertServerAccount(
+                id = "srv-2",
+                source_id = "opensubsonic:srv-2",
+                display_name = "Studio Navidrome",
+                base_url = "https://studio.example.com",
+                username = "alex",
+                credential_id = "cred-2",
+                is_enabled = 1L,
+                created_at = 2_000L,
+                server_type = "OPENSUBSONIC",
+                use_legacy_auth = 1L,
+                last_synced_at = null,
+                last_sync_error = null,
+                track_count = 0L,
+            )
+            queries.upsertServerAccount(
+                id = "srv-1",
+                source_id = "opensubsonic:srv-1",
+                display_name = "Home NAS",
+                base_url = "https://nas.example.com",
+                username = "lscythe",
+                credential_id = "cred-1",
+                is_enabled = 1L,
+                created_at = 1_000L,
+                server_type = "OPENSUBSONIC",
+                use_legacy_auth = 0L,
+                last_synced_at = null,
+                last_sync_error = null,
+                track_count = 0L,
+            )
+
+            queries
+                .selectAllServerAccounts()
+                .executeAsList()
+                .map { it.id }
+                .shouldContainExactly("srv-1", "srv-2")
+
+            queries.updateServerAccountSyncStatus(
+                last_synced_at = 5_000L,
+                last_sync_error = "Temporary timeout",
+                track_count = 420L,
+                id = "srv-1",
+            )
+            val synced = queries.selectServerAccountById("srv-1").executeAsOne()
+            synced.last_synced_at shouldBe 5_000L
+            synced.last_sync_error shouldBe "Temporary timeout"
+            synced.track_count shouldBe 420L
+            synced.server_type shouldBe "OPENSUBSONIC"
+            synced.use_legacy_auth shouldBe 0L
+
+            queries.updateServerAccountEnabled(is_enabled = 0L, id = "srv-1")
+            queries.selectServerAccountById("srv-1").executeAsOne().is_enabled shouldBe 0L
+            queries
+                .selectEnabledServerAccounts()
+                .executeAsList()
+                .map { it.id }
+                .shouldContainExactly("srv-2")
+
+            queries.deleteServerAccountById("srv-1")
+            queries.selectServerAccountById("srv-1").executeAsOneOrNull() shouldBe null
+            queries
+                .selectAllServerAccounts()
+                .executeAsList()
+                .map { it.id }
+                .shouldContainExactly("srv-2")
+        }
     })

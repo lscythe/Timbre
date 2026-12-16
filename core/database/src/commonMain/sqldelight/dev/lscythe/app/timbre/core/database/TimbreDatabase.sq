@@ -139,7 +139,12 @@ CREATE TABLE server_account (
     username TEXT NOT NULL,
     credential_id TEXT NOT NULL,
     is_enabled INTEGER NOT NULL DEFAULT 1,
-    created_at INTEGER NOT NULL
+    created_at INTEGER NOT NULL,
+    server_type TEXT NOT NULL DEFAULT 'OPENSUBSONIC',
+    use_legacy_auth INTEGER NOT NULL DEFAULT 0,
+    last_synced_at INTEGER,
+    last_sync_error TEXT,
+    track_count INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE VIRTUAL TABLE track_fts USING fts4(
@@ -262,6 +267,37 @@ upsertTrackSource {
 
 selectAllTrackSources:
 SELECT * FROM track_source ORDER BY priority ASC;
+
+selectActiveTrackSources:
+SELECT * FROM track_source
+WHERE source_id NOT IN (SELECT source_id FROM server_account WHERE is_enabled = 0)
+ORDER BY priority ASC;
+
+selectActiveAlbums:
+SELECT * FROM album
+WHERE id IN (
+    SELECT t.album_id FROM track t
+    INNER JOIN track_source ts ON ts.track_id = t.id
+    WHERE t.album_id IS NOT NULL
+    AND ts.source_id NOT IN (SELECT source_id FROM server_account WHERE is_enabled = 0)
+)
+ORDER BY title ASC;
+
+selectActiveArtists:
+SELECT * FROM artist
+WHERE id IN (
+    SELECT ta.artist_id FROM track_artist ta
+    INNER JOIN track_source ts ON ts.track_id = ta.track_id
+    WHERE ts.source_id NOT IN (SELECT source_id FROM server_account WHERE is_enabled = 0)
+)
+OR id IN (
+    SELECT al.artist_id FROM album al
+    INNER JOIN track t ON t.album_id = al.id
+    INNER JOIN track_source ts ON ts.track_id = t.id
+    WHERE al.artist_id IS NOT NULL
+    AND ts.source_id NOT IN (SELECT source_id FROM server_account WHERE is_enabled = 0)
+)
+ORDER BY COALESCE(sort_name, name) ASC;
 
 selectTrackSourcesByTrackId:
 SELECT * FROM track_source WHERE track_id = ? ORDER BY priority ASC;
@@ -408,12 +444,31 @@ SELECT * FROM download_item WHERE status = ? ORDER BY created_at ASC;
 
 upsertServerAccount:
 INSERT OR REPLACE INTO server_account(
-    id, source_id, display_name, base_url, username, credential_id, is_enabled, created_at
+    id, source_id, display_name, base_url, username, credential_id,
+    is_enabled, created_at, server_type, use_legacy_auth,
+    last_synced_at, last_sync_error, track_count
 )
-VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+selectAllServerAccounts:
+SELECT * FROM server_account ORDER BY created_at ASC, display_name ASC;
 
 selectEnabledServerAccounts:
 SELECT * FROM server_account WHERE is_enabled = 1 ORDER BY display_name ASC;
+
+selectServerAccountById:
+SELECT * FROM server_account WHERE id = ?;
+
+deleteServerAccountById:
+DELETE FROM server_account WHERE id = ?;
+
+updateServerAccountEnabled:
+UPDATE server_account SET is_enabled = ? WHERE id = ?;
+
+updateServerAccountSyncStatus:
+UPDATE server_account
+SET last_synced_at = ?, last_sync_error = ?, track_count = ?
+WHERE id = ?;
 
 clearTrackFts:
 DELETE FROM track_fts;

@@ -17,7 +17,9 @@
 
 package dev.lscythe.app.timbre
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.window.ComposeUIViewController
+import coil3.SingletonImageLoader
 import dev.lscythe.app.timbre.core.audio.IosAudioEngine
 import dev.lscythe.app.timbre.core.common.BuildCapabilities
 import dev.lscythe.app.timbre.core.common.DistributionChannel
@@ -25,7 +27,9 @@ import dev.lscythe.app.timbre.core.database.IosDatabaseDriverFactory
 import dev.lscythe.app.timbre.core.preferences.IosSecureCredentialStore
 import dev.lscythe.app.timbre.core.source.NoOpExternalExtensionLoader
 import dev.lscythe.app.timbre.di.PlatformDependencies
+import dev.lscythe.app.timbre.di.configureStartupRemoteSync
 import dev.lscythe.app.timbre.di.createTimbreAppGraph
+import dev.lscythe.app.timbre.media.createTimbreImageLoader
 import dev.lscythe.app.timbre.source.local.IosLocalAudioScanner
 import dev.lscythe.app.timbre.ui.TimbreApp
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -60,7 +64,19 @@ fun mainViewController() =
                 audioEngine = IosAudioEngine(),
             ),
         )
-        .let { appGraph -> ComposeUIViewController { TimbreApp(appGraph = appGraph) } }
+        .let { appGraph ->
+            SingletonImageLoader.setSafe { context ->
+                createTimbreImageLoader(
+                    context = context,
+                    httpClient = appGraph.httpClient,
+                    serverSourceCoordinator = appGraph.serverSourceCoordinator,
+                )
+            }
+            ComposeUIViewController {
+                LaunchedEffect(appGraph) { configureStartupRemoteSync(appGraph) }
+                TimbreApp(appGraph = appGraph)
+            }
+        }
 
 @OptIn(ExperimentalForeignApi::class)
 private fun resolveDocumentsDir(): String =

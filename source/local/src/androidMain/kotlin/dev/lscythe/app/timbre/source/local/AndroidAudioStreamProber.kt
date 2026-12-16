@@ -138,12 +138,7 @@ internal object AndroidAudioStreamProber {
         format.readIntOrNull(KEY_BITS_PER_SAMPLE)?.let { bits ->
             return bits
         }
-        val pcmEncoding =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                format.readIntOrNull(MediaFormat.KEY_PCM_ENCODING)
-            } else {
-                null
-            }
+        val pcmEncoding = format.readIntOrNull(MediaFormat.KEY_PCM_ENCODING)
         return pcmEncoding?.let(::pcmEncodingToBitDepth)
     }
 
@@ -192,8 +187,8 @@ internal object AndroidAudioStreamProber {
                 val bitDepth = (depthHigh or depthLow) + 1
                 FlacStreamInfo(
                     sampleRateHz = sampleRateHz.takeIf { it > 0 },
-                    bitDepth = bitDepth.takeIf { it > 0 },
-                    channelCount = channelCount.takeIf { it > 0 },
+                    bitDepth = bitDepth,
+                    channelCount = channelCount,
                 )
             }
             .getOrNull()

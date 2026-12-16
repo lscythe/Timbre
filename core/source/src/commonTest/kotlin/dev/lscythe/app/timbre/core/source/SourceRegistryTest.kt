@@ -34,18 +34,25 @@ import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SourceRegistryTest :
     FunSpec({
-        fun fakeSource(id: String, isBuiltIn: Boolean): MusicSource =
+        fun fakeSource(
+            id: String,
+            isBuiltIn: Boolean,
+            name: String = id,
+        ): MusicSource =
             object : MusicSource {
                 override val manifest =
                     ExtensionManifest(
                         id = id,
-                        name = id,
+                        name = name,
                         version = "1.0.0",
                         author = "Test",
                         capabilities = setOf(ExtensionCapability.STREAM_AUDIO),
@@ -94,6 +101,133 @@ class SourceRegistryTest :
                 val local = registry.findById(SourceId("builtin.local")).shouldBeRight()
                 local.manifest.isBuiltIn shouldBe true
                 registry.findById(SourceId("missing")).shouldBeLeft()
+            }
+        }
+
+        test("reactively updates dynamic sources with static > dynamic > external precedence") {
+            runTest {
+                val dynamicFlow = MutableStateFlow<List<MusicSource>>(emptyList())
+                val externalFlow =
+                    MutableStateFlow(
+                        listOf(
+                            fakeSource("builtin.local", isBuiltIn = false, name = "External Local"),
+                            fakeSource(
+                                "opensubsonic:srv-1",
+                                isBuiltIn = false,
+                                name = "External Subsonic",
+                            ),
+                            fakeSource("ext.only", isBuiltIn = false, name = "External Only"),
+                        ),
+                    )
+                val loader =
+                    object : ExternalExtensionLoader {
+                        override val isSupported: Boolean = true
+                        override val externalSources: StateFlow<List<MusicSource>> = externalFlow
+                    }
+                val registry =
+                    SourceRegistry(
+                        builtInSources =
+                            setOf(
+                                fakeSource(
+                                    "builtin.local",
+                                    isBuiltIn = true,
+                                    name = "Static Local",
+                                ),
+                            ),
+                        externalExtensionLoader = loader,
+                        scope = backgroundScope,
+                        dynamicSources = dynamicFlow,
+                    )
+
+                registry.sources.value
+                    .map { it.manifest.id }
+                    .shouldContainExactly("builtin.local", "opensubsonic:srv-1", "ext.only")
+                registry
+                    .findById(SourceId("opensubsonic:srv-1"))
+                    .shouldBeRight()
+                    .manifest
+                    .name shouldBe "External Subsonic"
+
+                dynamicFlow.value =
+                    listOf(
+                        fakeSource("builtin.local", isBuiltIn = true, name = "Dynamic Local"),
+                        fakeSource(
+                            "opensubsonic:srv-1",
+                            isBuiltIn = true,
+                            name = "Dynamic Subsonic",
+                        ),
+                        fakeSource(
+                            "opensubsonic:srv-2",
+                            isBuiltIn = true,
+                            name = "Dynamic Subsonic 2",
+                        ),
+                    )
+                runCurrent()
+
+                registry.sources.value
+                    .map { it.manifest.id }
+                    .shouldContainExactly(
+                        "builtin.local",
+                        "opensubsonic:srv-1",
+                        "opensubsonic:srv-2",
+                        "ext.only",
+                    )
+                registry.findById(SourceId("builtin.local")).shouldBeRight().manifest.name shouldBe
+                    "Static Local"
+                registry
+                    .findById(SourceId("opensubsonic:srv-1"))
+                    .shouldBeRight()
+                    .manifest
+                    .name shouldBe "Dynamic Subsonic"
+                registry
+                    .findById(SourceId("opensubsonic:srv-2"))
+                    .shouldBeRight()
+                    .manifest
+                    .name shouldBe "Dynamic Subsonic 2"
+
+                dynamicFlow.value = emptyList()
+                runCurrent()
+
+                registry.findById(SourceId("opensubsonic:srv-2")).shouldBeLeft()
+                registry
+                    .findById(SourceId("opensubsonic:srv-1"))
+                    .shouldBeRight()
+                    .manifest
+                    .name shouldBe "External Subsonic"
+            }
+        }
+
+        test("findById reflects dynamic source updates synchronously without coroutine dispatch") {
+            runTest {
+                val dynamicFlow = MutableStateFlow<List<MusicSource>>(emptyList())
+                val registry =
+                    SourceRegistry(
+                        builtInSources = setOf(fakeSource("builtin.local", isBuiltIn = true)),
+                        externalExtensionLoader = NoOpExternalExtensionLoader,
+                        scope = backgroundScope,
+                        dynamicSources = dynamicFlow,
+                    )
+
+                registry.findById(SourceId("opensubsonic:srv-immediate")).shouldBeLeft()
+
+                dynamicFlow.value =
+                    listOf(
+                        fakeSource(
+                            "opensubsonic:srv-immediate",
+                            isBuiltIn = true,
+                            name = "Immediate Server",
+                        ),
+                    )
+                // Intentionally do NOT call runCurrent() or yield(): findById must see the new
+                // dynamic source synchronously so immediate post-save syncs never race stateIn.
+                registry
+                    .findById(SourceId("opensubsonic:srv-immediate"))
+                    .shouldBeRight()
+                    .manifest
+                    .name shouldBe "Immediate Server"
+
+                dynamicFlow.value = emptyList()
+                registry.findById(SourceId("opensubsonic:srv-immediate")).shouldBeLeft()
             }
         }
 

@@ -24,7 +24,7 @@ import io.kotest.matchers.collections.shouldNotBeEmpty
 import java.io.File
 
 private val NonUiCoreModules =
-    listOf("core/database", "core/preferences", "core/source", "core/audio")
+    listOf("core/database", "core/preferences", "core/source", "core/audio", "core/network")
 
 private val DomainAllowedProjectDeps = setOf(":core:common", ":core:model")
 
@@ -38,6 +38,7 @@ private val DomainForbiddenImports =
         "dev.zacsweers.metro",
         "dev.lscythe.app.timbre.core.audio",
         "dev.lscythe.app.timbre.core.database",
+        "dev.lscythe.app.timbre.core.network",
         "dev.lscythe.app.timbre.core.preferences",
         "dev.lscythe.app.timbre.core.source",
         "dev.lscythe.app.timbre.core.designsystem",
@@ -56,6 +57,7 @@ private val FeatureForbiddenImports =
         "dev.lscythe.app.timbre.data",
         "dev.lscythe.app.timbre.core.audio",
         "dev.lscythe.app.timbre.core.database",
+        "dev.lscythe.app.timbre.core.network",
         "dev.lscythe.app.timbre.core.source",
     )
 

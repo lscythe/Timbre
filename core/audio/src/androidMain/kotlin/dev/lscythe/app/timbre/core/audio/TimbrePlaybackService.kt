@@ -19,12 +19,21 @@ package dev.lscythe.app.timbre.core.audio
 
 import android.app.PendingIntent
 import android.content.Intent
+import androidx.annotation.OptIn as AndroidxOptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Player
+import androidx.media3.common.util.BitmapLoader
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSourceBitmapLoader
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.CacheBitmapLoader
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import dev.lscythe.app.timbre.core.common.DefaultAppDispatchers
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 
 /**
  * Android foreground Media3 service (`foregroundServiceType="mediaPlayback"`) hosting the shared
@@ -36,8 +45,10 @@ import androidx.media3.session.MediaSessionService
  * or idle.
  */
 class TimbrePlaybackService : MediaSessionService() {
+    private val serviceScope = CoroutineScope(SupervisorJob() + DefaultAppDispatchers.io)
     private var mediaSession: MediaSession? = null
 
+    @AndroidxOptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
         val audioAttributes =
@@ -52,7 +63,22 @@ class TimbrePlaybackService : MediaSessionService() {
                 .build()
         val sessionBuilder = MediaSession.Builder(this, QueueForwardingPlayer(player))
         createSessionActivityPendingIntent()?.let(sessionBuilder::setSessionActivity)
+        createArtworkBitmapLoader()?.let(sessionBuilder::setBitmapLoader)
         mediaSession = sessionBuilder.build()
+    }
+
+    @AndroidxOptIn(UnstableApi::class)
+    private fun createArtworkBitmapLoader(): BitmapLoader? {
+        val resolver =
+            (application as? PlaybackArtworkResolver.Provider)?.playbackArtworkResolver
+                ?: return null
+        return CacheBitmapLoader(
+            PlaybackArtworkBitmapLoader(
+                delegate = DataSourceBitmapLoader.Builder(this).build(),
+                resolver = resolver,
+                scope = serviceScope,
+            ),
+        )
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? =
@@ -76,6 +102,7 @@ class TimbrePlaybackService : MediaSessionService() {
             session.release()
         }
         mediaSession = null
+        serviceScope.cancel()
         super.onDestroy()
     }
 

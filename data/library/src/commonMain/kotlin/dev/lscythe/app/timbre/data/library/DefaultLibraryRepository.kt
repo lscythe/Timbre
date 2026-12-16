@@ -42,7 +42,10 @@ import dev.lscythe.app.timbre.core.source.SourceRegistry
 import dev.lscythe.app.timbre.core.source.toAppError
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
 import dev.lscythe.app.timbre.domain.library.SyncSummary
+import dev.lscythe.app.timbre.domain.library.TrackLookup
 import dev.lscythe.app.timbre.extension.api.CatalogMusicSource
+import dev.lscythe.app.timbre.extension.api.CatalogScan
+import dev.lscythe.app.timbre.extension.api.ScanCoverage
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -54,7 +57,9 @@ class DefaultLibraryRepository(
     private val sourceRegistry: SourceRegistry,
     private val dispatchers: AppDispatchers,
     private val clockEpochMs: () -> Long = { Clock.System.now().toEpochMilliseconds() },
-) : LibraryRepository {
+) :
+    LibraryRepository,
+    TrackLookup by DefaultTrackLookup(database.timbreDatabaseQueries, dispatchers) {
     private val queries = database.timbreDatabaseQueries
 
     override fun observeTracks(): Flow<List<Track>> =
@@ -65,12 +70,12 @@ class DefaultLibraryRepository(
         )
 
     override fun observeAlbums(): Flow<List<Album>> =
-        queries.selectAllAlbums().asFlow().mapToList(dispatchers.io).map { rows ->
+        queries.selectActiveAlbums().asFlow().mapToList(dispatchers.io).map { rows ->
             rows.map(LibraryRecordMapper::toAlbum)
         }
 
     override fun observeArtists(): Flow<List<Artist>> =
-        queries.selectAllArtists().asFlow().mapToList(dispatchers.io).map { rows ->
+        queries.selectActiveArtists().asFlow().mapToList(dispatchers.io).map { rows ->
             rows.map(LibraryRecordMapper::toArtist)
         }
 
@@ -162,29 +167,6 @@ class DefaultLibraryRepository(
         }
     }
 
-    override suspend fun findTracksByIds(
-        ids: List<TrackId>,
-    ): Either<AppError.Storage, List<Track>> {
-        if (ids.isEmpty()) {
-            return emptyList<Track>().right()
-        }
-        return withContext(dispatchers.io) {
-            Either.catch {
-                    val tracksById =
-                        queries
-                            .transactionWithResult { LibraryRecordMapper.loadAllTracks(queries) }
-                            .associateBy(Track::id)
-                    ids.mapNotNull(tracksById::get)
-                }
-                .mapLeft { throwable ->
-                    AppError.Storage.DatabaseFailure(
-                        message = "Failed to load tracks by IDs",
-                        cause = throwable,
-                    )
-                }
-        }
-    }
-
     override suspend fun syncSource(sourceId: SourceId): Either<AppError, SyncSummary> = either {
         val source = sourceRegistry.findById(sourceId).bind()
         val catalogSource =
@@ -196,25 +178,56 @@ class DefaultLibraryRepository(
                     ),
                 )
         val scan = catalogSource.scanCatalog().mapLeft { it.toAppError(sourceId) }.bind()
+        sourceRegistry.findById(sourceId).map {}.bind()
         val nowEpochMs = clockEpochMs()
+        val summary =
+            withContext(dispatchers.io) {
+                    Either.catch {
+                            CatalogSyncWriter.persistCatalogSyncUnlessEmptied(
+                                queries = queries,
+                                sourceId = sourceId,
+                                scan = scan,
+                                nowEpochMs = nowEpochMs,
+                            )
+                        }
+                        .mapLeft { throwable ->
+                            AppError.Storage.DatabaseFailure(
+                                message = "Failed to persist catalog sync for '${sourceId.value}'",
+                                cause = throwable,
+                            )
+                        }
+                }
+                .bind()
+        summary
+            ?: raise(
+                AppError.Source.ProviderFailure(
+                    sourceId = sourceId.value,
+                    message =
+                        "Source '${sourceId.value}' returned an empty catalog, " +
+                            "keeping the existing library",
+                ),
+            )
+    }
+
+    override suspend fun removeSourceCatalog(sourceId: SourceId): Either<AppError.Storage, Int> =
         withContext(dispatchers.io) {
-                Either.catch {
-                        CatalogSyncWriter.persistCatalogSync(
+            Either.catch {
+                    CatalogSyncWriter.persistCatalogSync(
                             queries = queries,
                             sourceId = sourceId,
-                            scan = scan,
-                            nowEpochMs = nowEpochMs,
+                            scan =
+                                CatalogScan(tracks = emptyList(), coverage = ScanCoverage.Complete),
+                            nowEpochMs = clockEpochMs(),
                         )
-                    }
-                    .mapLeft { throwable ->
-                        AppError.Storage.DatabaseFailure(
-                            message = "Failed to persist catalog sync for '${sourceId.value}'",
-                            cause = throwable,
-                        )
-                    }
-            }
-            .bind()
-    }
+                        .removedCount
+                }
+                .mapLeft { throwable ->
+                    AppError.Storage.DatabaseFailure(
+                        message = "Failed to remove catalog entries for '${sourceId.value}'",
+                        cause = throwable,
+                    )
+                }
+        }
 
     override suspend fun toggleFavorite(trackId: TrackId): Either<AppError.Storage, Unit> =
         withContext(dispatchers.io) {
@@ -248,7 +261,7 @@ private fun observeHydratedTracks(
     dispatchers: AppDispatchers,
     trackRowsFlow: Flow<List<DbTrack>>,
 ): Flow<List<Track>> {
-    val sourcesFlow = queries.selectAllTrackSources().asFlow().mapToList(dispatchers.io)
+    val sourcesFlow = queries.selectActiveTrackSources().asFlow().mapToList(dispatchers.io)
     val albumsFlow = queries.selectAllAlbums().asFlow().mapToList(dispatchers.io)
     val trackArtistsFlow = queries.selectAllTrackArtists().asFlow().mapToList(dispatchers.io)
     val trackGenresFlow = queries.selectAllTrackGenres().asFlow().mapToList(dispatchers.io)

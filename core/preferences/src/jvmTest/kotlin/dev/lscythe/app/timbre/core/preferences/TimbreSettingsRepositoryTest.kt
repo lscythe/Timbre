@@ -187,6 +187,42 @@ class TimbreSettingsRepositoryTest :
             }
         }
 
+        test("enables remote auto-sync by default and persists round-trip updates") {
+            runTest {
+                val tempDir = Files.createTempDirectory("timbre-prefs-remote-sync")
+                val file = tempDir.resolve("settings.json")
+                val reloadedFile = tempDir.resolve("settings-reloaded.json")
+                val repo =
+                    TimbreSettingsRepository(
+                        createTimbreSettingsDataStore(
+                            fileSystem = FileSystem.SYSTEM,
+                            producePath = { file.toOkioPath() },
+                            crashReporter = NoOpCrashReporter,
+                        ),
+                    )
+
+                repo.settings.first().isRemoteAutoSyncEnabled shouldBe true
+
+                val updated =
+                    repo
+                        .update { current -> current.copy(isRemoteAutoSyncEnabled = false) }
+                        .shouldBeRight()
+                updated.isRemoteAutoSyncEnabled shouldBe false
+                repo.settings.first().isRemoteAutoSyncEnabled shouldBe false
+
+                Files.copy(file, reloadedFile)
+                val reloadedRepo =
+                    TimbreSettingsRepository(
+                        createTimbreSettingsDataStore(
+                            fileSystem = FileSystem.SYSTEM,
+                            producePath = { reloadedFile.toOkioPath() },
+                            crashReporter = NoOpCrashReporter,
+                        ),
+                    )
+                reloadedRepo.settings.first().isRemoteAutoSyncEnabled shouldBe false
+            }
+        }
+
         test("defaults appLanguage to SYSTEM and persists round-trip updates") {
             runTest {
                 val tempDir = Files.createTempDirectory("timbre-prefs-language")

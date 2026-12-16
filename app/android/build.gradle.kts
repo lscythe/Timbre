@@ -24,6 +24,7 @@ plugins {
 dependencies {
     implementation(project(":app:shared"))
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.work.runtime.ktx)
     baselineProfile(project(":benchmarks"))
 }
 

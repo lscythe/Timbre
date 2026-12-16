@@ -33,3 +33,5 @@ import kotlinx.serialization.Serializable
 @Serializable @JvmInline value class DownloadId(val value: String)
 
 @Serializable @JvmInline value class CredentialId(val value: String)
+
+@Serializable @JvmInline value class ServerAccountId(val value: String)

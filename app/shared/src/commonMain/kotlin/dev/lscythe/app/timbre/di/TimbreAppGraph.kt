@@ -31,8 +31,13 @@ import dev.lscythe.app.timbre.core.preferences.SecureCredentialStore
 import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
 import dev.lscythe.app.timbre.core.source.ExternalExtensionLoader
 import dev.lscythe.app.timbre.core.source.SourceRegistry
+import dev.lscythe.app.timbre.data.server.ServerSourceCoordinator
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
 import dev.lscythe.app.timbre.domain.playback.PlaybackController
+import dev.lscythe.app.timbre.domain.server.RemoteSyncScheduler
+import dev.lscythe.app.timbre.domain.server.ServerAccountRepository
+import dev.lscythe.app.timbre.domain.server.SyncAllEnabledServersUseCase
+import dev.lscythe.app.timbre.domain.server.SyncServerAccountUseCase
 import dev.lscythe.app.timbre.extension.api.MusicSource
 import dev.lscythe.app.timbre.source.local.LocalAudioScanner
 import dev.zacsweers.metro.AppScope
@@ -42,6 +47,7 @@ import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metro.createGraphFactory
 import dev.zacsweers.metrox.viewmodel.ViewModelGraph
+import io.ktor.client.HttpClient
 import okio.FileSystem
 import okio.Path
 
@@ -55,14 +61,22 @@ data class PlatformDependencies(
     val stateStorePath: () -> Path,
     val localAudioScanner: LocalAudioScanner,
     val audioEngine: PlatformAudioEngine,
+    val remoteSyncScheduler: RemoteSyncScheduler? = null,
     val crashReporter: CrashReporter = NoOpCrashReporter,
     val dispatchers: AppDispatchers = DefaultAppDispatchers,
 )
 
+@Suppress("ComplexInterface")
 @SingleIn(AppScope::class)
 @DependencyGraph(
     scope = AppScope::class,
-    bindingContainers = [CoreBindings::class, DataBindings::class, FeatureBindings::class],
+    bindingContainers =
+        [
+            CoreBindings::class,
+            DataBindings::class,
+            ServerDataBindings::class,
+            FeatureBindings::class,
+        ],
 )
 interface TimbreAppGraph : ViewModelGraph {
     @Multibinds(allowEmpty = true) val builtInSources: Set<MusicSource>
@@ -72,11 +86,17 @@ interface TimbreAppGraph : ViewModelGraph {
     val database: TimbreDatabase
     val dispatchers: AppDispatchers
     val entryProviderInstallers: Set<EntryProviderInstaller>
+    val httpClient: HttpClient
     val libraryRepository: LibraryRepository
     val playbackController: PlaybackController
+    val remoteSyncScheduler: RemoteSyncScheduler
+    val serverAccountRepository: ServerAccountRepository
+    val serverSourceCoordinator: ServerSourceCoordinator
     val settingsRepository: TimbreSettingsRepository
     val sourceRegistry: SourceRegistry
     val stateStore: StateStore
+    val syncAllEnabledServersUseCase: SyncAllEnabledServersUseCase
+    val syncServerAccountUseCase: SyncServerAccountUseCase
 
     @DependencyGraph.Factory
     interface Factory {
