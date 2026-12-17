@@ -90,8 +90,10 @@ internal constructor(
 
     init {
         playbackController.autoplayProvider = {
+            val playbackState = playbackController.state.value
             buildNextAutoplayContinuation(
-                currentTrackId = playbackController.state.value.currentTrack?.id,
+                currentTrackId = playbackState.currentTrack?.id,
+                queueTrackIds = playbackState.queue.items.mapTo(mutableSetOf()) { it.trackId },
                 autoplayQueueState = latestAutoplayDomainTracks,
                 mood = autoplayMoodState.value,
             )
@@ -156,20 +158,16 @@ internal constructor(
                 remember(
                     tracks,
                     currentTrack,
-                    upcomingQueueItems,
+                    queueItems,
                     selectedAutoplayMood,
                     isAutoplayEnabled,
                 ) {
-                    val excludedIds = buildSet {
-                        currentTrack?.let { add(it.id) }
-                        upcomingQueueItems.forEach { add(it.trackId) }
-                    }
                     val ranked =
                         if (isAutoplayEnabled) {
-                            rankAutoplayTracks(
-                                allTracks = tracks,
+                            computeAutoplayDomainTracks(
+                                tracks = tracks,
                                 currentTrack = currentTrack,
-                                excludedIds = excludedIds,
+                                queueItems = queueItems,
                                 mood = selectedAutoplayMood,
                             )
                         } else {
@@ -376,14 +374,54 @@ private fun buildQueueTrackUiItems(
         .toImmutableList()
 }
 
+private const val RECENT_AUTOPLAY_COOLDOWN = 10
+
+private fun computeAutoplayDomainTracks(
+    tracks: List<Track>,
+    currentTrack: Track?,
+    queueItems: List<QueueTrackUi>,
+    mood: AutoplayMood,
+): List<Track> {
+    val sessionExcludedIds = buildSet {
+        currentTrack?.let { add(it.id) }
+        queueItems.forEach { add(it.trackId) }
+    }
+    val fresh =
+        rankAutoplayTracks(
+            allTracks = tracks,
+            currentTrack = currentTrack,
+            excludedIds = sessionExcludedIds,
+            mood = mood,
+        )
+    if (fresh.isNotEmpty() || tracks.size <= 1) return fresh
+
+    val cooldownCount = (tracks.size - 1).coerceAtMost(RECENT_AUTOPLAY_COOLDOWN)
+    val recentExcludedIds = buildSet {
+        currentTrack?.let { add(it.id) }
+        for (item in queueItems.asReversed()) {
+            if (size >= cooldownCount) break
+            add(item.trackId)
+        }
+    }
+    return rankAutoplayTracks(
+        allTracks = tracks,
+        currentTrack = currentTrack,
+        excludedIds = recentExcludedIds,
+        mood = mood,
+    )
+}
+
 private fun buildNextAutoplayContinuation(
     currentTrackId: TrackId?,
+    queueTrackIds: Set<TrackId>,
     autoplayQueueState: MutableStateFlow<List<Track>>,
     mood: AutoplayMood,
 ): AutoplayContinuation? {
     val ranked = autoplayQueueState.value
     val nextTrack =
-        ranked.firstOrNull { candidate -> candidate.id != currentTrackId } ?: return null
+        ranked.firstOrNull { candidate ->
+            candidate.id != currentTrackId && candidate.id !in queueTrackIds
+        } ?: ranked.firstOrNull { candidate -> candidate.id != currentTrackId } ?: return null
     autoplayQueueState.value = ranked.filterNot { candidate -> candidate.id == nextTrack.id }
     return AutoplayContinuation(
         tracks = listOf(nextTrack),
