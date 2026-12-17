@@ -58,6 +58,7 @@ kotlin {
             api(project(":domain:server"))
             api(project(":extension-api"))
             api(project(":feature:detail"))
+            api(project(":feature:home"))
             api(project(":feature:library"))
             api(project(":feature:player"))
             api(project(":feature:settings"))

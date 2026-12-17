@@ -27,6 +27,7 @@ import dev.lscythe.app.timbre.core.audio.PlatformAudioEngine
 import dev.lscythe.app.timbre.core.audio.ResolvedAudioStream
 import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.common.AppError
+import dev.lscythe.app.timbre.core.common.LocalTimeProvider
 import dev.lscythe.app.timbre.core.database.JvmDatabaseDriverFactory
 import dev.lscythe.app.timbre.core.database.createTimbreDatabase
 import dev.lscythe.app.timbre.core.i18n.I18nRes
@@ -34,6 +35,7 @@ import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.detail_song_count_upper
 import dev.lscythe.app.timbre.core.model.AudioDeviceCapabilities
 import dev.lscythe.app.timbre.core.model.PlaybackOrigin
+import dev.lscythe.app.timbre.core.model.PlaylistId
 import dev.lscythe.app.timbre.core.preferences.TimbreSettings
 import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
 import dev.lscythe.app.timbre.core.source.NoOpExternalExtensionLoader
@@ -260,6 +262,32 @@ class PlaylistDetailViewModelTest :
                 }
             }
         }
+
+        Given("a generated Daily Mix playlist destination") {
+            When("binding daily-mix-1 against a synced catalog") {
+                Then("resolves a read-only smart mix playlist and plays its tracks") {
+                    runTest {
+                        val harness = createPlaylistHarness()
+                        harness.syncSampleCatalog()
+
+                        harness.viewModel.bindPlaylist(PlaylistId("daily-mix-1"))
+                        harness.settle { it.isFound && it.totalTrackCount > 0 }
+
+                        val state = harness.viewModel.uiState.value
+                        state.isFound shouldBe true
+                        state.isEditable shouldBe false
+                        state.name shouldBe "MIX 01"
+                        state.tracks.shouldHaveSize(state.totalTrackCount)
+
+                        harness.viewModel.onAction(PlaylistDetailAction.PlayAll)
+                        advanceUntilIdle()
+
+                        harness.playbackController.state.value.currentTrack?.id shouldBe
+                            state.tracks.first().track.id
+                    }
+                }
+            }
+        }
     })
 
 private fun TestScope.createPlaylistHarness(): PlaylistDetailTestHarness {
@@ -297,8 +325,10 @@ private fun TestScope.createPlaylistHarness(): PlaylistDetailTestHarness {
         PlaylistDetailViewModel(
             libraryRepository = libraryRepository,
             playlistRepository = playlistRepository,
+            playHistoryRepository = playHistoryRepository,
             playbackController = playbackController,
             dispatchers = dispatchers,
+            localTimeProvider = PlaylistTestTimeProvider,
             scope = backgroundScope,
         )
     return PlaylistDetailTestHarness(
@@ -331,6 +361,12 @@ private class PlaylistDetailTestHarness(
             if (predicate(viewModel.uiState.value)) return
         }
     }
+}
+
+private object PlaylistTestTimeProvider : LocalTimeProvider {
+    override fun nowEpochMs(): Long = 1_797_440_000_000L
+
+    override fun localHour(): Int = 20
 }
 
 private class PlaylistTestDispatchers(dispatcher: CoroutineDispatcher) : AppDispatchers {

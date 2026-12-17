@@ -252,6 +252,7 @@ private fun PlaylistExpandedToolbarContent(
         }
         Spacer(modifier = Modifier.height(20.dp))
         PlaylistHeroActionRow(
+            isEditable = uiState.isEditable,
             isDownloadVisible = !uiState.isLocalOnly && uiState.totalTrackCount > 0,
             onPlayAll = { actions.onAction(PlaylistDetailAction.PlayAll) },
             onAddSongs = actions.onOpenAddSongs,
@@ -316,6 +317,7 @@ private fun PlaylistHeroMetadataColumn(
 
 @Composable
 private fun PlaylistHeroActionRow(
+    isEditable: Boolean,
     isDownloadVisible: Boolean,
     onPlayAll: () -> Unit,
     onAddSongs: () -> Unit,
@@ -357,16 +359,18 @@ private fun PlaylistHeroActionRow(
             }
         }
 
-        PlaylistActionCircleButton(
-            icon = TimbreIcons.Plus,
-            contentDescription = stringResource(I18nRes.string.detail_cd_add_songs),
-            onClick = onAddSongs,
-        )
-        PlaylistActionCircleButton(
-            icon = TimbreIcons.Edit,
-            contentDescription = stringResource(I18nRes.string.detail_cd_edit_playlist),
-            onClick = onEditPlaylist,
-        )
+        if (isEditable) {
+            PlaylistActionCircleButton(
+                icon = TimbreIcons.Plus,
+                contentDescription = stringResource(I18nRes.string.detail_cd_add_songs),
+                onClick = onAddSongs,
+            )
+            PlaylistActionCircleButton(
+                icon = TimbreIcons.Edit,
+                contentDescription = stringResource(I18nRes.string.detail_cd_edit_playlist),
+                onClick = onEditPlaylist,
+            )
+        }
         if (isDownloadVisible) {
             PlaylistActionCircleButton(
                 icon = TimbreIcons.Download,

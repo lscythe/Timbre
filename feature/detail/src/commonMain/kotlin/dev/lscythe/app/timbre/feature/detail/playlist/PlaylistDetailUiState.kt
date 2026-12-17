@@ -91,6 +91,7 @@ data class PlaylistDetailUiState(
     val libraryTracks: ImmutableList<TrackUi> = persistentListOf(),
     val playlistTrackIds: ImmutableSet<TrackId> = persistentSetOf(),
     val isLocalOnly: Boolean = false,
+    val isEditable: Boolean = true,
     val isFound: Boolean = false,
     val isLoading: Boolean = true,
 )

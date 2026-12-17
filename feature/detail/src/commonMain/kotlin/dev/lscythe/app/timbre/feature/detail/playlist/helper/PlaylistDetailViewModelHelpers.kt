@@ -139,6 +139,7 @@ internal fun buildPlaylistDetailUiState(snapshot: PlaylistCatalogSnapshot): Play
             snapshot.allTracks.sortedBy { it.title.lowercase() }.map(Track::toUi).toImmutableList(),
         playlistTrackIds = playlist.trackIds.toImmutableSet(),
         isLocalOnly = isLocalOnly,
+        isEditable = !playlist.isSmart,
         isFound = true,
         isLoading = false,
     )

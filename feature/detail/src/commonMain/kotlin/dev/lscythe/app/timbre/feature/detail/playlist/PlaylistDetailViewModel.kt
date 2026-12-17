@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.lscythe.app.timbre.core.common.AppDispatchers
+import dev.lscythe.app.timbre.core.common.LocalTimeProvider
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.detail_fallback_playlist
@@ -48,7 +49,10 @@ import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.ui.EffectChannel
 import dev.lscythe.app.timbre.core.ui.launchUiStateTransform
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
+import dev.lscythe.app.timbre.domain.library.PlayHistoryRepository
 import dev.lscythe.app.timbre.domain.library.PlaylistRepository
+import dev.lscythe.app.timbre.domain.library.curation.isDailyMixPlaylistId
+import dev.lscythe.app.timbre.domain.library.curation.resolveDailyMixPlaylist
 import dev.lscythe.app.timbre.domain.playback.PlaybackController
 import dev.lscythe.app.timbre.domain.playback.addTracksToQueue
 import dev.lscythe.app.timbre.domain.playback.enqueuePlayNext
@@ -70,14 +74,18 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+private const val DAILY_MIX_HISTORY_LIMIT = 500L
+
 @ContributesIntoMap(AppScope::class)
 @ViewModelKey
 class PlaylistDetailViewModel
 internal constructor(
     libraryRepository: LibraryRepository,
     private val playlistRepository: PlaylistRepository,
+    playHistoryRepository: PlayHistoryRepository,
     private val playbackController: PlaybackController,
     private val dispatchers: AppDispatchers,
+    localTimeProvider: LocalTimeProvider,
     localSourceId: SourceId = DetailDefaultLocalSourceId,
     scope: CoroutineScope? = null,
 ) : ViewModel() {
@@ -106,6 +114,11 @@ internal constructor(
             val tracks by
                 remember(libraryRepository) { libraryRepository.observeTracks() }
                     .collectAsState(initial = emptyList())
+            val playEvents by
+                remember(playHistoryRepository) {
+                        playHistoryRepository.observeRecentPlayEvents(DAILY_MIX_HISTORY_LIMIT)
+                    }
+                    .collectAsState(initial = emptyList())
             val selectedSubgenre by selectedSubgenreState.collectAsState()
             val sortOrder by sortOrderState.collectAsState()
             val searchQuery by searchQueryState.collectAsState()
@@ -119,7 +132,20 @@ internal constructor(
 
             allDomainTracks.value = tracks
             val targetId = playlistId ?: return@launchUiStateTransform PlaylistDetailUiState()
-            val playlist = playlists.firstOrNull { candidate -> candidate.id == targetId }
+            val resolvedPlaylists =
+                if (isDailyMixPlaylistId(targetId)) {
+                    listOfNotNull(
+                        resolveDailyMixPlaylist(
+                            playlistId = targetId,
+                            tracks = tracks,
+                            playEvents = playEvents,
+                            nowEpochMs = localTimeProvider.nowEpochMs(),
+                        ),
+                    )
+                } else {
+                    playlists
+                }
+            val playlist = resolvedPlaylists.firstOrNull { candidate -> candidate.id == targetId }
             visibleDomainTracks.value =
                 if (playlist == null) {
                     emptyList()
@@ -137,7 +163,7 @@ internal constructor(
             buildPlaylistDetailUiState(
                 PlaylistCatalogSnapshot(
                     playlistId = targetId,
-                    allPlaylists = playlists,
+                    allPlaylists = resolvedPlaylists,
                     allTracks = tracks,
                     selectedSubgenre = selectedSubgenre,
                     sortOrder = sortOrder,
@@ -152,13 +178,17 @@ internal constructor(
     constructor(
         libraryRepository: LibraryRepository,
         playlistRepository: PlaylistRepository,
+        playHistoryRepository: PlayHistoryRepository,
         playbackController: PlaybackController,
         dispatchers: AppDispatchers,
+        localTimeProvider: LocalTimeProvider,
     ) : this(
         libraryRepository = libraryRepository,
         playlistRepository = playlistRepository,
+        playHistoryRepository = playHistoryRepository,
         playbackController = playbackController,
         dispatchers = dispatchers,
+        localTimeProvider = localTimeProvider,
         localSourceId = DetailDefaultLocalSourceId,
         scope = null,
     )
@@ -197,7 +227,8 @@ internal constructor(
             PlaylistDetailAction.CycleSortOrder -> sortOrderState.update(PlaylistSortOrder::next)
             is PlaylistDetailAction.SelectSortOrder -> sortOrderState.value = action.sortOrder
             is PlaylistDetailAction.UpdateSearchQuery -> searchQueryState.value = action.query
-            is PlaylistDetailAction.Mutation -> handlePlaylistMutation(action)
+            is PlaylistDetailAction.Mutation ->
+                if (uiState.value.isEditable) handlePlaylistMutation(action)
             PlaylistDetailAction.DownloadPlaylist ->
                 sendMessage(
                     if (uiState.value.isLocalOnly) {

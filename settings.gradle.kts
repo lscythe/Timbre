@@ -98,6 +98,7 @@ include(
 // Features
 include(
     ":feature:detail",
+    ":feature:home",
     ":feature:library",
     ":feature:player",
     ":feature:settings",
