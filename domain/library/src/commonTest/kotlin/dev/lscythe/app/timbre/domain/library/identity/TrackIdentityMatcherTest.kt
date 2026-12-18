@@ -224,6 +224,55 @@ class TrackIdentityMatcherTest :
             }
         }
 
+        context("match key") {
+            test("tracks that normalize alike share a match key") {
+                val a =
+                    fingerprint(title = "Harbour Lights (Remastered)", artist = "THE Marlowe Fen")
+                val b =
+                    fingerprint(title = "harbour lights!", artist = "marlowe fen feat. Ivo Arden")
+
+                TrackIdentityMatcher.matchKey(a) shouldBe TrackIdentityMatcher.matchKey(b)
+            }
+
+            test("version markers produce a different match key") {
+                val studio = TrackIdentityMatcher.matchKey(fingerprint())
+                val live =
+                    TrackIdentityMatcher.matchKey(fingerprint(title = "Harbour Lights (Live)"))
+
+                (studio == live) shouldBe false
+            }
+
+            test("a missing title or artist has no match key") {
+                TrackIdentityMatcher.matchKey(fingerprint(title = " ")) shouldBe null
+                TrackIdentityMatcher.matchKey(fingerprint(artist = "")) shouldBe null
+            }
+
+            test("tracks the matcher calls the same text always share a match key") {
+                val a = fingerprint(album = null, durationMs = 216_000)
+                val b = fingerprint(album = "Night Ferry", durationMs = 215_000)
+
+                TrackIdentityMatcher.match(a, b).shouldBeInstanceOf<TrackMatch.PossibleDuplicate>()
+                TrackIdentityMatcher.matchKey(a) shouldBe TrackIdentityMatcher.matchKey(b)
+            }
+        }
+
+        context("hard key normalization") {
+            test("ISRCs lose separators and gain upper case") {
+                TrackIdentityMatcher.normalizedIsrc(" gb-abc-26-00001 ") shouldBe "GBABC2600001"
+            }
+
+            test("recording MBIDs are trimmed and lower cased") {
+                TrackIdentityMatcher.normalizedRecordingMbid(" ABC-123 ") shouldBe "abc-123"
+            }
+
+            test("blank hard keys normalize to null") {
+                TrackIdentityMatcher.normalizedIsrc(" - ") shouldBe null
+                TrackIdentityMatcher.normalizedIsrc(null) shouldBe null
+                TrackIdentityMatcher.normalizedRecordingMbid("  ") shouldBe null
+                TrackIdentityMatcher.normalizedRecordingMbid(null) shouldBe null
+            }
+        }
+
         test("matching is symmetric") {
             val a = fingerprint(title = "Harbour Lights (feat. Ivo Arden)", durationMs = 217_000)
             val b = fingerprint(album = null, durationMs = 215_000)

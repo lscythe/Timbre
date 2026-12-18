@@ -20,6 +20,7 @@ package dev.lscythe.app.timbre.domain.library.identity
 import kotlin.math.abs
 
 object TrackIdentityMatcher {
+    private const val KEY_SEPARATOR = "\u0001"
     private const val CLOSE_DURATION_TOLERANCE_MS = 2_000L
     private const val LOOSE_DURATION_TOLERANCE_MS = 5_000L
 
@@ -32,30 +33,32 @@ object TrackIdentityMatcher {
     fun match(first: TrackFingerprint, second: TrackFingerprint): TrackMatch =
         matchByHardKey(first, second) ?: matchByText(first, second)
 
+    fun normalizedIsrc(raw: String?): String? =
+        raw?.let(TrackTextNormalizer::isrc)?.takeIf(String::isNotEmpty)
+
+    fun normalizedRecordingMbid(raw: String?): String? =
+        raw?.trim()?.lowercase()?.takeIf(String::isNotEmpty)
+
+    fun matchKey(fingerprint: TrackFingerprint): String? {
+        val title = TrackTextNormalizer.title(fingerprint.title)
+        val artist = TrackTextNormalizer.primaryArtist(fingerprint.artistName)
+        return if (title.isEmpty() || artist.isEmpty()) null else "$title$KEY_SEPARATOR$artist"
+    }
+
     private fun matchByHardKey(first: TrackFingerprint, second: TrackFingerprint): TrackMatch? {
-        val firstMbid = first.recordingMbid?.trim()?.takeIf(String::isNotEmpty)
-        val secondMbid = second.recordingMbid?.trim()?.takeIf(String::isNotEmpty)
+        val firstMbid = normalizedRecordingMbid(first.recordingMbid)
+        val secondMbid = normalizedRecordingMbid(second.recordingMbid)
         if (firstMbid != null && secondMbid != null) {
-            return if (firstMbid.equals(secondMbid, ignoreCase = true)) {
-                TrackMatch.Same
-            } else {
-                TrackMatch.Different
-            }
+            return if (firstMbid == secondMbid) TrackMatch.Same else TrackMatch.Different
         }
-        val firstIsrc = first.isrc?.let(TrackTextNormalizer::isrc)?.takeIf(String::isNotEmpty)
-        val secondIsrc = second.isrc?.let(TrackTextNormalizer::isrc)?.takeIf(String::isNotEmpty)
+        val firstIsrc = normalizedIsrc(first.isrc)
+        val secondIsrc = normalizedIsrc(second.isrc)
         return TrackMatch.Same.takeIf { firstIsrc != null && firstIsrc == secondIsrc }
     }
 
     private fun matchByText(first: TrackFingerprint, second: TrackFingerprint): TrackMatch {
-        val title = TrackTextNormalizer.title(first.title)
-        val artist = TrackTextNormalizer.primaryArtist(first.artistName)
-        val hasSameText =
-            title.isNotEmpty() &&
-                artist.isNotEmpty() &&
-                title == TrackTextNormalizer.title(second.title) &&
-                artist == TrackTextNormalizer.primaryArtist(second.artistName)
-        if (!hasSameText) return TrackMatch.Different
+        val key = matchKey(first)
+        if (key == null || key != matchKey(second)) return TrackMatch.Different
 
         val duration = DurationAgreement.of(first.durationMs, second.durationMs)
         if (duration == DurationAgreement.MISMATCH) return TrackMatch.Different

@@ -27,8 +27,15 @@ CREATE TABLE track (
     release_year INTEGER,
     artwork_uri TEXT,
     is_favorite INTEGER NOT NULL DEFAULT 0,
-    added_at INTEGER NOT NULL
+    added_at INTEGER NOT NULL,
+    recording_mbid TEXT,
+    isrc TEXT,
+    match_key TEXT
 );
+
+CREATE INDEX idx_track_recording_mbid ON track(recording_mbid);
+CREATE INDEX idx_track_isrc ON track(isrc);
+CREATE INDEX idx_track_match_key ON track(match_key);
 
 CREATE TABLE track_artist (
     track_id TEXT NOT NULL REFERENCES track(id) ON DELETE CASCADE,
@@ -49,6 +56,14 @@ CREATE TABLE track_source (
 );
 
 CREATE INDEX idx_track_source_track_id ON track_source(track_id);
+CREATE UNIQUE INDEX idx_track_source_provider ON track_source(source_id, provider_track_id);
+
+CREATE TABLE track_link (
+    source_id TEXT NOT NULL,
+    provider_track_id TEXT NOT NULL,
+    track_id TEXT REFERENCES track(id) ON DELETE CASCADE,
+    PRIMARY KEY (source_id, provider_track_id)
+);
 
 CREATE TABLE genre (
     id TEXT NOT NULL PRIMARY KEY,
@@ -209,6 +224,67 @@ upsertTrack {
         added_at = :added_at
     WHERE id = :id;
 }
+
+updateTrackIdentity:
+UPDATE track
+SET recording_mbid = :recording_mbid,
+    isrc = :isrc,
+    match_key = :match_key
+WHERE id = :id;
+
+fillMissingTrackFields:
+UPDATE track
+SET track_number = COALESCE(track_number, :track_number),
+    disc_number = COALESCE(disc_number, :disc_number),
+    release_year = COALESCE(release_year, :release_year),
+    artwork_uri = COALESCE(artwork_uri, :artwork_uri),
+    recording_mbid = COALESCE(recording_mbid, :recording_mbid),
+    isrc = COALESCE(isrc, :isrc)
+WHERE id = :id;
+
+selectTracksMissingMatchKey:
+SELECT id, title, artist_display_name FROM track WHERE match_key IS NULL;
+
+updateTrackMatchKey:
+UPDATE track SET match_key = :match_key WHERE id = :id;
+
+selectMergeCandidates:
+SELECT
+    t.id,
+    t.title,
+    t.artist_display_name,
+    a.title AS album_title,
+    t.duration_ms,
+    t.recording_mbid,
+    t.isrc
+FROM track t
+LEFT JOIN album a ON a.id = t.album_id
+WHERE (:recording_mbid IS NOT NULL AND t.recording_mbid = :recording_mbid)
+    OR (:isrc IS NOT NULL AND t.isrc = :isrc)
+    OR (:match_key IS NOT NULL AND t.match_key = :match_key);
+
+selectTrackSourceByProvider:
+SELECT * FROM track_source WHERE source_id = ? AND provider_track_id = ?;
+
+selectLowestPriorityTrackSource:
+SELECT * FROM track_source WHERE track_id = ? ORDER BY priority ASC, id ASC LIMIT 1;
+
+selectNextTrackSourcePriority:
+SELECT COALESCE(MAX(priority) + 1, 0) FROM track_source WHERE track_id = ?;
+
+countOtherProvidersInSource:
+SELECT COUNT(*) FROM track_source
+WHERE track_id = :track_id AND source_id = :source_id AND provider_track_id <> :provider_track_id;
+
+selectTrackLink:
+SELECT * FROM track_link WHERE source_id = ? AND provider_track_id = ?;
+
+upsertTrackLink:
+INSERT OR REPLACE INTO track_link(source_id, provider_track_id, track_id)
+VALUES (:source_id, :provider_track_id, :track_id);
+
+deleteTrackLink:
+DELETE FROM track_link WHERE source_id = ? AND provider_track_id = ?;
 
 selectAllTracks:
 SELECT * FROM track ORDER BY added_at DESC;
