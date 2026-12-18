@@ -300,6 +300,25 @@ class PlayerViewModelTest :
                     }
                 }
 
+                Then("moving on to the next track keeps the previous track as played history") {
+                    runTest {
+                        val harness = createHarness(tempDirs = tempDirs, drivers = drivers)
+                        val tracks = harness.startSampleQueue()
+
+                        harness.viewModel.uiState.value.playedQueueItems.size shouldBe 0
+
+                        harness.viewModel.onQueueAction(QueueSheetAction.Select(index = 1))
+                        harness.settleUiState { state -> state.currentTrack?.id == tracks[1].id }
+
+                        harness.viewModel.uiState.value.playedQueueItems
+                            .map { it.trackId }
+                            .shouldContainExactly(tracks[0].id)
+                        harness.viewModel.uiState.value.upcomingQueueItems
+                            .map { it.trackId }
+                            .shouldContainExactly(tracks[2].id)
+                    }
+                }
+
                 Then("playing an autoplay suggestion keeps the upcoming queue") {
                     runTest {
                         val harness = createHarness(tempDirs = tempDirs, drivers = drivers)
