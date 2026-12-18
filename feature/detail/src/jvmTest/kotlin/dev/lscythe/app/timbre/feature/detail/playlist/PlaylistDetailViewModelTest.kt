@@ -37,6 +37,7 @@ import dev.lscythe.app.timbre.core.i18n.detail_song_count_upper
 import dev.lscythe.app.timbre.core.model.AudioDeviceCapabilities
 import dev.lscythe.app.timbre.core.model.PlayEvent
 import dev.lscythe.app.timbre.core.model.PlaybackOrigin
+import dev.lscythe.app.timbre.core.model.Playlist
 import dev.lscythe.app.timbre.core.model.PlaylistId
 import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.preferences.TimbreSettings
@@ -72,15 +73,19 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 
@@ -296,6 +301,24 @@ class PlaylistDetailViewModelTest :
             }
         }
 
+        Given("a Daily Mix destination opened from Home before the catalog has emitted") {
+            When("binding the Daily Mix ID") {
+                Then("never reports not found while the catalog is still loading") {
+                    runTest {
+                        val harness = createPlaylistHarness(catalogEmitDelayMs = 100L)
+                        harness.syncSampleCatalog()
+                        val homeMixId = harness.firstHomeDailyMixId()
+
+                        harness.viewModel.bindPlaylist(PlaylistId(homeMixId))
+                        val states = harness.statesUntil { it.isFound && it.totalTrackCount > 0 }
+
+                        states.last().isFound shouldBe true
+                        states.filter { !it.isLoading && !it.isFound } shouldHaveSize 0
+                    }
+                }
+            }
+        }
+
         Given("a generated Daily Mix playlist destination") {
             When("binding a Home Daily Mix ID against a synced catalog") {
                 Then(
@@ -447,10 +470,25 @@ private fun TimbreDatabase.insertSmartPlaylist(id: PlaylistId, name: String) {
     )
 }
 
+private class SlowCatalogLibraryRepository(
+    private val delegate: LibraryRepository,
+    private val emitDelayMs: Long,
+) : LibraryRepository by delegate {
+    override fun observeTracks(): Flow<List<Track>> =
+        delegate.observeTracks().onStart { delay(emitDelayMs) }
+
+    override fun observePlaylists(): Flow<List<Playlist>> =
+        delegate.observePlaylists().onStart { delay(emitDelayMs) }
+}
+
+private fun LibraryRepository.withEmitDelay(emitDelayMs: Long): LibraryRepository =
+    if (emitDelayMs > 0L) SlowCatalogLibraryRepository(this, emitDelayMs) else this
+
 private fun TestScope.createPlaylistHarness(
     timeProvider: LocalTimeProvider = PlaylistTestTimeProvider,
     clockTicks: Flow<Long> = flowOf(timeProvider.nowEpochMs()),
     database: TimbreDatabase = createInMemoryDatabase(),
+    catalogEmitDelayMs: Long = 0L,
 ): PlaylistDetailTestHarness {
     val dispatchers = PlaylistTestDispatchers(StandardTestDispatcher(testScheduler))
     val source = PlaylistFakeCatalogSource(PlaylistSampleTracks)
@@ -481,7 +519,7 @@ private fun TestScope.createPlaylistHarness(
         )
     val viewModel =
         PlaylistDetailViewModel(
-            libraryRepository = libraryRepository,
+            libraryRepository = libraryRepository.withEmitDelay(catalogEmitDelayMs),
             playlistRepository = playlistRepository,
             playHistoryRepository = playHistoryRepository,
             playbackController = playbackController,
@@ -512,6 +550,38 @@ private class PlaylistDetailTestHarness(
     suspend fun syncSampleCatalog() {
         libraryRepository.syncSource(DetailDefaultLocalSourceId)
         testScope.advanceUntilIdle()
+    }
+
+    suspend fun firstHomeDailyMixId(): String {
+        val now = PlaylistTestTimeProvider.nowEpochMs()
+        return HomeCurationEngine.buildHomeFeed(
+                HomeCurationInput(
+                    tracks = libraryRepository.observeTracks().first(),
+                    nowEpochMs = now,
+                    localHour = PlaylistTestTimeProvider.localHour(),
+                    localDayKey = PlaylistTestTimeProvider.localDayKey(now),
+                    startOfLocalDayEpochMs = PlaylistTestTimeProvider.startOfLocalDayEpochMs(now),
+                    localHourOf = PlaylistTestTimeProvider::localHourAt,
+                ),
+            )
+            .dailyMixes
+            .first()
+            .id
+    }
+
+    suspend fun statesUntil(
+        predicate: (PlaylistDetailUiState) -> Boolean,
+    ): List<PlaylistDetailUiState> {
+        val states = mutableListOf(viewModel.uiState.value)
+        repeat(60) {
+            testScope.advanceTimeBy(STATE_SAMPLE_INTERVAL_MS)
+            testScope.runCurrent()
+            Snapshot.sendApplyNotifications()
+            yield()
+            states += viewModel.uiState.value
+            if (predicate(states.last())) return states
+        }
+        return states
     }
 
     suspend fun settle(predicate: (PlaylistDetailUiState) -> Boolean) {
@@ -552,6 +622,7 @@ private class MutablePlaylistTimeProvider(var currentEpochMs: Long) : LocalTimeP
 }
 
 private const val PLAYLIST_TEST_DAY_MS = 86_400_000L
+private const val STATE_SAMPLE_INTERVAL_MS = 10L
 
 private class PlaylistTestDispatchers(dispatcher: CoroutineDispatcher) : AppDispatchers {
     override val main: CoroutineDispatcher = dispatcher
