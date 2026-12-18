@@ -35,12 +35,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
-private val localId = SourceId("builtin.local")
-private val serverId = SourceId("server.alpha")
+internal val localId = SourceId("builtin.local")
+internal val serverId = SourceId("server.alpha")
 
-private const val HARBOUR_DURATION_MS = 215_000L
+internal const val HARBOUR_DURATION_MS = 215_000L
 
-private fun harbourLights(
+internal fun harbourLights(
     providerTrackId: String,
     title: String = "Harbour Lights",
     albumTitle: String? = "Night Ferry",
@@ -60,12 +60,15 @@ private fun harbourLights(
         isrc = isrc,
     )
 
-private class TwoSourceLibrary(
+internal class TwoSourceLibrary(
     val repository: LibraryRepository,
     val driver: SqlDriver,
     var local: List<SourceTrack>,
     var server: List<SourceTrack>,
+    var nowEpochMs: Long = 1_000L,
 ) {
+    val queries = TimbreDatabase(driver).timbreDatabaseQueries
+
     suspend fun syncLocal() = repository.syncSource(localId).shouldBeRight()
 
     suspend fun syncServer() = repository.syncSource(serverId).shouldBeRight()
@@ -73,7 +76,7 @@ private class TwoSourceLibrary(
     suspend fun tracks(): List<Track> = repository.observeTracks().first()
 }
 
-private fun TestScope.twoSourceLibrary(
+internal fun TestScope.twoSourceLibrary(
     local: List<SourceTrack> = emptyList(),
     server: List<SourceTrack> = emptyList(),
 ): TwoSourceLibrary {
@@ -90,7 +93,7 @@ private fun TestScope.twoSourceLibrary(
                     ),
                 ),
             dispatchers = testDispatchers(),
-            clockEpochMs = { 1_000L },
+            clockEpochMs = { library.nowEpochMs },
         )
     library = TwoSourceLibrary(repository, driver, local, server)
     return library

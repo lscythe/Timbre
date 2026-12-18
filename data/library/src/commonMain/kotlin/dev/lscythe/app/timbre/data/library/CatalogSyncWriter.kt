@@ -61,6 +61,7 @@ internal object CatalogSyncWriter {
                 upsertScannedTrack(queries, resolver, sourceId, sourceTrack, nowEpochMs)
             }
         val removedCount = pruneStaleSourceEntries(queries, sourceId, scan)
+        DuplicateTrackReconciler.reconcile(queries)
         queries.clearTrackFts()
         queries.rebuildTrackFts()
 
