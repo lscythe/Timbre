@@ -110,24 +110,24 @@ internal constructor(
             initialValue = PlaylistDetailUiState(),
         ) {
             val playlistId by selectedPlaylistIdState.collectAsState()
-            val playlists by
+            val loadedPlaylists by
                 remember(libraryRepository) { libraryRepository.observePlaylists() }
-                    .collectAsState(initial = emptyList())
-            val tracks by
+                    .collectAsState(initial = null)
+            val loadedTracks by
                 remember(libraryRepository) { libraryRepository.observeTracks() }
-                    .collectAsState(initial = emptyList())
+                    .collectAsState(initial = null)
             val nowEpochMs by
                 remember(clockTicks) { clockTicks }
                     .collectAsState(initial = localTimeProvider.nowEpochMs())
             val startOfLocalDayEpochMs = localTimeProvider.startOfLocalDayEpochMs(nowEpochMs)
-            val playAggregates by
+            val loadedPlayAggregates by
                 remember(playHistoryRepository, nowEpochMs) {
                         playHistoryRepository.observeTrackPlayAggregates(
                             recentCutoffEpochMs = nowEpochMs - FOURTEEN_DAYS_MS,
                             beforeDayStartEpochMs = startOfLocalDayEpochMs,
                         )
                     }
-                    .collectAsState(initial = emptyList())
+                    .collectAsState(initial = null)
             val selectedSubgenre by selectedSubgenreState.collectAsState()
             val sortOrder by sortOrderState.collectAsState()
             val searchQuery by searchQueryState.collectAsState()
@@ -139,6 +139,12 @@ internal constructor(
                     }
                     .collectAsState(initial = null)
 
+            val playlists = loadedPlaylists
+            val tracks = loadedTracks
+            val playAggregates = loadedPlayAggregates
+            if (playlists == null || tracks == null || playAggregates == null) {
+                return@launchUiStateTransform PlaylistDetailUiState()
+            }
             allDomainTracks.value = tracks
             val targetId = playlistId ?: return@launchUiStateTransform PlaylistDetailUiState()
             val resolvedPlaylists =
