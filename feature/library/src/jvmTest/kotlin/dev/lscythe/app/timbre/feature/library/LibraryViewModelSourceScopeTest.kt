@@ -187,7 +187,7 @@ class LibraryViewModelSourceScopeTest :
             }
 
             When("resetting the songs filters") {
-                Then("the scope returns to All") {
+                Then("the source scope is kept") {
                     runTest {
                         val harness = createHarness()
                         harness.syncBothSources()
@@ -198,10 +198,12 @@ class LibraryViewModelSourceScopeTest :
                             LibraryCatalogAction.ResetFiltersForTab(LibraryTab.TRACKS),
                         )
                         harness.settleUiState { state ->
-                            state.tracks.size == MERGED_LIBRARY_TRACK_COUNT
+                            state.songSortOrder == SongSortOrder.ADDED
                         }
 
-                        harness.stateStore.getState(LibrarySourceScopeKey).value shouldBe ""
+                        harness.stateStore.getState(LibrarySourceScopeKey).value shouldBe
+                            TestServerSourceId.value
+                        harness.viewModel.uiState.value.tracks shouldHaveSize SERVER_TRACK_COUNT
                     }
                 }
             }

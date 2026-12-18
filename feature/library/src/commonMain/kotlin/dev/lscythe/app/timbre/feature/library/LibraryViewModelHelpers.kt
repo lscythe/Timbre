@@ -74,17 +74,6 @@ internal fun resetFilterConfigForTab(
             current.copy(songSortOrder = SongSortOrder.ADDED, isSongsDownloadedOnly = false)
     }
 
-internal fun resetFiltersForTab(
-    filterConfigState: MutableStateFlow<LibraryFilterConfig>,
-    stateStore: StateStore,
-    tab: LibraryTab,
-) {
-    filterConfigState.update { current -> resetFilterConfigForTab(current, tab) }
-    if (tab != LibraryTab.PLAYLISTS) {
-        stateStore.setState(LibrarySourceScopeKey, "")
-    }
-}
-
 internal data class SourceScopeSelection(
     val scope: SourceScope,
     val options: ImmutableList<SourceScopeOptionUi>,

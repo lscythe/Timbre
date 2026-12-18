@@ -40,9 +40,9 @@ private fun track(providerTrackId: String, title: String, artist: String, album:
         durationMs = 200_000L,
     )
 
-private suspend fun TestScope.scopedLibrary(): TwoSourceLibrary {
+private suspend fun scopedLibrary(testScope: TestScope): TwoSourceLibrary {
     val library =
-        twoSourceLibrary(
+        testScope.twoSourceLibrary(
             local =
                 listOf(
                     harbourLights("file-1"),
@@ -85,7 +85,7 @@ class SourceScopeLibraryTest :
         context("tracks") {
             test("All lists every track once") {
                 runTest {
-                    val library = scopedLibrary()
+                    val library = scopedLibrary(this)
 
                     library.repository
                         .observeTracks(SourceScope.All)
@@ -97,7 +97,7 @@ class SourceScopeLibraryTest :
 
             test("Only local lists local tracks including the merged one") {
                 runTest {
-                    val library = scopedLibrary()
+                    val library = scopedLibrary(this)
 
                     library.repository
                         .observeTracks(onlyLocal)
@@ -109,7 +109,7 @@ class SourceScopeLibraryTest :
 
             test("Only server lists server tracks including the merged one") {
                 runTest {
-                    val library = scopedLibrary()
+                    val library = scopedLibrary(this)
 
                     library.repository
                         .observeTracks(onlyServer)
@@ -121,7 +121,7 @@ class SourceScopeLibraryTest :
 
             test("a scoped merged track keeps every source for playback failover") {
                 runTest {
-                    val library = scopedLibrary()
+                    val library = scopedLibrary(this)
 
                     val merged =
                         library.repository.observeTracks(onlyServer).first().first {
@@ -134,7 +134,7 @@ class SourceScopeLibraryTest :
 
             test("an empty Subset lists nothing") {
                 runTest {
-                    val library = scopedLibrary()
+                    val library = scopedLibrary(this)
 
                     library.repository
                         .observeTracks(SourceScope.Subset(emptySet()))
@@ -144,7 +144,7 @@ class SourceScopeLibraryTest :
 
             test("a Subset of both sources lists everything once") {
                 runTest {
-                    val library = scopedLibrary()
+                    val library = scopedLibrary(this)
 
                     library.repository
                         .observeTracks(SourceScope.Subset(setOf(localId, serverId)))
@@ -156,7 +156,7 @@ class SourceScopeLibraryTest :
         context("albums and artists") {
             test("albums follow the scope") {
                 runTest {
-                    val library = scopedLibrary()
+                    val library = scopedLibrary(this)
 
                     library.repository
                         .observeAlbums(onlyLocal)
@@ -174,7 +174,7 @@ class SourceScopeLibraryTest :
 
             test("artists follow the scope") {
                 runTest {
-                    val library = scopedLibrary()
+                    val library = scopedLibrary(this)
 
                     library.repository
                         .observeArtists(onlyLocal)
@@ -194,7 +194,7 @@ class SourceScopeLibraryTest :
         context("search and detail listings") {
             test("search is limited to the scope") {
                 runTest {
-                    val library = scopedLibrary()
+                    val library = scopedLibrary(this)
 
                     library.repository
                         .searchTracks("Salt", onlyLocal)
@@ -210,7 +210,7 @@ class SourceScopeLibraryTest :
 
             test("a blank search follows the scope") {
                 runTest {
-                    val library = scopedLibrary()
+                    val library = scopedLibrary(this)
 
                     library.repository.searchTracks("", onlyLocal).first() shouldHaveSize 2
                 }
@@ -218,7 +218,7 @@ class SourceScopeLibraryTest :
 
             test("tracks by album are limited to the scope") {
                 runTest {
-                    val library = scopedLibrary()
+                    val library = scopedLibrary(this)
                     val lowTide =
                         library.repository.observeAlbums(SourceScope.All).first().first {
                             it.title == "Low Tide"
@@ -237,7 +237,7 @@ class SourceScopeLibraryTest :
 
             test("tracks by artist are limited to the scope") {
                 runTest {
-                    val library = scopedLibrary()
+                    val library = scopedLibrary(this)
                     val marlowe =
                         library.repository.observeArtists(SourceScope.All).first().first {
                             it.name == "Marlowe Fen"
@@ -255,7 +255,7 @@ class SourceScopeLibraryTest :
         context("scopable sources") {
             test("lists local first then the server with its account name") {
                 runTest {
-                    val library = scopedLibrary()
+                    val library = scopedLibrary(this)
                     library.addAccount(serverId, SERVER_DISPLAY_NAME, enabled = true)
 
                     library.repository
@@ -270,7 +270,7 @@ class SourceScopeLibraryTest :
 
             test("a disabled account is excluded") {
                 runTest {
-                    val library = scopedLibrary()
+                    val library = scopedLibrary(this)
                     library.addAccount(serverId, SERVER_DISPLAY_NAME, enabled = false)
 
                     library.repository

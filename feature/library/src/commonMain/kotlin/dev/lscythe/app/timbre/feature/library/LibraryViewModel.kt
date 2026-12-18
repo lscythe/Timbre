@@ -321,7 +321,7 @@ internal constructor(
         when (action) {
             is LibraryCatalogAction.UpdateFilterConfig -> filterConfigState.update(action.transform)
             is LibraryCatalogAction.ResetFiltersForTab ->
-                resetFiltersForTab(filterConfigState, stateStore, action.tab)
+                filterConfigState.update { current -> resetFilterConfigForTab(current, action.tab) }
             is LibraryCatalogAction.ToggleGenreExpanded ->
                 toggleGenreKey(
                     expandedGenresState,
