@@ -607,9 +607,9 @@ internal data class LibraryTestHarness(
     val settingsRepository: TimbreSettingsRepository,
     val engine: FakeLibraryAudioEngine,
     val viewModel: LibraryViewModel,
-    private val database: TimbreDatabase,
-    private val dispatchers: AppDispatchers,
-    private val viewModelScope: CoroutineScope,
+    val database: TimbreDatabase,
+    val dispatchers: AppDispatchers,
+    val viewModelScope: CoroutineScope,
 ) {
     fun newViewModel(): LibraryViewModel =
         LibraryViewModel(

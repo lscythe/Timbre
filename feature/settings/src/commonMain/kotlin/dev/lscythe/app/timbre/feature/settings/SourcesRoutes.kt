@@ -53,6 +53,7 @@ fun SettingsSourcesRoute(
     onBack: () -> Unit,
     onOpenServer: (ServerAccountId) -> Unit,
     onOpenExtensions: () -> Unit,
+    onOpenDuplicates: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = metroViewModel(),
 ) {
@@ -65,6 +66,7 @@ fun SettingsSourcesRoute(
     var isUpdateSheetOpen by rememberSaveable { mutableStateOf(false) }
     val currentOnOpenServer by rememberUpdatedState(onOpenServer)
     val currentOnOpenExtensions by rememberUpdatedState(onOpenExtensions)
+    val currentOnOpenDuplicates by rememberUpdatedState(onOpenDuplicates)
     val actions =
         remember(viewModel, showMessage) {
             val upcoming = viewModel.upcomingSources
@@ -94,6 +96,7 @@ fun SettingsSourcesRoute(
                 onSelectPlainHttpPolicy = upcoming::selectPlainHttpPolicy,
                 onOpenLiveRadio = { showMessage(ComingSoonMessage) },
                 onOpenExtensions = { currentOnOpenExtensions() },
+                onOpenDuplicates = { currentOnOpenDuplicates() },
             )
         }
 

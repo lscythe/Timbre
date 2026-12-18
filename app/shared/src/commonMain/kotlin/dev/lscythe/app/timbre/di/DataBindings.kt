@@ -25,6 +25,7 @@ import dev.lscythe.app.timbre.data.library.DefaultLibraryRepository
 import dev.lscythe.app.timbre.data.library.DefaultPlayHistoryRepository
 import dev.lscythe.app.timbre.data.library.DefaultPlaylistRepository
 import dev.lscythe.app.timbre.data.library.DefaultSavedItemsRepository
+import dev.lscythe.app.timbre.data.library.DefaultTrackMergeRepository
 import dev.lscythe.app.timbre.data.playback.DefaultPlaybackController
 import dev.lscythe.app.timbre.data.playback.DefaultQueueRepository
 import dev.lscythe.app.timbre.data.playback.PlaybackStores
@@ -32,10 +33,12 @@ import dev.lscythe.app.timbre.domain.library.LibraryRepository
 import dev.lscythe.app.timbre.domain.library.PlayHistoryRepository
 import dev.lscythe.app.timbre.domain.library.PlaylistRepository
 import dev.lscythe.app.timbre.domain.library.SavedItemsRepository
+import dev.lscythe.app.timbre.domain.library.TrackMergeRepository
 import dev.lscythe.app.timbre.domain.playback.PlaybackController
 import dev.lscythe.app.timbre.domain.playback.QueueRepository
 import dev.lscythe.app.timbre.domain.playback.QueueTrackUseCase
 import dev.lscythe.app.timbre.domain.playback.StartTrackMixUseCase
+import dev.lscythe.app.timbre.domain.playback.TrackPlaybackActions
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.Provides
@@ -57,6 +60,14 @@ object DataBindings {
             sourceRegistry = sourceRegistry,
             dispatchers = dispatchers,
         )
+
+    @SingleIn(AppScope::class)
+    @Provides
+    fun provideTrackMergeRepository(
+        database: TimbreDatabase,
+        dispatchers: AppDispatchers,
+    ): TrackMergeRepository =
+        DefaultTrackMergeRepository(database = database, dispatchers = dispatchers)
 
     @SingleIn(AppScope::class)
     @Provides
@@ -131,4 +142,10 @@ object DataBindings {
         libraryRepository: LibraryRepository,
         playbackController: PlaybackController,
     ): StartTrackMixUseCase = StartTrackMixUseCase(libraryRepository, playbackController)
+
+    @Provides
+    fun provideTrackPlaybackActions(
+        queueTrack: QueueTrackUseCase,
+        startTrackMix: StartTrackMixUseCase,
+    ): TrackPlaybackActions = TrackPlaybackActions(queueTrack, startTrackMix)
 }

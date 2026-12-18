@@ -107,8 +107,16 @@ internal class CanonicalTrackResolver(private val queries: TimbreDatabaseQueries
         queries.selectNextTrackSourcePriority(trackId).executeAsOne()
 
     private fun placeNew(sourceId: SourceId, sourceTrack: SourceTrack): TrackPlacement {
-        val trackId = "${sourceId.value}:track:${sourceTrack.providerTrackId}"
-        return if (queries.selectTrackById(trackId).executeAsOneOrNull() != null) {
+        val baseId = SourceTrackIds.forSourceTrack(sourceId.value, sourceTrack.providerTrackId)
+        val trackId =
+            if (
+                isPinnedStandalone(sourceId, sourceTrack) && SourceTrackIds.isTaken(queries, baseId)
+            ) {
+                SourceTrackIds.standalone(baseId)
+            } else {
+                baseId
+            }
+        return if (SourceTrackIds.isTaken(queries, trackId)) {
             TrackPlacement.Join(trackId, nextPriority(trackId))
         } else {
             TrackPlacement.Create(trackId)

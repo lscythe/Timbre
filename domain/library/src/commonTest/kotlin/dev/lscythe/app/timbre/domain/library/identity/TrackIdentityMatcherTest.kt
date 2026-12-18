@@ -273,6 +273,33 @@ class TrackIdentityMatcherTest :
             }
         }
 
+        context("listing possible duplicates") {
+            test("a different album with a loose duration gap is not listed") {
+                val match =
+                    TrackIdentityMatcher.match(
+                        fingerprint(),
+                        fingerprint(album = "Other Album", durationMs = 218_000),
+                    )
+
+                TrackIdentityMatcher.isPossibleDuplicate(match) shouldBe false
+            }
+
+            test("a missing album with a loose duration gap is listed") {
+                val match =
+                    TrackIdentityMatcher.match(
+                        fingerprint(),
+                        fingerprint(album = null, durationMs = 218_000),
+                    )
+
+                TrackIdentityMatcher.isPossibleDuplicate(match) shouldBe true
+            }
+
+            test("same and different tracks are not listed") {
+                TrackIdentityMatcher.isPossibleDuplicate(TrackMatch.Same) shouldBe false
+                TrackIdentityMatcher.isPossibleDuplicate(TrackMatch.Different) shouldBe false
+            }
+        }
+
         test("matching is symmetric") {
             val a = fingerprint(title = "Harbour Lights (feat. Ivo Arden)", durationMs = 217_000)
             val b = fingerprint(album = null, durationMs = 215_000)

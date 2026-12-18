@@ -19,12 +19,14 @@ package dev.lscythe.app.timbre.feature.detail.common
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.ArtistId
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.ui.TrackOptionsConfig
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
+import dev.lscythe.app.timbre.core.ui.trackoptions.TrackMergeActions
 import dev.lscythe.app.timbre.core.ui.trackoptions.TrackOptionsHost
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 
@@ -40,6 +42,18 @@ internal fun DetailTrackOptionsHost(
     viewModel: DetailTrackOptionsViewModel = metroViewModel(),
 ) {
     val uiState by viewModel.uiState
+    val mergeActions =
+        remember(viewModel, onShowMessage) {
+            TrackMergeActions(
+                onQueryChange = viewModel::onMergeQueryChange,
+                onMerge = { trackId, otherId ->
+                    viewModel.onMergeTracks(trackId, otherId, onShowMessage)
+                },
+                onSplit = { trackId, sourceId ->
+                    viewModel.onSplitSource(trackId, sourceId, onShowMessage)
+                },
+            )
+        }
     TrackOptionsHost(
         selectedTrack = selectedTrack,
         uiState = uiState,
@@ -51,6 +65,7 @@ internal fun DetailTrackOptionsHost(
         onCreatePlaylist = { draft, trackId ->
             viewModel.createPlaylistWithTrack(draft, trackId, onShowMessage)
         },
+        mergeActions = mergeActions,
         onOpenAlbum = onOpenAlbum,
         onOpenArtist = onOpenArtist,
         onRemoveFromPlaylist = onRemoveFromPlaylist,

@@ -87,6 +87,7 @@ import dev.lscythe.app.timbre.core.navigation.PlaylistDetailDestination
 import dev.lscythe.app.timbre.core.navigation.SETTINGS_SUB_CONTENT_KEY_PREFIX
 import dev.lscythe.app.timbre.core.navigation.SettingsAboutDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsAppearanceDestination
+import dev.lscythe.app.timbre.core.navigation.SettingsDuplicatesDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsExtensionsDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsQualityDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsRoute
@@ -434,6 +435,7 @@ internal fun hidesPlayerOverlay(key: Any?): Boolean =
 private fun isSettingsSubRoute(key: Any?): Boolean =
     key is SettingsSourcesDestination ||
         key is SettingsServerDetailDestination ||
+        key is SettingsDuplicatesDestination ||
         key is SettingsExtensionsDestination ||
         key is SettingsAppearanceDestination ||
         key is SettingsQualityDestination ||

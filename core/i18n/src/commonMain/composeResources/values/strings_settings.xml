@@ -121,6 +121,16 @@
     <string name="settings_sources_extensions_title">Extensions</string>
     <string name="settings_sources_extensions_subtitle">Browse and install code extensions from repos you add.</string>
     <string name="settings_sources_action_review">REVIEW</string>
+    <string name="settings_sources_possible_duplicates_title">Possible duplicates</string>
+    <plurals name="settings_sources_possible_duplicates_subtitle">
+        <item quantity="one">%1$d pair of songs may be the same</item>
+        <item quantity="other">%1$d pairs of songs may be the same</item>
+    </plurals>
+    <string name="settings_duplicates_title">DUPLICATES</string>
+    <string name="settings_duplicates_empty">No possible duplicates</string>
+    <string name="settings_duplicates_action_merge">MERGE</string>
+    <string name="settings_duplicates_action_not_same">NOT THE SAME</string>
+    <string name="settings_duplicates_no_album">No album</string>
 
     <string name="settings_sources_local_files_name">Local files</string>
     <string name="settings_sources_local_files_kind">ON THIS PHONE</string>

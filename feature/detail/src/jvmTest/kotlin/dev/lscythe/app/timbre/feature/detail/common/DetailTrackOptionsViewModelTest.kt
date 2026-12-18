@@ -40,6 +40,7 @@ import dev.lscythe.app.timbre.core.i18n.detail_message_saved_to_playlists
 import dev.lscythe.app.timbre.core.i18n.detail_message_unpinned_from_speed_dial
 import dev.lscythe.app.timbre.core.model.AudioDeviceCapabilities
 import dev.lscythe.app.timbre.core.model.PlaylistId
+import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.preferences.TimbreSettings
 import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
 import dev.lscythe.app.timbre.core.source.NoOpExternalExtensionLoader
@@ -47,6 +48,7 @@ import dev.lscythe.app.timbre.core.source.SourceRegistry
 import dev.lscythe.app.timbre.core.ui.TrackOptionAction
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import dev.lscythe.app.timbre.core.ui.model.toUi
+import dev.lscythe.app.timbre.core.ui.trackoptions.TrackMergeMessages
 import dev.lscythe.app.timbre.data.library.DefaultLibraryRepository
 import dev.lscythe.app.timbre.data.library.DefaultPlayHistoryRepository
 import dev.lscythe.app.timbre.data.library.DefaultPlaylistRepository
@@ -55,8 +57,10 @@ import dev.lscythe.app.timbre.data.playback.DefaultPlaybackController
 import dev.lscythe.app.timbre.data.playback.DefaultQueueRepository
 import dev.lscythe.app.timbre.data.playback.PlaybackStores
 import dev.lscythe.app.timbre.domain.library.PlaylistRepository
+import dev.lscythe.app.timbre.domain.library.TrackMergeResult
 import dev.lscythe.app.timbre.domain.playback.QueueTrackUseCase
 import dev.lscythe.app.timbre.domain.playback.StartTrackMixUseCase
+import dev.lscythe.app.timbre.domain.playback.TrackPlaybackActions
 import dev.lscythe.app.timbre.extension.api.CatalogMusicSource
 import dev.lscythe.app.timbre.extension.api.CatalogScan
 import dev.lscythe.app.timbre.extension.api.ExtensionCapability
@@ -167,6 +171,48 @@ class DetailTrackOptionsViewModelTest :
                 }
             }
 
+            When("merging two tracks") {
+                Then("it merges them and confirms, or explains a shared source") {
+                    runTest {
+                        val harness = createTrackOptionsHarness()
+                        val (first, second) = harness.syncedTracks()
+
+                        harness.merge(first, second)
+                        harness.mergeRepository.mergeResult = TrackMergeResult.SharesSource.right()
+                        harness.merge(first, second)
+                        harness.mergeRepository.mergeResult = TrackMergeResult.Unchanged.right()
+                        harness.merge(first, second)
+
+                        harness.mergeRepository.merges shouldContainExactly
+                            listOf(
+                                first.id to second.id,
+                                first.id to second.id,
+                                first.id to second.id,
+                            )
+                        harness.messages shouldContainExactly
+                            listOf(TrackMergeMessages.Merged, TrackMergeMessages.SharesSource)
+                    }
+                }
+            }
+
+            When("splitting a source off a track") {
+                Then("it unmerges that source and confirms once something was split") {
+                    runTest {
+                        val harness = createTrackOptionsHarness()
+                        val (first, _) = harness.syncedTracks()
+                        val sourceId = SourceId("builtin.opensubsonic.x")
+
+                        harness.split(first, sourceId)
+                        harness.mergeRepository.unmergeResult = null.right()
+                        harness.split(first, sourceId)
+
+                        harness.mergeRepository.unmerges shouldContainExactly
+                            listOf(first.id to sourceId, first.id to sourceId)
+                        harness.messages shouldContainExactly listOf(TrackMergeMessages.Split)
+                    }
+                }
+            }
+
             When("liking a track that is not yet a favorite") {
                 Then("it reports the track as saved to liked songs") {
                     runTest {
@@ -188,9 +234,20 @@ private class TrackOptionsTestHarness(
     private val testScope: TestScope,
     private val libraryRepository: DefaultLibraryRepository,
     private val playlistRepository: PlaylistRepository,
+    val mergeRepository: DetailFakeTrackMergeRepository,
     val viewModel: DetailTrackOptionsViewModel,
 ) {
     val messages = mutableListOf<UiText>()
+
+    suspend fun merge(first: TrackUi, second: TrackUi) {
+        viewModel.onMergeTracks(first.id, second.id) { message -> messages += message }
+        settle()
+    }
+
+    suspend fun split(track: TrackUi, sourceId: SourceId) {
+        viewModel.onSplitSource(track.id, sourceId) { message -> messages += message }
+        settle()
+    }
 
     suspend fun syncedTracks(): Pair<TrackUi, TrackUi> {
         libraryRepository.syncSource(DetailDefaultLocalSourceId)
@@ -255,17 +312,28 @@ private fun TestScope.createTrackOptionsHarness(): TrackOptionsTestHarness {
             dispatchers = dispatchers,
             scope = backgroundScope,
         )
+    val mergeRepository = DetailFakeTrackMergeRepository()
     val viewModel =
         DetailTrackOptionsViewModel(
             libraryRepository = libraryRepository,
             playlistRepository = playlistRepository,
             savedItemsRepository = DefaultSavedItemsRepository(database, dispatchers),
-            queueTrack = QueueTrackUseCase(libraryRepository, playbackController),
-            startTrackMix = StartTrackMixUseCase(libraryRepository, playbackController),
+            trackMergeRepository = mergeRepository,
+            playbackActions =
+                TrackPlaybackActions(
+                    queueTrack = QueueTrackUseCase(libraryRepository, playbackController),
+                    startTrackMix = StartTrackMixUseCase(libraryRepository, playbackController),
+                ),
             dispatchers = dispatchers,
             scope = backgroundScope,
         )
-    return TrackOptionsTestHarness(this, libraryRepository, playlistRepository, viewModel)
+    return TrackOptionsTestHarness(
+        this,
+        libraryRepository,
+        playlistRepository,
+        mergeRepository,
+        viewModel,
+    )
 }
 
 private class TrackOptionsTestDispatchers(d: CoroutineDispatcher) : AppDispatchers {

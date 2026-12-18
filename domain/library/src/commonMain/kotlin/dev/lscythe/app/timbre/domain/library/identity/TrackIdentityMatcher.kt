@@ -30,8 +30,14 @@ object TrackIdentityMatcher {
     private const val ALBUM_MATCH_BONUS = 0.2
     private const val ALBUM_MISSING_BONUS = 0.1
 
+    const val POSSIBLE_DUPLICATE_MIN_CONFIDENCE = 0.6
+
     fun match(first: TrackFingerprint, second: TrackFingerprint): TrackMatch =
         matchByHardKey(first, second) ?: matchByText(first, second)
+
+    fun isPossibleDuplicate(match: TrackMatch): Boolean =
+        match is TrackMatch.PossibleDuplicate &&
+            match.confidence >= POSSIBLE_DUPLICATE_MIN_CONFIDENCE
 
     fun normalizedIsrc(raw: String?): String? =
         raw?.let(TrackTextNormalizer::isrc)?.takeIf(String::isNotEmpty)

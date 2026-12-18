@@ -35,6 +35,7 @@ import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.ui.formatDurationMs
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
@@ -57,6 +58,7 @@ data class TrackUi(
     val primarySourceId: SourceId? = null,
     val primaryMimeType: String? = null,
     val primaryUri: String? = null,
+    val sourceIds: ImmutableList<SourceId> = persistentListOf(),
 )
 
 /** Compose-stable UI model representing an album in grids and navigation rows. */
@@ -139,6 +141,7 @@ fun Track.toUi(): TrackUi {
         primarySourceId = primarySource?.sourceId,
         primaryMimeType = primarySource?.mimeType,
         primaryUri = primarySource?.uri,
+        sourceIds = sources.map { source -> source.sourceId }.distinct().toImmutableList(),
     )
 }
 

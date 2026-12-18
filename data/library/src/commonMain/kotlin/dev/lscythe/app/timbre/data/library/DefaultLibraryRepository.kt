@@ -278,7 +278,7 @@ class DefaultLibraryRepository(
         }
 }
 
-private fun observeHydratedTracks(
+internal fun observeHydratedTracks(
     queries: TimbreDatabaseQueries,
     dispatchers: AppDispatchers,
     trackRowsFlow: Flow<List<DbTrack>>,

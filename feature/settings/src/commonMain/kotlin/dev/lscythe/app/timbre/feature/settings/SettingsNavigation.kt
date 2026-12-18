@@ -17,10 +17,14 @@
 
 package dev.lscythe.app.timbre.feature.settings
 
+import androidx.navigation3.runtime.EntryProviderScope
+import androidx.navigation3.runtime.NavKey
 import dev.lscythe.app.timbre.core.navigation.EntryProviderInstaller
+import dev.lscythe.app.timbre.core.navigation.Navigator
 import dev.lscythe.app.timbre.core.navigation.SETTINGS_SUB_CONTENT_KEY_PREFIX
 import dev.lscythe.app.timbre.core.navigation.SettingsAboutDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsAppearanceDestination
+import dev.lscythe.app.timbre.core.navigation.SettingsDuplicatesDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsExtensionsDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsQualityDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsRoute as SettingsDestination
@@ -36,29 +40,7 @@ fun settingsEntryProviderInstaller(): EntryProviderInstaller = { navigator ->
             onOpenAbout = { navigator.navigate(SettingsAboutDestination) },
         )
     }
-    entry<SettingsSourcesDestination>(
-        clazzContentKey = { "${SETTINGS_SUB_CONTENT_KEY_PREFIX}sources" },
-    ) {
-        SettingsSourcesRoute(
-            onBack = navigator::goBack,
-            onOpenServer = { serverId ->
-                navigator.navigate(SettingsServerDetailDestination(serverId.value))
-            },
-            onOpenExtensions = { navigator.navigate(SettingsExtensionsDestination) },
-        )
-    }
-    entry<SettingsServerDetailDestination>(
-        clazzContentKey = { destination ->
-            "${SETTINGS_SUB_CONTENT_KEY_PREFIX}server:${destination.accountId}"
-        },
-    ) { destination ->
-        SettingsServerDetailRoute(accountId = destination.accountId, onBack = navigator::goBack)
-    }
-    entry<SettingsExtensionsDestination>(
-        clazzContentKey = { "${SETTINGS_SUB_CONTENT_KEY_PREFIX}extensions" },
-    ) {
-        SettingsExtensionsRoute(onBack = navigator::goBack)
-    }
+    installSourcesEntries(navigator)
     entry<SettingsAppearanceDestination>(
         clazzContentKey = { "${SETTINGS_SUB_CONTENT_KEY_PREFIX}appearance" },
     ) {
@@ -73,5 +55,37 @@ fun settingsEntryProviderInstaller(): EntryProviderInstaller = { navigator ->
         clazzContentKey = { "${SETTINGS_SUB_CONTENT_KEY_PREFIX}about" },
     ) {
         SettingsAboutRoute(onBack = navigator::goBack)
+    }
+}
+
+private fun EntryProviderScope<NavKey>.installSourcesEntries(navigator: Navigator) {
+    entry<SettingsSourcesDestination>(
+        clazzContentKey = { "${SETTINGS_SUB_CONTENT_KEY_PREFIX}sources" },
+    ) {
+        SettingsSourcesRoute(
+            onBack = navigator::goBack,
+            onOpenServer = { serverId ->
+                navigator.navigate(SettingsServerDetailDestination(serverId.value))
+            },
+            onOpenExtensions = { navigator.navigate(SettingsExtensionsDestination) },
+            onOpenDuplicates = { navigator.navigate(SettingsDuplicatesDestination) },
+        )
+    }
+    entry<SettingsDuplicatesDestination>(
+        clazzContentKey = { "${SETTINGS_SUB_CONTENT_KEY_PREFIX}duplicates" },
+    ) {
+        SettingsDuplicatesRoute(onBack = navigator::goBack)
+    }
+    entry<SettingsServerDetailDestination>(
+        clazzContentKey = { destination ->
+            "${SETTINGS_SUB_CONTENT_KEY_PREFIX}server:${destination.accountId}"
+        },
+    ) { destination ->
+        SettingsServerDetailRoute(accountId = destination.accountId, onBack = navigator::goBack)
+    }
+    entry<SettingsExtensionsDestination>(
+        clazzContentKey = { "${SETTINGS_SUB_CONTENT_KEY_PREFIX}extensions" },
+    ) {
+        SettingsExtensionsRoute(onBack = navigator::goBack)
     }
 }

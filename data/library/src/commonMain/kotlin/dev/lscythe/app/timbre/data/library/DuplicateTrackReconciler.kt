@@ -24,8 +24,6 @@ import dev.lscythe.app.timbre.domain.library.identity.TrackIdentityMatcher
 import dev.lscythe.app.timbre.domain.library.identity.TrackMatch
 
 internal object DuplicateTrackReconciler {
-    private const val PINNED_TRACK_KIND = "PINNED_TRACK"
-
     fun reconcile(queries: TimbreDatabaseQueries): Int {
         val standalone = queries.selectTracksWithStandaloneSource().executeAsList().toSet()
         val candidates =
@@ -50,7 +48,7 @@ internal object DuplicateTrackReconciler {
                         TrackIdentityMatcher.match(winner.fingerprint(), loser.fingerprint()) ==
                             TrackMatch.Same
                 if (isMergeable) {
-                    merge(queries, winnerId = winner.id, loserId = loser.id)
+                    TrackMerger.merge(queries, winnerId = winner.id, loserId = loser.id)
                     sourceIdsByTrack.getValue(winner.id).addAll(sourceIdsByTrack.getValue(loser.id))
                     absorbed += loser.id
                 }
@@ -61,25 +59,6 @@ internal object DuplicateTrackReconciler {
             queries.deleteOrphanArtists()
         }
         return absorbed.size
-    }
-
-    private fun merge(queries: TimbreDatabaseQueries, winnerId: String, loserId: String) {
-        queries.repointTrackSources(
-            winner_id = winnerId,
-            priority_offset = queries.selectNextTrackSourcePriority(winnerId).executeAsOne(),
-            loser_id = loserId,
-        )
-        queries.repointPlayEvents(winner_id = winnerId, loser_id = loserId)
-        queries.deletePlaylistEntriesAlsoHoldingTrack(loser_id = loserId, winner_id = winnerId)
-        queries.repointPlaylistEntries(winner_id = winnerId, loser_id = loserId)
-        queries.repointQueueItems(winner_id = winnerId, loser_id = loserId)
-        queries.repointSavedItem(winner_id = winnerId, kind = PINNED_TRACK_KIND, loser_id = loserId)
-        queries.deleteSavedItem(kind = PINNED_TRACK_KIND, item_id = loserId)
-        queries.repointDownloads(winner_id = winnerId, loser_id = loserId)
-        queries.repointTrackLinks(winner_id = winnerId, loser_id = loserId)
-        queries.copyTrackGenres(winner_id = winnerId, loser_id = loserId)
-        queries.absorbTrackFields(loser_id = loserId, winner_id = winnerId)
-        queries.deleteTrackById(loserId)
     }
 
     private fun SelectReconcileCandidates.fingerprint(): TrackFingerprint =

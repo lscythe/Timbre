@@ -43,19 +43,25 @@ import dev.lscythe.app.timbre.core.i18n.library_message_started_mix
 import dev.lscythe.app.timbre.core.i18n.library_message_unpinned_from_speed_dial
 import dev.lscythe.app.timbre.core.model.Playlist
 import dev.lscythe.app.timbre.core.model.PlaylistId
+import dev.lscythe.app.timbre.core.model.SourceId
+import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.ui.TrackOptionAction
 import dev.lscythe.app.timbre.core.ui.launchUiStateTransform
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import dev.lscythe.app.timbre.core.ui.model.toUi
 import dev.lscythe.app.timbre.core.ui.playlist.PlaylistFormDraft
+import dev.lscythe.app.timbre.core.ui.sourceLabels
+import dev.lscythe.app.timbre.core.ui.trackoptions.TrackMergeMessages
 import dev.lscythe.app.timbre.core.ui.trackoptions.TrackOptionsUiState
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
 import dev.lscythe.app.timbre.domain.library.PlaylistRepository
 import dev.lscythe.app.timbre.domain.library.SavedItemsRepository
+import dev.lscythe.app.timbre.domain.library.TrackMergeRepository
+import dev.lscythe.app.timbre.domain.library.TrackMergeResult
+import dev.lscythe.app.timbre.domain.library.searchMergeCandidates
 import dev.lscythe.app.timbre.domain.playback.QueuePosition
-import dev.lscythe.app.timbre.domain.playback.QueueTrackUseCase
-import dev.lscythe.app.timbre.domain.playback.StartTrackMixUseCase
+import dev.lscythe.app.timbre.domain.playback.TrackPlaybackActions
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -63,6 +69,7 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 /** ViewModel backing track options sheets opened from Home Quick Picks rows. */
@@ -73,12 +80,13 @@ internal constructor(
     private val libraryRepository: LibraryRepository,
     private val playlistRepository: PlaylistRepository,
     private val savedItemsRepository: SavedItemsRepository,
-    private val queueTrack: QueueTrackUseCase,
-    private val startTrackMix: StartTrackMixUseCase,
+    private val trackMergeRepository: TrackMergeRepository,
+    private val playbackActions: TrackPlaybackActions,
     dispatchers: AppDispatchers,
     scope: CoroutineScope? = null,
 ) : ViewModel() {
     private val activeScope: CoroutineScope = scope ?: viewModelScope
+    private val mergeQueryState = MutableStateFlow("")
 
     val uiState: State<TrackOptionsUiState> =
         launchUiStateTransform(
@@ -92,11 +100,24 @@ internal constructor(
             val pinnedIds by
                 remember(savedItemsRepository) { savedItemsRepository.observePinnedTrackIds() }
                     .collectAsState(initial = emptySet())
+            val sources by
+                remember(libraryRepository) { libraryRepository.observeScopableSources() }
+                    .collectAsState(initial = emptyList())
+            val mergeQuery by mergeQueryState.collectAsState()
+            val mergeResults by
+                remember(libraryRepository, mergeQuery) {
+                        libraryRepository.searchMergeCandidates(mergeQuery)
+                    }
+                    .collectAsState(initial = emptyList())
 
-            remember(playlists, pinnedIds) {
+            remember(playlists, pinnedIds, sources, mergeQuery, mergeResults) {
                 TrackOptionsUiState(
                     playlists = playlists.map(Playlist::toUi).toImmutableList(),
                     pinnedTrackIds = pinnedIds.toImmutableSet(),
+                    sourceLabels =
+                        sourceLabels(sources.associate { it.sourceId to it.displayName }),
+                    mergeQuery = mergeQuery,
+                    mergeResults = mergeResults.map(Track::toUi).toImmutableList(),
                 )
             }
         }
@@ -106,18 +127,53 @@ internal constructor(
         libraryRepository: LibraryRepository,
         playlistRepository: PlaylistRepository,
         savedItemsRepository: SavedItemsRepository,
-        queueTrack: QueueTrackUseCase,
-        startTrackMix: StartTrackMixUseCase,
+        trackMergeRepository: TrackMergeRepository,
+        playbackActions: TrackPlaybackActions,
         dispatchers: AppDispatchers,
     ) : this(
         libraryRepository = libraryRepository,
         playlistRepository = playlistRepository,
         savedItemsRepository = savedItemsRepository,
-        queueTrack = queueTrack,
-        startTrackMix = startTrackMix,
+        trackMergeRepository = trackMergeRepository,
+        playbackActions = playbackActions,
         dispatchers = dispatchers,
         scope = null,
     )
+
+    fun onMergeQueryChange(query: String) {
+        mergeQueryState.value = query
+    }
+
+    fun onMergeTracks(trackId: TrackId, otherTrackId: TrackId, onMessage: (UiText) -> Unit) {
+        activeScope.launch {
+            trackMergeRepository
+                .mergeTracks(trackId, otherTrackId)
+                .fold(
+                    ifLeft = { error -> onMessage(UiText.Dynamic(error.message)) },
+                    ifRight = { result ->
+                        when (result) {
+                            is TrackMergeResult.Merged -> onMessage(TrackMergeMessages.Merged)
+                            TrackMergeResult.SharesSource ->
+                                onMessage(TrackMergeMessages.SharesSource)
+                            TrackMergeResult.Unchanged -> Unit
+                        }
+                    },
+                )
+        }
+    }
+
+    fun onSplitSource(trackId: TrackId, sourceId: SourceId, onMessage: (UiText) -> Unit) {
+        activeScope.launch {
+            trackMergeRepository
+                .unmergeSource(trackId, sourceId)
+                .fold(
+                    ifLeft = { error -> onMessage(UiText.Dynamic(error.message)) },
+                    ifRight = { splitOffId ->
+                        if (splitOffId != null) onMessage(TrackMergeMessages.Split)
+                    },
+                )
+        }
+    }
 
     fun onTrackOption(action: TrackOptionAction, track: TrackUi, onMessage: (UiText) -> Unit) {
         when (action) {
@@ -135,7 +191,9 @@ internal constructor(
             TrackOptionAction.SAVE_TO_PLAYLIST,
             TrackOptionAction.GO_TO_ALBUM,
             TrackOptionAction.GO_TO_ARTIST,
-            TrackOptionAction.REMOVE_FROM_PLAYLIST -> Unit
+            TrackOptionAction.REMOVE_FROM_PLAYLIST,
+            TrackOptionAction.MERGE_WITH_ANOTHER,
+            TrackOptionAction.SPLIT_BY_SOURCE -> Unit
         }
     }
 
@@ -201,7 +259,7 @@ internal constructor(
 
     private fun queue(trackId: TrackId, position: QueuePosition, onMessage: (UiText) -> Unit) {
         activeScope.launch {
-            val queued = queueTrack(trackId, position) ?: return@launch
+            val queued = playbackActions.queueTrack(trackId, position) ?: return@launch
             val messageRes =
                 when {
                     queued.hasStartedPlayback -> I18nRes.string.library_message_playing_track
@@ -215,7 +273,7 @@ internal constructor(
 
     private fun startMix(trackId: TrackId, onMessage: (UiText) -> Unit) {
         activeScope.launch {
-            val seed = startTrackMix(trackId) ?: return@launch
+            val seed = playbackActions.startTrackMix(trackId) ?: return@launch
             onMessage(UiText.Resource(I18nRes.string.library_message_started_mix, seed.title))
         }
     }
