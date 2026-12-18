@@ -78,6 +78,7 @@ private const val DRAG_HANDLE_ALPHA = 0.55f
 private const val DRAG_BORDER_ALPHA = 0.55f
 private const val DRAG_ROW_SCALE = 1.02f
 private const val DIMMED_SIBLING_ALPHA = 0.55f
+private const val PLAYED_ROW_ALPHA = 0.6f
 
 private val SheetHorizontalPadding = 20.dp
 private val DragCardOuterPadding = 12.dp
@@ -240,6 +241,37 @@ internal fun NowPlayingQueueCard(
                 modifier = Modifier.padding(end = 6.dp).size(QueuePlayingIndicatorSize),
             )
         }
+    }
+}
+
+@Composable
+internal fun PlayedQueueTrackRow(
+    item: QueueTrackUi,
+    onSelect: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = DragCardOuterPadding)
+                .graphicsLayer { alpha = PLAYED_ROW_ALPHA }
+                .clickable(role = Role.Button, onClick = onSelect)
+                .padding(horizontal = DragCardInnerPadding, vertical = QueueRowVerticalPadding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(QueueRowHorizontalSpacing),
+    ) {
+        TimbreArtwork(
+            artworkUri = item.artworkUri,
+            contentDescription = null,
+            glyphSeed = item.title.ifBlank { item.albumTitle.orEmpty() },
+            modifier = Modifier.size(QueueArtworkSize),
+        )
+        QueueTrackLabels(
+            title = item.title,
+            artistDisplayName = item.artistDisplayName,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 

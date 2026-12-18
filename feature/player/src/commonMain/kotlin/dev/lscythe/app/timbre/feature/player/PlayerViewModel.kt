@@ -143,6 +143,12 @@ internal constructor(
                         tracksById = tracksById,
                     )
                 }
+            val playedQueueItems =
+                remember(queueItems, playbackState.queue.currentIndex) {
+                    queueItems
+                        .take(playbackState.queue.currentIndex.coerceAtLeast(0))
+                        .toImmutableList()
+                }
             val upcomingQueueItems =
                 remember(queueItems, playbackState.queue.currentIndex) {
                     val start = (playbackState.queue.currentIndex + 1).coerceAtLeast(0)
@@ -223,6 +229,7 @@ internal constructor(
                 repeatMode = playbackState.queue.repeatMode,
                 isShuffled = playbackState.queue.isShuffled,
                 queueItems = queueItems,
+                playedQueueItems = playedQueueItems,
                 upcomingQueueItems = upcomingQueueItems,
                 currentQueueIndex = playbackState.queue.currentIndex,
                 nextFromHeaderLabel = nextFromHeaderLabel,

@@ -279,6 +279,7 @@ private fun NowPlayingModalSheets(
                 currentTrack = track,
                 isPlaying = uiState.isPlaying,
                 nextFromHeaderLabel = uiState.nextFromHeaderLabel,
+                playedQueueItems = uiState.playedQueueItems,
                 upcomingQueueItems = uiState.upcomingQueueItems,
                 isAutoplayEnabled = uiState.isAutoplayEnabled,
                 selectedAutoplayMood = uiState.selectedAutoplayMood,

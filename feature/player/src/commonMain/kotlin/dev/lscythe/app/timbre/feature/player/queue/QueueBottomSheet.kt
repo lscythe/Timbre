@@ -20,7 +20,9 @@ package dev.lscythe.app.timbre.feature.player.queue
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -43,6 +45,7 @@ import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.asString
 import dev.lscythe.app.timbre.core.i18n.player_queue_empty
 import dev.lscythe.app.timbre.core.i18n.player_queue_now_playing
+import dev.lscythe.app.timbre.core.i18n.player_queue_previously_played
 import dev.lscythe.app.timbre.core.i18n.player_queue_title
 import dev.lscythe.app.timbre.core.ui.PixelSheetDragHandle
 import dev.lscythe.app.timbre.core.ui.TrackScrollJank
@@ -56,7 +59,10 @@ import org.jetbrains.compose.resources.stringResource
 private const val SECTION_HEADER_CONTENT_TYPE = "queue_section_header"
 private const val NOW_PLAYING_CONTENT_TYPE = "queue_now_playing"
 private const val UPCOMING_ITEM_CONTENT_TYPE = "queue_upcoming_item"
+private const val PLAYED_ITEM_CONTENT_TYPE = "queue_played_item"
 private const val AUTOPLAY_ITEM_CONTENT_TYPE = "queue_autoplay_item"
+
+private fun playedQueueItemKey(entryKey: String): String = "played_$entryKey"
 
 private val QueueSheetCornerRadius = 28.dp
 private val QueueHorizontalPadding = 20.dp
@@ -73,6 +79,7 @@ fun QueueBottomSheet(
     currentTrack: TrackUi?,
     isPlaying: Boolean,
     nextFromHeaderLabel: UiText,
+    playedQueueItems: ImmutableList<QueueTrackUi>,
     upcomingQueueItems: ImmutableList<QueueTrackUi>,
     isAutoplayEnabled: Boolean,
     selectedAutoplayMood: AutoplayMood,
@@ -134,6 +141,7 @@ fun QueueBottomSheet(
                     currentTrack = currentTrack,
                     isPlaying = isPlaying,
                     nextFromHeaderLabel = nextFromHeaderLabel,
+                    playedQueueItems = playedQueueItems,
                     upcomingQueueItems = upcomingQueueItems,
                     selectedAutoplayMood = selectedAutoplayMood,
                     autoplayTracks = autoplayTracks,
@@ -150,6 +158,7 @@ private fun QueueSectionsList(
     currentTrack: TrackUi?,
     isPlaying: Boolean,
     nextFromHeaderLabel: UiText,
+    playedQueueItems: ImmutableList<QueueTrackUi>,
     upcomingQueueItems: ImmutableList<QueueTrackUi>,
     selectedAutoplayMood: AutoplayMood,
     autoplayTracks: ImmutableList<AutoplayTrackUi>,
@@ -172,6 +181,7 @@ private fun QueueSectionsList(
         modifier = modifier,
         contentPadding = PaddingValues(bottom = QueueBottomPadding),
     ) {
+        playedQueueSection(items = playedQueueItems, onQueueAction = onQueueAction)
         if (currentTrack != null) {
             nowPlayingSection(currentTrack = currentTrack, isPlaying = isPlaying)
         }
@@ -186,6 +196,39 @@ private fun QueueSectionsList(
             tracks = autoplayTracks,
             onQueueAction = onQueueAction,
         )
+    }
+}
+
+private fun LazyListScope.playedQueueSection(
+    items: List<QueueTrackUi>,
+    onQueueAction: (QueueSheetAction) -> Unit,
+) {
+    if (items.isEmpty()) return
+    item(key = "played_header", contentType = SECTION_HEADER_CONTENT_TYPE) {
+        AudioSectionCaption(
+            text = stringResource(I18nRes.string.player_queue_previously_played),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .padding(
+                        start = QueueHorizontalPadding,
+                        end = QueueHorizontalPadding,
+                        bottom = QueueSectionBottomPadding,
+                    ),
+        )
+    }
+    items(
+        items = items,
+        key = { item -> playedQueueItemKey(item.entryKey) },
+        contentType = { PLAYED_ITEM_CONTENT_TYPE },
+    ) { item ->
+        PlayedQueueTrackRow(
+            item = item,
+            onSelect = { onQueueAction(QueueSheetAction.Select(item.index)) },
+            modifier = Modifier.animateItem(),
+        )
+    }
+    item(key = "played_spacer", contentType = SECTION_HEADER_CONTENT_TYPE) {
+        Spacer(modifier = Modifier.height(QueueSectionTopPadding))
     }
 }
 

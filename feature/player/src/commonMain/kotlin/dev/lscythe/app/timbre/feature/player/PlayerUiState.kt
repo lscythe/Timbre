@@ -79,6 +79,7 @@ data class PlayerUiState(
     val repeatMode: RepeatMode = RepeatMode.OFF,
     val isShuffled: Boolean = false,
     val queueItems: ImmutableList<QueueTrackUi> = persistentListOf(),
+    val playedQueueItems: ImmutableList<QueueTrackUi> = persistentListOf(),
     val upcomingQueueItems: ImmutableList<QueueTrackUi> = persistentListOf(),
     val currentQueueIndex: Int = NO_QUEUE_INDEX,
     val nextFromHeaderLabel: UiText = DefaultNextFromHeaderLabel,
