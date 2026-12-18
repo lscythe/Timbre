@@ -21,8 +21,6 @@ import arrow.core.Either
 import dev.lscythe.app.timbre.core.common.AppError
 import dev.lscythe.app.timbre.core.model.CredentialId
 import java.io.File
-import java.nio.file.Files
-import java.nio.file.attribute.PosixFilePermission
 import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.crypto.Cipher
@@ -127,12 +125,10 @@ class JvmSecureCredentialStore(
     }
 
     private fun restrictOwnerOnly(file: File) {
-        runCatching {
-            Files.setPosixFilePermissions(
-                file.toPath(),
-                setOf(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE),
-            )
-        }
+        file.setReadable(false, false)
+        file.setWritable(false, false)
+        file.setReadable(true, true)
+        file.setWritable(true, true)
     }
 
     private companion object {

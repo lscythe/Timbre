@@ -49,7 +49,7 @@ class SaveServerAccountUseCase(
             val previous = draft.id?.let { id -> serverAccountRepository.getAccount(id).bind() }
             val saved = serverAccountRepository.saveAccount(draft).bind()
             if (previous != null && previous.pointsAtDifferentServerThan(saved)) {
-                libraryRepository.removeSourceCatalog(saved.sourceId).bind()
+                libraryRepository.removeSourceCatalog(saved.sourceId).map {}.bind()
             }
             serverSourceSynchronizer.refreshSources()
             val hasEnabledAccounts =
