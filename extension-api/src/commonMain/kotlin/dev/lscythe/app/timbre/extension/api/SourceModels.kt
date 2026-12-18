@@ -49,6 +49,8 @@ data class SourceTrack(
     val bitrateKbps: Int? = null,
     val bitDepth: Int? = null,
     val fileSizeBytes: Long? = null,
+    val recordingMbid: String? = null,
+    val isrc: String? = null,
 )
 
 @Serializable

@@ -178,6 +178,8 @@ class OpenSubsonicMusicSource(
             bitrateKbps = song.bitRate?.takeIf { rate -> rate > 0 },
             bitDepth = AudioCodecCatalog.effectiveBitDepth(codec, song.bitDepth),
             fileSizeBytes = song.size?.takeIf { bytes -> bytes > 0L },
+            recordingMbid = firstNonBlank(song.musicBrainzId),
+            isrc = song.isrc.orEmpty().firstNotNullOfOrNull { code -> firstNonBlank(code) },
         )
     }
 

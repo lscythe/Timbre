@@ -38,6 +38,8 @@ internal data class LocalAudioMetadata(
     val bitrateKbps: Int? = null,
     val bitDepth: Int? = null,
     val fileSizeBytes: Long,
+    val recordingMbid: String? = null,
+    val isrc: String? = null,
 )
 
 internal data class TechnicalAudioInfo(
@@ -55,6 +57,8 @@ internal class MutableAudioTags {
     var trackNumber: Int? = null
     var discNumber: Int? = null
     var releaseYear: Int? = null
+    var recordingMbid: String? = null
+    var isrc: String? = null
     val genres: MutableList<String> = mutableListOf()
 
     fun applyField(key: String, rawValue: String) {
@@ -73,6 +77,8 @@ internal class MutableAudioTags {
                 discNumber = value.substringBefore('/').trim().toIntOrNull()?.takeIf { n -> n > 0 }
             TAG_DATE,
             TAG_YEAR -> releaseYear = value.take(YEAR_DIGITS).toIntOrNull()?.takeIf { y -> y > 0 }
+            TAG_RECORDING_MBID -> recordingMbid = value
+            TAG_ISRC -> isrc = value
             TAG_GENRE ->
                 value
                     .replace(Id3GenrePrefixRegex, "")
@@ -92,6 +98,8 @@ internal class MutableAudioTags {
         const val TAG_DATE = "DATE"
         const val TAG_YEAR = "YEAR"
         const val TAG_GENRE = "GENRE"
+        const val TAG_RECORDING_MBID = "MUSICBRAINZ_TRACKID"
+        const val TAG_ISRC = "ISRC"
         private const val YEAR_DIGITS = 4
         private val Id3GenrePrefixRegex = Regex("""^\(\d+\)""")
     }
@@ -214,6 +222,8 @@ internal class LocalAudioMetadataReader(
             bitrateKbps = technical.bitrateKbps,
             bitDepth = technical.bitDepth,
             fileSizeBytes = file.length(),
+            recordingMbid = tags.recordingMbid,
+            isrc = tags.isrc,
         )
 
     private fun Float.positiveSpecifiedInt(): Int? = takeIf { value ->

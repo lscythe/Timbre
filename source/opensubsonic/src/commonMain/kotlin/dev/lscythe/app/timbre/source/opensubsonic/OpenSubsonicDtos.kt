@@ -114,4 +114,6 @@ data class SubsonicSongDto(
     val samplingRate: Int? = null,
     val channelCount: Int? = null,
     val path: String? = null,
+    val musicBrainzId: String? = null,
+    val isrc: List<String>? = null,
 )

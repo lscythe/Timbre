@@ -155,6 +155,8 @@ class JvmLocalAudioScanner(
             bitrateKbps = metadata.bitrateKbps,
             bitDepth = metadata.bitDepth,
             fileSizeBytes = metadata.fileSizeBytes,
+            recordingMbid = metadata.recordingMbid,
+            isrc = metadata.isrc,
         )
 
     companion object {

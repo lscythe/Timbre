@@ -117,6 +117,8 @@ class JvmLocalAudioScannerTest :
                                 "DISCNUMBER=1/1",
                                 "DATE=2001-03-12",
                                 "GENRE=Electronic",
+                                "ISRC=GBABC2600001",
+                                "MUSICBRAINZ_TRACKID=189002e7-3285-4e2e-92a3-7f6c30d407a2",
                             ),
                         pictureBytes = embeddedArtwork,
                     ),
@@ -145,6 +147,8 @@ class JvmLocalAudioScannerTest :
                 track.bitDepth shouldBe 24
                 track.durationMs shouldBe 3_000L
                 track.mimeType shouldBe "audio/flac"
+                track.isrc shouldBe "GBABC2600001"
+                track.recordingMbid shouldBe "189002e7-3285-4e2e-92a3-7f6c30d407a2"
 
                 val cachedArtworkUri = track.artworkUri.shouldNotBeNull()
                 val cachedArtworkFile = File(URI(cachedArtworkUri))
@@ -174,6 +178,19 @@ class JvmLocalAudioScannerTest :
                                 "TPOS" to "1",
                                 "TYER" to "1973",
                                 "TCON" to "(17)Progressive Rock",
+                                "TSRC" to "GBEMI7300012",
+                            ),
+                        rawFrames =
+                            listOf(
+                                "UFID" to
+                                    "http://musicbrainz.org".toByteArray(Charsets.ISO_8859_1) +
+                                        byteArrayOf(0) +
+                                        "5e5a4d5f-1a2b-4c3d-8e9f-0a1b2c3d4e5f"
+                                            .toByteArray(Charsets.ISO_8859_1),
+                                "UFID" to
+                                    "http://other.example".toByteArray(Charsets.ISO_8859_1) +
+                                        byteArrayOf(0) +
+                                        "ignored".toByteArray(Charsets.ISO_8859_1),
                             ),
                     ),
                 )
@@ -203,12 +220,16 @@ class JvmLocalAudioScannerTest :
                 mp3Track.discNumber shouldBe 1
                 mp3Track.releaseYear shouldBe 1973
                 mp3Track.genres.shouldContainExactly("Progressive Rock")
+                mp3Track.isrc shouldBe "GBEMI7300012"
+                mp3Track.recordingMbid shouldBe "5e5a4d5f-1a2b-4c3d-8e9f-0a1b2c3d4e5f"
 
                 val corruptTrack = tracks.first { track ->
                     track.providerTrackId == corruptFlac.canonicalPath
                 }
                 corruptTrack.title shouldBe "Broken Header"
                 corruptTrack.artistName shouldBe "Unknown Artist"
+                corruptTrack.isrc shouldBe null
+                corruptTrack.recordingMbid shouldBe null
 
                 val oggTrack = tracks.first { track ->
                     track.providerTrackId == oggFile.canonicalPath
@@ -468,8 +489,17 @@ private fun writeFlacBlock(
     output.write(payload)
 }
 
-private fun buildSyntheticId3v23Mp3(frames: List<Pair<String, String>>): ByteArray {
+private fun buildSyntheticId3v23Mp3(
+    frames: List<Pair<String, String>>,
+    rawFrames: List<Pair<String, ByteArray>> = emptyList(),
+): ByteArray {
     val body = ByteArrayOutputStream()
+    rawFrames.forEach { [id, payload] ->
+        body.write(id.toByteArray(Charsets.ISO_8859_1))
+        body.write(ByteBuffer.allocate(4).order(ByteOrder.BIG_ENDIAN).putInt(payload.size).array())
+        body.write(byteArrayOf(0, 0))
+        body.write(payload)
+    }
     frames.forEach { [id, value] ->
         val textBytes = value.toByteArray(Charsets.UTF_8)
         val payloadSize = 1 + textBytes.size
