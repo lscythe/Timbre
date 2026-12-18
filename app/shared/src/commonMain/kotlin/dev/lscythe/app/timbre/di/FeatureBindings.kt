@@ -21,6 +21,7 @@ import dev.lscythe.app.timbre.core.navigation.EntryProviderInstaller
 import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
 import dev.lscythe.app.timbre.extension.api.MusicSource
 import dev.lscythe.app.timbre.feature.detail.detailEntryProviderInstaller
+import dev.lscythe.app.timbre.feature.home.homeEntryProviderInstaller
 import dev.lscythe.app.timbre.feature.library.libraryEntryProviderInstaller
 import dev.lscythe.app.timbre.feature.player.playerEntryProviderInstaller
 import dev.lscythe.app.timbre.feature.settings.settingsEntryProviderInstaller
@@ -51,6 +52,10 @@ object FeatureBindings {
     @Provides
     @IntoSet
     fun provideDetailEntries(): EntryProviderInstaller = detailEntryProviderInstaller()
+
+    @Provides
+    @IntoSet
+    fun provideHomeEntries(): EntryProviderInstaller = homeEntryProviderInstaller()
 
     @Provides
     @IntoSet

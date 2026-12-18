@@ -22,6 +22,7 @@ import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.common_cd_open_album
 import dev.lscythe.app.timbre.core.i18n.common_cd_open_artist
+import dev.lscythe.app.timbre.core.i18n.common_cd_open_daily_mix
 import dev.lscythe.app.timbre.core.i18n.common_cd_open_library_songs
 import dev.lscythe.app.timbre.core.i18n.common_cd_open_liked_songs
 import dev.lscythe.app.timbre.core.i18n.common_cd_open_playlist
@@ -32,15 +33,25 @@ import dev.lscythe.app.timbre.core.i18n.common_origin_album
 import dev.lscythe.app.timbre.core.i18n.common_origin_artist
 import dev.lscythe.app.timbre.core.i18n.common_origin_autoplay
 import dev.lscythe.app.timbre.core.i18n.common_origin_autoplay_same_mood
+import dev.lscythe.app.timbre.core.i18n.common_origin_daily_mix
 import dev.lscythe.app.timbre.core.i18n.common_origin_library_songs
 import dev.lscythe.app.timbre.core.i18n.common_origin_liked_songs
 import dev.lscythe.app.timbre.core.i18n.common_origin_playlist
 import dev.lscythe.app.timbre.core.i18n.common_origin_quick_picks
 import dev.lscythe.app.timbre.core.i18n.common_origin_search
+import dev.lscythe.app.timbre.core.i18n.home_mood_calm_title
+import dev.lscythe.app.timbre.core.i18n.home_mood_energy_title
+import dev.lscythe.app.timbre.core.i18n.home_mood_focus_title
+import dev.lscythe.app.timbre.core.i18n.home_mood_late_night_title
+import dev.lscythe.app.timbre.core.i18n.home_mood_move_title
+import dev.lscythe.app.timbre.core.i18n.home_mood_warm_title
+import dev.lscythe.app.timbre.core.i18n.home_mood_wind_down_title
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.ArtistId
+import dev.lscythe.app.timbre.core.model.MoodAutoplayReason
 import dev.lscythe.app.timbre.core.model.PlaybackOrigin
 import dev.lscythe.app.timbre.core.model.PlaylistId
+import dev.lscythe.app.timbre.core.model.isDailyMix
 
 /** Destination action triggered when tapping the Now Playing playback-origin header. */
 @Immutable
@@ -84,7 +95,12 @@ fun PlaybackOrigin.toUi(): PlaybackOriginUi =
 
 private fun PlaybackOrigin.toHeaderLabel(): String =
     when (this) {
-        is PlaybackOrigin.Playlist -> "PLAYLIST · ${name.trim().uppercase()}"
+        is PlaybackOrigin.Playlist ->
+            if (playlistId.isDailyMix) {
+                "DAILY MIX · MIX ${dailyMixNumber()}"
+            } else {
+                "PLAYLIST · ${name.trim().uppercase()}"
+            }
         is PlaybackOrigin.Album -> "ALBUM · ${title.trim().uppercase()}"
         is PlaybackOrigin.Artist -> "ARTIST · ${name.trim().uppercase()}"
         PlaybackOrigin.LibrarySongs -> "YOUR LIBRARY · SONGS"
@@ -99,7 +115,11 @@ private fun PlaybackOrigin.toHeaderLabel(): String =
 private fun PlaybackOrigin.toHeaderLabelText(): UiText =
     when (this) {
         is PlaybackOrigin.Playlist ->
-            UiText.Resource(I18nRes.string.common_origin_playlist, name.trim().uppercase())
+            if (playlistId.isDailyMix) {
+                UiText.Resource(I18nRes.string.common_origin_daily_mix, dailyMixNumber())
+            } else {
+                UiText.Resource(I18nRes.string.common_origin_playlist, name.trim().uppercase())
+            }
         is PlaybackOrigin.Album ->
             UiText.Resource(I18nRes.string.common_origin_album, title.trim().uppercase())
         is PlaybackOrigin.Artist ->
@@ -121,14 +141,32 @@ private fun PlaybackOrigin.Autoplay.toAutoplayHeaderLabelText(): UiText {
         ) {
             UiText.Resource(I18nRes.string.common_origin_autoplay_same_mood)
         } else {
-            trimmed.uppercase()
+            MoodAutoplayReason.fromOriginReason(trimmed)?.toTitleText() ?: trimmed.uppercase()
         }
     return UiText.Resource(I18nRes.string.common_origin_autoplay, reasonArg)
 }
 
+private fun MoodAutoplayReason.toTitleText(): UiText =
+    UiText.Resource(
+        when (this) {
+            MoodAutoplayReason.WIND_DOWN -> I18nRes.string.home_mood_wind_down_title
+            MoodAutoplayReason.CALM -> I18nRes.string.home_mood_calm_title
+            MoodAutoplayReason.FOCUS -> I18nRes.string.home_mood_focus_title
+            MoodAutoplayReason.LATE_NIGHT -> I18nRes.string.home_mood_late_night_title
+            MoodAutoplayReason.ENERGY -> I18nRes.string.home_mood_energy_title
+            MoodAutoplayReason.WARM -> I18nRes.string.home_mood_warm_title
+            MoodAutoplayReason.MOVE -> I18nRes.string.home_mood_move_title
+        },
+    )
+
 private fun PlaybackOrigin.toContentDescription(): String =
     when (this) {
-        is PlaybackOrigin.Playlist -> "Open playlist ${name.trim()}"
+        is PlaybackOrigin.Playlist ->
+            if (playlistId.isDailyMix) {
+                "Open Daily Mix ${dailyMixNumber()}"
+            } else {
+                "Open playlist ${name.trim()}"
+            }
         is PlaybackOrigin.Album -> "Open album ${title.trim()}"
         is PlaybackOrigin.Artist -> "Open artist ${name.trim()}"
         PlaybackOrigin.LibrarySongs -> "Open Library Songs"
@@ -141,7 +179,11 @@ private fun PlaybackOrigin.toContentDescription(): String =
 private fun PlaybackOrigin.toContentDescriptionText(): UiText =
     when (this) {
         is PlaybackOrigin.Playlist ->
-            UiText.Resource(I18nRes.string.common_cd_open_playlist, name.trim())
+            if (playlistId.isDailyMix) {
+                UiText.Resource(I18nRes.string.common_cd_open_daily_mix, dailyMixNumber())
+            } else {
+                UiText.Resource(I18nRes.string.common_cd_open_playlist, name.trim())
+            }
         is PlaybackOrigin.Album ->
             UiText.Resource(I18nRes.string.common_cd_open_album, title.trim())
         is PlaybackOrigin.Artist ->
@@ -153,6 +195,9 @@ private fun PlaybackOrigin.toContentDescriptionText(): UiText =
             UiText.Resource(I18nRes.string.common_cd_open_search, query.trim())
         is PlaybackOrigin.Autoplay -> UiText.Resource(I18nRes.string.common_cd_open_up_next)
     }
+
+fun PlaybackOrigin.Playlist.dailyMixNumber(): String =
+    name.filter(Char::isDigit).ifEmpty { name.trim() }
 
 private fun PlaybackOrigin.toOriginAction(): PlaybackOriginAction =
     when (this) {

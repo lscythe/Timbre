@@ -18,10 +18,26 @@
 package dev.lscythe.app.timbre.domain.library
 
 import dev.lscythe.app.timbre.core.model.PlayEvent
+import dev.lscythe.app.timbre.core.model.TrackId
 import kotlinx.coroutines.flow.Flow
+
+/** All-time and windowed play-history counts aggregated per track in SQL. */
+data class TrackPlayAggregate(
+    val trackId: TrackId,
+    val totalPlays: Int,
+    val nonSkippedPlays: Int,
+    val recentNonSkippedPlays: Int,
+    val playsBeforeDayStart: Int,
+    val lastNonSkippedAtEpochMs: Long?,
+)
 
 interface PlayHistoryRepository : PlayHistoryStore {
     fun observeRecentPlayEvents(limit: Long = DEFAULT_RECENT_LIMIT): Flow<List<PlayEvent>>
+
+    fun observeTrackPlayAggregates(
+        recentCutoffEpochMs: Long,
+        beforeDayStartEpochMs: Long,
+    ): Flow<List<TrackPlayAggregate>>
 
     companion object {
         const val DEFAULT_RECENT_LIMIT: Long = 50L

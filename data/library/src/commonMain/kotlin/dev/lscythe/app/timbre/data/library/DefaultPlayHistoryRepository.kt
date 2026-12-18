@@ -27,6 +27,7 @@ import dev.lscythe.app.timbre.core.model.PlayEvent
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.domain.library.PlayHistoryRepository
+import dev.lscythe.app.timbre.domain.library.TrackPlayAggregate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -73,6 +74,30 @@ class DefaultPlayHistoryRepository(
                 )
             }
         }
+
+    override fun observeTrackPlayAggregates(
+        recentCutoffEpochMs: Long,
+        beforeDayStartEpochMs: Long,
+    ): Flow<List<TrackPlayAggregate>> =
+        queries
+            .selectTrackPlayAggregates(
+                recent_cutoff = recentCutoffEpochMs,
+                before_day_start = beforeDayStartEpochMs,
+            )
+            .asFlow()
+            .mapToList(dispatchers.io)
+            .map { rows ->
+                rows.map { row ->
+                    TrackPlayAggregate(
+                        trackId = TrackId(row.track_id),
+                        totalPlays = row.total_plays.toInt(),
+                        nonSkippedPlays = row.non_skipped_plays.toInt(),
+                        recentNonSkippedPlays = row.recent_non_skipped_plays.toInt(),
+                        playsBeforeDayStart = row.plays_before_day_start.toInt(),
+                        lastNonSkippedAtEpochMs = row.last_non_skipped_at,
+                    )
+                }
+            }
 
     private companion object {
         const val SQLITE_FALSE = 0L

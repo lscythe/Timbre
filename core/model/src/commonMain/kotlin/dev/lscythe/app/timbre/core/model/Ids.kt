@@ -28,6 +28,11 @@ import kotlinx.serialization.Serializable
 
 @Serializable @JvmInline value class PlaylistId(val value: String)
 
+const val DAILY_MIX_PLAYLIST_ID_PREFIX: String = "daily-mix-"
+
+val PlaylistId.isDailyMix: Boolean
+    get() = value.startsWith(DAILY_MIX_PLAYLIST_ID_PREFIX)
+
 @Serializable @JvmInline value class SourceId(val value: String)
 
 @Serializable @JvmInline value class DownloadId(val value: String)

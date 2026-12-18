@@ -21,6 +21,8 @@ import androidx.appstate.statestore.StateStore
 import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.common.BuildCapabilities
 import dev.lscythe.app.timbre.core.common.CrashReporter
+import dev.lscythe.app.timbre.core.common.LocalTimeProvider
+import dev.lscythe.app.timbre.core.common.createSystemLocalTimeProvider
 import dev.lscythe.app.timbre.core.database.TimbreDatabase
 import dev.lscythe.app.timbre.core.database.createTimbreDatabase
 import dev.lscythe.app.timbre.core.network.createTimbreHttpClient
@@ -99,6 +101,10 @@ object CoreBindings {
     @SingleIn(AppScope::class)
     @Provides
     fun provideHttpClient(): HttpClient = createTimbreHttpClient()
+
+    @SingleIn(AppScope::class)
+    @Provides
+    fun provideLocalTimeProvider(): LocalTimeProvider = createSystemLocalTimeProvider()
 
     @SingleIn(AppScope::class)
     @Provides

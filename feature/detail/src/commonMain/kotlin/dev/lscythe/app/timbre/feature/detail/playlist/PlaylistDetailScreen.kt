@@ -181,7 +181,8 @@ private fun PlaylistDetailScrollContent(
         }
 
         val isReorderable =
-            uiState.sortOrder == PlaylistSortOrder.CUSTOM_ORDER &&
+            uiState.isEditable &&
+                uiState.sortOrder == PlaylistSortOrder.CUSTOM_ORDER &&
                 uiState.selectedSubgenre == null &&
                 uiState.searchQuery.isBlank() &&
                 uiState.tracks.size > 1

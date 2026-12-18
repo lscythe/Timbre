@@ -343,6 +343,53 @@ class PlayerViewModelTest :
                     }
                 }
             }
+
+            When("skipping next repeatedly from a single-track queue with autoplay enabled") {
+                Then("advances through distinct catalog tracks without looping between two songs") {
+                    runTest {
+                        val harness = createHarness(tempDirs = tempDirs, drivers = drivers)
+                        val tracks = harness.startSampleQueue()
+                        harness.playbackController.playQueue(listOf(tracks[0]), startIndex = 0)
+                        harness.settleUiState { state ->
+                            state.currentTrack?.id == tracks[0].id &&
+                                state.autoplayTracks.isNotEmpty()
+                        }
+
+                        harness.viewModel.onSkipNext()
+                        harness.settleUiState { state ->
+                            state.currentTrack?.id != tracks[0].id && state.queueItems.size == 2
+                        }
+                        val secondTrackId = harness.viewModel.uiState.value.currentTrack?.id
+
+                        harness.viewModel.onSkipNext()
+                        harness.settleUiState { state -> state.queueItems.size == 3 }
+                        val thirdTrackId = harness.viewModel.uiState.value.currentTrack?.id
+
+                        listOf(tracks[0].id, secondTrackId, thirdTrackId).distinct() shouldHaveSize
+                            3
+                    }
+                }
+            }
+
+            When("every catalog track is already in the queue and skip next triggers autoplay") {
+                Then("falls back to cooldown exclusion and cycles without repeating current") {
+                    runTest {
+                        val harness = createHarness(tempDirs = tempDirs, drivers = drivers)
+                        val tracks = harness.startSampleQueue()
+                        harness.playbackController.playQueue(tracks, startIndex = tracks.lastIndex)
+                        val lastTrackId = tracks.last().id
+                        harness.settleUiState { state ->
+                            state.currentTrack?.id == lastTrackId &&
+                                state.autoplayTracks.isNotEmpty()
+                        }
+
+                        harness.viewModel.onSkipNext()
+                        harness.settleUiState { state -> state.queueItems.size == tracks.size + 1 }
+
+                        harness.viewModel.uiState.value.currentTrack?.id shouldBe tracks.first().id
+                    }
+                }
+            }
         }
 
         Given("Now Playing artwork presentation mode") {

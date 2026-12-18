@@ -28,21 +28,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.common_nav_discover
-import dev.lscythe.app.timbre.core.i18n.common_nav_home
 import dev.lscythe.app.timbre.core.i18n.common_placeholder_discover_subtitle
-import dev.lscythe.app.timbre.core.i18n.common_placeholder_home_subtitle
 import dev.lscythe.app.timbre.core.navigation.DiscoverRoute
 import dev.lscythe.app.timbre.core.navigation.EntryProviderInstaller
-import dev.lscythe.app.timbre.core.navigation.HomeRoute
 import org.jetbrains.compose.resources.stringResource
 
 internal fun corePlaceholderEntries(): EntryProviderInstaller = { _ ->
-    entry<HomeRoute> {
-        PlaceholderDestinationScreen(
-            title = stringResource(I18nRes.string.common_nav_home),
-            subtitle = stringResource(I18nRes.string.common_placeholder_home_subtitle),
-        )
-    }
     entry<DiscoverRoute> {
         PlaceholderDestinationScreen(
             title = stringResource(I18nRes.string.common_nav_discover),

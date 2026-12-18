@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 Lscythe
+
+     This program is free software: you can redistribute it and/or modify
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation, either version 3 of the License, or
+     (at your option) any later version.
+
+     This program is distributed in the hope that it will be useful,
+     but WITHOUT ANY WARRANTY; without even the implied warranty of
+     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+     GNU General Public License for more details.
+
+     You should have received a copy of the GNU General Public License
+     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+-->
+<resources>
+    <string name="home_greeting_morning">GOOD MORNING</string>
+    <string name="home_greeting_afternoon">GOOD AFTERNOON</string>
+    <string name="home_greeting_evening">GOOD EVENING</string>
+    <string name="home_greeting_night">GOOD NIGHT</string>
+    <string name="home_title_timbre">TIMBRE</string>
+    <string name="home_cd_search">Search</string>
+
+    <string name="home_speed_dial_liked_songs">Liked songs</string>
+    <plurals name="home_speed_dial_songs_count">
+        <item quantity="one">%1$d SONG</item>
+        <item quantity="other">%1$d SONGS</item>
+    </plurals>
+    <string name="home_speed_dial_type_playlist">PLAYLIST</string>
+    <string name="home_speed_dial_type_playlist_count">PLAYLIST · %1$s</string>
+    <string name="home_speed_dial_type_album">ALBUM · %1$s</string>
+    <string name="home_speed_dial_type_album_only">ALBUM</string>
+    <string name="home_speed_dial_type_artist">ARTIST</string>
+
+    <string name="home_quick_picks_title">Quick picks</string>
+    <string name="home_quick_picks_eyebrow">ON REPEAT · OLD FAVOURITES</string>
+    <string name="home_quick_picks_play_all">PLAY ALL</string>
+    <string name="home_quick_picks_badge_on_repeat">ON REPEAT</string>
+    <string name="home_quick_picks_badge_revisit">LONG TIME NO HEAR</string>
+
+    <string name="home_daily_mix_title">Daily Mix</string>
+    <string name="home_daily_mix_updated_today">UPDATED TODAY</string>
+    <string name="home_daily_mix_card_title">MIX %1$s</string>
+    <string name="home_daily_mix_default_subtitle">Made from your library</string>
+    <string name="home_cd_play_daily_mix">Play %1$s</string>
+
+    <string name="home_suggested_title_morning">Suggested for this morning</string>
+    <string name="home_suggested_title_afternoon">Suggested for this afternoon</string>
+    <string name="home_suggested_title_evening">Suggested for tonight</string>
+    <string name="home_suggested_title_night">Suggested for late night</string>
+    <string name="home_suggested_eyebrow_morning">BASED ON YOUR MORNINGS</string>
+    <string name="home_suggested_eyebrow_afternoon">BASED ON YOUR AFTERNOONS</string>
+    <string name="home_suggested_eyebrow_evening">BASED ON YOUR EVENINGS</string>
+    <string name="home_suggested_eyebrow_night">BASED ON YOUR LATE NIGHTS</string>
+
+    <string name="home_mood_wind_down_title">WIND-DOWN SET</string>
+    <string name="home_mood_wind_down_subtitle">Slow, warm, low tempo</string>
+    <string name="home_mood_calm_title">CALM DRIFT</string>
+    <string name="home_mood_calm_subtitle">Slow · soft</string>
+    <string name="home_mood_focus_title">DEEP FOCUS</string>
+    <string name="home_mood_focus_subtitle">No words</string>
+    <string name="home_mood_late_night_title">LATE NIGHT</string>
+    <string name="home_mood_late_night_subtitle">Dim the lights</string>
+    <string name="home_mood_energy_title">ENERGY LIFT</string>
+    <string name="home_mood_energy_subtitle">Fast · loud</string>
+    <string name="home_mood_warm_title">WARM GROOVE</string>
+    <string name="home_mood_warm_subtitle">Soul · jazz</string>
+    <string name="home_mood_move_title">MOVE SET</string>
+    <string name="home_mood_move_subtitle">Dance · house</string>
+
+    <string name="home_suggested_play">PLAY</string>
+    <string name="home_suggested_another_mood">ANOTHER MOOD</string>
+    <string name="home_suggested_reason_new_from">New from %1$s</string>
+    <string name="home_suggested_reason_similar_to">Similar to %1$s</string>
+    <string name="home_suggested_type_album">ALBUM</string>
+
+    <string name="home_live_radio_title">Live radio</string>
+    <string name="home_live_radio_open_map">OPEN MAP</string>
+    <string name="home_live_radio_live_badge">LIVE</string>
+    <string name="home_live_radio_preview_badge_sf">SF</string>
+    <string name="home_live_radio_preview_eyebrow">FROM YOUR HOME CITY · JAKARTA</string>
+    <string name="home_live_radio_preview_station">SENJA FM 87.6</string>
+    <string name="home_live_radio_preview_show">Indie pop · Night Shift, live</string>
+    <string name="home_live_radio_preview_world_time">18:54 THERE</string>
+    <string name="home_live_radio_preview_world_city">LISBON</string>
+    <string name="home_live_radio_preview_world_station">Rádio Maré · fado</string>
+
+    <string name="home_your_artists_title">Your artists</string>
+    <string name="home_albums_title">Albums</string>
+    <string name="home_action_see_all">SEE ALL</string>
+    <string name="home_album_filter_new">NEW</string>
+    <string name="home_album_filter_saved">SAVED</string>
+    <string name="home_album_filter_revisit">REVISIT</string>
+    <string name="home_albums_empty_saved">No saved albums yet. Bookmark an album to see it here.</string>
+    <string name="home_albums_empty_revisit">Play a few albums to unlock revisit picks.</string>
+    <string name="home_cd_play_album">Play %1$s</string>
+
+    <string name="home_empty_title">YOUR HOME IS QUIET</string>
+    <string name="home_empty_subtitle">Scan a local music folder in Library or connect an OpenSubsonic server in Settings to populate your mixes and picks.</string>
+    <string name="home_empty_open_library">OPEN LIBRARY</string>
+    <string name="home_empty_open_settings">OPEN SETTINGS</string>
+
+    <string name="home_snackbar_search_upcoming">Global search is coming soon</string>
+    <string name="home_snackbar_daily_mix_upcoming">Daily Mix detail is coming soon — tap play to listen</string>
+    <string name="home_snackbar_radio_upcoming">Live radio &amp; world map are coming soon</string>
+    <string name="home_snackbar_no_playable_tracks">No playable tracks found</string>
+</resources>

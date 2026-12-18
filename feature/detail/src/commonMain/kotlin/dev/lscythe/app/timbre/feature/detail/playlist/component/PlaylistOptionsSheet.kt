@@ -70,6 +70,7 @@ internal fun PlaylistOptionsBottomSheet(
     val options =
         buildPlaylistOptionItems(
             sortLabelRes = uiState.sortOrder.labelRes(),
+            isEditable = uiState.isEditable,
             onAction = onAction,
         )
     TimbreOptionsSheet(
@@ -107,9 +108,11 @@ internal fun PlaylistOptionsBottomSheet(
 
 private fun buildPlaylistOptionItems(
     sortLabelRes: StringResource,
+    isEditable: Boolean,
     onAction: (PlaylistDetailAction) -> Unit,
 ): List<PlaylistOptionItem> =
-    buildPlaylistPlaybackOptions(sortLabelRes, onAction) + buildPlaylistManageOptions(onAction)
+    buildPlaylistPlaybackOptions(sortLabelRes, onAction) +
+        buildPlaylistManageOptions(isEditable, onAction)
 
 private fun buildPlaylistPlaybackOptions(
     sortLabelRes: StringResource,
@@ -147,18 +150,24 @@ private fun buildPlaylistPlaybackOptions(
     )
 
 private fun buildPlaylistManageOptions(
+    isEditable: Boolean,
     onAction: (PlaylistDetailAction) -> Unit,
-): List<PlaylistOptionItem> =
-    listOf(
+): List<PlaylistOptionItem> = buildList {
+    add(
         PlaylistOptionItem(
             icon = TimbreIcons.Share,
             labelRes = I18nRes.string.detail_option_share,
             onSelect = { onAction(PlaylistDetailAction.SharePlaylist) },
         ),
-        PlaylistOptionItem(
-            icon = TimbreIcons.Trash,
-            labelRes = I18nRes.string.detail_playlist_option_delete,
-            isAccentIcon = true,
-            onSelect = { onAction(PlaylistDetailAction.DeletePlaylist) },
-        ),
     )
+    if (isEditable) {
+        add(
+            PlaylistOptionItem(
+                icon = TimbreIcons.Trash,
+                labelRes = I18nRes.string.detail_playlist_option_delete,
+                isAccentIcon = true,
+                onSelect = { onAction(PlaylistDetailAction.DeletePlaylist) },
+            ),
+        )
+    }
+}
