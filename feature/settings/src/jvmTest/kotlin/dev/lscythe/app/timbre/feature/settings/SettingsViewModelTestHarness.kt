@@ -40,6 +40,8 @@ import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.preferences.TimbreSettings
 import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
+import dev.lscythe.app.timbre.domain.library.ScopableSource
+import dev.lscythe.app.timbre.domain.library.SourceScope
 import dev.lscythe.app.timbre.domain.library.SyncSummary
 import dev.lscythe.app.timbre.domain.server.RemoteSyncPreferences
 import dev.lscythe.app.timbre.domain.server.RemoteSyncScheduler
@@ -470,21 +472,25 @@ internal class FakeSettingsLibraryRepository(
 ) : LibraryRepository {
     val removedSources = mutableListOf<SourceId>()
 
-    override fun observeTracks(): Flow<List<Track>> = emptyFlow()
+    override fun observeTracks(scope: SourceScope): Flow<List<Track>> = emptyFlow()
 
-    override fun observeAlbums(): Flow<List<Album>> = emptyFlow()
+    override fun observeAlbums(scope: SourceScope): Flow<List<Album>> = emptyFlow()
 
-    override fun observeArtists(): Flow<List<Artist>> = emptyFlow()
+    override fun observeArtists(scope: SourceScope): Flow<List<Artist>> = emptyFlow()
+
+    override fun observeScopableSources(): Flow<List<ScopableSource>> = emptyFlow()
 
     override fun observePlaylists(): Flow<List<Playlist>> = emptyFlow()
 
     override fun observeTracksByPlaylist(playlistId: PlaylistId): Flow<List<Track>> = emptyFlow()
 
-    override fun observeTracksByAlbum(albumId: AlbumId): Flow<List<Track>> = emptyFlow()
+    override fun observeTracksByAlbum(albumId: AlbumId, scope: SourceScope): Flow<List<Track>> =
+        emptyFlow()
 
-    override fun observeTracksByArtist(artistId: ArtistId): Flow<List<Track>> = emptyFlow()
+    override fun observeTracksByArtist(artistId: ArtistId, scope: SourceScope): Flow<List<Track>> =
+        emptyFlow()
 
-    override fun searchTracks(query: String): Flow<List<Track>> = emptyFlow()
+    override fun searchTracks(query: String, scope: SourceScope): Flow<List<Track>> = emptyFlow()
 
     override suspend fun createPlaylist(
         name: String,

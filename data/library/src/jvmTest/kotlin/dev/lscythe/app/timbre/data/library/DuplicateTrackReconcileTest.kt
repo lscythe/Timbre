@@ -243,14 +243,14 @@ class DuplicateTrackReconcileTest :
             runTest {
                 val library = duplicatesLibrary()
                 library.withLegacyDuplicates()
-                library.repository.observeArtists().first() shouldHaveSize 2
+                library.repository.observeArtists().first() shouldHaveSize 1
 
                 library.syncServer()
 
                 library.repository.observeArtists().first().single().id.value shouldBe
-                    "builtin.local:artist:marlowe-fen"
+                    "artist:marlowe-fen"
                 library.repository.observeAlbums().first().single().id.value shouldBe
-                    "builtin.local:album:marlowe-fen:night-ferry"
+                    "album:marlowe-fen:night-ferry"
             }
         }
 

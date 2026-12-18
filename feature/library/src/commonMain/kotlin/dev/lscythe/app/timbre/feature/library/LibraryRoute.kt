@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.ArtistId
+import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.ui.CollectEffects
 import dev.lscythe.app.timbre.core.ui.i18n.rememberUiTextMessageShower
@@ -137,6 +138,7 @@ fun LibraryRoute(
             onUpdateFilterConfig = { transform ->
                 viewModel.onCatalogAction(LibraryCatalogAction.UpdateFilterConfig(transform))
             },
+            onSelectSourceScope = viewModel::onSourceScopeSelected,
             onResetFilters = {
                 viewModel.onCatalogAction(
                     LibraryCatalogAction.ResetFiltersForTab(uiState.selectedTab),
@@ -170,6 +172,7 @@ private fun LibraryRouteModalSheets(
     isCreatePlaylistOpen: Boolean,
     selectedTrack: TrackUi?,
     onUpdateFilterConfig: ((LibraryFilterConfig) -> LibraryFilterConfig) -> Unit,
+    onSelectSourceScope: (SourceId?) -> Unit,
     onResetFilters: () -> Unit,
     onCreatePlaylist: (PlaylistFormDraft) -> Unit,
     onDismissFilter: () -> Unit,
@@ -183,6 +186,7 @@ private fun LibraryRouteModalSheets(
         LibraryFilterBottomSheet(
             uiState = uiState,
             onUpdateFilterConfig = onUpdateFilterConfig,
+            onSelectSourceScope = onSelectSourceScope,
             onReset = onResetFilters,
             onDismiss = onDismissFilter,
         )

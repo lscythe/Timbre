@@ -41,6 +41,8 @@ import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.source.SourceRegistry
 import dev.lscythe.app.timbre.core.source.toAppError
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
+import dev.lscythe.app.timbre.domain.library.ScopableSourceLookup
+import dev.lscythe.app.timbre.domain.library.SourceScope
 import dev.lscythe.app.timbre.domain.library.SyncSummary
 import dev.lscythe.app.timbre.domain.library.TrackLookup
 import dev.lscythe.app.timbre.extension.api.CatalogMusicSource
@@ -59,25 +61,37 @@ class DefaultLibraryRepository(
     private val clockEpochMs: () -> Long = { Clock.System.now().toEpochMilliseconds() },
 ) :
     LibraryRepository,
-    TrackLookup by DefaultTrackLookup(database.timbreDatabaseQueries, dispatchers) {
+    TrackLookup by DefaultTrackLookup(database.timbreDatabaseQueries, dispatchers),
+    ScopableSourceLookup by DefaultScopableSourceLookup(
+        database.timbreDatabaseQueries,
+        dispatchers,
+    ) {
     private val queries = database.timbreDatabaseQueries
 
-    override fun observeTracks(): Flow<List<Track>> =
+    override fun observeTracks(scope: SourceScope): Flow<List<Track>> =
         observeHydratedTracks(
             queries = queries,
             dispatchers = dispatchers,
-            trackRowsFlow = queries.selectAllTracks().asFlow().mapToList(dispatchers.io),
+            trackRowsFlow =
+                (scope.sourceIdValues()?.let(queries::selectTracksInSources)
+                        ?: queries.selectAllTracks())
+                    .asFlow()
+                    .mapToList(dispatchers.io),
         )
 
-    override fun observeAlbums(): Flow<List<Album>> =
-        queries.selectActiveAlbums().asFlow().mapToList(dispatchers.io).map { rows ->
-            rows.map(LibraryRecordMapper::toAlbum)
-        }
+    override fun observeAlbums(scope: SourceScope): Flow<List<Album>> =
+        (scope.sourceIdValues()?.let(queries::selectAlbumsInSources)
+                ?: queries.selectActiveAlbums())
+            .asFlow()
+            .mapToList(dispatchers.io)
+            .map { rows -> rows.map(LibraryRecordMapper::toAlbum) }
 
-    override fun observeArtists(): Flow<List<Artist>> =
-        queries.selectActiveArtists().asFlow().mapToList(dispatchers.io).map { rows ->
-            rows.map(LibraryRecordMapper::toArtist)
-        }
+    override fun observeArtists(scope: SourceScope): Flow<List<Artist>> =
+        (scope.sourceIdValues()?.let(queries::selectArtistsInSources)
+                ?: queries.selectActiveArtists())
+            .asFlow()
+            .mapToList(dispatchers.io)
+            .map { rows -> rows.map(LibraryRecordMapper::toArtist) }
 
     override fun observePlaylists(): Flow<List<Playlist>> {
         val playlistsFlow =
@@ -134,30 +148,38 @@ class DefaultLibraryRepository(
         }
     }
 
-    override fun observeTracksByAlbum(albumId: AlbumId): Flow<List<Track>> =
+    override fun observeTracksByAlbum(albumId: AlbumId, scope: SourceScope): Flow<List<Track>> =
         observeHydratedTracks(
             queries = queries,
             dispatchers = dispatchers,
             trackRowsFlow =
-                queries.selectTracksByAlbumId(albumId.value).asFlow().mapToList(dispatchers.io),
+                (scope.sourceIdValues()?.let {
+                        queries.selectTracksByAlbumIdInSources(albumId.value, it)
+                    } ?: queries.selectTracksByAlbumId(albumId.value))
+                    .asFlow()
+                    .mapToList(dispatchers.io),
         )
 
-    override fun observeTracksByArtist(artistId: ArtistId): Flow<List<Track>> =
+    override fun observeTracksByArtist(artistId: ArtistId, scope: SourceScope): Flow<List<Track>> =
         observeHydratedTracks(
             queries = queries,
             dispatchers = dispatchers,
             trackRowsFlow =
-                queries.selectTracksByArtistId(artistId.value).asFlow().mapToList(dispatchers.io),
+                (scope.sourceIdValues()?.let {
+                        queries.selectTracksByArtistIdInSources(artistId.value, it)
+                    } ?: queries.selectTracksByArtistId(artistId.value))
+                    .asFlow()
+                    .mapToList(dispatchers.io),
         )
 
-    override fun searchTracks(query: String): Flow<List<Track>> {
+    override fun searchTracks(query: String, scope: SourceScope): Flow<List<Track>> {
         val sanitizedQuery = FtsQuerySanitizer.sanitize(query)
         if (sanitizedQuery.isEmpty()) {
-            return observeTracks()
+            return observeTracks(scope)
         }
         val matchingIdsFlow =
             queries.searchTrackIdsFts(sanitizedQuery).asFlow().mapToList(dispatchers.io)
-        return combine(matchingIdsFlow, observeTracks()) { matchingRows, allTracks ->
+        return combine(matchingIdsFlow, observeTracks(scope)) { matchingRows, allTracks ->
             if (matchingRows.isEmpty()) {
                 emptyList()
             } else {
@@ -275,3 +297,10 @@ private fun observeHydratedTracks(
         LibraryRecordMapper::hydrateTracks,
     )
 }
+
+private fun SourceScope.sourceIdValues(): List<String>? =
+    when (this) {
+        SourceScope.All -> null
+        is SourceScope.Only -> listOf(sourceId.value)
+        is SourceScope.Subset -> sourceIds.map(SourceId::value)
+    }

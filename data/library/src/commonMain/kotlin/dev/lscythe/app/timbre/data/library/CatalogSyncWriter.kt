@@ -55,6 +55,7 @@ internal object CatalogSyncWriter {
         nowEpochMs: Long,
     ): SyncSummary = queries.transactionWithResult {
         backfillMatchKeys(queries)
+        GlobalCatalogIdMigrator.migrate(queries)
         val resolver = CanonicalTrackResolver(queries)
         val addedCount =
             scan.tracks.count { sourceTrack ->
@@ -103,7 +104,7 @@ internal object CatalogSyncWriter {
                 is TrackPlacement.Resync -> placement.isOwner
             }
         if (isOwner) {
-            writeOwnedTrack(queries, sourceId, sourceTrack, placement.trackId, nowEpochMs)
+            writeOwnedTrack(queries, sourceTrack, placement.trackId, nowEpochMs)
         } else {
             fillJoinedTrack(queries, sourceTrack, placement.trackId)
         }
@@ -122,14 +123,13 @@ internal object CatalogSyncWriter {
 
     private fun writeOwnedTrack(
         queries: TimbreDatabaseQueries,
-        sourceId: SourceId,
         sourceTrack: SourceTrack,
         trackId: String,
         nowEpochMs: Long,
     ) {
         val artistName = sourceTrack.artistName.trim().ifEmpty { UNKNOWN_ARTIST_NAME }
-        val artistId = upsertArtist(queries, sourceId, artistName, nowEpochMs)
-        val albumId = upsertAlbum(queries, sourceId, sourceTrack, artistName, nowEpochMs)
+        val artistId = upsertArtist(queries, artistName, nowEpochMs)
+        val albumId = upsertAlbum(queries, sourceTrack, artistName, nowEpochMs)
 
         val existing = queries.selectTrackById(trackId).executeAsOneOrNull()
         queries.upsertTrack(
@@ -177,7 +177,6 @@ internal object CatalogSyncWriter {
 
     private fun upsertAlbum(
         queries: TimbreDatabaseQueries,
-        sourceId: SourceId,
         sourceTrack: SourceTrack,
         trackArtistName: String,
         nowEpochMs: Long,
@@ -185,8 +184,8 @@ internal object CatalogSyncWriter {
         val title = sourceTrack.albumTitle?.trim()?.ifEmpty { null } ?: return null
         val albumArtistName =
             sourceTrack.albumArtistName?.trim()?.ifEmpty { null } ?: trackArtistName
-        val albumArtistId = upsertArtist(queries, sourceId, albumArtistName, nowEpochMs)
-        val albumId = "${sourceId.value}:album:${slugify(albumArtistName)}:${slugify(title)}"
+        val albumArtistId = upsertArtist(queries, albumArtistName, nowEpochMs)
+        val albumId = "album:${slugify(albumArtistName)}:${slugify(title)}"
         queries.upsertAlbum(
             albumId,
             title,
@@ -201,11 +200,10 @@ internal object CatalogSyncWriter {
 
     private fun upsertArtist(
         queries: TimbreDatabaseQueries,
-        sourceId: SourceId,
         name: String,
         nowEpochMs: Long,
     ): String {
-        val artistId = "${sourceId.value}:artist:${slugify(name)}"
+        val artistId = "artist:${slugify(name)}"
         queries.upsertArtist(artistId, name, null, null, nowEpochMs)
         return artistId
     }

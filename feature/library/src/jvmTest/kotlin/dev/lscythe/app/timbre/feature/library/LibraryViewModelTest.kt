@@ -29,6 +29,7 @@ import dev.lscythe.app.timbre.core.audio.ResolvedAudioStream
 import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.common.AppError
 import dev.lscythe.app.timbre.core.database.JvmDatabaseDriverFactory
+import dev.lscythe.app.timbre.core.database.TimbreDatabase
 import dev.lscythe.app.timbre.core.database.createTimbreDatabase
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
@@ -68,6 +69,7 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -507,21 +509,10 @@ class LibraryViewModelTest :
                         harness.viewModel.uiState.value.tracks.first().title shouldBe "Divenire"
 
                         harness.viewModel.onCatalogAction(
-                            LibraryCatalogAction.UpdateFilterConfig { config ->
-                                config.copy(songSourceFilter = LibrarySourceFilter.JELLYFIN)
-                            },
-                        )
-                        harness.settleUiState { state ->
-                            state.songSourceFilter == LibrarySourceFilter.JELLYFIN
-                        }
-                        harness.viewModel.uiState.value.tracks.shouldHaveSize(0)
-
-                        harness.viewModel.onCatalogAction(
                             LibraryCatalogAction.ResetFiltersForTab(LibraryTab.TRACKS),
                         )
                         harness.settleUiState { state ->
-                            state.songSourceFilter == LibrarySourceFilter.ALL &&
-                                state.songSortOrder == SongSortOrder.ADDED
+                            state.songSortOrder == SongSortOrder.ADDED
                         }
                         harness.viewModel.uiState.value.tracks.shouldHaveSize(SampleTracks.size)
                     }
@@ -531,9 +522,37 @@ class LibraryViewModelTest :
     })
 
 private const val MAX_SETTLE_ITERATIONS = 50
-private val TestLocalSourceId = SourceId("builtin.local")
+internal val TestLocalSourceId = SourceId("builtin.local")
+internal val TestServerSourceId = SourceId("builtin.opensubsonic.test")
+internal const val TestServerDisplayName = "Home Navidrome"
 
-private val SampleTracks =
+private val ServerTracks =
+    listOf(
+        SourceTrack(
+            providerTrackId = "server-1",
+            title = "Nuvole Bianche",
+            artistName = "Ludovico Einaudi",
+            albumTitle = "Una Mattina",
+            trackNumber = 12,
+            discNumber = 1,
+            durationMs = 357_000L,
+            uri = "https://example.test/stream/server-1",
+            mimeType = "audio/flac",
+        ),
+        SourceTrack(
+            providerTrackId = "server-2",
+            title = "Salt Road",
+            artistName = "Other Band",
+            albumTitle = "Salt Flats",
+            trackNumber = 1,
+            discNumber = 1,
+            durationMs = 250_000L,
+            uri = "https://example.test/stream/server-2",
+            mimeType = "audio/flac",
+        ),
+    )
+
+internal val SampleTracks =
     listOf(
         SourceTrack(
             providerTrackId = "track-1",
@@ -580,7 +599,7 @@ private val SampleTracks =
     )
 
 @OptIn(ExperimentalCoroutinesApi::class)
-private data class LibraryTestHarness(
+internal data class LibraryTestHarness(
     private val testScope: TestScope,
     val stateStore: StateStore,
     val libraryRepository: LibraryRepository,
@@ -588,13 +607,47 @@ private data class LibraryTestHarness(
     val settingsRepository: TimbreSettingsRepository,
     val engine: FakeLibraryAudioEngine,
     val viewModel: LibraryViewModel,
+    private val database: TimbreDatabase,
+    private val dispatchers: AppDispatchers,
+    private val viewModelScope: CoroutineScope,
 ) {
-    suspend fun scanAndSettle(expectedTrackCount: Int) {
-        viewModel.onScanRequested()
-        settleUiState { state -> !state.isScanning && state.tracks.size == expectedTrackCount }
+    fun newViewModel(): LibraryViewModel =
+        LibraryViewModel(
+            stateStore = stateStore,
+            libraryRepository = libraryRepository,
+            playbackController = playbackController,
+            settingsRepository = settingsRepository,
+            dispatchers = dispatchers,
+            localSourceId = TestLocalSourceId,
+            scope = viewModelScope,
+        )
+
+    suspend fun syncBothSources() {
+        libraryRepository.syncSource(TestLocalSourceId)
+        libraryRepository.syncSource(TestServerSourceId)
+        addServerAccount()
+        settleUiState { state -> state.sourceScopeOptions.size == 3 }
     }
 
-    suspend fun settleUiState(predicate: (LibraryUiState) -> Boolean) {
+    private fun addServerAccount() {
+        database.timbreDatabaseQueries.upsertServerAccount(
+            id = "account-test",
+            source_id = TestServerSourceId.value,
+            display_name = TestServerDisplayName,
+            base_url = "https://example.test",
+            username = "user",
+            credential_id = "credential",
+            is_enabled = 1L,
+            created_at = 1L,
+            server_type = "OPENSUBSONIC",
+            use_legacy_auth = 0L,
+            last_synced_at = null,
+            last_sync_error = null,
+            track_count = 0L,
+        )
+    }
+
+    suspend fun settleUiState(viewModel: LibraryViewModel, predicate: (LibraryUiState) -> Boolean) {
         repeat(MAX_SETTLE_ITERATIONS) {
             Snapshot.sendApplyNotifications()
             testScope.advanceUntilIdle()
@@ -606,6 +659,14 @@ private data class LibraryTestHarness(
         Snapshot.sendApplyNotifications()
         testScope.advanceUntilIdle()
     }
+
+    suspend fun scanAndSettle(expectedTrackCount: Int) {
+        viewModel.onScanRequested()
+        settleUiState { state -> !state.isScanning && state.tracks.size == expectedTrackCount }
+    }
+
+    suspend fun settleUiState(predicate: (LibraryUiState) -> Boolean) =
+        settleUiState(viewModel, predicate)
 }
 
 private fun TestScope.createTestDispatchers(): AppDispatchers {
@@ -627,7 +688,23 @@ private class InMemorySettingsDataStore : DataStore<TimbreSettings> {
     ): TimbreSettings = transform(state.value).also { updated -> state.value = updated }
 }
 
-private fun TestScope.createHarness(
+private fun TestScope.createSourceRegistry(
+    scanProvider: suspend () -> Either<ExtensionError, List<SourceTrack>>,
+): SourceRegistry =
+    SourceRegistry(
+        builtInSources =
+            setOf(
+                fakeLocalCatalogSource(scanBlock = scanProvider),
+                fakeLocalCatalogSource(
+                    sourceId = TestServerSourceId,
+                    scanBlock = { ServerTracks.right() },
+                ),
+            ),
+        externalExtensionLoader = NoOpExternalExtensionLoader,
+        scope = backgroundScope,
+    )
+
+internal fun TestScope.createHarness(
     scanProvider: suspend () -> Either<ExtensionError, List<SourceTrack>> = {
         SampleTracks.right()
     },
@@ -635,12 +712,7 @@ private fun TestScope.createHarness(
     val dispatchers = createTestDispatchers()
     val settingsRepository = TimbreSettingsRepository(InMemorySettingsDataStore())
     val database = createTimbreDatabase(JvmDatabaseDriverFactory.inMemory())
-    val sourceRegistry =
-        SourceRegistry(
-            builtInSources = setOf(fakeLocalCatalogSource(scanProvider)),
-            externalExtensionLoader = NoOpExternalExtensionLoader,
-            scope = backgroundScope,
-        )
+    val sourceRegistry = createSourceRegistry(scanProvider)
     val libraryRepository =
         DefaultLibraryRepository(database, sourceRegistry, dispatchers, clockEpochMs = { 1_000L })
     val engine = FakeLibraryAudioEngine()
@@ -678,16 +750,20 @@ private fun TestScope.createHarness(
         settingsRepository = settingsRepository,
         engine = engine,
         viewModel = viewModel,
+        database = database,
+        dispatchers = dispatchers,
+        viewModelScope = backgroundScope,
     )
 }
 
 private fun fakeLocalCatalogSource(
+    sourceId: SourceId = TestLocalSourceId,
     scanBlock: suspend () -> Either<ExtensionError, List<SourceTrack>>,
 ): CatalogMusicSource =
     object : CatalogMusicSource {
         override val manifest: ExtensionManifest =
             ExtensionManifest(
-                id = TestLocalSourceId.value,
+                id = sourceId.value,
                 name = "Local Library",
                 version = "1.0.0",
                 author = "Timbre",
@@ -727,7 +803,7 @@ private fun fakeLocalCatalogSource(
                 .right()
     }
 
-private class FakeLibraryAudioEngine : PlatformAudioEngine {
+internal class FakeLibraryAudioEngine : PlatformAudioEngine {
     private val eventFlow = MutableSharedFlow<AudioEngineEvent>(extraBufferCapacity = 32)
     override val events: Flow<AudioEngineEvent> = eventFlow.asSharedFlow()
 

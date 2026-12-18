@@ -52,6 +52,7 @@ import dev.lscythe.app.timbre.data.playback.DefaultQueueRepository
 import dev.lscythe.app.timbre.data.playback.PlaybackStores
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
 import dev.lscythe.app.timbre.domain.library.PlaylistRepository
+import dev.lscythe.app.timbre.domain.library.SourceScope
 import dev.lscythe.app.timbre.domain.library.curation.DailyMix
 import dev.lscythe.app.timbre.domain.library.curation.HomeCurationEngine
 import dev.lscythe.app.timbre.domain.library.curation.HomeCurationInput
@@ -474,8 +475,8 @@ private class SlowCatalogLibraryRepository(
     private val delegate: LibraryRepository,
     private val emitDelayMs: Long,
 ) : LibraryRepository by delegate {
-    override fun observeTracks(): Flow<List<Track>> =
-        delegate.observeTracks().onStart { delay(emitDelayMs) }
+    override fun observeTracks(scope: SourceScope): Flow<List<Track>> =
+        delegate.observeTracks(scope).onStart { delay(emitDelayMs) }
 
     override fun observePlaylists(): Flow<List<Playlist>> =
         delegate.observePlaylists().onStart { delay(emitDelayMs) }

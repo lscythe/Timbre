@@ -30,8 +30,6 @@ import dev.lscythe.app.timbre.core.i18n.library_sort_most_played
 import dev.lscythe.app.timbre.core.i18n.library_sort_most_songs
 import dev.lscythe.app.timbre.core.i18n.library_sort_title_az
 import dev.lscythe.app.timbre.core.i18n.library_sort_year
-import dev.lscythe.app.timbre.core.i18n.library_source_all
-import dev.lscythe.app.timbre.core.i18n.library_source_phone
 import dev.lscythe.app.timbre.core.i18n.library_tab_albums
 import dev.lscythe.app.timbre.core.i18n.library_tab_all
 import dev.lscythe.app.timbre.core.i18n.library_tab_artists
@@ -40,6 +38,7 @@ import dev.lscythe.app.timbre.core.i18n.library_tab_songs
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.ArtistId
 import dev.lscythe.app.timbre.core.model.PlaylistId
+import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.ui.model.AlbumUi
 import dev.lscythe.app.timbre.core.ui.model.ArtistUi
@@ -69,15 +68,14 @@ data class LibraryUiState(
     val totalPlaylistCount: Int = 0,
     val expandedGenreKeys: ImmutableSet<String> = persistentSetOf(),
     val songSortOrder: SongSortOrder = SongSortOrder.ADDED,
-    val songSourceFilter: LibrarySourceFilter = LibrarySourceFilter.ALL,
     val isSongsDownloadedOnly: Boolean = false,
     val artistSortOrder: ArtistSortOrder = ArtistSortOrder.MOST_PLAYED,
-    val artistSourceFilter: LibrarySourceFilter = LibrarySourceFilter.ALL,
     val albumSortOrder: AlbumSortOrder = AlbumSortOrder.ADDED,
-    val albumSourceFilter: LibrarySourceFilter = LibrarySourceFilter.ALL,
     val isAlbumsDownloadedOnly: Boolean = false,
     val playlistSortOrder: PlaylistSortOrder = PlaylistSortOrder.BY_GENRE,
     val playlistMadeByFilter: PlaylistMadeByFilter = PlaylistMadeByFilter.ALL,
+    val sourceScopeOptions: ImmutableList<SourceScopeOptionUi> = persistentListOf(),
+    val selectedSourceScope: SourceScopeOptionUi? = null,
     val currentlyPlayingTrackId: TrackId? = null,
     val isPlaybackActive: Boolean = false,
     val localMusicFolders: ImmutableList<String> = persistentListOf(),
@@ -173,20 +171,7 @@ fun PlaylistMadeByFilter.labelRes(): StringResource =
         PlaylistMadeByFilter.SAVED -> I18nRes.string.library_playlist_made_by_saved
     }
 
-enum class LibrarySourceFilter {
-    ALL,
-    JELLYFIN,
-    NAVIDROME,
-    PHONE,
-}
-
-fun LibrarySourceFilter.label(): UiText =
-    when (this) {
-        LibrarySourceFilter.ALL -> UiText.Resource(I18nRes.string.library_source_all)
-        LibrarySourceFilter.JELLYFIN -> UiText.Dynamic("JELLYFIN")
-        LibrarySourceFilter.NAVIDROME -> UiText.Dynamic("NAVIDROME")
-        LibrarySourceFilter.PHONE -> UiText.Resource(I18nRes.string.library_source_phone)
-    }
+@Immutable data class SourceScopeOptionUi(val sourceId: SourceId?, val label: UiText)
 
 /** Active drill-down filter narrowing the displayed track list. */
 @Immutable
@@ -212,12 +197,9 @@ sealed interface LibraryEffect {
 @Immutable
 data class LibraryFilterConfig(
     val songSortOrder: SongSortOrder = SongSortOrder.ADDED,
-    val songSourceFilter: LibrarySourceFilter = LibrarySourceFilter.ALL,
     val isSongsDownloadedOnly: Boolean = false,
     val artistSortOrder: ArtistSortOrder = ArtistSortOrder.MOST_PLAYED,
-    val artistSourceFilter: LibrarySourceFilter = LibrarySourceFilter.ALL,
     val albumSortOrder: AlbumSortOrder = AlbumSortOrder.ADDED,
-    val albumSourceFilter: LibrarySourceFilter = LibrarySourceFilter.ALL,
     val isAlbumsDownloadedOnly: Boolean = false,
     val playlistSortOrder: PlaylistSortOrder = PlaylistSortOrder.BY_GENRE,
     val playlistMadeByFilter: PlaylistMadeByFilter = PlaylistMadeByFilter.ALL,

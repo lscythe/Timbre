@@ -312,6 +312,40 @@ UPDATE queue_item SET track_id = :winner_id WHERE track_id = :loser_id;
 repointSavedItem:
 UPDATE OR IGNORE saved_item SET item_id = :winner_id WHERE kind = :kind AND item_id = :loser_id;
 
+selectLegacyArtistIds:
+SELECT id FROM artist WHERE id LIKE '%:artist:%';
+
+selectLegacyAlbumIds:
+SELECT id FROM album WHERE id LIKE '%:album:%';
+
+copyArtistIfMissing:
+INSERT OR IGNORE INTO artist(id, name, sort_name, artwork_uri, updated_at)
+SELECT :global_id, name, sort_name, artwork_uri, updated_at FROM artist WHERE id = :legacy_id;
+
+copyAlbumIfMissing:
+INSERT OR IGNORE INTO album(id, title, artist_id, artist_name, release_year, artwork_uri, updated_at)
+SELECT :global_id, title, artist_id, artist_name, release_year, artwork_uri, updated_at
+FROM album WHERE id = :legacy_id;
+
+copyTrackArtistsToArtist:
+INSERT OR IGNORE INTO track_artist(track_id, artist_id, position)
+SELECT track_id, :global_id, position FROM track_artist WHERE artist_id = :legacy_id;
+
+deleteTrackArtistsByArtistId:
+DELETE FROM track_artist WHERE artist_id = :artist_id;
+
+repointAlbumArtist:
+UPDATE album SET artist_id = :global_id WHERE artist_id = :legacy_id;
+
+repointTrackAlbum:
+UPDATE track SET album_id = :global_id WHERE album_id = :legacy_id;
+
+deleteArtistById:
+DELETE FROM artist WHERE id = :id;
+
+deleteAlbumById:
+DELETE FROM album WHERE id = :id;
+
 repointDownloads:
 UPDATE download_item SET track_id = :winner_id WHERE track_id = :loser_id;
 
@@ -445,6 +479,57 @@ OR id IN (
     AND ts.source_id NOT IN (SELECT source_id FROM server_account WHERE is_enabled = 0)
 )
 ORDER BY COALESCE(sort_name, name) ASC;
+
+selectAlbumsInSources:
+SELECT * FROM album
+WHERE id IN (
+    SELECT t.album_id FROM track t
+    INNER JOIN track_source ts ON ts.track_id = t.id
+    WHERE t.album_id IS NOT NULL
+    AND ts.source_id IN :sourceIds
+)
+ORDER BY title ASC;
+
+selectArtistsInSources:
+SELECT * FROM artist
+WHERE id IN (
+    SELECT ta.artist_id FROM track_artist ta
+    INNER JOIN track_source ts ON ts.track_id = ta.track_id
+    WHERE ts.source_id IN :sourceIds
+)
+OR id IN (
+    SELECT al.artist_id FROM album al
+    INNER JOIN track t ON t.album_id = al.id
+    INNER JOIN track_source ts ON ts.track_id = t.id
+    WHERE al.artist_id IS NOT NULL
+    AND ts.source_id IN :sourceIds
+)
+ORDER BY COALESCE(sort_name, name) ASC;
+
+selectTracksInSources:
+SELECT * FROM track
+WHERE id IN (SELECT track_id FROM track_source WHERE source_id IN :sourceIds)
+ORDER BY added_at DESC;
+
+selectTracksByAlbumIdInSources:
+SELECT * FROM track
+WHERE album_id = :albumId
+AND id IN (SELECT track_id FROM track_source WHERE source_id IN :sourceIds)
+ORDER BY COALESCE(disc_number, 1) ASC, COALESCE(track_number, 9999) ASC, title ASC;
+
+selectTracksByArtistIdInSources:
+SELECT t.* FROM track t
+INNER JOIN track_artist ta ON t.id = ta.track_id
+WHERE ta.artist_id = :artistId
+AND t.id IN (SELECT track_id FROM track_source WHERE source_id IN :sourceIds)
+ORDER BY t.title ASC;
+
+selectScopableSources:
+SELECT ts.source_id, sa.display_name
+FROM (SELECT DISTINCT source_id FROM track_source) ts
+LEFT JOIN server_account sa ON sa.source_id = ts.source_id
+WHERE sa.is_enabled IS NULL OR sa.is_enabled = 1
+ORDER BY sa.display_name IS NOT NULL ASC, sa.display_name ASC, ts.source_id ASC;
 
 selectTrackSourcesByTrackId:
 SELECT * FROM track_source WHERE track_id = ? ORDER BY priority ASC;
