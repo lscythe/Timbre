@@ -25,6 +25,7 @@ import dev.lscythe.app.timbre.core.model.Album
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.Artist
 import dev.lscythe.app.timbre.core.model.ArtistId
+import dev.lscythe.app.timbre.core.model.MoodAutoplayReason
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
@@ -97,14 +98,14 @@ internal fun formatDailyMixIndex(index: Int): String =
 
 internal fun ListeningMood.autoplayReason(): String =
     when (this) {
-        ListeningMood.WIND_DOWN -> "Wind-down set"
-        ListeningMood.CALM -> "Calm drift"
-        ListeningMood.FOCUS -> "Deep focus"
-        ListeningMood.LATE_NIGHT -> "Late night"
-        ListeningMood.ENERGY -> "Energy lift"
-        ListeningMood.WARM -> "Warm groove"
-        ListeningMood.MOVE -> "Move set"
-    }
+        ListeningMood.WIND_DOWN -> MoodAutoplayReason.WIND_DOWN
+        ListeningMood.CALM -> MoodAutoplayReason.CALM
+        ListeningMood.FOCUS -> MoodAutoplayReason.FOCUS
+        ListeningMood.LATE_NIGHT -> MoodAutoplayReason.LATE_NIGHT
+        ListeningMood.ENERGY -> MoodAutoplayReason.ENERGY
+        ListeningMood.WARM -> MoodAutoplayReason.WARM
+        ListeningMood.MOVE -> MoodAutoplayReason.MOVE
+    }.originReason
 
 private fun buildCatalogMetrics(tracks: List<Track>, localSourceId: SourceId): HomeCatalogMetrics {
     val tracksByAlbum = mutableMapOf<AlbumId, MutableList<Track>>()

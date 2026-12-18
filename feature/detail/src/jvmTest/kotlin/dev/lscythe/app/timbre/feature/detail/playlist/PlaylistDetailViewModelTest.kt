@@ -29,13 +29,16 @@ import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.common.AppError
 import dev.lscythe.app.timbre.core.common.LocalTimeProvider
 import dev.lscythe.app.timbre.core.database.JvmDatabaseDriverFactory
+import dev.lscythe.app.timbre.core.database.TimbreDatabase
 import dev.lscythe.app.timbre.core.database.createTimbreDatabase
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.detail_song_count_upper
 import dev.lscythe.app.timbre.core.model.AudioDeviceCapabilities
+import dev.lscythe.app.timbre.core.model.PlayEvent
 import dev.lscythe.app.timbre.core.model.PlaybackOrigin
 import dev.lscythe.app.timbre.core.model.PlaylistId
+import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.preferences.TimbreSettings
 import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
 import dev.lscythe.app.timbre.core.source.NoOpExternalExtensionLoader
@@ -48,6 +51,9 @@ import dev.lscythe.app.timbre.data.playback.DefaultQueueRepository
 import dev.lscythe.app.timbre.data.playback.PlaybackStores
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
 import dev.lscythe.app.timbre.domain.library.PlaylistRepository
+import dev.lscythe.app.timbre.domain.library.curation.DailyMix
+import dev.lscythe.app.timbre.domain.library.curation.HomeCurationEngine
+import dev.lscythe.app.timbre.domain.library.curation.HomeCurationInput
 import dev.lscythe.app.timbre.domain.playback.PlaybackController
 import dev.lscythe.app.timbre.extension.api.CatalogMusicSource
 import dev.lscythe.app.timbre.extension.api.CatalogScan
@@ -71,6 +77,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -263,21 +270,80 @@ class PlaylistDetailViewModelTest :
             }
         }
 
+        Given("persisted playlists") {
+            When("binding a smart playlist and a regular playlist") {
+                Then("only the regular playlist is editable") {
+                    runTest {
+                        val database = createInMemoryDatabase()
+                        val harness = createPlaylistHarness(database = database)
+                        harness.syncSampleCatalog()
+                        val smartPlaylistId = PlaylistId("smart_late_night")
+                        database.insertSmartPlaylist(smartPlaylistId, "Late Night Smart")
+                        val regularPlaylistId =
+                            harness.libraryRepository.createPlaylist(name = "Regular").getOrElse {
+                                error("Failed to create test playlist")
+                            }
+
+                        harness.viewModel.bindPlaylist(smartPlaylistId)
+                        harness.settle { it.isFound }
+                        harness.viewModel.uiState.value.isEditable shouldBe false
+
+                        harness.viewModel.bindPlaylist(regularPlaylistId)
+                        harness.settle { it.isFound && it.name == "Regular" }
+                        harness.viewModel.uiState.value.isEditable shouldBe true
+                    }
+                }
+            }
+        }
+
         Given("a generated Daily Mix playlist destination") {
-            When("binding daily-mix-1 against a synced catalog") {
-                Then("resolves a read-only smart mix playlist and plays its tracks") {
+            When("binding a Home Daily Mix ID against a synced catalog") {
+                Then(
+                    "matches HomeCurationEngine tracks, stays stable on same-day plays, and plays",
+                ) {
                     runTest {
                         val harness = createPlaylistHarness()
                         harness.syncSampleCatalog()
+                        val allTracks = harness.libraryRepository.observeTracks().first()
+                        val now = PlaylistTestTimeProvider.nowEpochMs()
+                        val homeMix =
+                            HomeCurationEngine.buildHomeFeed(
+                                    HomeCurationInput(
+                                        tracks = allTracks,
+                                        nowEpochMs = now,
+                                        localHour = PlaylistTestTimeProvider.localHour(),
+                                        localDayKey = PlaylistTestTimeProvider.localDayKey(now),
+                                        startOfLocalDayEpochMs =
+                                            PlaylistTestTimeProvider.startOfLocalDayEpochMs(now),
+                                        localHourOf = PlaylistTestTimeProvider::localHourAt,
+                                    ),
+                                )
+                                .dailyMixes
+                                .first()
 
-                        harness.viewModel.bindPlaylist(PlaylistId("daily-mix-1"))
+                        harness.viewModel.bindPlaylist(PlaylistId(homeMix.id))
                         harness.settle { it.isFound && it.totalTrackCount > 0 }
 
                         val state = harness.viewModel.uiState.value
                         state.isFound shouldBe true
                         state.isEditable shouldBe false
                         state.name shouldBe "MIX 01"
-                        state.tracks.shouldHaveSize(state.totalTrackCount)
+                        state.tracks.map { it.track.id } shouldContainExactly homeMix.trackIds
+
+                        harness.playHistoryRepository.recordPlayEvent(
+                            PlayEvent(
+                                trackId = state.tracks.last().track.id,
+                                sourceId = DetailDefaultLocalSourceId,
+                                startedAtEpochMs = now + 60_000L,
+                                playedDurationMs = 120_000L,
+                                isCompleted = true,
+                                isSkipped = false,
+                            ),
+                        )
+                        advanceUntilIdle()
+                        harness.viewModel.uiState.value.tracks.map {
+                            it.track.id
+                        } shouldContainExactly homeMix.trackIds
 
                         harness.viewModel.onAction(PlaylistDetailAction.PlayAll)
                         advanceUntilIdle()
@@ -287,13 +353,106 @@ class PlaylistDetailViewModelTest :
                     }
                 }
             }
+
+            When("the clock crosses local midnight while the Daily Mix is open") {
+                Then("the mix is rebuilt for the new day") {
+                    runTest {
+                        val dayOneStart = PlaylistTestTimeProvider.nowEpochMs()
+                        val timeProvider = MutablePlaylistTimeProvider(dayOneStart)
+                        val ticks = MutableStateFlow(dayOneStart)
+                        val harness =
+                            createPlaylistHarness(timeProvider = timeProvider, clockTicks = ticks)
+                        harness.syncSampleCatalog()
+                        val allTracks = harness.libraryRepository.observeTracks().first()
+                        val dayOneMix = dailyMixAt(allTracks, timeProvider, dayOneStart)
+                        val nextDayNow =
+                            (1..30)
+                                .map { dayOffset -> dayOneStart + dayOffset * PLAYLIST_TEST_DAY_MS }
+                                .first { candidate ->
+                                    dailyMixAt(allTracks, timeProvider, candidate).trackIds !=
+                                        dayOneMix.trackIds
+                                }
+                        val dayTwoMix = dailyMixAt(allTracks, timeProvider, nextDayNow)
+
+                        harness.viewModel.bindPlaylist(PlaylistId(dayOneMix.id))
+                        harness.settle { state ->
+                            state.tracks.map { it.track.id } == dayOneMix.trackIds
+                        }
+                        harness.viewModel.uiState.value.tracks.map {
+                            it.track.id
+                        } shouldContainExactly dayOneMix.trackIds
+
+                        timeProvider.currentEpochMs = nextDayNow
+                        ticks.value = nextDayNow
+                        harness.settle { state ->
+                            state.tracks.map { it.track.id } == dayTwoMix.trackIds
+                        }
+
+                        harness.viewModel.uiState.value.tracks.map {
+                            it.track.id
+                        } shouldContainExactly dayTwoMix.trackIds
+                    }
+                }
+            }
+
+            When("binding a legacy numeric Daily Mix ID") {
+                Then("it resolves to the mix at that one-based position") {
+                    runTest {
+                        val harness = createPlaylistHarness()
+                        harness.syncSampleCatalog()
+
+                        harness.viewModel.bindPlaylist(PlaylistId("daily-mix-1"))
+                        harness.settle { it.isFound && it.totalTrackCount > 0 }
+
+                        harness.viewModel.uiState.value.isFound shouldBe true
+                        harness.viewModel.uiState.value.name shouldBe "MIX 01"
+                    }
+                }
+            }
         }
     })
 
-private fun TestScope.createPlaylistHarness(): PlaylistDetailTestHarness {
-    val dispatcher = StandardTestDispatcher(testScheduler)
-    val dispatchers = PlaylistTestDispatchers(dispatcher)
-    val database = createTimbreDatabase(JvmDatabaseDriverFactory.inMemory())
+private fun dailyMixAt(
+    tracks: List<Track>,
+    timeProvider: LocalTimeProvider,
+    nowEpochMs: Long,
+): DailyMix =
+    HomeCurationEngine.buildHomeFeed(
+            HomeCurationInput(
+                tracks = tracks,
+                nowEpochMs = nowEpochMs,
+                localHour = timeProvider.localHourAt(nowEpochMs),
+                localDayKey = timeProvider.localDayKey(nowEpochMs),
+                startOfLocalDayEpochMs = timeProvider.startOfLocalDayEpochMs(nowEpochMs),
+                localHourOf = timeProvider::localHourAt,
+            ),
+        )
+        .dailyMixes
+        .first()
+
+private fun createInMemoryDatabase(): TimbreDatabase =
+    createTimbreDatabase(JvmDatabaseDriverFactory.inMemory())
+
+private fun TimbreDatabase.insertSmartPlaylist(id: PlaylistId, name: String) {
+    timbreDatabaseQueries.upsertPlaylist(
+        id = id.value,
+        name = name,
+        description = null,
+        artwork_uri = null,
+        primary_genre = null,
+        subgenre = null,
+        is_smart = 1L,
+        created_at = 0L,
+        updated_at = 0L,
+    )
+}
+
+private fun TestScope.createPlaylistHarness(
+    timeProvider: LocalTimeProvider = PlaylistTestTimeProvider,
+    clockTicks: Flow<Long> = flowOf(timeProvider.nowEpochMs()),
+    database: TimbreDatabase = createInMemoryDatabase(),
+): PlaylistDetailTestHarness {
+    val dispatchers = PlaylistTestDispatchers(StandardTestDispatcher(testScheduler))
     val source = PlaylistFakeCatalogSource(PlaylistSampleTracks)
     val registry =
         SourceRegistry(
@@ -305,13 +464,12 @@ private fun TestScope.createPlaylistHarness(): PlaylistDetailTestHarness {
     val playlistRepository = DefaultPlaylistRepository(database, dispatchers)
     val queueRepository = DefaultQueueRepository(database, dispatchers)
     val playHistoryRepository = DefaultPlayHistoryRepository(database, dispatchers)
-    val settingsRepository =
-        TimbreSettingsRepository(PlaylistInMemorySettingsStore(TimbreSettings()))
     val playbackController =
         DefaultPlaybackController(
             engine = PlaylistFakeAudioEngine(),
             sourceRegistry = registry,
-            settingsRepository = settingsRepository,
+            settingsRepository =
+                TimbreSettingsRepository(PlaylistInMemorySettingsStore(TimbreSettings())),
             stores =
                 PlaybackStores(
                     trackLookup = libraryRepository,
@@ -328,13 +486,15 @@ private fun TestScope.createPlaylistHarness(): PlaylistDetailTestHarness {
             playHistoryRepository = playHistoryRepository,
             playbackController = playbackController,
             dispatchers = dispatchers,
-            localTimeProvider = PlaylistTestTimeProvider,
+            localTimeProvider = timeProvider,
+            clockTicks = clockTicks,
             scope = backgroundScope,
         )
     return PlaylistDetailTestHarness(
         testScope = this,
         libraryRepository = libraryRepository,
         playlistRepository = playlistRepository,
+        playHistoryRepository = playHistoryRepository,
         playbackController = playbackController,
         viewModel = viewModel,
     )
@@ -345,6 +505,7 @@ private class PlaylistDetailTestHarness(
     private val testScope: TestScope,
     val libraryRepository: LibraryRepository,
     val playlistRepository: PlaylistRepository,
+    val playHistoryRepository: DefaultPlayHistoryRepository,
     val playbackController: PlaybackController,
     val viewModel: PlaylistDetailViewModel,
 ) {
@@ -364,10 +525,33 @@ private class PlaylistDetailTestHarness(
 }
 
 private object PlaylistTestTimeProvider : LocalTimeProvider {
+    private const val DAY_MS = 86_400_000L
+
     override fun nowEpochMs(): Long = 1_797_440_000_000L
 
-    override fun localHour(): Int = 20
+    override fun localHourAt(epochMs: Long): Int = 20
+
+    override fun localDayKey(epochMs: Long): Long = epochMs / DAY_MS
+
+    override fun startOfLocalDayEpochMs(epochMs: Long): Long = epochMs / DAY_MS * DAY_MS
+
+    override fun millisUntilNextHour(epochMs: Long): Long = 3_600_000L
 }
+
+private class MutablePlaylistTimeProvider(var currentEpochMs: Long) : LocalTimeProvider {
+    override fun nowEpochMs(): Long = currentEpochMs
+
+    override fun localHourAt(epochMs: Long): Int = 20
+
+    override fun localDayKey(epochMs: Long): Long = epochMs / PLAYLIST_TEST_DAY_MS
+
+    override fun startOfLocalDayEpochMs(epochMs: Long): Long =
+        epochMs / PLAYLIST_TEST_DAY_MS * PLAYLIST_TEST_DAY_MS
+
+    override fun millisUntilNextHour(epochMs: Long): Long = 3_600_000L
+}
+
+private const val PLAYLIST_TEST_DAY_MS = 86_400_000L
 
 private class PlaylistTestDispatchers(dispatcher: CoroutineDispatcher) : AppDispatchers {
     override val main: CoroutineDispatcher = dispatcher

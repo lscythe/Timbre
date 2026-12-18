@@ -17,11 +17,25 @@
 
 package dev.lscythe.app.timbre.core.common
 
-/** Supplies current wall-clock epoch milliseconds and local hour-of-day (0..23). */
+/**
+ * Supplies wall-clock epoch milliseconds and local calendar projections (hour-of-day, local date
+ * key, local midnight boundary, and next-hour interval) without requiring external date libraries.
+ */
 interface LocalTimeProvider {
     fun nowEpochMs(): Long
 
-    fun localHour(): Int
+    fun localHour(): Int = localHourAt(nowEpochMs())
+
+    fun localHourAt(epochMs: Long): Int
+
+    /** Returns a local calendar date key (`YYYYMMDD`) for [epochMs]. */
+    fun localDayKey(epochMs: Long): Long
+
+    /** Returns epoch milliseconds of local midnight (`00:00:00.000`) for [epochMs]. */
+    fun startOfLocalDayEpochMs(epochMs: Long): Long
+
+    /** Returns milliseconds remaining from [epochMs] until the next local hour boundary. */
+    fun millisUntilNextHour(epochMs: Long): Long
 }
 
 expect fun createSystemLocalTimeProvider(): LocalTimeProvider

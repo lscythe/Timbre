@@ -370,6 +370,26 @@ class PlayerViewModelTest :
                     }
                 }
             }
+
+            When("every catalog track is already in the queue and skip next triggers autoplay") {
+                Then("falls back to cooldown exclusion and cycles without repeating current") {
+                    runTest {
+                        val harness = createHarness(tempDirs = tempDirs, drivers = drivers)
+                        val tracks = harness.startSampleQueue()
+                        harness.playbackController.playQueue(tracks, startIndex = tracks.lastIndex)
+                        val lastTrackId = tracks.last().id
+                        harness.settleUiState { state ->
+                            state.currentTrack?.id == lastTrackId &&
+                                state.autoplayTracks.isNotEmpty()
+                        }
+
+                        harness.viewModel.onSkipNext()
+                        harness.settleUiState { state -> state.queueItems.size == tracks.size + 1 }
+
+                        harness.viewModel.uiState.value.currentTrack?.id shouldBe tracks.first().id
+                    }
+                }
+            }
         }
 
         Given("Now Playing artwork presentation mode") {

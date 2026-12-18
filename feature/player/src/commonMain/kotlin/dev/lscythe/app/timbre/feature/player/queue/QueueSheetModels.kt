@@ -22,6 +22,7 @@ import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.common_origin_autoplay_same_mood
 import dev.lscythe.app.timbre.core.i18n.common_origin_quick_picks
+import dev.lscythe.app.timbre.core.i18n.home_daily_mix_card_title
 import dev.lscythe.app.timbre.core.i18n.player_autoplay_mood_all
 import dev.lscythe.app.timbre.core.i18n.player_autoplay_mood_all_caption
 import dev.lscythe.app.timbre.core.i18n.player_autoplay_mood_go_far
@@ -36,6 +37,8 @@ import dev.lscythe.app.timbre.core.i18n.player_queue_origin_search
 import dev.lscythe.app.timbre.core.model.PlaybackOrigin
 import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
+import dev.lscythe.app.timbre.core.model.isDailyMix
+import dev.lscythe.app.timbre.core.ui.model.dailyMixNumber
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.StringResource
@@ -96,7 +99,15 @@ sealed interface QueueSheetAction {
 internal fun formatNextFromHeader(origin: PlaybackOrigin, upcomingCount: Int): UiText {
     val sourceName: Any =
         when (origin) {
-            is PlaybackOrigin.Playlist -> origin.name.trim().uppercase()
+            is PlaybackOrigin.Playlist ->
+                if (origin.playlistId.isDailyMix) {
+                    UiText.Resource(
+                        I18nRes.string.home_daily_mix_card_title,
+                        origin.dailyMixNumber(),
+                    )
+                } else {
+                    origin.name.trim().uppercase()
+                }
             is PlaybackOrigin.Album -> origin.title.trim().uppercase()
             is PlaybackOrigin.Artist -> origin.name.trim().uppercase()
             PlaybackOrigin.LibrarySongs ->

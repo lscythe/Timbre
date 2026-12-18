@@ -198,8 +198,25 @@ private fun matchesMood(track: Track, keywords: Set<String>): Boolean {
     return track.genres.any { (val primaryGenre, val subgenre) ->
         val primary = primaryGenre.lowercase()
         val sub = subgenre?.lowercase().orEmpty()
-        keywords.any { keyword -> primary.contains(keyword) || sub.contains(keyword) }
+        keywords.any { keyword ->
+            containsWholeKeyword(primary, keyword) || containsWholeKeyword(sub, keyword)
+        }
     }
+}
+
+private fun containsWholeKeyword(text: String, keyword: String): Boolean {
+    if (text.isEmpty() || keyword.isEmpty()) return false
+    var searchStart = 0
+    while (searchStart <= text.length - keyword.length) {
+        val index = text.indexOf(keyword, startIndex = searchStart)
+        if (index < 0) return false
+        val end = index + keyword.length
+        val isLeadingBoundary = index == 0 || !text[index - 1].isLetterOrDigit()
+        val isTrailingBoundary = end == text.length || !text[end].isLetterOrDigit()
+        if (isLeadingBoundary && isTrailingBoundary) return true
+        searchStart = index + 1
+    }
+    return false
 }
 
 private fun pickNewFromArtist(

@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.lscythe.app.timbre.core.common.AppDispatchers
+import dev.lscythe.app.timbre.core.common.AppError
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.library_message_added_to_queue_track
@@ -146,13 +147,26 @@ internal constructor(
         if (playlistIds.isEmpty()) return
         activeScope.launch {
             var addedCount = 0
+            var firstError: AppError.Storage? = null
             playlistIds.forEach { playlistId ->
-                playlistRepository.addTracksToPlaylist(playlistId, listOf(trackId)).onRight { added
-                    ->
-                    addedCount += added
-                }
+                playlistRepository
+                    .addTracksToPlaylist(playlistId, listOf(trackId))
+                    .fold(
+                        ifLeft = { error ->
+                            if (firstError == null) {
+                                firstError = error
+                            }
+                        },
+                        ifRight = { added -> addedCount += added },
+                    )
             }
-            onMessage(savedToPlaylistsMessage(addedCount))
+            val message =
+                if (addedCount == 0 && firstError != null) {
+                    UiText.Dynamic(firstError.message)
+                } else {
+                    savedToPlaylistsMessage(addedCount)
+                }
+            onMessage(message)
         }
     }
 

@@ -25,6 +25,7 @@ import dev.lscythe.app.timbre.core.model.PlayEvent
 import dev.lscythe.app.timbre.core.model.Playlist
 import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
+import dev.lscythe.app.timbre.domain.library.TrackPlayAggregate
 
 /** Coarse local-time buckets used for Home greetings and mood suggestions. */
 enum class TimeOfDayBucket {
@@ -125,11 +126,15 @@ data class HomeCurationInput(
     val artists: List<Artist> = emptyList(),
     val playlists: List<Playlist> = emptyList(),
     val playEvents: List<PlayEvent> = emptyList(),
+    val playAggregates: List<TrackPlayAggregate> = emptyList(),
     val savedAlbumIds: Set<AlbumId> = emptySet(),
     val followedArtistIds: Set<ArtistId> = emptySet(),
     val pinnedTrackIds: Set<TrackId> = emptySet(),
     val nowEpochMs: Long = 0L,
     val localHour: Int = 12,
+    val localDayKey: Long = nowEpochMs / MILLIS_PER_DAY,
+    val startOfLocalDayEpochMs: Long = nowEpochMs / MILLIS_PER_DAY * MILLIS_PER_DAY,
+    val localHourOf: (Long) -> Int = ::utcHourAt,
     val moodOffset: Int = 0,
     val albumFilter: HomeAlbumFilter = HomeAlbumFilter.NEW,
 )

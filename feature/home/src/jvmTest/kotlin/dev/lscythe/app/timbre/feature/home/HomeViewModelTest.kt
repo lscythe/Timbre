@@ -36,6 +36,7 @@ import dev.lscythe.app.timbre.core.model.PlaybackOrigin
 import dev.lscythe.app.timbre.core.model.PlaybackQueue
 import dev.lscythe.app.timbre.core.model.PlaybackState
 import dev.lscythe.app.timbre.core.model.PlaybackStatus
+import dev.lscythe.app.timbre.core.model.PlaylistId
 import dev.lscythe.app.timbre.core.model.RepeatMode
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.Track
@@ -79,6 +80,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -204,7 +206,11 @@ class HomeViewModelTest :
                         val mixCall = harness.playbackController.recordedCalls.last()
                         mixCall.tracks.size shouldBe firstMix.trackCount
                         mixCall.startIndex shouldBe 0
-                        mixCall.origin.shouldBeInstanceOf<PlaybackOrigin.Autoplay>()
+                        mixCall.origin shouldBe
+                            PlaybackOrigin.Playlist(
+                                playlistId = PlaylistId(firstMix.id),
+                                name = firstMix.indexLabel,
+                            )
 
                         harness.viewModel.onPlaySuggestedMood()
                         val moodCall = harness.playbackController.recordedCalls.last()
@@ -423,6 +429,19 @@ private suspend fun createPopulatedHarness(testScope: TestScope): HomeTestHarnes
     return harness
 }
 
+private fun fixedTimeProvider(nowEpochMs: Long, localHour: Int) =
+    object : LocalTimeProvider {
+        override fun nowEpochMs(): Long = nowEpochMs
+
+        override fun localHourAt(epochMs: Long): Int = localHour
+
+        override fun localDayKey(epochMs: Long): Long = epochMs / ONE_DAY_MS
+
+        override fun startOfLocalDayEpochMs(epochMs: Long): Long = epochMs / ONE_DAY_MS * ONE_DAY_MS
+
+        override fun millisUntilNextHour(epochMs: Long): Long = 3_600_000L
+    }
+
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun TestScope.createHarness(
     tracks: List<SourceTrack>,
@@ -455,12 +474,7 @@ private fun TestScope.createHarness(
         )
     val playbackController = RecordingPlaybackController()
     val stateStore = createInMemoryTimbreStateStore()
-    val timeProvider =
-        object : LocalTimeProvider {
-            override fun nowEpochMs(): Long = nowEpochMs
-
-            override fun localHour(): Int = localHour
-        }
+    val timeProvider = fixedTimeProvider(nowEpochMs, localHour)
     val viewModel =
         HomeViewModel(
             stateStore = stateStore,
@@ -469,6 +483,7 @@ private fun TestScope.createHarness(
             dispatchers = dispatchers,
             localTimeProvider = timeProvider,
             localSourceId = TestLocalSourceId,
+            clockTicks = flowOf(nowEpochMs),
             scope = backgroundScope,
         )
     return HomeTestHarness(

@@ -17,14 +17,22 @@
 
 package dev.lscythe.app.timbre.domain.library.curation
 
+import dev.lscythe.app.timbre.core.common.LocalTimeProvider
+import dev.lscythe.app.timbre.core.model.DAILY_MIX_PLAYLIST_ID_PREFIX
 import dev.lscythe.app.timbre.core.model.PlayEvent
 import dev.lscythe.app.timbre.core.model.Playlist
 import dev.lscythe.app.timbre.core.model.PlaylistId
 import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
+import dev.lscythe.app.timbre.core.model.isDailyMix
+import dev.lscythe.app.timbre.domain.library.TrackPlayAggregate
 
-const val DAILY_MIX_ID_PREFIX: String = "daily-mix-"
-private const val MS_PER_DAY = 86_400_000L
+const val DAILY_MIX_ID_PREFIX: String = DAILY_MIX_PLAYLIST_ID_PREFIX
+private const val DAILY_MIX_GENRE_PREFIX = "${DAILY_MIX_ID_PREFIX}genre-"
+private const val DAILY_MIX_ARTIST_PREFIX = "${DAILY_MIX_ID_PREFIX}artist-"
+private const val DAILY_MIX_FAVORITES_ID = "${DAILY_MIX_ID_PREFIX}favorites"
+private const val DAILY_MIX_ALL_ID = "${DAILY_MIX_ID_PREFIX}all"
+private const val DEFAULT_CLUSTER_SLUG = "mix"
 private const val MAX_DAILY_MIXES = 4
 private const val MIN_CLUSTER_TRACKS = 3
 private const val MAX_MIX_TRACKS = 25
@@ -35,11 +43,14 @@ private const val HASH_SHIFT_HIGH = 33
 private const val HASH_SHIFT_LOW = 29
 private const val HASH_MIX_PRIME = 0x4CF5_AD43_2745_937FL
 
-private data class MixCluster(val fallbackLabel: String, val tracks: List<Track>)
+private data class MixCluster(
+    val stableId: String,
+    val fallbackLabel: String,
+    val tracks: List<Track>,
+)
 
 /** Returns true when [playlistId] identifies a generated Daily Mix virtual playlist. */
-fun isDailyMixPlaylistId(playlistId: PlaylistId): Boolean =
-    playlistId.value.startsWith(DAILY_MIX_ID_PREFIX)
+fun isDailyMixPlaylistId(playlistId: PlaylistId): Boolean = playlistId.isDailyMix
 
 /**
  * Resolves a generated Daily Mix as a read-only smart [Playlist] using the exact deterministic
@@ -48,18 +59,34 @@ fun isDailyMixPlaylistId(playlistId: PlaylistId): Boolean =
 fun resolveDailyMixPlaylist(
     playlistId: PlaylistId,
     tracks: List<Track>,
-    playEvents: List<PlayEvent>,
-    nowEpochMs: Long,
+    playAggregates: List<TrackPlayAggregate>,
+    localTimeProvider: LocalTimeProvider,
+    playEvents: List<PlayEvent> = emptyList(),
+    nowEpochMs: Long = localTimeProvider.nowEpochMs(),
 ): Playlist? {
     if (!isDailyMixPlaylistId(playlistId)) return null
+    val startOfLocalDay = localTimeProvider.startOfLocalDayEpochMs(nowEpochMs)
+    val dayKey = localTimeProvider.localDayKey(nowEpochMs)
     val tracksById = tracks.associateBy(Track::id)
-    val stats = PlayHistoryStats.from(playEvents, tracksById, nowEpochMs)
-    val daySeed = nowEpochMs / MS_PER_DAY
+    val stats =
+        PlayHistoryStats.from(
+            PlayHistoryStatsInput(
+                events = playEvents,
+                aggregates = playAggregates,
+                tracksById = tracksById,
+                nowEpochMs = nowEpochMs,
+                startOfLocalDayEpochMs = startOfLocalDay,
+                localHourOf = localTimeProvider::localHourAt,
+            ),
+        )
+    val mixes = buildDailyMixes(tracks = tracks, stats = stats, daySeed = dayKey)
     val mix =
-        buildDailyMixes(tracks = tracks, stats = stats, daySeed = daySeed).firstOrNull { candidate
-            ->
-            candidate.id == playlistId.value
-        } ?: return null
+        mixes.firstOrNull { candidate -> candidate.id == playlistId.value }
+            ?: playlistId.value.removePrefix(DAILY_MIX_ID_PREFIX).toIntOrNull()?.let {
+                oneBasedPosition ->
+                mixes.getOrNull(oneBasedPosition - 1)
+            }
+            ?: return null
     val paddedIndex = mix.index.toString().padStart(length = 2, padChar = '0')
     return Playlist(
         id = PlaylistId(mix.id),
@@ -91,14 +118,26 @@ internal fun buildDailyMixes(
         val favorites = uniqueTracks.filter { it.isFavorite }
         if (favorites.size >= MIN_CLUSTER_TRACKS) {
             addClusters(
-                listOf(MixCluster(fallbackLabel = "", tracks = favorites)),
+                listOf(
+                    MixCluster(
+                        stableId = DAILY_MIX_FAVORITES_ID,
+                        fallbackLabel = "",
+                        tracks = favorites,
+                    ),
+                ),
                 selectedClusters,
                 seenTrackSets,
             )
         }
     }
     if (selectedClusters.isEmpty()) {
-        selectedClusters.add(MixCluster(fallbackLabel = "", tracks = uniqueTracks))
+        selectedClusters.add(
+            MixCluster(
+                stableId = DAILY_MIX_ALL_ID,
+                fallbackLabel = "",
+                tracks = uniqueTracks,
+            ),
+        )
     }
 
     return selectedClusters.mapIndexed { idx, cluster ->
@@ -133,7 +172,7 @@ private fun collectGenreClusters(tracks: List<Track>, stats: PlayHistoryStats): 
             grouped.getOrPut(key) { mutableListOf() }.add(track)
         }
     }
-    return rankClusters(grouped, displayNames, stats)
+    return rankClusters(grouped, displayNames, stats, idPrefix = DAILY_MIX_GENRE_PREFIX)
 }
 
 private fun collectArtistClusters(tracks: List<Track>, stats: PlayHistoryStats): List<MixCluster> {
@@ -146,41 +185,58 @@ private fun collectArtistClusters(tracks: List<Track>, stats: PlayHistoryStats):
             grouped.getOrPut(artistKey) { mutableListOf() }.add(track)
         }
     }
-    return rankClusters(grouped, displayNames, stats)
+    return rankClusters(grouped, displayNames, stats, idPrefix = DAILY_MIX_ARTIST_PREFIX)
 }
 
 private fun rankClusters(
     grouped: Map<String, List<Track>>,
     displayNames: Map<String, String>,
     stats: PlayHistoryStats,
-): List<MixCluster> =
-    grouped.entries
+    idPrefix: String,
+): List<MixCluster> {
+    val usedIds = mutableSetOf<String>()
+    return grouped.entries
         .asSequence()
         .filter { [_, items] -> items.size >= MIN_CLUSTER_TRACKS }
         .sortedWith(
             compareByDescending<Map.Entry<String, List<Track>>> { [_, items] ->
-                    items.sumOf { track -> stats.totalPlaysByTrack[track.id] ?: 0 }
+                    items.sumOf { track -> stats.playsBeforeDayStartByTrack[track.id] ?: 0 }
                 }
                 .thenByDescending { [_, items] -> items.count { it.isFavorite } }
                 .thenByDescending { [_, items] -> items.size }
                 .thenBy { [key, _] -> key },
         )
         .map { [key, items] ->
-            MixCluster(fallbackLabel = displayNames[key].orEmpty(), tracks = items)
+            MixCluster(
+                stableId = uniqueClusterId("$idPrefix${slugifyClusterKey(key)}", usedIds),
+                fallbackLabel = displayNames[key].orEmpty(),
+                tracks = items,
+            )
         }
         .toList()
+}
+
+private fun uniqueClusterId(baseId: String, usedIds: MutableSet<String>): String {
+    var candidate = baseId
+    var suffix = 2
+    while (!usedIds.add(candidate)) {
+        candidate = "$baseId-$suffix"
+        suffix++
+    }
+    return candidate
+}
 
 private fun toDailyMix(cluster: MixCluster, mixIndex: Int, daySeed: Long): DailyMix {
     val orderedTracks =
         cluster.tracks
             .sortedWith(
-                compareBy<Track> { deterministicSortKey(daySeed, mixIndex, it.id) }
+                compareBy<Track> { deterministicSortKey(daySeed, cluster.stableId, it.id) }
                     .thenBy { it.id.value },
             )
             .take(MAX_MIX_TRACKS)
     val subtitleLabels = extractSubtitleLabels(orderedTracks, cluster.fallbackLabel)
     return DailyMix(
-        id = "$DAILY_MIX_ID_PREFIX$mixIndex",
+        id = cluster.stableId,
         index = mixIndex,
         subtitleLabels = subtitleLabels,
         artworkUri = orderedTracks.firstNotNullOfOrNull { it.artworkUri },
@@ -209,11 +265,31 @@ private fun extractSubtitleLabels(tracks: List<Track>, fallbackLabel: String): L
     return if (fallbackLabel.isNotBlank()) listOf(fallbackLabel) else emptyList()
 }
 
-private fun deterministicSortKey(daySeed: Long, mixIndex: Int, trackId: TrackId): Long {
+private fun deterministicSortKey(daySeed: Long, clusterId: String, trackId: TrackId): Long {
     var hash =
-        daySeed * SEED_MULTIPLIER + mixIndex * MIX_INDEX_MULTIPLIER + trackId.value.hashCode()
+        daySeed * SEED_MULTIPLIER +
+            clusterId.hashCode().toLong() * MIX_INDEX_MULTIPLIER +
+            trackId.value.hashCode()
     hash = hash xor (hash ushr HASH_SHIFT_HIGH)
     hash *= HASH_MIX_PRIME
     hash = hash xor (hash ushr HASH_SHIFT_LOW)
     return hash
+}
+
+private fun slugifyClusterKey(raw: String): String {
+    val normalized =
+        buildString(raw.length) {
+                var isAfterSeparator = true
+                for (character in raw.trim()) {
+                    if (character.isLetterOrDigit()) {
+                        append(character.lowercaseChar())
+                        isAfterSeparator = false
+                    } else if (!isAfterSeparator) {
+                        append('-')
+                        isAfterSeparator = true
+                    }
+                }
+            }
+            .trimEnd('-')
+    return normalized.ifEmpty { DEFAULT_CLUSTER_SLUG }
 }

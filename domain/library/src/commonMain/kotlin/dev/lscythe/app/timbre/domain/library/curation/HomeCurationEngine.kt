@@ -36,9 +36,19 @@ private const val SAVED_BOOST = 100
 object HomeCurationEngine {
     fun buildHomeFeed(input: HomeCurationInput): HomeFeed {
         val tracksById = input.tracks.associateBy { it.id }
-        val stats = PlayHistoryStats.from(input.playEvents, tracksById, input.nowEpochMs)
+        val stats =
+            PlayHistoryStats.from(
+                PlayHistoryStatsInput(
+                    events = input.playEvents,
+                    aggregates = input.playAggregates,
+                    tracksById = tracksById,
+                    nowEpochMs = input.nowEpochMs,
+                    startOfLocalDayEpochMs = input.startOfLocalDayEpochMs,
+                    localHourOf = input.localHourOf,
+                ),
+            )
         val bucket = TimeOfDayBucket.fromHour(input.localHour)
-        val daySeed = input.nowEpochMs / MILLIS_PER_DAY
+        val daySeed = input.localDayKey
 
         return HomeFeed(
             timeOfDayBucket = bucket,

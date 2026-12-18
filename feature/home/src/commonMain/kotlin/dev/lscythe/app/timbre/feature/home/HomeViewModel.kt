@@ -33,6 +33,7 @@ import dev.lscythe.app.timbre.core.i18n.home_snackbar_radio_upcoming
 import dev.lscythe.app.timbre.core.i18n.home_snackbar_search_upcoming
 import dev.lscythe.app.timbre.core.model.PlaybackOrigin
 import dev.lscythe.app.timbre.core.model.PlaybackStatus
+import dev.lscythe.app.timbre.core.model.PlaylistId
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
@@ -44,6 +45,7 @@ import dev.lscythe.app.timbre.domain.library.curation.HomeCurationEngine
 import dev.lscythe.app.timbre.domain.library.curation.HomeCurationInput
 import dev.lscythe.app.timbre.domain.library.curation.HomeFeed
 import dev.lscythe.app.timbre.domain.library.curation.ListeningMood
+import dev.lscythe.app.timbre.domain.library.curation.hourlyClockTicks
 import dev.lscythe.app.timbre.domain.playback.PlaybackController
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
@@ -56,6 +58,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 private const val PLAY_HISTORY_LIMIT = 500L
+private const val FOURTEEN_DAYS_MS = 14L * 86_400_000L
 
 /**
  * Unidirectional data flow ViewModel for the Home destination, combining catalog streams, play
@@ -71,6 +74,7 @@ internal constructor(
     dispatchers: AppDispatchers,
     localTimeProvider: LocalTimeProvider,
     localSourceId: SourceId = DefaultLocalSourceId,
+    clockTicks: Flow<Long> = hourlyClockTicks(localTimeProvider),
     scope: CoroutineScope? = null,
 ) : ViewModel() {
     private val activeScope: CoroutineScope = scope ?: viewModelScope
@@ -104,9 +108,24 @@ internal constructor(
             val playlists by
                 remember(repositories) { repositories.library.observePlaylists() }
                     .collectAsState(initial = emptyList())
+            val nowEpochMs by
+                remember(clockTicks) { clockTicks }
+                    .collectAsState(initial = localTimeProvider.nowEpochMs())
+            val localHour = localTimeProvider.localHourAt(nowEpochMs)
+            val localDayKey = localTimeProvider.localDayKey(nowEpochMs)
+            val startOfLocalDayEpochMs = localTimeProvider.startOfLocalDayEpochMs(nowEpochMs)
+            val recentCutoffEpochMs = nowEpochMs - FOURTEEN_DAYS_MS
             val playEvents by
                 remember(repositories) {
                         repositories.playHistory.observeRecentPlayEvents(limit = PLAY_HISTORY_LIMIT)
+                    }
+                    .collectAsState(initial = emptyList())
+            val playAggregates by
+                remember(repositories, recentCutoffEpochMs, startOfLocalDayEpochMs) {
+                        repositories.playHistory.observeTrackPlayAggregates(
+                            recentCutoffEpochMs = recentCutoffEpochMs,
+                            beforeDayStartEpochMs = startOfLocalDayEpochMs,
+                        )
                     }
                     .collectAsState(initial = emptyList())
             val savedAlbumIds by
@@ -145,9 +164,14 @@ internal constructor(
                         artists,
                         playlists,
                         playEvents,
+                        playAggregates,
                         savedAlbumIds,
                         followedArtistIds,
                         pinnedTrackIds,
+                        nowEpochMs,
+                        localHour,
+                        localDayKey,
+                        startOfLocalDayEpochMs,
                         moodOffset,
                         albumFilter,
                     ) {
@@ -157,11 +181,15 @@ internal constructor(
                             artists = artists,
                             playlists = playlists,
                             playEvents = playEvents,
+                            playAggregates = playAggregates,
                             savedAlbumIds = savedAlbumIds,
                             followedArtistIds = followedArtistIds,
                             pinnedTrackIds = pinnedTrackIds,
-                            nowEpochMs = localTimeProvider.nowEpochMs(),
-                            localHour = localTimeProvider.localHour(),
+                            nowEpochMs = nowEpochMs,
+                            localHour = localHour,
+                            localDayKey = localDayKey,
+                            startOfLocalDayEpochMs = startOfLocalDayEpochMs,
+                            localHourOf = localTimeProvider::localHourAt,
                             moodOffset = moodOffset,
                             albumFilter = albumFilter,
                         )
@@ -262,7 +290,10 @@ internal constructor(
             tracks = tracks,
             startIndex = 0,
             origin =
-                PlaybackOrigin.Autoplay(reason = "Daily Mix ${formatDailyMixIndex(mix.index)}"),
+                PlaybackOrigin.Playlist(
+                    playlistId = PlaylistId(mix.id),
+                    name = formatDailyMixIndex(mix.index),
+                ),
         )
     }
 

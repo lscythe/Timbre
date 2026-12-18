@@ -29,6 +29,7 @@ import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.ui.model.toUi
+import dev.lscythe.app.timbre.domain.library.curation.isDailyMixPlaylistId
 import dev.lscythe.app.timbre.feature.detail.playlist.PlaylistDetailUiState
 import dev.lscythe.app.timbre.feature.detail.playlist.PlaylistSortOrder
 import dev.lscythe.app.timbre.feature.detail.playlist.PlaylistTrackRowUi
@@ -139,7 +140,7 @@ internal fun buildPlaylistDetailUiState(snapshot: PlaylistCatalogSnapshot): Play
             snapshot.allTracks.sortedBy { it.title.lowercase() }.map(Track::toUi).toImmutableList(),
         playlistTrackIds = playlist.trackIds.toImmutableSet(),
         isLocalOnly = isLocalOnly,
-        isEditable = !playlist.isSmart,
+        isEditable = !playlist.isSmart && !isDailyMixPlaylistId(playlist.id),
         isFound = true,
         isLoading = false,
     )

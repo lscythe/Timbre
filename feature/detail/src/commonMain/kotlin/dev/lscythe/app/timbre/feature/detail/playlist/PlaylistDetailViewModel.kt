@@ -51,6 +51,7 @@ import dev.lscythe.app.timbre.core.ui.launchUiStateTransform
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
 import dev.lscythe.app.timbre.domain.library.PlayHistoryRepository
 import dev.lscythe.app.timbre.domain.library.PlaylistRepository
+import dev.lscythe.app.timbre.domain.library.curation.hourlyClockTicks
 import dev.lscythe.app.timbre.domain.library.curation.isDailyMixPlaylistId
 import dev.lscythe.app.timbre.domain.library.curation.resolveDailyMixPlaylist
 import dev.lscythe.app.timbre.domain.playback.PlaybackController
@@ -74,7 +75,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-private const val DAILY_MIX_HISTORY_LIMIT = 500L
+private const val FOURTEEN_DAYS_MS = 14L * 86_400_000L
 
 @ContributesIntoMap(AppScope::class)
 @ViewModelKey
@@ -87,6 +88,7 @@ internal constructor(
     private val dispatchers: AppDispatchers,
     localTimeProvider: LocalTimeProvider,
     localSourceId: SourceId = DetailDefaultLocalSourceId,
+    clockTicks: Flow<Long> = hourlyClockTicks(localTimeProvider),
     scope: CoroutineScope? = null,
 ) : ViewModel() {
 
@@ -114,9 +116,16 @@ internal constructor(
             val tracks by
                 remember(libraryRepository) { libraryRepository.observeTracks() }
                     .collectAsState(initial = emptyList())
-            val playEvents by
-                remember(playHistoryRepository) {
-                        playHistoryRepository.observeRecentPlayEvents(DAILY_MIX_HISTORY_LIMIT)
+            val nowEpochMs by
+                remember(clockTicks) { clockTicks }
+                    .collectAsState(initial = localTimeProvider.nowEpochMs())
+            val startOfLocalDayEpochMs = localTimeProvider.startOfLocalDayEpochMs(nowEpochMs)
+            val playAggregates by
+                remember(playHistoryRepository, nowEpochMs) {
+                        playHistoryRepository.observeTrackPlayAggregates(
+                            recentCutoffEpochMs = nowEpochMs - FOURTEEN_DAYS_MS,
+                            beforeDayStartEpochMs = startOfLocalDayEpochMs,
+                        )
                     }
                     .collectAsState(initial = emptyList())
             val selectedSubgenre by selectedSubgenreState.collectAsState()
@@ -136,11 +145,13 @@ internal constructor(
                 if (isDailyMixPlaylistId(targetId)) {
                     listOfNotNull(
                         resolveDailyMixPlaylist(
-                            playlistId = targetId,
-                            tracks = tracks,
-                            playEvents = playEvents,
-                            nowEpochMs = localTimeProvider.nowEpochMs(),
-                        ),
+                                playlistId = targetId,
+                                tracks = tracks,
+                                playAggregates = playAggregates,
+                                localTimeProvider = localTimeProvider,
+                                nowEpochMs = nowEpochMs,
+                            )
+                            ?.copy(id = targetId),
                     )
                 } else {
                     playlists

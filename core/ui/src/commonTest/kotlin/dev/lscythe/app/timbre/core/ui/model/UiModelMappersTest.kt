@@ -21,6 +21,7 @@ import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.common_cd_open_album
 import dev.lscythe.app.timbre.core.i18n.common_cd_open_artist
+import dev.lscythe.app.timbre.core.i18n.common_cd_open_daily_mix
 import dev.lscythe.app.timbre.core.i18n.common_cd_open_library_songs
 import dev.lscythe.app.timbre.core.i18n.common_cd_open_liked_songs
 import dev.lscythe.app.timbre.core.i18n.common_cd_open_playlist
@@ -32,12 +33,14 @@ import dev.lscythe.app.timbre.core.i18n.common_origin_album
 import dev.lscythe.app.timbre.core.i18n.common_origin_artist
 import dev.lscythe.app.timbre.core.i18n.common_origin_autoplay
 import dev.lscythe.app.timbre.core.i18n.common_origin_autoplay_same_mood
+import dev.lscythe.app.timbre.core.i18n.common_origin_daily_mix
 import dev.lscythe.app.timbre.core.i18n.common_origin_library_songs
 import dev.lscythe.app.timbre.core.i18n.common_origin_liked_songs
 import dev.lscythe.app.timbre.core.i18n.common_origin_playlist
 import dev.lscythe.app.timbre.core.i18n.common_origin_quick_picks
 import dev.lscythe.app.timbre.core.i18n.common_origin_search
 import dev.lscythe.app.timbre.core.i18n.common_subgenre_general
+import dev.lscythe.app.timbre.core.i18n.home_mood_late_night_title
 import dev.lscythe.app.timbre.core.model.Album
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.Artist
@@ -136,6 +139,17 @@ class UiModelMappersTest :
             mp3Ui.compactLabel shouldBe "MP3 44.1 KHZ"
         }
 
+        test("maps a Daily Mix playlist origin to localized resources keyed by its mix number") {
+            PlaybackOrigin.Playlist(PlaylistId("daily-mix-genre-jazz"), "01").toUi().let { ui ->
+                ui.headerLabelText shouldBe
+                    UiText.Resource(I18nRes.string.common_origin_daily_mix, "01")
+                ui.contentDescriptionText shouldBe
+                    UiText.Resource(I18nRes.string.common_cd_open_daily_mix, "01")
+                ui.action shouldBe
+                    PlaybackOriginAction.OpenPlaylist(PlaylistId("daily-mix-genre-jazz"), "01")
+            }
+        }
+
         test("maps all eight PlaybackOrigin variants to exact header labels and actions") {
             PlaybackOrigin.Playlist(PlaylistId("pl-1"), "Late Bus Home").toUi().let { ui ->
                 ui.headerLabel shouldBe "PLAYLIST · LATE BUS HOME"
@@ -214,7 +228,10 @@ class UiModelMappersTest :
             }
             PlaybackOrigin.Autoplay("Late night").toUi().let { ui ->
                 ui.headerLabelText shouldBe
-                    UiText.Resource(I18nRes.string.common_origin_autoplay, "LATE NIGHT")
+                    UiText.Resource(
+                        I18nRes.string.common_origin_autoplay,
+                        UiText.Resource(I18nRes.string.home_mood_late_night_title),
+                    )
             }
         }
 
