@@ -431,7 +431,7 @@ SELECT
     COALESCE(SUM(CASE WHEN is_skipped = 0 THEN 1 ELSE 0 END), 0) AS non_skipped_plays,
     COALESCE(SUM(CASE WHEN is_skipped = 0 AND started_at >= :recent_cutoff THEN 1 ELSE 0 END), 0) AS recent_non_skipped_plays,
     COALESCE(SUM(CASE WHEN started_at < :before_day_start THEN 1 ELSE 0 END), 0) AS plays_before_day_start,
-    MAX(CASE WHEN is_skipped = 0 THEN started_at ELSE NULL END) AS last_non_skipped_at
+    NULLIF(MAX(CASE WHEN is_skipped = 0 THEN started_at ELSE -1 END), -1) AS last_non_skipped_at
 FROM play_event
 GROUP BY track_id;
 

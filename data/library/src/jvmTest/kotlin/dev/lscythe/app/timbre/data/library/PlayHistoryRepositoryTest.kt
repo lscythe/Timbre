@@ -130,4 +130,51 @@ class PlayHistoryRepositoryTest :
                     )
             }
         }
+
+        test("aggregates report no last non skipped play for a track that was only skipped") {
+            runTest {
+                val database = createTimbreDatabase(JvmDatabaseDriverFactory.inMemory())
+                database.seedTrack("skipped-only")
+                database.seedTrack("played")
+                val repo = DefaultPlayHistoryRepository(database, testDispatchers())
+                val sourceId = SourceId("builtin.local")
+
+                repo
+                    .recordPlayEvent(
+                        PlayEvent(
+                            trackId = TrackId("skipped-only"),
+                            sourceId = sourceId,
+                            startedAtEpochMs = 5_000L,
+                            playedDurationMs = 10_000L,
+                            isCompleted = false,
+                            isSkipped = true,
+                        ),
+                    )
+                    .shouldBeRight()
+                repo
+                    .recordPlayEvent(
+                        PlayEvent(
+                            trackId = TrackId("played"),
+                            sourceId = sourceId,
+                            startedAtEpochMs = 6_000L,
+                            playedDurationMs = 240_000L,
+                            isCompleted = true,
+                            isSkipped = false,
+                        ),
+                    )
+                    .shouldBeRight()
+
+                val aggregates =
+                    repo
+                        .observeTrackPlayAggregates(
+                            recentCutoffEpochMs = 0L,
+                            beforeDayStartEpochMs = 10_000L,
+                        )
+                        .first()
+                        .associateBy { it.trackId }
+
+                aggregates.getValue(TrackId("skipped-only")).lastNonSkippedAtEpochMs shouldBe null
+                aggregates.getValue(TrackId("played")).lastNonSkippedAtEpochMs shouldBe 6_000L
+            }
+        }
     })

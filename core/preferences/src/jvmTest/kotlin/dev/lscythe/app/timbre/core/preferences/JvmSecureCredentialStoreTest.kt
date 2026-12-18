@@ -22,7 +22,9 @@ import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
+import java.io.File
 import java.nio.file.Files
+import java.nio.file.attribute.PosixFilePermission
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 
@@ -51,6 +53,21 @@ class JvmSecureCredentialStoreTest :
 
                 store.delete(id).shouldBeRight()
                 store.read(id).shouldBeRight() shouldBe null
+            }
+        }
+
+        test("master key file is readable and writable by the owner only") {
+            val dispatcher = StandardTestDispatcher()
+            runTest(dispatcher) {
+                val storeDir = Files.createTempDirectory("timbre-cred-perm-test").toFile()
+                val store = JvmSecureCredentialStore(storeDir = storeDir, ioDispatcher = dispatcher)
+
+                store.save(CredentialId("opensubsonic://nas.local"), "secret").shouldBeRight()
+
+                val permissions =
+                    Files.getPosixFilePermissions(File(storeDir, ".master.key").toPath())
+                permissions shouldBe
+                    setOf(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE)
             }
         }
     })
