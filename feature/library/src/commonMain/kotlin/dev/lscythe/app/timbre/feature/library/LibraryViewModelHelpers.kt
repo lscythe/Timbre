@@ -22,6 +22,8 @@ import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.library_message_playlist_created
+import dev.lscythe.app.timbre.core.i18n.library_source_all
+import dev.lscythe.app.timbre.core.i18n.library_source_phone
 import dev.lscythe.app.timbre.core.model.PlaybackOrigin
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.Track
@@ -29,7 +31,12 @@ import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.ui.EffectChannel
 import dev.lscythe.app.timbre.core.ui.model.AlbumUi
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
+import dev.lscythe.app.timbre.domain.library.ScopableSource
+import dev.lscythe.app.timbre.domain.library.SourceScope
 import dev.lscythe.app.timbre.domain.playback.PlaybackController
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -57,44 +64,67 @@ internal fun resetFilterConfigForTab(
                 playlistMadeByFilter = PlaylistMadeByFilter.ALL,
             )
 
-        LibraryTab.ARTISTS ->
-            current.copy(
-                artistSortOrder = ArtistSortOrder.MOST_PLAYED,
-                artistSourceFilter = LibrarySourceFilter.ALL,
-            )
+        LibraryTab.ARTISTS -> current.copy(artistSortOrder = ArtistSortOrder.MOST_PLAYED)
 
         LibraryTab.ALBUMS ->
-            current.copy(
-                albumSortOrder = AlbumSortOrder.ADDED,
-                albumSourceFilter = LibrarySourceFilter.ALL,
-                isAlbumsDownloadedOnly = false,
-            )
+            current.copy(albumSortOrder = AlbumSortOrder.ADDED, isAlbumsDownloadedOnly = false)
 
         LibraryTab.ALL,
         LibraryTab.TRACKS ->
-            current.copy(
-                songSortOrder = SongSortOrder.ADDED,
-                songSourceFilter = LibrarySourceFilter.ALL,
-                isSongsDownloadedOnly = false,
-            )
+            current.copy(songSortOrder = SongSortOrder.ADDED, isSongsDownloadedOnly = false)
     }
 
-internal fun Track.matchesSourceFilter(
-    filter: LibrarySourceFilter,
+internal data class SourceScopeSelection(
+    val scope: SourceScope,
+    val options: ImmutableList<SourceScopeOptionUi>,
+    val selected: SourceScopeOptionUi?,
+)
+
+private val NoSourceScopeSelection =
+    SourceScopeSelection(
+        scope = SourceScope.All,
+        options = persistentListOf(),
+        selected = null,
+    )
+
+internal fun resolveSourceScopeSelection(
+    sources: List<ScopableSource>,
+    storedSourceId: String,
     localSourceId: SourceId,
-): Boolean =
-    when (filter) {
-        LibrarySourceFilter.ALL -> true
-        LibrarySourceFilter.PHONE -> sources.any { it.sourceId == localSourceId }
-        LibrarySourceFilter.JELLYFIN ->
-            sources.any { it.sourceId.value.contains("jellyfin", ignoreCase = true) }
-        LibrarySourceFilter.NAVIDROME ->
-            sources.any { source ->
-                val id = source.sourceId.value
-                id.contains("navidrome", ignoreCase = true) ||
-                    id.contains("subsonic", ignoreCase = true)
-            }
+): SourceScopeSelection {
+    if (sources.size < MIN_SOURCES_FOR_SCOPE) {
+        return NoSourceScopeSelection
     }
+    val allOption =
+        SourceScopeOptionUi(
+            sourceId = null,
+            label = UiText.Resource(I18nRes.string.library_source_all),
+        )
+    val sourceOptions = sources.map { source ->
+        SourceScopeOptionUi(
+            sourceId = source.sourceId,
+            label = source.toScopeLabel(localSourceId),
+        )
+    }
+    val options = (listOf(allOption) + sourceOptions).toImmutableList()
+    val selected =
+        sourceOptions.firstOrNull { option -> option.sourceId?.value == storedSourceId }
+            ?: allOption
+    return SourceScopeSelection(
+        scope = selected.sourceId?.let(SourceScope::Only) ?: SourceScope.All,
+        options = options,
+        selected = selected,
+    )
+}
+
+private fun ScopableSource.toScopeLabel(localSourceId: SourceId): UiText =
+    if (sourceId == localSourceId) {
+        UiText.Resource(I18nRes.string.library_source_phone)
+    } else {
+        UiText.Dynamic(displayName ?: sourceId.value)
+    }
+
+private const val MIN_SOURCES_FOR_SCOPE = 2
 
 internal fun launchPlaylistCreation(
     scope: CoroutineScope,

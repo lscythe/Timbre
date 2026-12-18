@@ -30,22 +30,28 @@ import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
 import kotlinx.coroutines.flow.Flow
 
-interface LibraryRepository : TrackLookup {
-    fun observeTracks(): Flow<List<Track>>
+interface LibraryRepository : TrackLookup, ScopableSourceLookup {
+    fun observeTracks(scope: SourceScope = SourceScope.All): Flow<List<Track>>
 
-    fun observeAlbums(): Flow<List<Album>>
+    fun observeAlbums(scope: SourceScope = SourceScope.All): Flow<List<Album>>
 
-    fun observeArtists(): Flow<List<Artist>>
+    fun observeArtists(scope: SourceScope = SourceScope.All): Flow<List<Artist>>
 
     fun observePlaylists(): Flow<List<Playlist>>
 
     fun observeTracksByPlaylist(playlistId: PlaylistId): Flow<List<Track>>
 
-    fun observeTracksByAlbum(albumId: AlbumId): Flow<List<Track>>
+    fun observeTracksByAlbum(
+        albumId: AlbumId,
+        scope: SourceScope = SourceScope.All,
+    ): Flow<List<Track>>
 
-    fun observeTracksByArtist(artistId: ArtistId): Flow<List<Track>>
+    fun observeTracksByArtist(
+        artistId: ArtistId,
+        scope: SourceScope = SourceScope.All,
+    ): Flow<List<Track>>
 
-    fun searchTracks(query: String): Flow<List<Track>>
+    fun searchTracks(query: String, scope: SourceScope = SourceScope.All): Flow<List<Track>>
 
     suspend fun createPlaylist(
         name: String,

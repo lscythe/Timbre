@@ -28,6 +28,11 @@ object LibraryTabKey : StateStoreKey<String>(LibraryTab.ALL.name), PersistToData
     override val serializer: KSerializer<String> = String.serializer()
 }
 
+object LibrarySourceScopeKey : StateStoreKey<String>(""), PersistToDataStore<String> {
+    override val name: String = "library.source_scope"
+    override val serializer: KSerializer<String> = String.serializer()
+}
+
 /** Persists the current Library search query in Jetpack AppState's DataStore-backed StateStore. */
 object LibrarySearchQueryKey : StateStoreKey<String>(""), PersistToDataStore<String> {
     override val name: String = "library.search_query"

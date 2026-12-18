@@ -35,6 +35,8 @@ internal object Id3v2MetadataParser {
     private const val EXTENDED_HEADER_FLAG = 0x40
     private const val FRAME_HEADER_BYTES = 10
     private const val FRAME_ID_BYTES = 4
+    private const val FRAME_UNIQUE_FILE_ID = "UFID"
+    private const val MUSICBRAINZ_UFID_OWNER = "http://musicbrainz.org"
     private const val ENCODING_ISO_8859_1 = 0
     private const val ENCODING_UTF_16 = 1
     private const val ENCODING_UTF_16_BE = 2
@@ -54,6 +56,7 @@ internal object Id3v2MetadataParser {
             "TDRC" to MutableAudioTags.TAG_DATE,
             "TYER" to MutableAudioTags.TAG_YEAR,
             "TCON" to MutableAudioTags.TAG_GENRE,
+            "TSRC" to MutableAudioTags.TAG_ISRC,
         )
 
     fun parse(file: File): MutableAudioTags = runCatching {
@@ -144,10 +147,29 @@ internal object Id3v2MetadataParser {
                 decodeText(payload)?.let { value ->
                     tags.applyField(key = normalizedKey, rawValue = value)
                 }
+            } else if (frameId == FRAME_UNIQUE_FILE_ID) {
+                val payload = data.copyOfRange(payloadStart, payloadStart + frameSize)
+                decodeMusicBrainzRecordingId(payload)?.let { mbid ->
+                    tags.applyField(key = MutableAudioTags.TAG_RECORDING_MBID, rawValue = mbid)
+                }
             }
             offset = payloadStart + frameSize
         }
         return tags
+    }
+
+    private fun decodeMusicBrainzRecordingId(payload: ByteArray): String? {
+        val ownerEnd = payload.indexOf(0)
+        if (ownerEnd < 0) {
+            return null
+        }
+        val owner = String(payload, 0, ownerEnd, Charsets.ISO_8859_1)
+        if (owner != MUSICBRAINZ_UFID_OWNER) {
+            return null
+        }
+        return String(payload, ownerEnd + 1, payload.size - ownerEnd - 1, Charsets.ISO_8859_1)
+            .trim()
+            .ifBlank { null }
     }
 
     private fun decodeText(payload: ByteArray): String? {

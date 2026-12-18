@@ -55,19 +55,17 @@ import dev.lscythe.app.timbre.core.i18n.library_filter_show_albums
 import dev.lscythe.app.timbre.core.i18n.library_filter_show_artists
 import dev.lscythe.app.timbre.core.i18n.library_filter_show_playlists
 import dev.lscythe.app.timbre.core.i18n.library_filter_show_songs
+import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.ui.PixelSheetDragHandle
 import dev.lscythe.app.timbre.feature.library.AlbumSortOrder
 import dev.lscythe.app.timbre.feature.library.ArtistSortOrder
 import dev.lscythe.app.timbre.feature.library.LibraryFilterConfig
-import dev.lscythe.app.timbre.feature.library.LibrarySourceFilter
 import dev.lscythe.app.timbre.feature.library.LibraryTab
 import dev.lscythe.app.timbre.feature.library.LibraryUiState
 import dev.lscythe.app.timbre.feature.library.PlaylistMadeByFilter
 import dev.lscythe.app.timbre.feature.library.PlaylistSortOrder
 import dev.lscythe.app.timbre.feature.library.SongSortOrder
-import dev.lscythe.app.timbre.feature.library.label
 import dev.lscythe.app.timbre.feature.library.labelRes
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -80,6 +78,7 @@ private val CtaButtonHeight = 56.dp
 internal fun LibraryFilterBottomSheet(
     uiState: LibraryUiState,
     onUpdateFilterConfig: ((LibraryFilterConfig) -> LibraryFilterConfig) -> Unit,
+    onSelectSourceScope: (SourceId?) -> Unit,
     onReset: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -113,6 +112,7 @@ internal fun LibraryFilterBottomSheet(
 
             FilterSheetTabSections(
                 uiState = uiState,
+                onSelectSourceScope = onSelectSourceScope,
                 onUpdateFilterConfig = onUpdateFilterConfig,
             )
 
@@ -160,21 +160,43 @@ private fun FilterSheetHeader(
 @Composable
 private fun FilterSheetTabSections(
     uiState: LibraryUiState,
+    onSelectSourceScope: (SourceId?) -> Unit,
     onUpdateFilterConfig: ((LibraryFilterConfig) -> LibraryFilterConfig) -> Unit,
 ) {
-    val sourceLabels = LibrarySourceFilter.entries.map { it.label().asString() }.toImmutableList()
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         when (uiState.selectedTab) {
             LibraryTab.PLAYLISTS -> PlaylistsFilterControls(uiState, onUpdateFilterConfig)
-            LibraryTab.ARTISTS -> ArtistsFilterControls(uiState, sourceLabels, onUpdateFilterConfig)
-            LibraryTab.ALBUMS -> AlbumsFilterControls(uiState, sourceLabels, onUpdateFilterConfig)
+            LibraryTab.ARTISTS ->
+                ArtistsFilterControls(uiState, onSelectSourceScope, onUpdateFilterConfig)
+            LibraryTab.ALBUMS ->
+                AlbumsFilterControls(uiState, onSelectSourceScope, onUpdateFilterConfig)
             LibraryTab.ALL,
-            LibraryTab.TRACKS -> SongsFilterControls(uiState, sourceLabels, onUpdateFilterConfig)
+            LibraryTab.TRACKS ->
+                SongsFilterControls(uiState, onSelectSourceScope, onUpdateFilterConfig)
         }
     }
+}
+
+@Composable
+private fun SourceScopeSection(
+    uiState: LibraryUiState,
+    onSelectSourceScope: (SourceId?) -> Unit,
+) {
+    if (uiState.sourceScopeOptions.isEmpty()) {
+        return
+    }
+    val labels =
+        uiState.sourceScopeOptions.map { option -> option.label.asString() }.toImmutableList()
+    FilterSectionBlock(
+        eyebrow = stringResource(I18nRes.string.library_filter_section_source),
+        labels = labels,
+        selectedIndex =
+            uiState.sourceScopeOptions.indexOf(uiState.selectedSourceScope).coerceAtLeast(0),
+        onSelect = { index -> onSelectSourceScope(uiState.sourceScopeOptions[index].sourceId) },
+    )
 }
 
 @Composable
@@ -211,7 +233,7 @@ private fun PlaylistsFilterControls(
 @Composable
 private fun ArtistsFilterControls(
     uiState: LibraryUiState,
-    sourceLabels: ImmutableList<String>,
+    onSelectSourceScope: (SourceId?) -> Unit,
     onUpdateFilterConfig: ((LibraryFilterConfig) -> LibraryFilterConfig) -> Unit,
 ) {
     val sortLabels = ArtistSortOrder.entries.map { stringResource(it.labelRes()) }.toImmutableList()
@@ -225,22 +247,14 @@ private fun ArtistsFilterControls(
                 onUpdateFilterConfig { it.copy(artistSortOrder = next) }
             },
         )
-        FilterSectionBlock(
-            eyebrow = stringResource(I18nRes.string.library_filter_section_source),
-            labels = sourceLabels,
-            selectedIndex = uiState.artistSourceFilter.ordinal,
-            onSelect = { idx ->
-                val next = LibrarySourceFilter.entries[idx]
-                onUpdateFilterConfig { it.copy(artistSourceFilter = next) }
-            },
-        )
+        SourceScopeSection(uiState, onSelectSourceScope)
     }
 }
 
 @Composable
 private fun AlbumsFilterControls(
     uiState: LibraryUiState,
-    sourceLabels: ImmutableList<String>,
+    onSelectSourceScope: (SourceId?) -> Unit,
     onUpdateFilterConfig: ((LibraryFilterConfig) -> LibraryFilterConfig) -> Unit,
 ) {
     val sortLabels = AlbumSortOrder.entries.map { stringResource(it.labelRes()) }.toImmutableList()
@@ -254,15 +268,7 @@ private fun AlbumsFilterControls(
                 onUpdateFilterConfig { it.copy(albumSortOrder = next) }
             },
         )
-        FilterSectionBlock(
-            eyebrow = stringResource(I18nRes.string.library_filter_section_source),
-            labels = sourceLabels,
-            selectedIndex = uiState.albumSourceFilter.ordinal,
-            onSelect = { idx ->
-                val next = LibrarySourceFilter.entries[idx]
-                onUpdateFilterConfig { it.copy(albumSourceFilter = next) }
-            },
-        )
+        SourceScopeSection(uiState, onSelectSourceScope)
         DownloadedOnlyToggleCard(
             isChecked = uiState.isAlbumsDownloadedOnly,
             onCheckedChange = { checked ->
@@ -275,7 +281,7 @@ private fun AlbumsFilterControls(
 @Composable
 private fun SongsFilterControls(
     uiState: LibraryUiState,
-    sourceLabels: ImmutableList<String>,
+    onSelectSourceScope: (SourceId?) -> Unit,
     onUpdateFilterConfig: ((LibraryFilterConfig) -> LibraryFilterConfig) -> Unit,
 ) {
     val sortLabels = SongSortOrder.entries.map { stringResource(it.labelRes()) }.toImmutableList()
@@ -289,15 +295,7 @@ private fun SongsFilterControls(
                 onUpdateFilterConfig { it.copy(songSortOrder = next) }
             },
         )
-        FilterSectionBlock(
-            eyebrow = stringResource(I18nRes.string.library_filter_section_source),
-            labels = sourceLabels,
-            selectedIndex = uiState.songSourceFilter.ordinal,
-            onSelect = { idx ->
-                val next = LibrarySourceFilter.entries[idx]
-                onUpdateFilterConfig { it.copy(songSourceFilter = next) }
-            },
-        )
+        SourceScopeSection(uiState, onSelectSourceScope)
         DownloadedOnlyToggleCard(
             isChecked = uiState.isSongsDownloadedOnly,
             onCheckedChange = { checked ->

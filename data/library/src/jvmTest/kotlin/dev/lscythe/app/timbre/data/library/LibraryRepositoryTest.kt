@@ -125,10 +125,10 @@ class LibraryRepositoryTest :
                 tracks.shouldHaveSize(3)
                 val nuvole = tracks.first { track -> track.title == "Nuvole Bianche" }
                 nuvole.id shouldBe TrackId("builtin.local:track:file-2")
-                nuvole.albumId shouldBe AlbumId("builtin.local:album:ludovico-einaudi:una-mattina")
+                nuvole.albumId shouldBe AlbumId("album:ludovico-einaudi:una-mattina")
                 nuvole.albumTitle shouldBe "Una Mattina"
                 nuvole.artistIds.shouldContainExactly(
-                    ArtistId("builtin.local:artist:ludovico-einaudi"),
+                    ArtistId("artist:ludovico-einaudi"),
                 )
                 nuvole.genres.shouldContainExactly(
                     GenreTag(primaryGenre = "Classical"),
@@ -155,13 +155,13 @@ class LibraryRepositoryTest :
                     )
                 repo
                     .observeTracksByAlbum(
-                        AlbumId("builtin.local:album:ludovico-einaudi:una-mattina"),
+                        AlbumId("album:ludovico-einaudi:una-mattina"),
                     )
                     .first()
                     .map { it.title }
                     .shouldContainExactly("Una Mattina", "Nuvole Bianche")
                 repo
-                    .observeTracksByArtist(ArtistId("builtin.local:artist:ludovico-einaudi"))
+                    .observeTracksByArtist(ArtistId("artist:ludovico-einaudi"))
                     .first()
                     .map { it.title }
                     .shouldContainExactly("Nuvole Bianche", "Una Mattina")

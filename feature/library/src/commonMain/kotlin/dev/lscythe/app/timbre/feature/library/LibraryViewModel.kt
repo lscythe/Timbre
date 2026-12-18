@@ -53,6 +53,7 @@ import dev.lscythe.app.timbre.core.ui.model.PlaylistUi
 import dev.lscythe.app.timbre.core.ui.model.groupPlaylistsByGenre
 import dev.lscythe.app.timbre.core.ui.model.toUi
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
+import dev.lscythe.app.timbre.domain.library.SourceScope
 import dev.lscythe.app.timbre.domain.library.SyncSummary
 import dev.lscythe.app.timbre.domain.playback.PlaybackController
 import dev.zacsweers.metro.AppScope
@@ -114,11 +115,13 @@ internal constructor(
             beforeRun = {
                 stateStore.getState(LibraryTabKey)
                 stateStore.getState(LibrarySearchQueryKey)
+                stateStore.getState(LibrarySourceScopeKey)
                 stateStore.getState(LibraryOriginJumpKey)
             },
         ) {
             val selectedTabName by stateStore.getState(LibraryTabKey)
             val searchQuery by stateStore.getState(LibrarySearchQueryKey)
+            val storedSourceScopeId by stateStore.getState(LibrarySourceScopeKey)
             val pendingOriginJump = stateStore.getState(LibraryOriginJumpKey).value
             if (pendingOriginJump != null) {
                 SideEffect {
@@ -135,14 +138,28 @@ internal constructor(
             val isScanning by scanningState.collectAsState()
             val isPermissionRequired by permissionRequiredState.collectAsState()
             val scanError by scanErrorState.collectAsState()
+            val scopableSources by
+                remember(libraryRepository) { libraryRepository.observeScopableSources() }
+                    .collectAsState(initial = emptyList())
+            val sourceScopeSelection =
+                remember(scopableSources, storedSourceScopeId, localSourceId) {
+                    resolveSourceScopeSelection(scopableSources, storedSourceScopeId, localSourceId)
+                }
+            val sourceScope = sourceScopeSelection.scope
             val allTracks by
-                remember(libraryRepository) { libraryRepository.observeTracks() }
+                remember(libraryRepository, sourceScope) {
+                        libraryRepository.observeTracks(sourceScope)
+                    }
                     .collectAsState(initial = emptyList())
             val albums by
-                remember(libraryRepository) { libraryRepository.observeAlbums() }
+                remember(libraryRepository, sourceScope) {
+                        libraryRepository.observeAlbums(sourceScope)
+                    }
                     .collectAsState(initial = emptyList())
             val artists by
-                remember(libraryRepository) { libraryRepository.observeArtists() }
+                remember(libraryRepository, sourceScope) {
+                        libraryRepository.observeArtists(sourceScope)
+                    }
                     .collectAsState(initial = emptyList())
             val playlists by
                 remember(libraryRepository) { libraryRepository.observePlaylists() }
@@ -166,11 +183,12 @@ internal constructor(
                     .collectAsState(initial = TimbreSettings())
 
             val tracksFlow =
-                remember(libraryRepository, searchQuery, activeFilter) {
+                remember(libraryRepository, searchQuery, activeFilter, sourceScope) {
                     observeFilteredTracks(
                         libraryRepository = libraryRepository,
                         searchQuery = searchQuery,
                         filter = activeFilter,
+                        scope = sourceScope,
                     )
                 }
             val filteredTracks by tracksFlow.collectAsState(initial = emptyList())
@@ -208,8 +226,8 @@ internal constructor(
                         .toImmutableList()
                 }
             val immutableArtists =
-                remember(artists, allTracks, filterConfig, localSourceId, trimmedQuery) {
-                    buildSortedArtistUiList(artists, allTracks, filterConfig, localSourceId)
+                remember(artists, allTracks, filterConfig, trimmedQuery) {
+                    buildSortedArtistUiList(artists, allTracks, filterConfig)
                         .filter { artist ->
                             trimmedQuery.isEmpty() ||
                                 artist.name.contains(trimmedQuery, ignoreCase = true)
@@ -253,15 +271,14 @@ internal constructor(
                 totalPlaylistCount = flatPlaylists.size,
                 expandedGenreKeys = expandedGenreKeys,
                 songSortOrder = filterConfig.songSortOrder,
-                songSourceFilter = filterConfig.songSourceFilter,
                 isSongsDownloadedOnly = filterConfig.isSongsDownloadedOnly,
                 artistSortOrder = filterConfig.artistSortOrder,
-                artistSourceFilter = filterConfig.artistSourceFilter,
                 albumSortOrder = filterConfig.albumSortOrder,
-                albumSourceFilter = filterConfig.albumSourceFilter,
                 isAlbumsDownloadedOnly = filterConfig.isAlbumsDownloadedOnly,
                 playlistSortOrder = filterConfig.playlistSortOrder,
                 playlistMadeByFilter = filterConfig.playlistMadeByFilter,
+                sourceScopeOptions = sourceScopeSelection.options,
+                selectedSourceScope = sourceScopeSelection.selected,
                 currentlyPlayingTrackId = currentlyPlayingTrackId,
                 isPlaybackActive = isPlaybackActive,
                 localMusicFolders = immutableFolders,
@@ -294,6 +311,10 @@ internal constructor(
 
     fun onSearchQueryChanged(query: String) {
         stateStore.setState(LibrarySearchQueryKey, query)
+    }
+
+    fun onSourceScopeSelected(sourceId: SourceId?) {
+        stateStore.setState(LibrarySourceScopeKey, sourceId?.value.orEmpty())
     }
 
     fun onCatalogAction(action: LibraryCatalogAction) {
@@ -441,16 +462,21 @@ private fun observeFilteredTracks(
     libraryRepository: LibraryRepository,
     searchQuery: String,
     filter: LibraryFilter,
+    scope: SourceScope,
 ): Flow<List<Track>> =
     if (searchQuery.isNotBlank()) {
-        libraryRepository.searchTracks(searchQuery)
+        libraryRepository.searchTracks(searchQuery, scope)
     } else {
         when (filter) {
-            LibraryFilter.None -> libraryRepository.observeTracks()
+            LibraryFilter.None -> libraryRepository.observeTracks(scope)
             LibraryFilter.LikedSongs ->
-                libraryRepository.observeTracks().map { list -> list.filter(Track::isFavorite) }
-            is LibraryFilter.ByAlbum -> libraryRepository.observeTracksByAlbum(filter.albumId)
-            is LibraryFilter.ByArtist -> libraryRepository.observeTracksByArtist(filter.artistId)
+                libraryRepository.observeTracks(scope).map { list ->
+                    list.filter(Track::isFavorite)
+                }
+            is LibraryFilter.ByAlbum ->
+                libraryRepository.observeTracksByAlbum(filter.albumId, scope)
+            is LibraryFilter.ByArtist ->
+                libraryRepository.observeTracksByArtist(filter.artistId, scope)
             is LibraryFilter.ByPlaylist ->
                 libraryRepository.observeTracksByPlaylist(filter.playlistId)
         }
@@ -495,10 +521,7 @@ private fun filterAndSortTracks(
     localSourceId: SourceId,
 ): List<Track> {
     val filtered = tracks.filter { track ->
-        val isSourceMatch = track.matchesSourceFilter(config.songSourceFilter, localSourceId)
-        val isDownloadedMatch =
-            !config.isSongsDownloadedOnly || track.sources.any { it.sourceId == localSourceId }
-        isSourceMatch && isDownloadedMatch
+        !config.isSongsDownloadedOnly || track.sources.any { it.sourceId == localSourceId }
     }
     return when (config.songSortOrder) {
         SongSortOrder.ADDED -> filtered
@@ -522,13 +545,10 @@ private fun buildSortedAlbumUiList(
     val tracksByAlbum = allTracks.filter { it.albumId != null }.groupBy { it.albumId }
     val enriched = albums.mapNotNull { album ->
         val albumTracks = tracksByAlbum[album.id].orEmpty()
-        val isSourceMatch =
-            config.albumSourceFilter == LibrarySourceFilter.ALL ||
-                albumTracks.any { it.matchesSourceFilter(config.albumSourceFilter, localSourceId) }
         val isSavedLocally = albumTracks.any { track ->
             track.sources.any { source -> source.sourceId == localSourceId }
         }
-        if (!isSourceMatch || config.isAlbumsDownloadedOnly && !isSavedLocally) {
+        if (config.isAlbumsDownloadedOnly && !isSavedLocally) {
             return@mapNotNull null
         }
         val latestAdded = albumTracks.maxOfOrNull(Track::addedAtEpochMs) ?: 0L
@@ -559,7 +579,6 @@ private fun buildSortedArtistUiList(
     artists: List<Artist>,
     allTracks: List<Track>,
     config: LibraryFilterConfig,
-    localSourceId: SourceId,
 ): ImmutableList<ArtistUi> {
     val tracksByArtist =
         buildMap<ArtistId, MutableList<Track>> {
@@ -569,16 +588,8 @@ private fun buildSortedArtistUiList(
                 }
             }
         }
-    val enriched = artists.mapNotNull { artist ->
+    val enriched = artists.map { artist ->
         val artistTracks = tracksByArtist[artist.id].orEmpty()
-        val isSourceMatch =
-            config.artistSourceFilter == LibrarySourceFilter.ALL ||
-                artistTracks.any {
-                    it.matchesSourceFilter(config.artistSourceFilter, localSourceId)
-                }
-        if (!isSourceMatch) {
-            return@mapNotNull null
-        }
         val latestAdded = artistTracks.maxOfOrNull(Track::addedAtEpochMs) ?: 0L
         artist.toUi(trackCount = artistTracks.size) to latestAdded
     }

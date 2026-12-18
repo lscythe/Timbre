@@ -219,6 +219,12 @@ class OpenSubsonicMusicSourceTest :
                         firstTrack.bitDepth shouldBe 24
                         firstTrack.bitrateKbps shouldBe 2_800
                         firstTrack.fileSizeBytes shouldBe 54_321_000L
+                        firstTrack.recordingMbid shouldBe "189002e7-3285-4e2e-92a3-7f6c30d407a2"
+                        firstTrack.isrc shouldBe "GBABC2600001"
+
+                        val untaggedTrack = scan.tracks[1]
+                        untaggedTrack.recordingMbid shouldBe null
+                        untaggedTrack.isrc shouldBe null
 
                         val fallbackTrack = scan.tracks[2]
                         fallbackTrack.albumTitle shouldBe "Album alb-501"
@@ -580,7 +586,9 @@ private fun album1SongsJson(): String =
         "samplingRate": 96000,
         "bitDepth": 24,
         "bitRate": 2800,
-        "size": 54321000
+        "size": 54321000,
+        "musicBrainzId": "189002e7-3285-4e2e-92a3-7f6c30d407a2",
+        "isrc": ["", "GBABC2600001", "GBABC2600002"]
       },
       {
         "id": "song-dup",
