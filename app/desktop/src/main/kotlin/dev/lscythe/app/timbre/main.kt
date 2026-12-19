@@ -35,8 +35,10 @@ import dev.lscythe.app.timbre.core.source.ExternalExtensionLoader
 import dev.lscythe.app.timbre.di.PlatformDependencies
 import dev.lscythe.app.timbre.di.configureStartupRemoteSync
 import dev.lscythe.app.timbre.di.createTimbreAppGraph
+import dev.lscythe.app.timbre.di.startLocalLibraryAutoScan
 import dev.lscythe.app.timbre.extension.api.MusicSource
 import dev.lscythe.app.timbre.media.createTimbreImageLoader
+import dev.lscythe.app.timbre.source.local.JvmLocalAudioChangeSource
 import dev.lscythe.app.timbre.source.local.JvmLocalAudioScanner
 import dev.lscythe.app.timbre.ui.TimbreApp
 import java.awt.Taskbar
@@ -76,6 +78,7 @@ fun main() {
         )
     }
     engineScope.launch { configureStartupRemoteSync(appGraph) }
+    startLocalLibraryAutoScan(appGraph, engineScope)
 
     application {
         Window(
@@ -123,6 +126,9 @@ private fun createDesktopPlatformDependencies(
                 artworkCacheDir = File(dataDir, "artwork"),
                 ioDispatcher = DefaultAppDispatchers.io,
             ),
+        localAudioChangeSourceFactory = { folders ->
+            JvmLocalAudioChangeSource(folders = folders, ioDispatcher = DefaultAppDispatchers.io)
+        },
         audioEngine = audioEngine,
     )
 

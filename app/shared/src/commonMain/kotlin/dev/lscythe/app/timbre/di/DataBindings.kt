@@ -21,6 +21,7 @@ import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.database.TimbreDatabase
 import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
 import dev.lscythe.app.timbre.core.source.SourceRegistry
+import dev.lscythe.app.timbre.data.library.DefaultLibraryCollectionRepository
 import dev.lscythe.app.timbre.data.library.DefaultLibraryRepository
 import dev.lscythe.app.timbre.data.library.DefaultPlayHistoryRepository
 import dev.lscythe.app.timbre.data.library.DefaultPlaylistRepository
@@ -34,6 +35,7 @@ import dev.lscythe.app.timbre.domain.library.PlayHistoryRepository
 import dev.lscythe.app.timbre.domain.library.PlaylistRepository
 import dev.lscythe.app.timbre.domain.library.SavedItemsRepository
 import dev.lscythe.app.timbre.domain.library.TrackMergeRepository
+import dev.lscythe.app.timbre.domain.library.collection.LibraryCollectionRepository
 import dev.lscythe.app.timbre.domain.playback.PlaybackController
 import dev.lscythe.app.timbre.domain.playback.QueueRepository
 import dev.lscythe.app.timbre.domain.playback.QueueTrackUseCase
@@ -84,6 +86,14 @@ object DataBindings {
         dispatchers: AppDispatchers,
     ): SavedItemsRepository =
         DefaultSavedItemsRepository(database = database, dispatchers = dispatchers)
+
+    @SingleIn(AppScope::class)
+    @Provides
+    fun provideLibraryCollectionRepository(
+        database: TimbreDatabase,
+        dispatchers: AppDispatchers,
+    ): LibraryCollectionRepository =
+        DefaultLibraryCollectionRepository(database = database, dispatchers = dispatchers)
 
     @SingleIn(AppScope::class)
     @Provides

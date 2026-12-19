@@ -34,6 +34,8 @@ enum class AppLanguage(val languageTag: String?) {
     ENGLISH(languageTag = "en"),
 }
 
+@Serializable data class LocalScanRecord(val completedAtEpochMs: Long, val trackCount: Int)
+
 @Serializable
 data class TimbreSettings(
     val audioQuality: AudioQualitySettings = AudioQualitySettings(),
@@ -46,6 +48,7 @@ data class TimbreSettings(
     val artworkDisplayStyle: ArtworkDisplayStyle = ArtworkDisplayStyle.COVER,
     val isAutoplayEnabled: Boolean = true,
     val isRemoteAutoSyncEnabled: Boolean = true,
+    val lastLocalScan: LocalScanRecord? = null,
 ) {
     companion object {
         const val DEFAULT_STREAM_INFO_BADGE_TEMPLATE: String = "{codec} · {bits} · {khz}"

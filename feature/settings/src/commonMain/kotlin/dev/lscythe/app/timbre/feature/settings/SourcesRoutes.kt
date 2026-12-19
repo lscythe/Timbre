@@ -38,7 +38,6 @@ import androidx.compose.ui.Modifier
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.settings_message_coming_soon
-import dev.lscythe.app.timbre.core.i18n.settings_message_scan_local_from_library
 import dev.lscythe.app.timbre.core.model.ServerAccountId
 import dev.lscythe.app.timbre.core.ui.CollectEffects
 import dev.lscythe.app.timbre.core.ui.LocalSnackbarBottomPadding
@@ -54,6 +53,7 @@ fun SettingsSourcesRoute(
     onOpenServer: (ServerAccountId) -> Unit,
     onOpenExtensions: () -> Unit,
     onOpenDuplicates: () -> Unit,
+    onOpenLocalFiles: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = metroViewModel(),
 ) {
@@ -67,6 +67,7 @@ fun SettingsSourcesRoute(
     val currentOnOpenServer by rememberUpdatedState(onOpenServer)
     val currentOnOpenExtensions by rememberUpdatedState(onOpenExtensions)
     val currentOnOpenDuplicates by rememberUpdatedState(onOpenDuplicates)
+    val currentOnOpenLocalFiles by rememberUpdatedState(onOpenLocalFiles)
     val actions =
         remember(viewModel, showMessage) {
             val upcoming = viewModel.upcomingSources
@@ -76,11 +77,7 @@ fun SettingsSourcesRoute(
                     if (serverId != null) {
                         currentOnOpenServer(serverId)
                     } else {
-                        showMessage(
-                            UiText.Resource(
-                                I18nRes.string.settings_message_scan_local_from_library,
-                            ),
-                        )
+                        currentOnOpenLocalFiles()
                     }
                 },
                 onAddSource = viewModel::onOpenAddServer,

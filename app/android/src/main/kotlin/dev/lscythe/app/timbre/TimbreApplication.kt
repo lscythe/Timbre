@@ -31,9 +31,11 @@ import dev.lscythe.app.timbre.di.PlatformDependencies
 import dev.lscythe.app.timbre.di.TimbreAppGraph
 import dev.lscythe.app.timbre.di.configureStartupRemoteSync
 import dev.lscythe.app.timbre.di.createTimbreAppGraph
+import dev.lscythe.app.timbre.di.startLocalLibraryAutoScan
 import dev.lscythe.app.timbre.diagnostics.PlatformDiagnostics
 import dev.lscythe.app.timbre.media.createTimbreImageLoader
 import dev.lscythe.app.timbre.media.resolvePlaybackArtworkUrl
+import dev.lscythe.app.timbre.source.local.AndroidLocalAudioChangeSource
 import dev.lscythe.app.timbre.source.local.AndroidLocalAudioScanner
 import dev.lscythe.app.timbre.sync.WorkManagerRemoteSyncScheduler
 import java.io.File
@@ -67,6 +69,9 @@ class TimbreApplication :
                         context = applicationContext,
                         ioDispatcher = DefaultAppDispatchers.io,
                     ),
+                localAudioChangeSourceFactory = {
+                    AndroidLocalAudioChangeSource(applicationContext)
+                },
                 audioEngine =
                     Media3AudioEngine(
                         context = applicationContext,
@@ -89,6 +94,7 @@ class TimbreApplication :
             crashReporter = appGraph.crashReporter,
         )
         engineScope.launch { configureStartupRemoteSync(appGraph) }
+        startLocalLibraryAutoScan(appGraph, engineScope)
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader =

@@ -25,7 +25,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.common.AppError
-import dev.lscythe.app.timbre.core.common.BuildCapabilities
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.settings_message_server_removed
@@ -59,7 +58,7 @@ internal constructor(
     val upcomingSources: UpcomingSourceFeatures,
     private val settingsRepository: TimbreSettingsRepository,
     trackMergeRepository: TrackMergeRepository,
-    buildCapabilities: BuildCapabilities,
+    environment: SettingsEnvironment,
     private val dispatchers: AppDispatchers,
     scope: CoroutineScope? = null,
 ) : ViewModel() {
@@ -110,7 +109,8 @@ internal constructor(
                     accounts = accounts,
                     syncingAccountIds = syncingAccountIds,
                     settings = settings,
-                    buildCapabilities = buildCapabilities,
+                    buildCapabilities = environment.buildCapabilities,
+                    localTimeProvider = environment.localTimeProvider,
                     editorState = activeEditor,
                     pendingRemovalAccountId = pendingRemovalId,
                     upcomingSources = upcomingSources,
@@ -126,14 +126,14 @@ internal constructor(
         upcomingSources: UpcomingSourceFeatures,
         settingsRepository: TimbreSettingsRepository,
         trackMergeRepository: TrackMergeRepository,
-        buildCapabilities: BuildCapabilities,
+        environment: SettingsEnvironment,
         dispatchers: AppDispatchers,
     ) : this(
         serverDependencies = serverDependencies,
         upcomingSources = upcomingSources,
         settingsRepository = settingsRepository,
         trackMergeRepository = trackMergeRepository,
-        buildCapabilities = buildCapabilities,
+        environment = environment,
         dispatchers = dispatchers,
         scope = null,
     )

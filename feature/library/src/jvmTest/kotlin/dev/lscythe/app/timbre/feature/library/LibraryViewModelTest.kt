@@ -17,822 +17,472 @@
 
 package dev.lscythe.app.timbre.feature.library
 
-import androidx.appstate.statestore.StateStore
-import androidx.compose.runtime.snapshots.Snapshot
-import androidx.datastore.core.DataStore
-import arrow.core.Either
-import arrow.core.left
-import arrow.core.right
-import dev.lscythe.app.timbre.core.audio.AudioEngineEvent
-import dev.lscythe.app.timbre.core.audio.PlatformAudioEngine
-import dev.lscythe.app.timbre.core.audio.ResolvedAudioStream
-import dev.lscythe.app.timbre.core.common.AppDispatchers
-import dev.lscythe.app.timbre.core.common.AppError
-import dev.lscythe.app.timbre.core.database.JvmDatabaseDriverFactory
-import dev.lscythe.app.timbre.core.database.TimbreDatabase
-import dev.lscythe.app.timbre.core.database.createTimbreDatabase
-import dev.lscythe.app.timbre.core.i18n.I18nRes
-import dev.lscythe.app.timbre.core.i18n.UiText
-import dev.lscythe.app.timbre.core.i18n.library_message_playlist_created
-import dev.lscythe.app.timbre.core.i18n.library_message_synced_tracks
-import dev.lscythe.app.timbre.core.model.AudioDeviceCapabilities
-import dev.lscythe.app.timbre.core.model.PlaybackOrigin
-import dev.lscythe.app.timbre.core.model.SourceId
-import dev.lscythe.app.timbre.core.model.TrackId
-import dev.lscythe.app.timbre.core.preferences.TimbreSettings
-import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
-import dev.lscythe.app.timbre.core.source.NoOpExternalExtensionLoader
-import dev.lscythe.app.timbre.core.source.SourceRegistry
-import dev.lscythe.app.timbre.core.ui.LibraryOriginJump
-import dev.lscythe.app.timbre.core.ui.LibraryOriginJumpKey
-import dev.lscythe.app.timbre.core.ui.createInMemoryTimbreStateStore
-import dev.lscythe.app.timbre.data.library.DefaultLibraryRepository
-import dev.lscythe.app.timbre.data.library.DefaultPlayHistoryRepository
-import dev.lscythe.app.timbre.data.playback.DefaultPlaybackController
-import dev.lscythe.app.timbre.data.playback.DefaultQueueRepository
-import dev.lscythe.app.timbre.data.playback.PlaybackStores
-import dev.lscythe.app.timbre.domain.library.LibraryRepository
-import dev.lscythe.app.timbre.domain.playback.PlaybackController
-import dev.lscythe.app.timbre.extension.api.CatalogMusicSource
-import dev.lscythe.app.timbre.extension.api.CatalogScan
-import dev.lscythe.app.timbre.extension.api.ExtensionCapability
-import dev.lscythe.app.timbre.extension.api.ExtensionError
-import dev.lscythe.app.timbre.extension.api.ExtensionManifest
-import dev.lscythe.app.timbre.extension.api.SourceAudioQuality
-import dev.lscythe.app.timbre.extension.api.SourceTrack
-import dev.lscythe.app.timbre.extension.api.StreamCandidate
+import dev.lscythe.app.timbre.domain.library.collection.CollectionSort
 import io.kotest.core.spec.style.BehaviorSpec
-import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
-import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
-import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.yield
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LibraryViewModelTest :
     BehaviorSpec({
-        Given("a library with scanned tracks") {
-            When("switching tabs") {
-                Then("StateStore and uiState reflect the newly selected tab") {
+        Given("a collection with liked songs, playlists, an album and an artist") {
+            When("opening the library") {
+                Then("liked songs come first and the rest follow recent activity without tracks") {
                     runTest {
                         val harness = createHarness()
-                        harness.scanAndSettle(expectedTrackCount = SampleTracks.size)
+                        val collection = FakeLibraryCollectionRepository(savedCollection())
+                        val viewModel = harness.newViewModel(collection)
 
-                        harness.viewModel.onTabSelected(LibraryTab.ALBUMS)
-                        harness.settleUiState { state -> state.selectedTab == LibraryTab.ALBUMS }
+                        harness.settle(viewModel) { state -> state.items.isNotEmpty() }
 
-                        harness.stateStore.getState(LibraryTabKey).value shouldBe
-                            LibraryTab.ALBUMS.name
-                        harness.viewModel.uiState.value.selectedTab shouldBe LibraryTab.ALBUMS
-
-                        harness.viewModel.onTabSelected(LibraryTab.ARTISTS)
-                        harness.settleUiState { state -> state.selectedTab == LibraryTab.ARTISTS }
-
-                        harness.stateStore.getState(LibraryTabKey).value shouldBe
-                            LibraryTab.ARTISTS.name
-                        harness.viewModel.uiState.value.selectedTab shouldBe LibraryTab.ARTISTS
-                    }
-                }
-            }
-
-            When("updating search query") {
-                Then("StateStore updates and tracks filter through SQLDelight FTS5") {
-                    runTest {
-                        val harness = createHarness()
-                        harness.scanAndSettle(expectedTrackCount = SampleTracks.size)
-
-                        harness.viewModel.onSearchQueryChanged("Einaudi")
-                        harness.settleUiState { state ->
-                            state.searchQuery == "Einaudi" && state.tracks.size == 2
-                        }
-
-                        harness.stateStore.getState(LibrarySearchQueryKey).value shouldBe "Einaudi"
-                        harness.viewModel.uiState.value.searchQuery shouldBe "Einaudi"
-                        harness.viewModel.uiState.value.tracks
-                            .map { track -> track.title }
-                            .shouldContainExactlyInAnyOrder("Nuvole Bianche", "Divenire")
-
-                        harness.viewModel.onSearchQueryChanged("")
-                        harness.settleUiState { state ->
-                            state.searchQuery.isEmpty() && state.tracks.size == SampleTracks.size
-                        }
-
-                        harness.viewModel.uiState.value.tracks.shouldHaveSize(SampleTracks.size)
-                    }
-                }
-            }
-
-            When("tapping a track") {
-                Then("PlaybackController plays the queue and updates currentlyPlayingTrackId") {
-                    runTest {
-                        val harness = createHarness()
-                        harness.scanAndSettle(expectedTrackCount = SampleTracks.size)
-
-                        val targetTrack = harness.viewModel.uiState.value.tracks[1]
-
-                        harness.viewModel.onTrackClicked(trackId = targetTrack.id)
-                        harness.settleUiState { state ->
-                            state.currentlyPlayingTrackId == targetTrack.id
-                        }
-
-                        harness.viewModel.uiState.value.currentlyPlayingTrackId shouldBe
-                            targetTrack.id
-                        harness.playbackController.state.value.currentTrack?.id shouldBe
-                            targetTrack.id
-                        harness.playbackController.state.value.queue.origin shouldBe
-                            PlaybackOrigin.LibrarySongs
-                        harness.engine.loadedStreams.shouldHaveSize(1)
-                    }
-                }
-
-                Then("a track that is no longer listed starts nothing") {
-                    runTest {
-                        val harness = createHarness()
-                        harness.scanAndSettle(expectedTrackCount = SampleTracks.size)
-
-                        harness.viewModel.onTrackClicked(trackId = TrackId("removed-track"))
-                        harness.settleUiState { true }
-
-                        harness.playbackController.state.value.currentTrack shouldBe null
-                        harness.engine.loadedStreams.shouldBeEmpty()
-                    }
-                }
-
-                Then("uiState reports whether playback is running for the playing indicator") {
-                    runTest {
-                        val harness = createHarness()
-                        harness.scanAndSettle(expectedTrackCount = SampleTracks.size)
-
-                        harness.viewModel.onTrackClicked(
-                            trackId = harness.viewModel.uiState.value.tracks.first().id,
-                        )
-                        harness.settleUiState { state -> state.isPlaybackActive }
-                        harness.viewModel.uiState.value.isPlaybackActive shouldBe true
-
-                        harness.playbackController.pause()
-                        harness.settleUiState { state -> !state.isPlaybackActive }
-                        harness.viewModel.uiState.value.isPlaybackActive shouldBe false
-                    }
-                }
-            }
-
-            When("starting playback from an album filter or search query") {
-                Then("records the matching PlaybackOrigin and applies LibraryOriginJump intents") {
-                    runTest {
-                        val harness = createHarness()
-                        harness.scanAndSettle(expectedTrackCount = SampleTracks.size)
-
-                        val unaMattina =
-                            harness.viewModel.uiState.value.albums.first { album ->
-                                album.title == "Una Mattina"
-                            }
-                        harness.viewModel.onAlbumClicked(unaMattina)
-                        harness.settleUiState { state ->
-                            state.activeFilter is LibraryFilter.ByAlbum && state.tracks.size == 1
-                        }
-                        harness.viewModel.onTrackClicked(
-                            trackId = harness.viewModel.uiState.value.tracks.first().id,
-                        )
-                        harness.settleUiState { state ->
-                            state.currentlyPlayingTrackId == state.tracks.first().id
-                        }
-                        harness.playbackController.state.value.queue.origin shouldBe
-                            PlaybackOrigin.Album(albumId = unaMattina.id, title = unaMattina.title)
-
-                        harness.stateStore.setState(
-                            LibraryOriginJumpKey,
-                            LibraryOriginJump.Search("Einaudi"),
-                        )
-                        harness.settleUiState { state ->
-                            state.searchQuery == "Einaudi" &&
-                                state.activeFilter == LibraryFilter.None &&
-                                state.tracks.size == 2
-                        }
-                        harness.stateStore.getState(LibraryOriginJumpKey).value shouldBe null
-
-                        harness.viewModel.onTrackClicked(
-                            trackId = harness.viewModel.uiState.value.tracks.first().id,
-                        )
-                        harness.settleUiState {
-                            harness.playbackController.state.value.queue.origin ==
-                                PlaybackOrigin.Search("Einaudi")
-                        }
-                        harness.playbackController.state.value.queue.origin shouldBe
-                            PlaybackOrigin.Search("Einaudi")
-                    }
-                }
-            }
-
-            When("selecting an album and clearing filter") {
-                Then("filters tracks to that album and restores the full catalog on clear") {
-                    runTest {
-                        val harness = createHarness()
-                        harness.scanAndSettle(expectedTrackCount = SampleTracks.size)
-
-                        val unaMattina =
-                            harness.viewModel.uiState.value.albums.first { album ->
-                                album.title == "Una Mattina"
-                            }
-
-                        harness.viewModel.onTabSelected(LibraryTab.ALBUMS)
-                        harness.settleUiState { state -> state.selectedTab == LibraryTab.ALBUMS }
-
-                        harness.viewModel.onAlbumClicked(unaMattina)
-                        harness.settleUiState { state ->
-                            state.selectedTab == LibraryTab.TRACKS &&
-                                state.activeFilter is LibraryFilter.ByAlbum &&
-                                state.tracks.size == 1
-                        }
-
-                        harness.viewModel.uiState.value.activeFilter shouldBe
-                            LibraryFilter.ByAlbum(
-                                albumId = unaMattina.id,
-                                title = unaMattina.title,
+                        viewModel.uiState.value.keys() shouldContainExactly
+                            listOf(
+                                "liked",
+                                "playlist:chill",
+                                "artist:richter",
+                                "playlist:pop",
+                                "album:divenire",
                             )
-                        harness.viewModel.uiState.value.tracks
-                            .map { track -> track.title }
-                            .shouldContainExactly("Nuvole Bianche")
-
-                        harness.viewModel.onClearFilter()
-                        harness.settleUiState { state ->
-                            state.activeFilter == LibraryFilter.None &&
-                                state.tracks.size == SampleTracks.size
-                        }
-
-                        harness.viewModel.uiState.value.tracks.shouldHaveSize(SampleTracks.size)
+                        viewModel.uiState.value.chip shouldBe null
+                        viewModel.uiState.value.sort shouldBe CollectionSort.RECENT_ACTIVITY
                     }
                 }
-            }
 
-            When("selecting an artist and clearing filter") {
-                Then("filters tracks to that artist and restores the full catalog on clear") {
+                Then("tracks stay out of the default list") {
                     runTest {
                         val harness = createHarness()
-                        harness.scanAndSettle(expectedTrackCount = SampleTracks.size)
+                        harness.syncLocal()
+                        val tracks = harness.libraryRepository.observeTracks().first()
+                        val collection =
+                            FakeLibraryCollectionRepository(
+                                savedCollection() + trackEntry(tracks.first(), savedAt = 900L),
+                            )
+                        val viewModel = harness.newViewModel(collection)
 
-                        val maxRichter =
-                            harness.viewModel.uiState.value.artists.first { artist ->
-                                artist.name == "Max Richter"
-                            }
+                        harness.settle(viewModel) { state -> state.items.isNotEmpty() }
 
-                        harness.viewModel.onArtistClicked(maxRichter)
-                        harness.settleUiState { state ->
-                            state.activeFilter is LibraryFilter.ByArtist && state.tracks.size == 1
-                        }
-
-                        harness.viewModel.uiState.value.tracks
-                            .map { track -> track.title }
-                            .shouldContainExactly("On the Nature of Daylight")
-
-                        harness.viewModel.onClearFilter()
-                        harness.settleUiState { state ->
-                            state.activeFilter == LibraryFilter.None &&
-                                state.tracks.size == SampleTracks.size
-                        }
-
-                        harness.viewModel.uiState.value.tracks.shouldHaveSize(SampleTracks.size)
+                        viewModel.uiState.value.keys().none { key ->
+                            key.startsWith("track:")
+                        } shouldBe true
                     }
                 }
             }
 
-            When("adding and removing a local music folder") {
-                Then("updates TimbreSettings folders without duplicates and triggers a scan") {
+            When("selecting chips and sub chips") {
+                Then("the Playlists chip lists liked songs and playlists") {
                     runTest {
-                        var scanCount = 0
-                        val harness =
-                            createHarness(
-                                scanProvider = {
-                                    scanCount++
-                                    SampleTracks.right()
-                                },
+                        val harness = createHarness()
+                        val viewModel =
+                            harness.newViewModel(FakeLibraryCollectionRepository(savedCollection()))
+
+                        viewModel.onChipSelected(LibraryChip.PLAYLISTS)
+                        harness.settle(viewModel) { state ->
+                            state.chip == LibraryChip.PLAYLISTS && state.items.isNotEmpty()
+                        }
+
+                        viewModel.uiState.value.keys() shouldContainExactly
+                            listOf("liked", "playlist:pop", "playlist:chill")
+                    }
+                }
+
+                Then("the Albums and Artists chips list only their own entries") {
+                    runTest {
+                        val harness = createHarness()
+                        val viewModel =
+                            harness.newViewModel(FakeLibraryCollectionRepository(savedCollection()))
+
+                        viewModel.onChipSelected(LibraryChip.ALBUMS)
+                        harness.settle(viewModel) { state ->
+                            state.chip == LibraryChip.ALBUMS && state.items.isNotEmpty()
+                        }
+                        viewModel.uiState.value.keys() shouldContainExactly listOf("album:divenire")
+
+                        viewModel.onChipSelected(LibraryChip.ARTISTS)
+                        harness.settle(viewModel) { state ->
+                            state.chip == LibraryChip.ARTISTS &&
+                                state.keys() == listOf("artist:richter")
+                        }
+                        viewModel.uiState.value.keys() shouldContainExactly listOf("artist:richter")
+                    }
+                }
+
+                Then("Downloads offers sub chips and a sub chip narrows the list") {
+                    runTest {
+                        val harness = createHarness()
+                        harness.syncLocal()
+                        val tracks = harness.libraryRepository.observeTracks().first()
+                        val downloads =
+                            listOf(
+                                trackEntry(tracks.first(), savedAt = 50L),
+                                PopPlaylist,
+                                DivenireAlbum,
+                            )
+                        val viewModel =
+                            harness.newViewModel(
+                                FakeLibraryCollectionRepository(downloads = downloads),
                             )
 
-                        harness.viewModel.onAddFolder("/Users/test/Music")
-                        advanceUntilIdle()
-                        harness.settingsRepository.settings
-                            .first { settings -> "/Users/test/Music" in settings.localMusicFolders }
-                            .localMusicFolders
-                            .shouldContainExactly("/Users/test/Music")
-                        harness.settleUiState { state ->
-                            state.localMusicFolders == listOf("/Users/test/Music") &&
-                                state.tracks.size == SampleTracks.size
-                        }
-
-                        scanCount shouldBe 1
-
-                        harness.viewModel.onAddFolder("/Users/test/Music")
-                        advanceUntilIdle()
-                        harness.settingsRepository.settings
-                            .first()
-                            .localMusicFolders
-                            .shouldContainExactly("/Users/test/Music")
-
-                        harness.viewModel.onRemoveFolder("/Users/test/Music")
-                        advanceUntilIdle()
-                        harness.settingsRepository.settings
-                            .first { settings -> settings.localMusicFolders.isEmpty() }
-                            .localMusicFolders shouldBe emptyList()
-                        harness.settleUiState { state -> state.localMusicFolders.isEmpty() }
-
-                        harness.viewModel.uiState.value.localMusicFolders shouldBe emptyList()
-                    }
-                }
-            }
-
-            When("a scan is requested while one is already running") {
-                Then("scans again after the running scan instead of dropping the request") {
-                    runTest {
-                        val firstScanGate = CompletableDeferred<Unit>()
-                        var scanCount = 0
-                        val harness =
-                            createHarness(
-                                scanProvider = {
-                                    scanCount++
-                                    if (scanCount == 1) firstScanGate.await()
-                                    SampleTracks.right()
-                                },
+                        viewModel.onChipSelected(LibraryChip.DOWNLOADS)
+                        harness.settle(viewModel) { state -> state.items.size == 3 }
+                        viewModel.uiState.value.subChips shouldContainExactly
+                            listOf(
+                                LibrarySubChip.PLAYLISTS,
+                                LibrarySubChip.SONGS,
+                                LibrarySubChip.ALBUMS,
                             )
 
-                        harness.viewModel.onScanRequested()
-                        harness.settleUiState { state -> state.isScanning && scanCount == 1 }
-                        scanCount shouldBe 1
+                        viewModel.onSubChipSelected(LibrarySubChip.PLAYLISTS)
+                        harness.settle(viewModel) { state -> state.items.size == 1 }
+                        viewModel.uiState.value.keys() shouldContainExactly listOf("playlist:pop")
+                        viewModel.uiState.value.subChip shouldBe LibrarySubChip.PLAYLISTS
+                    }
+                }
 
-                        harness.viewModel.onScanRequested()
-                        firstScanGate.complete(Unit)
-                        harness.settleUiState { state -> !state.isScanning && scanCount == 2 }
+                Then("selecting the active sub chip again unselects only the sub chip") {
+                    runTest {
+                        val harness = createHarness()
+                        val viewModel =
+                            harness.newViewModel(
+                                FakeLibraryCollectionRepository(
+                                    downloads = listOf(PopPlaylist, DivenireAlbum),
+                                ),
+                            )
 
-                        scanCount shouldBe 2
-                        harness.viewModel.uiState.value.isScanning shouldBe false
+                        viewModel.onChipSelected(LibraryChip.DOWNLOADS)
+                        viewModel.onSubChipSelected(LibrarySubChip.ALBUMS)
+                        harness.settle(viewModel) { state ->
+                            state.subChip == LibrarySubChip.ALBUMS
+                        }
+
+                        viewModel.onSubChipSelected(LibrarySubChip.ALBUMS)
+                        harness.settle(viewModel) { state -> state.subChip == null }
+
+                        viewModel.uiState.value.chip shouldBe LibraryChip.DOWNLOADS
+                        viewModel.uiState.value.items.size shouldBe 2
+                    }
+                }
+
+                Then("clearing the chip resets both chip and sub chip") {
+                    runTest {
+                        val harness = createHarness()
+                        val viewModel =
+                            harness.newViewModel(
+                                FakeLibraryCollectionRepository(
+                                    saved = savedCollection(),
+                                    downloads = listOf(PopPlaylist),
+                                ),
+                            )
+
+                        viewModel.onChipSelected(LibraryChip.DOWNLOADS)
+                        viewModel.onSubChipSelected(LibrarySubChip.PLAYLISTS)
+                        harness.settle(viewModel) { state -> state.subChip != null }
+
+                        viewModel.onChipCleared()
+                        harness.settle(viewModel) { state ->
+                            state.chip == null && state.items.size == 5
+                        }
+
+                        viewModel.uiState.value.subChip shouldBe null
+                        viewModel.uiState.value.keys().size shouldBe 5
+                    }
+                }
+
+                Then("Device files lists songs and sub chips narrow to albums and artists") {
+                    runTest {
+                        val harness = createHarness()
+                        harness.syncLocal()
+                        val tracks = harness.libraryRepository.observeTracks().first()
+                        val device =
+                            tracks.map { track -> trackEntry(track, savedAt = 1L) } +
+                                DivenireAlbum +
+                                RichterArtist
+                        val viewModel =
+                            harness.newViewModel(
+                                FakeLibraryCollectionRepository(deviceFiles = device),
+                            )
+
+                        viewModel.onChipSelected(LibraryChip.DEVICE_FILES)
+                        harness.settle(viewModel) { state -> state.items.size == tracks.size }
+                        viewModel.uiState.value.subChips shouldContainExactly
+                            listOf(
+                                LibrarySubChip.PLAYLISTS,
+                                LibrarySubChip.ALBUMS,
+                                LibrarySubChip.ARTISTS,
+                            )
+
+                        viewModel.onSubChipSelected(LibrarySubChip.ARTISTS)
+                        harness.settle(viewModel) { state ->
+                            state.keys() == listOf("artist:richter")
+                        }
+
+                        viewModel.uiState.value.keys() shouldContainExactly listOf("artist:richter")
                     }
                 }
             }
         }
 
-        Given("a local source requiring storage permission") {
-            When("scanning") {
-                Then("sets isPermissionRequired and emits RequestAudioPermission") {
+        Given("sort options per view") {
+            When("choosing a view") {
+                Then("each view offers its own options and defaults to the first") {
                     runTest {
-                        var isAuthorized = false
-                        val harness =
-                            createHarness(
-                                scanProvider = {
-                                    if (isAuthorized) {
-                                        SampleTracks.right()
-                                    } else {
-                                        ExtensionError.Unauthorized(
-                                                "Audio storage permission required",
-                                            )
-                                            .left()
-                                    }
-                                },
+                        val harness = createHarness()
+                        val viewModel = harness.newViewModel(FakeLibraryCollectionRepository())
+
+                        harness.settle(viewModel) { state -> state.sortOptions.isNotEmpty() }
+                        viewModel.uiState.value.sortOptions shouldContainExactly
+                            listOf(
+                                CollectionSort.RECENT_ACTIVITY,
+                                CollectionSort.RECENTLY_SAVED,
+                                CollectionSort.RECENTLY_PLAYED,
+                                CollectionSort.TITLE_ASCENDING,
+                                CollectionSort.TITLE_DESCENDING,
                             )
-                        val collectedEffects = mutableListOf<LibraryEffect>()
-                        val collector = backgroundScope.launch {
-                            harness.viewModel.effects.collect { effect ->
-                                collectedEffects += effect
-                            }
+
+                        viewModel.onChipSelected(LibraryChip.PLAYLISTS)
+                        harness.settle(viewModel) { state -> state.chip == LibraryChip.PLAYLISTS }
+                        viewModel.uiState.value.sortOptions shouldContainExactly
+                            listOf(
+                                CollectionSort.RECENTLY_SAVED,
+                                CollectionSort.TITLE_ASCENDING,
+                                CollectionSort.TITLE_DESCENDING,
+                            )
+
+                        viewModel.onChipSelected(LibraryChip.DEVICE_FILES)
+                        harness.settle(viewModel) { state ->
+                            state.chip == LibraryChip.DEVICE_FILES
                         }
-                        advanceUntilIdle()
+                        viewModel.uiState.value.sortOptions shouldContainExactly
+                            listOf(
+                                CollectionSort.RECENTLY_ADDED,
+                                CollectionSort.TITLE_ASCENDING,
+                                CollectionSort.TITLE_DESCENDING,
+                            )
+                        viewModel.uiState.value.sort shouldBe CollectionSort.RECENTLY_ADDED
+                    }
+                }
 
-                        harness.viewModel.onScanRequested()
-                        harness.settleUiState { state ->
-                            state.isPermissionRequired && !state.isScanning
-                        }
-
-                        harness.viewModel.uiState.value.isPermissionRequired shouldBe true
-                        collectedEffects.shouldContainExactly(LibraryEffect.RequestAudioPermission)
-
-                        isAuthorized = true
-                        harness.viewModel.onAudioPermissionResult(isGranted = true)
-                        harness.settleUiState { state ->
-                            !state.isPermissionRequired &&
-                                !state.isScanning &&
-                                state.tracks.size == SampleTracks.size
-                        }
-
-                        harness.viewModel.uiState.value.isPermissionRequired shouldBe false
-                        harness.viewModel.uiState.value.tracks.shouldHaveSize(SampleTracks.size)
-                        collectedEffects.shouldContainExactly(
-                            LibraryEffect.RequestAudioPermission,
-                            LibraryEffect.ShowMessage(
-                                UiText.Plural(
-                                    res = I18nRes.plurals.library_message_synced_tracks,
-                                    quantity = SampleTracks.size,
-                                    SampleTracks.size,
-                                ),
-                            ),
+                Then("a stored sort that the view does not offer falls back to the default") {
+                    runTest {
+                        val harness = createHarness()
+                        harness.stateStore.setState(
+                            LibrarySortsKey,
+                            mapOf("DEFAULT" to CollectionSort.RECENTLY_ADDED.name),
                         )
-                        collector.cancel()
+                        val viewModel = harness.newViewModel(FakeLibraryCollectionRepository())
+
+                        harness.settle(viewModel) { state -> state.sortOptions.isNotEmpty() }
+
+                        viewModel.uiState.value.sort shouldBe CollectionSort.RECENT_ACTIVITY
                     }
                 }
             }
 
-            When("creating genre-grouped playlists and sorting songs") {
-                Then("playlist accordions group by genre and artist song counts reflect tracks") {
+            When("picking a sort") {
+                Then("it applies to the list and is remembered per view") {
                     runTest {
                         val harness = createHarness()
-                        harness.scanAndSettle(expectedTrackCount = SampleTracks.size)
+                        val viewModel =
+                            harness.newViewModel(FakeLibraryCollectionRepository(savedCollection()))
 
-                        harness.viewModel.uiState.value.artists
-                            .first { it.name == "Ludovico Einaudi" }
-                            .trackCount shouldBe 2
-
-                        val collectedEffects = mutableListOf<LibraryEffect>()
-                        val collector = backgroundScope.launch {
-                            harness.viewModel.effects.collect { effect ->
-                                collectedEffects += effect
-                            }
+                        viewModel.onSortSelected(CollectionSort.TITLE_ASCENDING)
+                        harness.settle(viewModel) { state ->
+                            state.sort == CollectionSort.TITLE_ASCENDING && state.items.isNotEmpty()
                         }
-                        advanceUntilIdle()
+                        viewModel.uiState.value.keys() shouldContainExactly
+                            listOf(
+                                "liked",
+                                "playlist:chill",
+                                "album:divenire",
+                                "artist:richter",
+                                "playlist:pop",
+                            )
 
-                        harness.viewModel.onCatalogAction(
-                            LibraryCatalogAction.CreatePlaylist(
-                                name = "Late Bus Home",
-                                primaryGenre = "Pop",
-                                subgenre = "Dream Pop",
-                            ),
-                        )
-                        harness.settleUiState { state ->
-                            state.totalPlaylistCount == 1 && collectedEffects.size == 2
+                        viewModel.onChipSelected(LibraryChip.ALBUMS)
+                        harness.settle(viewModel) { state -> state.chip == LibraryChip.ALBUMS }
+                        viewModel.uiState.value.sort shouldBe CollectionSort.RECENTLY_SAVED
+
+                        viewModel.onChipCleared()
+                        harness.settle(viewModel) { state -> state.chip == null }
+                        viewModel.uiState.value.sort shouldBe CollectionSort.TITLE_ASCENDING
+                        harness.stateStore.getState(LibrarySortsKey).value shouldBe
+                            mapOf("DEFAULT" to CollectionSort.TITLE_ASCENDING.name)
+                    }
+                }
+
+                Then("a sort the view does not offer is ignored") {
+                    runTest {
+                        val harness = createHarness()
+                        val viewModel = harness.newViewModel(FakeLibraryCollectionRepository())
+
+                        viewModel.onChipSelected(LibraryChip.PLAYLISTS)
+                        viewModel.onSortSelected(CollectionSort.RECENTLY_ADDED)
+                        harness.settle(viewModel) { state -> state.chip == LibraryChip.PLAYLISTS }
+
+                        viewModel.uiState.value.sort shouldBe CollectionSort.RECENTLY_SAVED
+                    }
+                }
+            }
+
+            When("switching between grid and list") {
+                Then("the layout is shared across every view") {
+                    runTest {
+                        val harness = createHarness()
+                        val viewModel = harness.newViewModel(FakeLibraryCollectionRepository())
+
+                        viewModel.onLayoutSelected(LibraryLayout.GRID)
+                        viewModel.onChipSelected(LibraryChip.ARTISTS)
+                        harness.settle(viewModel) { state ->
+                            state.layout == LibraryLayout.GRID && state.chip == LibraryChip.ARTISTS
                         }
-                        collectedEffects.shouldContainExactly(
-                            LibraryEffect.ShowMessage(
-                                UiText.Plural(
-                                    res = I18nRes.plurals.library_message_synced_tracks,
-                                    quantity = SampleTracks.size,
-                                    SampleTracks.size,
+
+                        viewModel.uiState.value.layout shouldBe LibraryLayout.GRID
+                        harness.stateStore.getState(LibraryLayoutKey).value shouldBe
+                            LibraryLayout.GRID.name
+                    }
+                }
+            }
+        }
+
+        Given("a search query") {
+            When("typing it") {
+                Then("only saved entries are filtered by title and by artist name") {
+                    runTest {
+                        val harness = createHarness()
+                        val viewModel =
+                            harness.newViewModel(FakeLibraryCollectionRepository(savedCollection()))
+
+                        viewModel.onSearchQueryChanged("pop")
+                        harness.settle(viewModel) { state ->
+                            state.keys() == listOf("playlist:pop")
+                        }
+                        viewModel.uiState.value.keys() shouldContainExactly listOf("playlist:pop")
+
+                        viewModel.onSearchQueryChanged("EINAUDI")
+                        harness.settle(viewModel) { state ->
+                            state.keys() == listOf("album:divenire")
+                        }
+                        viewModel.uiState.value.keys() shouldContainExactly listOf("album:divenire")
+
+                        viewModel.onSearchQueryChanged("nothing like this")
+                        harness.settle(viewModel) { state -> state.items.isEmpty() }
+                        viewModel.uiState.value.emptyState shouldBe LibraryEmptyState.NO_MATCHES
+                    }
+                }
+            }
+        }
+
+        Given("the floating button") {
+            When("moving between views") {
+                Then("it is New, Shuffle all or hidden depending on the view") {
+                    runTest {
+                        val harness = createHarness()
+                        val viewModel = harness.newViewModel(FakeLibraryCollectionRepository())
+
+                        harness.settle(viewModel) { state -> state.sortOptions.isNotEmpty() }
+                        viewModel.uiState.value.fab shouldBe LibraryFabKind.NEW
+
+                        viewModel.onChipSelected(LibraryChip.PLAYLISTS)
+                        harness.settle(viewModel) { state -> state.chip == LibraryChip.PLAYLISTS }
+                        viewModel.uiState.value.fab shouldBe LibraryFabKind.NEW
+
+                        viewModel.onChipSelected(LibraryChip.SONGS)
+                        harness.settle(viewModel) { state -> state.chip == LibraryChip.SONGS }
+                        viewModel.uiState.value.fab shouldBe LibraryFabKind.SHUFFLE_ALL
+
+                        viewModel.onChipSelected(LibraryChip.ALBUMS)
+                        harness.settle(viewModel) { state -> state.chip == LibraryChip.ALBUMS }
+                        viewModel.uiState.value.fab shouldBe LibraryFabKind.NONE
+
+                        viewModel.onChipSelected(LibraryChip.DEVICE_FILES)
+                        harness.settle(viewModel) { state ->
+                            state.chip == LibraryChip.DEVICE_FILES
+                        }
+                        viewModel.uiState.value.fab shouldBe LibraryFabKind.SHUFFLE_ALL
+
+                        viewModel.onSubChipSelected(LibrarySubChip.ALBUMS)
+                        harness.settle(viewModel) { state ->
+                            state.subChip == LibrarySubChip.ALBUMS
+                        }
+                        viewModel.uiState.value.fab shouldBe LibraryFabKind.NONE
+
+                        viewModel.onChipSelected(LibraryChip.DOWNLOADS)
+                        harness.settle(viewModel) { state -> state.chip == LibraryChip.DOWNLOADS }
+                        viewModel.uiState.value.fab shouldBe LibraryFabKind.NONE
+                    }
+                }
+            }
+        }
+
+        Given("views without content") {
+            When("opening Podcasts") {
+                Then("it shows the coming soon state and no sort row") {
+                    runTest {
+                        val harness = createHarness()
+                        val viewModel =
+                            harness.newViewModel(FakeLibraryCollectionRepository(savedCollection()))
+
+                        viewModel.onChipSelected(LibraryChip.PODCASTS)
+                        harness.settle(viewModel) { state ->
+                            state.emptyState == LibraryEmptyState.PODCASTS
+                        }
+
+                        viewModel.uiState.value.items.size shouldBe 0
+                        viewModel.uiState.value.hasSortRow shouldBe false
+                    }
+                }
+            }
+
+            When("opening Device files playlists") {
+                Then("it explains that no playlists exist on the device") {
+                    runTest {
+                        val harness = createHarness()
+                        val viewModel =
+                            harness.newViewModel(
+                                FakeLibraryCollectionRepository(
+                                    deviceFiles = listOf(DivenireAlbum),
                                 ),
-                            ),
-                            LibraryEffect.ShowMessage(
-                                UiText.Resource(
-                                    I18nRes.string.library_message_playlist_created,
-                                    "Late Bus Home",
-                                ),
-                            ),
-                        )
-                        collector.cancel()
+                            )
 
-                        val popGroup = harness.viewModel.uiState.value.playlistGroups.single()
-                        popGroup.genreName shouldBe "POP"
-                        popGroup.subgenres.single().label shouldBe "DREAM POP"
-                        ("POP" in harness.viewModel.uiState.value.expandedGenreKeys) shouldBe true
-
-                        harness.viewModel.onCatalogAction(
-                            LibraryCatalogAction.ToggleGenreExpanded("POP"),
-                        )
-                        harness.settleUiState { state -> "POP" !in state.expandedGenreKeys }
-                        ("POP" in harness.viewModel.uiState.value.expandedGenreKeys) shouldBe false
-
-                        harness.viewModel.onCatalogAction(
-                            LibraryCatalogAction.UpdateFilterConfig { config ->
-                                config.copy(songSortOrder = SongSortOrder.TITLE)
-                            },
-                        )
-                        harness.settleUiState { state ->
-                            state.songSortOrder == SongSortOrder.TITLE
+                        viewModel.onChipSelected(LibraryChip.DEVICE_FILES)
+                        viewModel.onSubChipSelected(LibrarySubChip.PLAYLISTS)
+                        harness.settle(viewModel) { state ->
+                            state.emptyState == LibraryEmptyState.NO_DEVICE_PLAYLISTS
                         }
-                        harness.viewModel.uiState.value.tracks.first().title shouldBe "Divenire"
 
-                        harness.viewModel.onCatalogAction(
-                            LibraryCatalogAction.ResetFiltersForTab(LibraryTab.TRACKS),
-                        )
-                        harness.settleUiState { state ->
-                            state.songSortOrder == SongSortOrder.ADDED
+                        viewModel.uiState.value.emptyState shouldBe
+                            LibraryEmptyState.NO_DEVICE_PLAYLISTS
+                    }
+                }
+            }
+
+            When("nothing is saved, downloaded or on the device") {
+                Then("each view shows its own empty state") {
+                    runTest {
+                        val harness = createHarness()
+                        val viewModel = harness.newViewModel(FakeLibraryCollectionRepository())
+
+                        harness.settle(viewModel) { state ->
+                            state.emptyState == LibraryEmptyState.NOTHING_SAVED
                         }
-                        harness.viewModel.uiState.value.tracks.shouldHaveSize(SampleTracks.size)
+                        viewModel.uiState.value.emptyState shouldBe LibraryEmptyState.NOTHING_SAVED
+
+                        viewModel.onChipSelected(LibraryChip.DOWNLOADS)
+                        harness.settle(viewModel) { state ->
+                            state.emptyState == LibraryEmptyState.NO_DOWNLOADS
+                        }
+                        viewModel.uiState.value.emptyState shouldBe LibraryEmptyState.NO_DOWNLOADS
+
+                        viewModel.onChipSelected(LibraryChip.DEVICE_FILES)
+                        harness.settle(viewModel) { state ->
+                            state.emptyState == LibraryEmptyState.NO_DEVICE_FILES
+                        }
+                        viewModel.uiState.value.emptyState shouldBe
+                            LibraryEmptyState.NO_DEVICE_FILES
                     }
                 }
             }
         }
     })
-
-private const val MAX_SETTLE_ITERATIONS = 50
-internal val TestLocalSourceId = SourceId("builtin.local")
-internal val TestServerSourceId = SourceId("builtin.opensubsonic.test")
-internal const val TestServerDisplayName = "Home Navidrome"
-
-private val ServerTracks =
-    listOf(
-        SourceTrack(
-            providerTrackId = "server-1",
-            title = "Nuvole Bianche",
-            artistName = "Ludovico Einaudi",
-            albumTitle = "Una Mattina",
-            trackNumber = 12,
-            discNumber = 1,
-            durationMs = 357_000L,
-            uri = "https://example.test/stream/server-1",
-            mimeType = "audio/flac",
-        ),
-        SourceTrack(
-            providerTrackId = "server-2",
-            title = "Salt Road",
-            artistName = "Other Band",
-            albumTitle = "Salt Flats",
-            trackNumber = 1,
-            discNumber = 1,
-            durationMs = 250_000L,
-            uri = "https://example.test/stream/server-2",
-            mimeType = "audio/flac",
-        ),
-    )
-
-internal val SampleTracks =
-    listOf(
-        SourceTrack(
-            providerTrackId = "track-1",
-            title = "Nuvole Bianche",
-            artistName = "Ludovico Einaudi",
-            albumTitle = "Una Mattina",
-            trackNumber = 12,
-            discNumber = 1,
-            durationMs = 357_000L,
-            releaseYear = 2004,
-            artworkUri = "file:///art/una.jpg",
-            genres = listOf("Classical", "Piano"),
-            uri = "file:///music/nuvole.flac",
-            mimeType = "audio/flac",
-        ),
-        SourceTrack(
-            providerTrackId = "track-2",
-            title = "Divenire",
-            artistName = "Ludovico Einaudi",
-            albumTitle = "Divenire",
-            trackNumber = 2,
-            discNumber = 1,
-            durationMs = 402_000L,
-            releaseYear = 2006,
-            artworkUri = "file:///art/divenire.jpg",
-            genres = listOf("Classical"),
-            uri = "file:///music/divenire.flac",
-            mimeType = "audio/flac",
-        ),
-        SourceTrack(
-            providerTrackId = "track-3",
-            title = "On the Nature of Daylight",
-            artistName = "Max Richter",
-            albumTitle = "The Blue Notebooks",
-            trackNumber = 2,
-            discNumber = 1,
-            durationMs = 371_000L,
-            releaseYear = 2004,
-            artworkUri = "file:///art/blue.jpg",
-            genres = listOf("Neo-Classical"),
-            uri = "file:///music/daylight.flac",
-            mimeType = "audio/flac",
-        ),
-    )
-
-@OptIn(ExperimentalCoroutinesApi::class)
-internal data class LibraryTestHarness(
-    private val testScope: TestScope,
-    val stateStore: StateStore,
-    val libraryRepository: LibraryRepository,
-    val playbackController: PlaybackController,
-    val settingsRepository: TimbreSettingsRepository,
-    val engine: FakeLibraryAudioEngine,
-    val viewModel: LibraryViewModel,
-    val database: TimbreDatabase,
-    val dispatchers: AppDispatchers,
-    val viewModelScope: CoroutineScope,
-) {
-    fun newViewModel(): LibraryViewModel =
-        LibraryViewModel(
-            stateStore = stateStore,
-            libraryRepository = libraryRepository,
-            playbackController = playbackController,
-            settingsRepository = settingsRepository,
-            dispatchers = dispatchers,
-            localSourceId = TestLocalSourceId,
-            scope = viewModelScope,
-        )
-
-    suspend fun syncBothSources() {
-        libraryRepository.syncSource(TestLocalSourceId)
-        libraryRepository.syncSource(TestServerSourceId)
-        addServerAccount()
-        settleUiState { state -> state.sourceScopeOptions.size == 3 }
-    }
-
-    private fun addServerAccount() {
-        database.timbreDatabaseQueries.upsertServerAccount(
-            id = "account-test",
-            source_id = TestServerSourceId.value,
-            display_name = TestServerDisplayName,
-            base_url = "https://example.test",
-            username = "user",
-            credential_id = "credential",
-            is_enabled = 1L,
-            created_at = 1L,
-            server_type = "OPENSUBSONIC",
-            use_legacy_auth = 0L,
-            last_synced_at = null,
-            last_sync_error = null,
-            track_count = 0L,
-        )
-    }
-
-    suspend fun settleUiState(viewModel: LibraryViewModel, predicate: (LibraryUiState) -> Boolean) {
-        repeat(MAX_SETTLE_ITERATIONS) {
-            Snapshot.sendApplyNotifications()
-            testScope.advanceUntilIdle()
-            if (predicate(viewModel.uiState.value)) {
-                return
-            }
-            yield()
-        }
-        Snapshot.sendApplyNotifications()
-        testScope.advanceUntilIdle()
-    }
-
-    suspend fun scanAndSettle(expectedTrackCount: Int) {
-        viewModel.onScanRequested()
-        settleUiState { state -> !state.isScanning && state.tracks.size == expectedTrackCount }
-    }
-
-    suspend fun settleUiState(predicate: (LibraryUiState) -> Boolean) =
-        settleUiState(viewModel, predicate)
-}
-
-private fun TestScope.createTestDispatchers(): AppDispatchers {
-    val dispatcher = StandardTestDispatcher(testScheduler)
-    return object : AppDispatchers {
-        override val main: CoroutineDispatcher = dispatcher
-        override val io: CoroutineDispatcher = dispatcher
-        override val default: CoroutineDispatcher = dispatcher
-    }
-}
-
-private class InMemorySettingsDataStore : DataStore<TimbreSettings> {
-    private val state = MutableStateFlow(TimbreSettings())
-
-    override val data: Flow<TimbreSettings> = state
-
-    override suspend fun updateData(
-        transform: suspend (t: TimbreSettings) -> TimbreSettings,
-    ): TimbreSettings = transform(state.value).also { updated -> state.value = updated }
-}
-
-private fun TestScope.createSourceRegistry(
-    scanProvider: suspend () -> Either<ExtensionError, List<SourceTrack>>,
-): SourceRegistry =
-    SourceRegistry(
-        builtInSources =
-            setOf(
-                fakeLocalCatalogSource(scanBlock = scanProvider),
-                fakeLocalCatalogSource(
-                    sourceId = TestServerSourceId,
-                    scanBlock = { ServerTracks.right() },
-                ),
-            ),
-        externalExtensionLoader = NoOpExternalExtensionLoader,
-        scope = backgroundScope,
-    )
-
-internal fun TestScope.createHarness(
-    scanProvider: suspend () -> Either<ExtensionError, List<SourceTrack>> = {
-        SampleTracks.right()
-    },
-): LibraryTestHarness {
-    val dispatchers = createTestDispatchers()
-    val settingsRepository = TimbreSettingsRepository(InMemorySettingsDataStore())
-    val database = createTimbreDatabase(JvmDatabaseDriverFactory.inMemory())
-    val sourceRegistry = createSourceRegistry(scanProvider)
-    val libraryRepository =
-        DefaultLibraryRepository(database, sourceRegistry, dispatchers, clockEpochMs = { 1_000L })
-    val engine = FakeLibraryAudioEngine()
-    val playbackController =
-        DefaultPlaybackController(
-            engine = engine,
-            sourceRegistry = sourceRegistry,
-            settingsRepository = settingsRepository,
-            stores =
-                PlaybackStores(
-                    trackLookup = libraryRepository,
-                    queueRepository = DefaultQueueRepository(database, dispatchers),
-                    playHistoryStore = DefaultPlayHistoryRepository(database, dispatchers),
-                ),
-            dispatchers = dispatchers,
-            scope = backgroundScope,
-            clockEpochMs = { 1_000L },
-        )
-    val stateStore = createInMemoryTimbreStateStore()
-    val viewModel =
-        LibraryViewModel(
-            stateStore = stateStore,
-            libraryRepository = libraryRepository,
-            playbackController = playbackController,
-            settingsRepository = settingsRepository,
-            dispatchers = dispatchers,
-            localSourceId = TestLocalSourceId,
-            scope = backgroundScope,
-        )
-    return LibraryTestHarness(
-        testScope = this,
-        stateStore = stateStore,
-        libraryRepository = libraryRepository,
-        playbackController = playbackController,
-        settingsRepository = settingsRepository,
-        engine = engine,
-        viewModel = viewModel,
-        database = database,
-        dispatchers = dispatchers,
-        viewModelScope = backgroundScope,
-    )
-}
-
-private fun fakeLocalCatalogSource(
-    sourceId: SourceId = TestLocalSourceId,
-    scanBlock: suspend () -> Either<ExtensionError, List<SourceTrack>>,
-): CatalogMusicSource =
-    object : CatalogMusicSource {
-        override val manifest: ExtensionManifest =
-            ExtensionManifest(
-                id = sourceId.value,
-                name = "Local Library",
-                version = "1.0.0",
-                author = "Timbre",
-                capabilities =
-                    setOf(
-                        ExtensionCapability.BROWSE_LIBRARY,
-                        ExtensionCapability.SEARCH,
-                        ExtensionCapability.STREAM_AUDIO,
-                    ),
-                isBuiltIn = true,
-            )
-
-        override suspend fun scanCatalog(): Either<ExtensionError, CatalogScan> =
-            scanBlock().map { tracks -> CatalogScan(tracks) }
-
-        override suspend fun search(
-            query: String,
-            limit: Int,
-        ): Either<ExtensionError, List<SourceTrack>> = emptyList<SourceTrack>().right()
-
-        override suspend fun resolveStreams(
-            providerTrackId: String,
-            requestedQuality: SourceAudioQuality,
-        ): Either<ExtensionError, List<StreamCandidate>> =
-            listOf(
-                    StreamCandidate(
-                        url = "file:///music/$providerTrackId.flac",
-                        codec = "FLAC",
-                        mimeType = "audio/flac",
-                        sampleRateHz = 44_100,
-                        bitrateKbps = 900,
-                        bitDepth = 16,
-                        fileSizeBytes = 25_000_000L,
-                        quality = SourceAudioQuality.LOSSLESS,
-                    ),
-                )
-                .right()
-    }
-
-internal class FakeLibraryAudioEngine : PlatformAudioEngine {
-    private val eventFlow = MutableSharedFlow<AudioEngineEvent>(extraBufferCapacity = 32)
-    override val events: Flow<AudioEngineEvent> = eventFlow.asSharedFlow()
-
-    override val capabilities: AudioDeviceCapabilities =
-        AudioDeviceCapabilities(
-            nativeCodecs = setOf("audio/flac", "audio/mpeg"),
-            maxNativeSampleRateHz = 96_000,
-            isBuiltinFfmpegAvailable = false,
-        )
-
-    val loadedStreams: MutableList<ResolvedAudioStream> = mutableListOf()
-
-    override suspend fun loadAndPlay(stream: ResolvedAudioStream): Either<AppError.Playback, Unit> {
-        loadedStreams += stream
-        eventFlow.tryEmit(AudioEngineEvent.Playing)
-        return Unit.right()
-    }
-
-    override fun play() {
-        eventFlow.tryEmit(AudioEngineEvent.Playing)
-    }
-
-    override fun pause() {
-        eventFlow.tryEmit(AudioEngineEvent.Paused)
-    }
-
-    override fun seekTo(positionMs: Long) = Unit
-
-    override fun stop() = Unit
-
-    override fun release() = Unit
-}

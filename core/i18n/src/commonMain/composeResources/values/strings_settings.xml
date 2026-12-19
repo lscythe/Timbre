@@ -79,7 +79,6 @@
     <string name="settings_about_version_license">VERSION 1.0 · GNU GPLv3</string>
 
     <string name="settings_message_coming_soon">Coming in a later update</string>
-    <string name="settings_message_scan_local_from_library">Scan local files from the Library tab</string>
     <string name="settings_message_server_saved">Saved %1$s</string>
     <string name="settings_message_server_removed">Removed %1$s</string>
     <string name="settings_message_server_removed_generic">Removed server</string>
@@ -134,7 +133,11 @@
 
     <string name="settings_sources_local_files_name">Local files</string>
     <string name="settings_sources_local_files_kind">ON THIS PHONE</string>
-    <string name="settings_source_status_scan_from_library">SCAN FROM LIBRARY</string>
+    <string name="settings_source_status_local_not_scanned">NOT SCANNED</string>
+    <plurals name="settings_source_status_local_scanned">
+        <item quantity="one">%1$d TRACK · %2$s</item>
+        <item quantity="other">%1$d TRACKS · %2$s</item>
+    </plurals>
     <string name="settings_source_status_syncing">SYNCING…</string>
     <string name="settings_source_status_paused">PAUSED</string>
     <string name="settings_source_status_sync_failed">SYNC FAILED</string>
@@ -280,6 +283,23 @@
     <string name="settings_server_detail_service_subtitle">OpenSubsonic is built in, so it needs no config.</string>
 
     <string name="settings_remove_server_dialog_title">REMOVE %1$s?</string>
+    <string name="settings_local_files_action_scan">SCAN NOW</string>
+    <string name="settings_local_files_action_scanning">SCANNING</string>
+    <string name="settings_local_files_not_scanned">Not scanned yet</string>
+    <plurals name="settings_local_files_last_scan">
+        <item quantity="one">Last scan: %1$d track, %2$s</item>
+        <item quantity="other">Last scan: %1$d tracks, %2$s</item>
+    </plurals>
+    <string name="settings_local_files_scan_failed">Last scan failed: %1$s</string>
+    <string name="settings_local_files_permission_title">Audio access needed</string>
+    <string name="settings_local_files_permission_body">Allow Timbre to read audio files on this device so it can add them to your library.</string>
+    <string name="settings_local_files_permission_action">GRANT ACCESS</string>
+    <string name="settings_local_files_folders_section">FOLDERS</string>
+    <string name="settings_local_files_folders_empty">No folders added. Timbre scans the default music location.</string>
+    <string name="settings_local_files_action_add_folder">ADD FOLDER</string>
+    <string name="settings_local_files_cd_remove_folder">Remove folder %1$s</string>
+    <string name="settings_local_files_dialog_select_folder">Select Music Folder</string>
+    <string name="settings_local_files_scan_section">SCAN</string>
     <plurals name="settings_remove_server_dialog_body">
         <item quantity="one">%1$d song from this server leaves Timbre, with its likes, queue entries and history.</item>
         <item quantity="other">%1$d songs from this server leave Timbre, with their likes, queue entries and history.</item>

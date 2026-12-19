@@ -33,13 +33,16 @@ import dev.lscythe.app.timbre.core.source.ExternalExtensionLoader
 import dev.lscythe.app.timbre.core.source.SourceRegistry
 import dev.lscythe.app.timbre.data.server.ServerSourceCoordinator
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
+import dev.lscythe.app.timbre.domain.library.LocalScanController
 import dev.lscythe.app.timbre.domain.playback.PlaybackController
 import dev.lscythe.app.timbre.domain.server.RemoteSyncScheduler
 import dev.lscythe.app.timbre.domain.server.ServerAccountRepository
 import dev.lscythe.app.timbre.domain.server.SyncAllEnabledServersUseCase
 import dev.lscythe.app.timbre.domain.server.SyncServerAccountUseCase
 import dev.lscythe.app.timbre.extension.api.MusicSource
+import dev.lscythe.app.timbre.source.local.LocalAudioChangeSource
 import dev.lscythe.app.timbre.source.local.LocalAudioScanner
+import dev.lscythe.app.timbre.source.local.NoLocalAudioChanges
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Multibinds
@@ -48,6 +51,7 @@ import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metro.createGraphFactory
 import dev.zacsweers.metrox.viewmodel.ViewModelGraph
 import io.ktor.client.HttpClient
+import kotlinx.coroutines.flow.Flow
 import okio.FileSystem
 import okio.Path
 
@@ -60,6 +64,9 @@ data class PlatformDependencies(
     val settingsPath: () -> Path,
     val stateStorePath: () -> Path,
     val localAudioScanner: LocalAudioScanner,
+    val localAudioChangeSourceFactory: (folders: Flow<List<String>>) -> LocalAudioChangeSource = {
+        NoLocalAudioChanges
+    },
     val audioEngine: PlatformAudioEngine,
     val remoteSyncScheduler: RemoteSyncScheduler? = null,
     val crashReporter: CrashReporter = NoOpCrashReporter,
@@ -74,6 +81,7 @@ data class PlatformDependencies(
         [
             CoreBindings::class,
             DataBindings::class,
+            LocalScanBindings::class,
             ServerDataBindings::class,
             FeatureBindings::class,
         ],
@@ -88,6 +96,8 @@ interface TimbreAppGraph : ViewModelGraph {
     val entryProviderInstallers: Set<EntryProviderInstaller>
     val httpClient: HttpClient
     val libraryRepository: LibraryRepository
+    val localAudioChangeSource: LocalAudioChangeSource
+    val localScanController: LocalScanController
     val playbackController: PlaybackController
     val remoteSyncScheduler: RemoteSyncScheduler
     val serverAccountRepository: ServerAccountRepository

@@ -30,7 +30,8 @@ CREATE TABLE track (
     added_at INTEGER NOT NULL,
     recording_mbid TEXT,
     isrc TEXT,
-    match_key TEXT
+    match_key TEXT,
+    favorited_at INTEGER
 );
 
 CREATE INDEX idx_track_recording_mbid ON track(recording_mbid);
@@ -227,6 +228,7 @@ upsertTrack {
         release_year = :release_year,
         artwork_uri = :artwork_uri,
         is_favorite = :is_favorite,
+        favorited_at = CASE WHEN :is_favorite = 0 THEN NULL ELSE COALESCE(favorited_at, :added_at) END,
         added_at = :added_at
     WHERE id = :id;
 }
@@ -365,6 +367,11 @@ SELECT :winner_id, genre_id FROM track_genre WHERE track_id = :loser_id;
 absorbTrackFields:
 UPDATE track
 SET is_favorite = MAX(is_favorite, (SELECT is_favorite FROM track WHERE id = :loser_id)),
+    favorited_at = COALESCE(
+        MIN(favorited_at, (SELECT favorited_at FROM track WHERE id = :loser_id)),
+        favorited_at,
+        (SELECT favorited_at FROM track WHERE id = :loser_id)
+    ),
     album_id = COALESCE(album_id, (SELECT album_id FROM track WHERE id = :loser_id)),
     track_number = COALESCE(track_number, (SELECT track_number FROM track WHERE id = :loser_id)),
     disc_number = COALESCE(disc_number, (SELECT disc_number FROM track WHERE id = :loser_id)),
@@ -401,12 +408,12 @@ copyTrackRow:
 INSERT INTO track(
     id, title, album_id, artist_display_name, track_number, disc_number,
     duration_ms, release_year, artwork_uri, is_favorite, added_at,
-    recording_mbid, isrc, match_key
+    recording_mbid, isrc, match_key, favorited_at
 )
 SELECT
     :new_id, title, album_id, artist_display_name, track_number, disc_number,
     duration_ms, release_year, artwork_uri, is_favorite, added_at,
-    recording_mbid, isrc, match_key
+    recording_mbid, isrc, match_key, favorited_at
 FROM track WHERE id = :source_track_id;
 
 copyTrackArtists:
@@ -471,7 +478,22 @@ WHERE ta.artist_id = ?
 ORDER BY t.title ASC;
 
 updateTrackFavorite:
-UPDATE track SET is_favorite = ? WHERE id = ?;
+UPDATE track SET is_favorite = :is_favorite, favorited_at = :favorited_at WHERE id = :id;
+
+selectLastPlayedByTrack:
+SELECT track_id, MAX(started_at) AS last_played_at FROM play_event GROUP BY track_id;
+
+selectSavedItemTimes:
+SELECT item_id, saved_at FROM saved_item WHERE kind = :kind;
+
+selectCompletedDownloadTimes:
+SELECT track_id, MAX(updated_at) AS completed_at
+FROM download_item
+WHERE status = 'COMPLETED'
+GROUP BY track_id;
+
+selectFavoritedAtTimes:
+SELECT id, favorited_at FROM track WHERE favorited_at IS NOT NULL;
 
 deleteTrackById:
 DELETE FROM track WHERE id = ?;

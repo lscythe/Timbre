@@ -53,7 +53,8 @@ class LibraryScrollBenchmark {
                     BenchmarkLibraryHelper.grantAudioPermissions(device, targetPackage)
                     pressHome()
                     startActivityAndWait()
-                    BenchmarkLibraryHelper.openLibraryAndEnsureScanned(device)
+                    BenchmarkLibraryHelper.ensureLocalScan(device)
+                    BenchmarkLibraryHelper.openDeviceFiles(device)
                 }
             },
         ) {

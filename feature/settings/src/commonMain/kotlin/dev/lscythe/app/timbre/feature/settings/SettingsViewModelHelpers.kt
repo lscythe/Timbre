@@ -18,6 +18,7 @@
 package dev.lscythe.app.timbre.feature.settings
 
 import dev.lscythe.app.timbre.core.common.BuildCapabilities
+import dev.lscythe.app.timbre.core.common.LocalTimeProvider
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.settings_connection_connected
@@ -93,11 +94,18 @@ class SettingsServerDependencies(
     val useCases: SettingsServerUseCases,
 )
 
+@Inject
+class SettingsEnvironment(
+    val buildCapabilities: BuildCapabilities,
+    val localTimeProvider: LocalTimeProvider,
+)
+
 internal data class SettingsUiSnapshot(
     val accounts: List<ServerAccount>,
     val syncingAccountIds: Set<ServerAccountId>,
     val settings: TimbreSettings,
     val buildCapabilities: BuildCapabilities,
+    val localTimeProvider: LocalTimeProvider,
     val editorState: ServerEditorUiState?,
     val pendingRemovalAccountId: ServerAccountId?,
     val upcomingSources: UpcomingSourcesUiState = UpcomingSourcesUiState(),
@@ -144,6 +152,7 @@ internal fun buildSettingsUiState(snapshot: SettingsUiSnapshot): SettingsUiState
         upcomingSources = snapshot.upcomingSources,
         savedServerTests = snapshot.savedServerTests.toImmutableMap(),
         possibleDuplicateCount = snapshot.possibleDuplicateCount,
+        lastLocalScan = snapshot.settings.lastLocalScan?.toUi(snapshot.localTimeProvider),
     )
 }
 
