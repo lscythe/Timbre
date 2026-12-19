@@ -63,6 +63,7 @@ import dev.lscythe.app.timbre.core.i18n.common_track_option_add_to_queue
 import dev.lscythe.app.timbre.core.i18n.common_track_option_download
 import dev.lscythe.app.timbre.core.i18n.common_track_option_go_to_album
 import dev.lscythe.app.timbre.core.i18n.common_track_option_go_to_artist
+import dev.lscythe.app.timbre.core.i18n.common_track_option_merge
 import dev.lscythe.app.timbre.core.i18n.common_track_option_pin_to_speed_dial
 import dev.lscythe.app.timbre.core.i18n.common_track_option_pinned_to_speed_dial
 import dev.lscythe.app.timbre.core.i18n.common_track_option_play_next
@@ -72,6 +73,7 @@ import dev.lscythe.app.timbre.core.i18n.common_track_option_remove_from_playlist
 import dev.lscythe.app.timbre.core.i18n.common_track_option_save_to_library
 import dev.lscythe.app.timbre.core.i18n.common_track_option_saved_to_library
 import dev.lscythe.app.timbre.core.i18n.common_track_option_share
+import dev.lscythe.app.timbre.core.i18n.common_track_option_split
 import dev.lscythe.app.timbre.core.i18n.common_track_option_start_mix
 import dev.lscythe.app.timbre.core.resources.icons.AddToQueue
 import dev.lscythe.app.timbre.core.resources.icons.Album
@@ -82,18 +84,19 @@ import dev.lscythe.app.timbre.core.resources.icons.Download
 import dev.lscythe.app.timbre.core.resources.icons.FolderPlus
 import dev.lscythe.app.timbre.core.resources.icons.Heart
 import dev.lscythe.app.timbre.core.resources.icons.HeartFilled
+import dev.lscythe.app.timbre.core.resources.icons.Link
 import dev.lscythe.app.timbre.core.resources.icons.MoreVertical
 import dev.lscythe.app.timbre.core.resources.icons.PlayNext
 import dev.lscythe.app.timbre.core.resources.icons.Radio
 import dev.lscythe.app.timbre.core.resources.icons.Share
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import dev.lscythe.app.timbre.core.resources.icons.Trash
+import dev.lscythe.app.timbre.core.resources.icons.Undo
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val TRACK_OPTIONS_ARTWORK_DECODE_PX = 160
-private const val LOCAL_SOURCE_ID_VALUE = "builtin.local"
 private val SheetTopCorner = 28.dp
 private val HeaderArtSize = 52.dp
 private val HeaderArtCorner = 12.dp
@@ -114,6 +117,8 @@ enum class TrackOptionAction {
     GO_TO_ARTIST,
     PIN_TO_SPEED_DIAL,
     REMOVE_FROM_PLAYLIST,
+    MERGE_WITH_ANOTHER,
+    SPLIT_BY_SOURCE,
 }
 
 @Immutable
@@ -122,6 +127,8 @@ data class TrackOptionsConfig(
     val isGoToArtistVisible: Boolean = true,
     val isRemoveFromPlaylistVisible: Boolean = false,
     val isPinnedToSpeedDial: Boolean = false,
+    val isMergeVisible: Boolean = false,
+    val isSplitVisible: Boolean = false,
 )
 
 @Immutable
@@ -487,6 +494,7 @@ private fun buildNavigationAndExtraRows(
             isAccent = config.isPinnedToSpeedDial,
         ),
     )
+    addAll(buildMergeRows(config))
     if (config.isRemoveFromPlaylistVisible) {
         add(
             TrackOptionRowModel(
@@ -494,6 +502,27 @@ private fun buildNavigationAndExtraRows(
                 labelRes = I18nRes.string.common_track_option_remove_from_playlist,
                 icon = TimbreIcons.Trash,
                 isDestructive = true,
+            ),
+        )
+    }
+}
+
+private fun buildMergeRows(config: TrackOptionsConfig): List<TrackOptionRowModel> = buildList {
+    if (config.isMergeVisible) {
+        add(
+            TrackOptionRowModel(
+                action = TrackOptionAction.MERGE_WITH_ANOTHER,
+                labelRes = I18nRes.string.common_track_option_merge,
+                icon = TimbreIcons.Link,
+            ),
+        )
+    }
+    if (config.isSplitVisible) {
+        add(
+            TrackOptionRowModel(
+                action = TrackOptionAction.SPLIT_BY_SOURCE,
+                labelRes = I18nRes.string.common_track_option_split,
+                icon = TimbreIcons.Undo,
             ),
         )
     }

@@ -1,0 +1,5 @@
+CREATE TABLE track_distinct_pair (
+    first_track_id TEXT NOT NULL REFERENCES track(id) ON DELETE CASCADE,
+    second_track_id TEXT NOT NULL REFERENCES track(id) ON DELETE CASCADE,
+    PRIMARY KEY (first_track_id, second_track_id)
+);

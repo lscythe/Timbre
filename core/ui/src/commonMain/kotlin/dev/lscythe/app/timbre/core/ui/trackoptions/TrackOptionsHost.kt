@@ -18,10 +18,12 @@
 package dev.lscythe.app.timbre.core.ui.trackoptions
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.ArtistId
 import dev.lscythe.app.timbre.core.model.PlaylistId
@@ -34,12 +36,15 @@ import dev.lscythe.app.timbre.core.ui.playlist.CreateEditPlaylistSheet
 import dev.lscythe.app.timbre.core.ui.playlist.PlaylistFormDraft
 import dev.lscythe.app.timbre.core.ui.playlist.SaveToPlaylistSheet
 import dev.lscythe.app.timbre.core.ui.playlist.SaveToPlaylistTargetUi
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
 
 private enum class TrackMenuSheetMode {
     OPTIONS,
     SAVE_TO_PLAYLIST,
     CREATE_PLAYLIST,
+    MERGE_PICK,
+    SPLIT_PICK,
 }
 
 @Composable
@@ -50,6 +55,7 @@ fun TrackOptionsHost(
     onTrackOption: (TrackOptionAction, TrackUi) -> Unit,
     onSaveToPlaylists: (TrackId, List<PlaylistId>) -> Unit,
     onCreatePlaylist: (PlaylistFormDraft, TrackId) -> Unit,
+    mergeActions: TrackMergeActions,
     onOpenAlbum: ((AlbumId) -> Unit)? = null,
     onOpenArtist: ((ArtistId) -> Unit)? = null,
     onRemoveFromPlaylist: ((TrackId) -> Unit)? = null,
@@ -64,6 +70,7 @@ fun TrackOptionsHost(
         onTrackOption = { action -> onTrackOption(action, track) },
         onSaveToPlaylists = { playlistIds -> onSaveToPlaylists(track.id, playlistIds) },
         onCreatePlaylist = { draft -> onCreatePlaylist(draft, track.id) },
+        mergeActions = mergeActions,
         onOpenAlbum = onOpenAlbum,
         onOpenArtist = onOpenArtist,
         onRemoveFromPlaylist = onRemoveFromPlaylist,
@@ -79,19 +86,22 @@ private fun TrackOptionsSheetFlow(
     onTrackOption: (TrackOptionAction) -> Unit,
     onSaveToPlaylists: (List<PlaylistId>) -> Unit,
     onCreatePlaylist: (PlaylistFormDraft) -> Unit,
+    mergeActions: TrackMergeActions,
     onOpenAlbum: ((AlbumId) -> Unit)?,
     onOpenArtist: ((ArtistId) -> Unit)?,
     onRemoveFromPlaylist: ((TrackId) -> Unit)?,
 ) {
     var sheetMode by remember(track.id) { mutableStateOf(TrackMenuSheetMode.OPTIONS) }
     val resolvedConfig =
-        config.copy(
-            isGoToAlbumVisible = config.isGoToAlbumVisible && onOpenAlbum != null,
-            isGoToArtistVisible = config.isGoToArtistVisible && onOpenArtist != null,
-            isRemoveFromPlaylistVisible =
-                config.isRemoveFromPlaylistVisible && onRemoveFromPlaylist != null,
-            isPinnedToSpeedDial = track.id in uiState.pinnedTrackIds,
-        )
+        config
+            .copy(
+                isGoToAlbumVisible = config.isGoToAlbumVisible && onOpenAlbum != null,
+                isGoToArtistVisible = config.isGoToArtistVisible && onOpenArtist != null,
+                isRemoveFromPlaylistVisible =
+                    config.isRemoveFromPlaylistVisible && onRemoveFromPlaylist != null,
+                isPinnedToSpeedDial = track.id in uiState.pinnedTrackIds,
+            )
+            .withMergeVisibility(uiState, track)
 
     when (sheetMode) {
         TrackMenuSheetMode.OPTIONS -> {
@@ -99,7 +109,7 @@ private fun TrackOptionsSheetFlow(
                 track = track,
                 config = resolvedConfig,
                 onDismiss = onDismiss,
-                onOpenSaveToPlaylist = { sheetMode = TrackMenuSheetMode.SAVE_TO_PLAYLIST },
+                onOpenSheet = { mode -> sheetMode = mode },
                 onTrackOption = onTrackOption,
                 onOpenAlbum = onOpenAlbum,
                 onOpenArtist = onOpenArtist,
@@ -144,6 +154,50 @@ private fun TrackOptionsSheetFlow(
                 },
             )
         }
+
+        TrackMenuSheetMode.MERGE_PICK -> {
+            val candidates =
+                remember(uiState.mergeResults, track.id) {
+                    uiState.mergeCandidatesFor(track).toImmutableList()
+                }
+            DisposableEffect(Unit) { onDispose { mergeActions.onQueryChange("") } }
+            MergePickSheet(
+                track = track,
+                candidates = candidates,
+                query = uiState.mergeQuery,
+                onQueryChange = mergeActions.onQueryChange,
+                onPick = { other ->
+                    onDismiss()
+                    mergeActions.onMerge(track.id, other.id)
+                },
+                onDismiss = onDismiss,
+            )
+        }
+
+        TrackMenuSheetMode.SPLIT_PICK -> {
+            val sources =
+                remember(track.sourceIds, uiState.sourceLabels) {
+                    track.sourceIds
+                        .map { sourceId ->
+                            SourceChoiceUi(
+                                sourceId = sourceId,
+                                label =
+                                    uiState.sourceLabels[sourceId]
+                                        ?: UiText.Dynamic(sourceId.value),
+                            )
+                        }
+                        .toImmutableList()
+                }
+            SplitPickSheet(
+                track = track,
+                sources = sources,
+                onPick = { sourceId ->
+                    onDismiss()
+                    mergeActions.onSplit(track.id, sourceId)
+                },
+                onDismiss = onDismiss,
+            )
+        }
     }
 }
 
@@ -152,7 +206,7 @@ private fun TrackOptionsMenu(
     track: TrackUi,
     config: TrackOptionsConfig,
     onDismiss: () -> Unit,
-    onOpenSaveToPlaylist: () -> Unit,
+    onOpenSheet: (TrackMenuSheetMode) -> Unit,
     onTrackOption: (TrackOptionAction) -> Unit,
     onOpenAlbum: ((AlbumId) -> Unit)?,
     onOpenArtist: ((ArtistId) -> Unit)?,
@@ -163,9 +217,12 @@ private fun TrackOptionsMenu(
         config = config,
         onDismiss = onDismiss,
         onSelectAction = { action ->
-            if (action != TrackOptionAction.SAVE_TO_PLAYLIST) onDismiss()
+            if (!action.opensNestedSheet()) onDismiss()
             when (action) {
-                TrackOptionAction.SAVE_TO_PLAYLIST -> onOpenSaveToPlaylist()
+                TrackOptionAction.SAVE_TO_PLAYLIST ->
+                    onOpenSheet(TrackMenuSheetMode.SAVE_TO_PLAYLIST)
+                TrackOptionAction.MERGE_WITH_ANOTHER -> onOpenSheet(TrackMenuSheetMode.MERGE_PICK)
+                TrackOptionAction.SPLIT_BY_SOURCE -> onOpenSheet(TrackMenuSheetMode.SPLIT_PICK)
                 TrackOptionAction.GO_TO_ALBUM ->
                     track.albumId?.let { id -> onOpenAlbum?.invoke(id) }
                 TrackOptionAction.GO_TO_ARTIST ->
@@ -182,3 +239,8 @@ private fun TrackOptionsMenu(
         },
     )
 }
+
+private fun TrackOptionAction.opensNestedSheet(): Boolean =
+    this == TrackOptionAction.SAVE_TO_PLAYLIST ||
+        this == TrackOptionAction.MERGE_WITH_ANOTHER ||
+        this == TrackOptionAction.SPLIT_BY_SOURCE

@@ -65,6 +65,12 @@ CREATE TABLE track_link (
     PRIMARY KEY (source_id, provider_track_id)
 );
 
+CREATE TABLE track_distinct_pair (
+    first_track_id TEXT NOT NULL REFERENCES track(id) ON DELETE CASCADE,
+    second_track_id TEXT NOT NULL REFERENCES track(id) ON DELETE CASCADE,
+    PRIMARY KEY (first_track_id, second_track_id)
+);
+
 CREATE TABLE genre (
     id TEXT NOT NULL PRIMARY KEY,
     primary_genre TEXT NOT NULL,
@@ -367,6 +373,62 @@ SET is_favorite = MAX(is_favorite, (SELECT is_favorite FROM track WHERE id = :lo
     recording_mbid = COALESCE(recording_mbid, (SELECT recording_mbid FROM track WHERE id = :loser_id)),
     isrc = COALESCE(isrc, (SELECT isrc FROM track WHERE id = :loser_id))
 WHERE id = :winner_id;
+
+selectDuplicateCandidates:
+SELECT
+    t.id,
+    t.title,
+    t.artist_display_name,
+    a.title AS album_title,
+    t.duration_ms,
+    t.recording_mbid,
+    t.isrc,
+    t.match_key
+FROM track t
+LEFT JOIN album a ON a.id = t.album_id
+WHERE t.match_key <> ''
+    AND EXISTS (SELECT 1 FROM track o WHERE o.id <> t.id AND o.match_key = t.match_key)
+ORDER BY t.added_at ASC, t.id ASC;
+
+insertTrackDistinctPair:
+INSERT OR IGNORE INTO track_distinct_pair(first_track_id, second_track_id)
+VALUES (:first_track_id, :second_track_id);
+
+selectAllTrackDistinctPairs:
+SELECT * FROM track_distinct_pair;
+
+copyTrackRow:
+INSERT INTO track(
+    id, title, album_id, artist_display_name, track_number, disc_number,
+    duration_ms, release_year, artwork_uri, is_favorite, added_at,
+    recording_mbid, isrc, match_key
+)
+SELECT
+    :new_id, title, album_id, artist_display_name, track_number, disc_number,
+    duration_ms, release_year, artwork_uri, is_favorite, added_at,
+    recording_mbid, isrc, match_key
+FROM track WHERE id = :source_track_id;
+
+copyTrackArtists:
+INSERT INTO track_artist(track_id, artist_id, position)
+SELECT :new_id, artist_id, position FROM track_artist WHERE track_id = :source_track_id;
+
+moveTrackSourcesOfSource:
+UPDATE track_source
+SET track_id = :new_id
+WHERE track_id = :track_id AND source_id = :source_id;
+
+updateTrackSourcePriority:
+UPDATE track_source SET priority = :priority WHERE id = :id;
+
+movePlayEventsOfSource:
+UPDATE play_event SET track_id = :new_id WHERE track_id = :track_id AND source_id = :source_id;
+
+moveQueueItemsOfSource:
+UPDATE queue_item SET track_id = :new_id WHERE track_id = :track_id AND source_id = :source_id;
+
+moveDownloadsOfSource:
+UPDATE download_item SET track_id = :new_id WHERE track_id = :track_id AND source_id = :source_id;
 
 selectTrackSourceByProvider:
 SELECT * FROM track_source WHERE source_id = ? AND provider_track_id = ?;

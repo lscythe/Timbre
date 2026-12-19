@@ -102,6 +102,7 @@ internal data class SettingsUiSnapshot(
     val pendingRemovalAccountId: ServerAccountId?,
     val upcomingSources: UpcomingSourcesUiState = UpcomingSourcesUiState(),
     val savedServerTests: Map<ServerAccountId, ConnectionTestState> = emptyMap(),
+    val possibleDuplicateCount: Int = 0,
 )
 
 internal fun buildSettingsUiState(snapshot: SettingsUiSnapshot): SettingsUiState {
@@ -142,6 +143,7 @@ internal fun buildSettingsUiState(snapshot: SettingsUiSnapshot): SettingsUiState
         pendingRemovalServer = pendingRemoval,
         upcomingSources = snapshot.upcomingSources,
         savedServerTests = snapshot.savedServerTests.toImmutableMap(),
+        possibleDuplicateCount = snapshot.possibleDuplicateCount,
     )
 }
 

@@ -18,15 +18,43 @@
 package dev.lscythe.app.timbre.core.ui.trackoptions
 
 import androidx.compose.runtime.Immutable
+import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.TrackId
+import dev.lscythe.app.timbre.core.ui.TrackOptionsConfig
 import dev.lscythe.app.timbre.core.ui.model.PlaylistUi
+import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
+
+private const val MIN_SOURCES_FOR_MERGE = 2
 
 @Immutable
 data class TrackOptionsUiState(
     val playlists: ImmutableList<PlaylistUi> = persistentListOf(),
     val pinnedTrackIds: ImmutableSet<TrackId> = persistentSetOf(),
-)
+    val sourceLabels: ImmutableMap<SourceId, UiText> = persistentMapOf(),
+    val mergeQuery: String = "",
+    val mergeResults: ImmutableList<TrackUi> = persistentListOf(),
+) {
+    val hasMultipleSources: Boolean
+        get() = sourceLabels.size >= MIN_SOURCES_FOR_MERGE
+
+    fun mergeCandidatesFor(track: TrackUi): List<TrackUi> = mergeResults.filter { candidate ->
+        candidate.id != track.id
+    }
+}
+
+internal fun TrackOptionsConfig.withMergeVisibility(
+    uiState: TrackOptionsUiState,
+    track: TrackUi,
+): TrackOptionsConfig =
+    copy(
+        isMergeVisible = uiState.hasMultipleSources,
+        isSplitVisible =
+            uiState.hasMultipleSources && track.sourceIds.size >= MIN_SOURCES_FOR_MERGE,
+    )

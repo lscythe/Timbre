@@ -72,6 +72,17 @@
     <string name="common_track_option_pin_to_speed_dial">Pin to speed dial</string>
     <string name="common_track_option_pinned_to_speed_dial">Pinned to speed dial</string>
     <string name="common_track_option_remove_from_playlist">Remove from playlist</string>
+    <string name="common_track_option_merge">Merge with another track</string>
+    <string name="common_track_option_split">Split by source</string>
+    <string name="common_track_merge_eyebrow">MERGE WITH</string>
+    <string name="common_track_merge_search_placeholder">Find a track</string>
+    <string name="common_track_merge_empty">No matching tracks</string>
+    <string name="common_track_merge_start_typing">Search for the track to merge with</string>
+    <string name="common_track_split_eyebrow">SPLIT BY SOURCE</string>
+    <string name="common_track_split_hint">The chosen source becomes its own track</string>
+    <string name="common_message_tracks_merged">Tracks merged</string>
+    <string name="common_message_track_split">Split into its own track</string>
+    <string name="common_message_merge_same_source">These come from the same source, so they can't be merged</string>
 
     <string name="common_playlist_new_title">NEW PLAYLIST</string>
     <string name="common_playlist_edit_title">EDIT PLAYLIST</string>

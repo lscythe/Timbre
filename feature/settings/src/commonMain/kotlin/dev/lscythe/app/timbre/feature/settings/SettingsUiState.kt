@@ -49,6 +49,7 @@ data class SettingsUiState(
     val pendingRemovalServer: ServerAccountUi? = null,
     val upcomingSources: UpcomingSourcesUiState = UpcomingSourcesUiState(),
     val savedServerTests: ImmutableMap<ServerAccountId, ConnectionTestState> = persistentMapOf(),
+    val possibleDuplicateCount: Int = 0,
 )
 
 @Immutable

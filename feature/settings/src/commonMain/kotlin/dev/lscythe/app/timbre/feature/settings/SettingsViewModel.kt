@@ -36,6 +36,7 @@ import dev.lscythe.app.timbre.core.preferences.TimbreSettings
 import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
 import dev.lscythe.app.timbre.core.ui.EffectChannel
 import dev.lscythe.app.timbre.core.ui.launchUiStateTransform
+import dev.lscythe.app.timbre.domain.library.TrackMergeRepository
 import dev.lscythe.app.timbre.domain.server.ServerAccount
 import dev.lscythe.app.timbre.domain.server.ServerAccountRepository
 import dev.zacsweers.metro.AppScope
@@ -57,6 +58,7 @@ internal constructor(
     private val serverDependencies: SettingsServerDependencies,
     val upcomingSources: UpcomingSourceFeatures,
     private val settingsRepository: TimbreSettingsRepository,
+    trackMergeRepository: TrackMergeRepository,
     buildCapabilities: BuildCapabilities,
     private val dispatchers: AppDispatchers,
     scope: CoroutineScope? = null,
@@ -98,6 +100,9 @@ internal constructor(
             val pendingRemovalId by pendingRemovalAccountIdState.collectAsState()
             val upcomingSources by upcomingSources.state.collectAsState()
             val savedServerTests by savedServerTestsState.collectAsState()
+            val possibleDuplicates by
+                remember(trackMergeRepository) { trackMergeRepository.observePossibleDuplicates() }
+                    .collectAsState(initial = emptyList())
 
             latestAccounts.value = accounts
             buildSettingsUiState(
@@ -110,6 +115,7 @@ internal constructor(
                     pendingRemovalAccountId = pendingRemovalId,
                     upcomingSources = upcomingSources,
                     savedServerTests = savedServerTests,
+                    possibleDuplicateCount = possibleDuplicates.size,
                 ),
             )
         }
@@ -119,12 +125,14 @@ internal constructor(
         serverDependencies: SettingsServerDependencies,
         upcomingSources: UpcomingSourceFeatures,
         settingsRepository: TimbreSettingsRepository,
+        trackMergeRepository: TrackMergeRepository,
         buildCapabilities: BuildCapabilities,
         dispatchers: AppDispatchers,
     ) : this(
         serverDependencies = serverDependencies,
         upcomingSources = upcomingSources,
         settingsRepository = settingsRepository,
+        trackMergeRepository = trackMergeRepository,
         buildCapabilities = buildCapabilities,
         dispatchers = dispatchers,
         scope = null,

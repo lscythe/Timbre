@@ -40,6 +40,7 @@ import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.preferences.TimbreSettings
 import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
+import dev.lscythe.app.timbre.domain.library.PossibleDuplicate
 import dev.lscythe.app.timbre.domain.library.ScopableSource
 import dev.lscythe.app.timbre.domain.library.SourceScope
 import dev.lscythe.app.timbre.domain.library.SyncSummary
@@ -81,6 +82,7 @@ internal data class SettingsTestHarness(
     val libraryRepository: FakeSettingsLibraryRepository,
     val syncScheduler: RecordingSettingsSyncScheduler,
     val settingsRepository: TimbreSettingsRepository,
+    val trackMergeRepository: FakeTrackMergeRepository,
     val viewModel: SettingsViewModel,
     private val screenScope: CoroutineScope,
     private val serverDependencies: SettingsServerDependencies,
@@ -96,6 +98,7 @@ internal data class SettingsTestHarness(
             serverDependencies = serverDependencies,
             upcomingSources = upcomingSources,
             settingsRepository = settingsRepository,
+            trackMergeRepository = trackMergeRepository,
             buildCapabilities = testBuildCapabilities(),
             dispatchers = dispatchers,
             scope =
@@ -159,7 +162,9 @@ internal fun TestScope.createSettingsHarness(
         SyncSummary(scannedCount = 10, addedCount = 10, removedCount = 0).right()
     },
     onRemoveSource: suspend (SourceId) -> Unit = {},
+    possibleDuplicates: List<PossibleDuplicate> = emptyList(),
 ): SettingsTestHarness {
+    val trackMergeRepository = FakeTrackMergeRepository(possibleDuplicates)
     val dispatchers = createTestDispatchers()
     val settingsRepository = TimbreSettingsRepository(InMemorySettingsDataStore(initialSettings))
     val accountRepository = FakeSettingsServerAccountRepository()
@@ -186,6 +191,7 @@ internal fun TestScope.createSettingsHarness(
             serverDependencies = serverDependencies,
             upcomingSources = upcomingSources,
             settingsRepository = settingsRepository,
+            trackMergeRepository = trackMergeRepository,
             buildCapabilities = testBuildCapabilities(),
             dispatchers = dispatchers,
             scope = screenScope,
@@ -196,6 +202,7 @@ internal fun TestScope.createSettingsHarness(
         libraryRepository = libraryRepository,
         syncScheduler = syncScheduler,
         settingsRepository = settingsRepository,
+        trackMergeRepository = trackMergeRepository,
         viewModel = viewModel,
         screenScope = screenScope,
         serverDependencies = serverDependencies,

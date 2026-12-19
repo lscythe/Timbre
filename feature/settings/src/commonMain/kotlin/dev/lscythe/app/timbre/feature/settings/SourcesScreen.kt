@@ -96,6 +96,7 @@ data class SourcesScreenActions(
     val onSelectPlainHttpPolicy: (PlainHttpPolicy) -> Unit,
     val onOpenLiveRadio: () -> Unit,
     val onOpenExtensions: () -> Unit,
+    val onOpenDuplicates: () -> Unit,
 )
 
 @Immutable
@@ -147,6 +148,10 @@ internal fun SettingsSourcesScreen(
                 isEditingOrder = isEditingOrder,
                 onToggleEditOrder = { isEditingOrder = !isEditingOrder },
                 actions = actions,
+            )
+            possibleDuplicatesRow(
+                count = uiState.possibleDuplicateCount,
+                onOpen = actions.onOpenDuplicates,
             )
             syncSection(uiState = uiState, actions = actions)
             serviceConfigsSection(configs = upcoming.serviceConfigs, actions = actions)

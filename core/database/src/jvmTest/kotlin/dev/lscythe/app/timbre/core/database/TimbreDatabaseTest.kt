@@ -22,6 +22,7 @@ import dev.lscythe.app.timbre.core.model.DownloadStatus
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 
 class TimbreDatabaseTest :
@@ -82,6 +83,23 @@ class TimbreDatabaseTest :
 
             queries.deleteTrackById("track-1")
             queries.selectTrackSourcesByTrackId("track-1").executeAsList().shouldBeEmpty()
+        }
+
+        test("distinct pairs disappear when either track is deleted") {
+            val queries =
+                createTimbreDatabase(JvmDatabaseDriverFactory.inMemory()).timbreDatabaseQueries
+            listOf("track-a", "track-b", "track-c").forEach { id ->
+                queries.upsertTrack(id, id, null, "Artist", null, null, 1_000L, null, null, 0L, 1L)
+            }
+            queries.insertTrackDistinctPair("track-a", "track-b")
+            queries.insertTrackDistinctPair("track-b", "track-c")
+            queries.insertTrackDistinctPair("track-a", "track-b")
+
+            queries.selectAllTrackDistinctPairs().executeAsList() shouldHaveSize 2
+
+            queries.deleteTrackById("track-b")
+
+            queries.selectAllTrackDistinctPairs().executeAsList().shouldBeEmpty()
         }
 
         test("groups playlists by primary genre and subgenre") {
