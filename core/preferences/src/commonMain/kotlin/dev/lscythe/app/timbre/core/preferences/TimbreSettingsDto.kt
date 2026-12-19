@@ -46,6 +46,7 @@ internal data class TimbreSettingsDto(
     val artworkDisplayStyle: String = ArtworkDisplayStyle.COVER.name,
     val isAutoplayEnabled: Boolean = true,
     val isRemoteAutoSyncEnabled: Boolean = true,
+    val lastLocalScan: LocalScanRecord? = null,
 )
 
 internal fun TimbreSettingsDto.toDomain(): TimbreSettings =
@@ -74,6 +75,7 @@ internal fun TimbreSettingsDto.toDomain(): TimbreSettings =
                 ?: ArtworkDisplayStyle.COVER,
         isAutoplayEnabled = isAutoplayEnabled,
         isRemoteAutoSyncEnabled = isRemoteAutoSyncEnabled,
+        lastLocalScan = lastLocalScan,
     )
 
 internal fun TimbreSettings.toDto(): TimbreSettingsDto =
@@ -95,4 +97,5 @@ internal fun TimbreSettings.toDto(): TimbreSettingsDto =
         artworkDisplayStyle = artworkDisplayStyle.name,
         isAutoplayEnabled = isAutoplayEnabled,
         isRemoteAutoSyncEnabled = isRemoteAutoSyncEnabled,
+        lastLocalScan = lastLocalScan,
     )

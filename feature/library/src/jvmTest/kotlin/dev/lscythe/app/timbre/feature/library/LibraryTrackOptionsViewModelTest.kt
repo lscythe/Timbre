@@ -55,7 +55,7 @@ class LibraryTrackOptionsViewModelTest :
                 Then("multi source actions are not offered") {
                     runTest {
                         val harness = createHarness()
-                        harness.scanAndSettle(expectedTrackCount = SampleTracks.size)
+                        harness.syncLocal()
                         val options = createTrackOptionsHarness(harness)
 
                         options.settle { state -> state.sourceLabels.isNotEmpty() }

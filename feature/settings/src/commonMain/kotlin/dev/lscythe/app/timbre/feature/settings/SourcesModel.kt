@@ -24,9 +24,10 @@ import dev.lscythe.app.timbre.core.i18n.settings_add_source_step_caption
 import dev.lscythe.app.timbre.core.i18n.settings_configs_count
 import dev.lscythe.app.timbre.core.i18n.settings_source_service_jellyfin_signin
 import dev.lscythe.app.timbre.core.i18n.settings_source_service_plex_signin
+import dev.lscythe.app.timbre.core.i18n.settings_source_status_local_not_scanned
+import dev.lscythe.app.timbre.core.i18n.settings_source_status_local_scanned
 import dev.lscythe.app.timbre.core.i18n.settings_source_status_not_synced
 import dev.lscythe.app.timbre.core.i18n.settings_source_status_paused
-import dev.lscythe.app.timbre.core.i18n.settings_source_status_scan_from_library
 import dev.lscythe.app.timbre.core.i18n.settings_source_status_songs_synced
 import dev.lscythe.app.timbre.core.i18n.settings_source_status_sync_failed
 import dev.lscythe.app.timbre.core.i18n.settings_source_status_syncing
@@ -122,13 +123,14 @@ data class SourceRowUi(
 fun buildSourceRows(
     servers: List<ServerAccountUi>,
     order: List<ServerAccountId>,
+    lastLocalScan: LastLocalScanUi? = null,
 ): List<SourceRowUi> {
     val rank = order.withIndex().associate { (index, id) -> id to index }
     val orderedServers = servers.sortedBy { server ->
         val fallbackRank = order.size + servers.indexOf(server)
         rank[server.id] ?: fallbackRank
     }
-    return orderedServers.map(::serverRow) + localFilesRow()
+    return orderedServers.map(::serverRow) + localFilesRow(lastLocalScan)
 }
 
 fun sourceStatus(server: ServerAccountUi): SourceStatus =
@@ -175,7 +177,25 @@ private fun serverRow(server: ServerAccountUi): SourceRowUi =
         status = sourceStatus(server),
     )
 
-private fun localFilesRow(): SourceRowUi =
+fun localFilesStatus(lastLocalScan: LastLocalScanUi?): SourceStatus =
+    if (lastLocalScan == null) {
+        SourceStatus(
+            UiText.Resource(I18nRes.string.settings_source_status_local_not_scanned),
+            SourceStatusTone.NEUTRAL,
+        )
+    } else {
+        SourceStatus(
+            UiText.Plural(
+                I18nRes.plurals.settings_source_status_local_scanned,
+                lastLocalScan.trackCount,
+                lastLocalScan.trackCount,
+                lastLocalScan.date,
+            ),
+            SourceStatusTone.OK,
+        )
+    }
+
+private fun localFilesRow(lastLocalScan: LastLocalScanUi?): SourceRowUi =
     SourceRowUi(
         key = LOCAL_FILES_KEY,
         serverId = null,
@@ -183,11 +203,7 @@ private fun localFilesRow(): SourceRowUi =
         mark = SourceMark.LOCAL_FILES,
         trust = SourceTrust.BUILT_IN,
         kindLabel = UiText.Resource(I18nRes.string.settings_sources_local_files_kind),
-        status =
-            SourceStatus(
-                UiText.Resource(I18nRes.string.settings_source_status_scan_from_library),
-                SourceStatusTone.NEUTRAL,
-            ),
+        status = localFilesStatus(lastLocalScan),
     )
 
 enum class SourcesTileTone {

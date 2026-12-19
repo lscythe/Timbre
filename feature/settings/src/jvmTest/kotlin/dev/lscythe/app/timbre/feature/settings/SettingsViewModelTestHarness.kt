@@ -26,6 +26,7 @@ import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.common.AppError
 import dev.lscythe.app.timbre.core.common.BuildCapabilities
 import dev.lscythe.app.timbre.core.common.DistributionChannel
+import dev.lscythe.app.timbre.core.common.LocalTimeProvider
 import dev.lscythe.app.timbre.core.model.Album
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.Artist
@@ -99,7 +100,7 @@ internal data class SettingsTestHarness(
             upcomingSources = upcomingSources,
             settingsRepository = settingsRepository,
             trackMergeRepository = trackMergeRepository,
-            buildCapabilities = testBuildCapabilities(),
+            environment = SettingsEnvironment(testBuildCapabilities(), FakeLocalTimeProvider()),
             dispatchers = dispatchers,
             scope =
                 CoroutineScope(
@@ -163,6 +164,7 @@ internal fun TestScope.createSettingsHarness(
     },
     onRemoveSource: suspend (SourceId) -> Unit = {},
     possibleDuplicates: List<PossibleDuplicate> = emptyList(),
+    localTimeProvider: LocalTimeProvider = FakeLocalTimeProvider(),
 ): SettingsTestHarness {
     val trackMergeRepository = FakeTrackMergeRepository(possibleDuplicates)
     val dispatchers = createTestDispatchers()
@@ -192,7 +194,7 @@ internal fun TestScope.createSettingsHarness(
             upcomingSources = upcomingSources,
             settingsRepository = settingsRepository,
             trackMergeRepository = trackMergeRepository,
-            buildCapabilities = testBuildCapabilities(),
+            environment = SettingsEnvironment(testBuildCapabilities(), localTimeProvider),
             dispatchers = dispatchers,
             scope = screenScope,
         )
@@ -220,7 +222,7 @@ private fun TestScope.createTestDispatchers(): AppDispatchers {
     }
 }
 
-private class InMemorySettingsDataStore(
+internal class InMemorySettingsDataStore(
     initial: TimbreSettings = TimbreSettings(),
 ) : DataStore<TimbreSettings> {
     private val state = MutableStateFlow(initial)

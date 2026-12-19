@@ -21,6 +21,8 @@ import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_step_caption
 import dev.lscythe.app.timbre.core.i18n.settings_configs_count
+import dev.lscythe.app.timbre.core.i18n.settings_source_status_local_not_scanned
+import dev.lscythe.app.timbre.core.i18n.settings_source_status_local_scanned
 import dev.lscythe.app.timbre.core.i18n.settings_source_status_not_synced
 import dev.lscythe.app.timbre.core.i18n.settings_source_status_paused
 import dev.lscythe.app.timbre.core.i18n.settings_source_status_songs_synced
@@ -121,6 +123,31 @@ class SourcesModelTest :
                     UiText.Resource(I18nRes.string.settings_source_status_not_synced),
                     SourceStatusTone.NEUTRAL,
                 )
+        }
+
+        test("local files status says not scanned until a scan has finished") {
+            localFilesStatus(lastLocalScan = null) shouldBe
+                SourceStatus(
+                    UiText.Resource(I18nRes.string.settings_source_status_local_not_scanned),
+                    SourceStatusTone.NEUTRAL,
+                )
+        }
+
+        test("local files status shows the track count and the scan date") {
+            val record = LastLocalScanUi(trackCount = 42, date = "2023-11-14")
+
+            localFilesStatus(record) shouldBe
+                SourceStatus(
+                    UiText.Plural(
+                        I18nRes.plurals.settings_source_status_local_scanned,
+                        42,
+                        42,
+                        "2023-11-14",
+                    ),
+                    SourceStatusTone.OK,
+                )
+            buildSourceRows(emptyList(), emptyList(), record).last().status shouldBe
+                localFilesStatus(record)
         }
 
         test("sums up sources on the settings tile and puts what needs you first") {

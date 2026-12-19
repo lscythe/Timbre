@@ -116,7 +116,11 @@ class DuplicateTrackReconcileTest :
             runTest {
                 val library = duplicatesLibrary()
                 library.withLegacyDuplicates()
-                library.queries.updateTrackFavorite(is_favorite = 1L, id = NEWER_TRACK)
+                library.queries.updateTrackFavorite(
+                    is_favorite = 1L,
+                    favorited_at = 3_000L,
+                    id = NEWER_TRACK,
+                )
 
                 library.syncServer()
 

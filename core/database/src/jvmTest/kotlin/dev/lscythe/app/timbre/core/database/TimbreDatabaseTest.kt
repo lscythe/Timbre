@@ -263,8 +263,9 @@ class TimbreDatabaseTest :
                 .map { it.id }
                 .shouldContainExactly("t-d1-1", "t-d1-2")
 
-            queries.updateTrackFavorite(1L, "t-d1-1")
+            queries.updateTrackFavorite(1L, 5_000L, "t-d1-1")
             queries.selectTrackById("t-d1-1").executeAsOne().is_favorite shouldBe 1L
+            queries.selectTrackById("t-d1-1").executeAsOne().favorited_at shouldBe 5_000L
         }
 
         test("updates existing rows without cascading deletes and prunes orphaned catalog rows") {

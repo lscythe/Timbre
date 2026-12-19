@@ -30,16 +30,14 @@ kotlin {
             implementation(project(":core:designsystem"))
             implementation(project(":domain:library"))
             implementation(project(":domain:playback"))
-            implementation(project(":core:preferences"))
             implementation(project(":core:model"))
             implementation(project(":core:common"))
             implementation(libs.bundles.lifecycle.compose)
             implementation(libs.bundles.metrox.viewmodel)
         }
 
-        androidMain.dependencies { implementation(libs.androidx.activity.compose) }
-
         jvmTest.dependencies {
+            implementation(project(":core:preferences"))
             implementation(project(":data:library"))
             implementation(project(":data:playback"))
             implementation(project(":core:audio"))

@@ -20,18 +20,17 @@ package dev.lscythe.app.timbre.feature.library
 import dev.lscythe.app.timbre.core.navigation.AlbumDetailDestination
 import dev.lscythe.app.timbre.core.navigation.ArtistDetailDestination
 import dev.lscythe.app.timbre.core.navigation.EntryProviderInstaller
-import dev.lscythe.app.timbre.core.navigation.LibraryAllAlbumsDestination
-import dev.lscythe.app.timbre.core.navigation.LibraryAllArtistsDestination
-import dev.lscythe.app.timbre.core.navigation.LibraryAllSongsDestination
 import dev.lscythe.app.timbre.core.navigation.LibraryRoute as LibraryDestination
 import dev.lscythe.app.timbre.core.navigation.LikedSongsDestination
+import dev.lscythe.app.timbre.core.navigation.Navigator
 import dev.lscythe.app.timbre.core.navigation.PlaylistDetailDestination
-import dev.lscythe.app.timbre.core.navigation.rememberSharedTransitionHost
+import dev.lscythe.app.timbre.core.navigation.SettingsLocalFilesDestination
+import dev.lscythe.app.timbre.core.navigation.SettingsRoute
+import dev.lscythe.app.timbre.core.navigation.SettingsSourcesDestination
 
 fun libraryEntryProviderInstaller(): EntryProviderInstaller = { navigator ->
     entry<LibraryDestination> {
         LibraryRoute(
-            sharedTransitionHost = rememberSharedTransitionHost(navigator),
             onOpenArtist = { artist ->
                 navigator.navigate(ArtistDetailDestination(artist.id.value))
             },
@@ -40,15 +39,24 @@ fun libraryEntryProviderInstaller(): EntryProviderInstaller = { navigator ->
                 navigator.navigate(PlaylistDetailDestination(playlist.id.value))
             },
             onOpenLikedSongs = { navigator.navigate(LikedSongsDestination) },
-            onOpenAllSongs = { navigator.navigate(LibraryAllSongsDestination) },
-            onOpenAllAlbums = { navigator.navigate(LibraryAllAlbumsDestination) },
-            onOpenAllArtists = { navigator.navigate(LibraryAllArtistsDestination) },
             onOpenArtistById = { artistId ->
                 navigator.navigate(ArtistDetailDestination(artistId.value))
             },
             onOpenAlbumById = { albumId ->
                 navigator.navigate(AlbumDetailDestination(albumId.value))
             },
+            onOpenSources = { navigator.openSettingsSources() },
+            onOpenLocalFiles = { navigator.openSettingsLocalFiles() },
         )
     }
+}
+
+private fun Navigator.openSettingsSources() {
+    navigateTopLevel(SettingsRoute)
+    navigate(SettingsSourcesDestination)
+}
+
+private fun Navigator.openSettingsLocalFiles() {
+    openSettingsSources()
+    navigate(SettingsLocalFilesDestination)
 }

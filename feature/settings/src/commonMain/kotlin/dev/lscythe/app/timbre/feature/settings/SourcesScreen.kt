@@ -120,8 +120,9 @@ internal fun SettingsSourcesScreen(
     var isEditingOrder by rememberSaveable { mutableStateOf(false) }
     val upcoming = uiState.upcomingSources
     val rows =
-        remember(uiState.servers, upcoming.sourceOrder) {
-            buildSourceRows(uiState.servers, upcoming.sourceOrder).toImmutableList()
+        remember(uiState.servers, upcoming.sourceOrder, uiState.lastLocalScan) {
+            buildSourceRows(uiState.servers, upcoming.sourceOrder, uiState.lastLocalScan)
+                .toImmutableList()
         }
 
     SettingsSubScreenScaffold(

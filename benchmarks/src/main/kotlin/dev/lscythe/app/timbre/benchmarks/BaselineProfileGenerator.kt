@@ -22,7 +22,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Until
+import java.util.regex.Pattern
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -69,8 +71,8 @@ class BaselineProfileGenerator {
             pressHome()
             startActivityAndWait()
 
-            // Grant permission + scan local audio on first run so scrolling exercises real rows.
-            BenchmarkLibraryHelper.openLibraryAndEnsureScanned(device)
+            BenchmarkLibraryHelper.ensureLocalScan(device)
+            BenchmarkLibraryHelper.openDeviceFiles(device)
 
             val centerX = device.displayWidth / 2
             val topY = (device.displayHeight * SWIPE_TOP_FRACTION).toInt()
@@ -84,20 +86,29 @@ class BaselineProfileGenerator {
                 Thread.sleep(FLING_SETTLE_MS)
             }
 
-            device.wait(Until.findObject(By.text(ALBUMS_TAB_LABEL)), UI_WAIT_TIMEOUT_MS)?.click()
+            device
+                .wait(Until.findObject(chipSelector(ALBUMS_CHIP_LABEL)), UI_WAIT_TIMEOUT_MS)
+                ?.click()
             Thread.sleep(SETTLE_DELAY_MS)
             device.swipe(centerX, bottomY, centerX, topY, SWIPE_STEPS)
             Thread.sleep(FLING_SETTLE_MS)
 
-            device.wait(Until.findObject(By.text(ARTISTS_TAB_LABEL)), UI_WAIT_TIMEOUT_MS)?.click()
+            device
+                .wait(Until.findObject(chipSelector(ARTISTS_CHIP_LABEL)), UI_WAIT_TIMEOUT_MS)
+                ?.click()
             Thread.sleep(SETTLE_DELAY_MS)
             device.swipe(centerX, bottomY, centerX, topY, SWIPE_STEPS)
             Thread.sleep(FLING_SETTLE_MS)
 
-            device.wait(Until.findObject(By.text(TRACKS_TAB_LABEL)), UI_WAIT_TIMEOUT_MS)?.click()
+            device
+                .wait(Until.findObject(chipSelector(SONGS_CHIP_LABEL)), UI_WAIT_TIMEOUT_MS)
+                ?.click()
             Thread.sleep(SETTLE_DELAY_MS)
         }
     }
+
+    private fun chipSelector(label: String): BySelector =
+        By.text(Pattern.compile(label, Pattern.CASE_INSENSITIVE))
 
     private fun resolveTargetPackage(): String =
         InstrumentationRegistry.getArguments().getString(ARG_TARGET_APP_ID)
@@ -108,9 +119,9 @@ class BaselineProfileGenerator {
         const val STARTUP_MAX_ITERATIONS = 3
         const val BASELINE_MAX_ITERATIONS = 4
         const val STABLE_ITERATIONS = 2
-        const val TRACKS_TAB_LABEL = "SONGS"
-        const val ALBUMS_TAB_LABEL = "ALBUMS"
-        const val ARTISTS_TAB_LABEL = "ARTISTS"
+        const val SONGS_CHIP_LABEL = "Songs"
+        const val ALBUMS_CHIP_LABEL = "Albums"
+        const val ARTISTS_CHIP_LABEL = "Artists"
         const val UI_WAIT_TIMEOUT_MS = 5_000L
         const val SETTLE_DELAY_MS = 500L
         const val FLING_SETTLE_MS = 400L

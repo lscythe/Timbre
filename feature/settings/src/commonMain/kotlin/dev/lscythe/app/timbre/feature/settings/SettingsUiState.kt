@@ -50,6 +50,7 @@ data class SettingsUiState(
     val upcomingSources: UpcomingSourcesUiState = UpcomingSourcesUiState(),
     val savedServerTests: ImmutableMap<ServerAccountId, ConnectionTestState> = persistentMapOf(),
     val possibleDuplicateCount: Int = 0,
+    val lastLocalScan: LastLocalScanUi? = null,
 )
 
 @Immutable

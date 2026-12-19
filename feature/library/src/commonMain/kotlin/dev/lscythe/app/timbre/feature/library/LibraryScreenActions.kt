@@ -23,28 +23,27 @@ import dev.lscythe.app.timbre.core.ui.model.AlbumUi
 import dev.lscythe.app.timbre.core.ui.model.ArtistUi
 import dev.lscythe.app.timbre.core.ui.model.PlaylistUi
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
+import dev.lscythe.app.timbre.domain.library.collection.CollectionSort
 
 @Immutable
 data class LibraryScreenActions(
-    val onSelectTab: (LibraryTab) -> Unit,
     val onSearchQueryChange: (String) -> Unit,
-    val onRequestScan: () -> Unit,
-    val onRequestPermission: () -> Unit,
-    val onPickFolder: (() -> Unit)?,
-    val onRemoveFolder: (String) -> Unit,
+    val onOpenHistory: () -> Unit,
+    val onChipSelected: (LibraryChip) -> Unit,
+    val onChipCleared: () -> Unit,
+    val onSubChipSelected: (LibrarySubChip) -> Unit,
+    val onSortSelected: (CollectionSort) -> Unit,
+    val onLayoutSelected: (LibraryLayout) -> Unit,
     val onTrackClick: (TrackId) -> Unit,
-    val onTrackMoreClick: (TrackUi) -> Unit = {},
-    val onRecentTrackClick: (TrackId) -> Unit,
+    val onTrackMoreClick: (TrackUi) -> Unit,
     val onLikedSongsClick: () -> Unit,
-    val onOpenAllSongs: () -> Unit = {},
-    val onOpenAllAlbums: () -> Unit = {},
-    val onOpenAllArtists: () -> Unit = {},
-    val onAlbumClick: (AlbumUi) -> Unit,
-    val onPlayAlbum: (AlbumUi) -> Unit = {},
-    val onArtistClick: (ArtistUi) -> Unit,
     val onPlaylistClick: (PlaylistUi) -> Unit,
-    val onToggleGenreExpanded: (String) -> Unit,
-    val onClearFilter: () -> Unit,
-    val onOpenFilterSheet: () -> Unit,
-    val onOpenCreatePlaylist: () -> Unit,
+    val onAlbumClick: (AlbumUi) -> Unit,
+    val onArtistClick: (ArtistUi) -> Unit,
+    val onShuffleAll: () -> Unit,
+    val onNewPlaylist: () -> Unit,
+    val onTasteMatch: () -> Unit,
+    val onMix: () -> Unit,
+    val onAddSource: () -> Unit,
+    val onScanDevice: () -> Unit,
 )
