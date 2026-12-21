@@ -216,7 +216,7 @@ internal constructor(
     }
 
     fun onRefresh() {
-        localScanController.requestScan(LocalScanTrigger.MANUAL)
+        localScanController.requestScan(LocalScanTrigger.REFRESH)
     }
 
     fun onCreatePlaylist(draft: PlaylistFormDraft) {

@@ -33,8 +33,9 @@ internal class SafDocumentTree(private val context: Context) {
             .filter { permission -> permission.isReadPermission }
             .mapTo(HashSet()) { permission -> permission.uri.toString() }
 
-    fun walkTree(treeUri: String): SafTreeWalk {
+    fun walkTree(treeUri: String, skippedMatcher: SkippedFolderMatcher): SafTreeWalk {
         val tree = Uri.parse(treeUri)
+        val rootDirectory = storageFolderFromTreeUri(treeUri)?.fullDirectory().orEmpty()
         val rootId =
             Either.catch { DocumentsContract.getTreeDocumentId(tree) }.getOrNull()
                 ?: return SafTreeWalk.Unreachable
@@ -42,7 +43,7 @@ internal class SafDocumentTree(private val context: Context) {
         val visitedDirectories = HashSet<String>()
         val documents = ArrayList<SafAudioDocument>()
         val pending = ArrayDeque<PendingDirectory>()
-        pending.addLast(PendingDirectory(rootId, depth = 0))
+        pending.addLast(PendingDirectory(rootId, depth = 0, relativePath = ""))
         while (pending.isNotEmpty()) {
             val directory = pending.removeFirst()
             if (!visitedDirectories.add(directory.documentId)) continue
@@ -50,8 +51,21 @@ internal class SafDocumentTree(private val context: Context) {
                 if (directory.depth == 0) rootChildren else listChildren(tree, directory.documentId)
             children.orEmpty().forEach { child ->
                 if (child.mimeType == DocumentsContract.Document.MIME_TYPE_DIR) {
-                    if (directory.depth < MAX_DEPTH) {
-                        pending.addLast(PendingDirectory(child.documentId, directory.depth + 1))
+                    val childPath =
+                        listOf(directory.relativePath, child.displayName)
+                            .filter(String::isNotEmpty)
+                            .joinToString("/")
+                    val childDirectory =
+                        listOf(rootDirectory, childPath)
+                            .filter(String::isNotEmpty)
+                            .joinToString("/")
+                    if (
+                        directory.depth < MAX_DEPTH &&
+                            !skippedMatcher.isSkipped(childDirectory, rootDirectory)
+                    ) {
+                        pending.addLast(
+                            PendingDirectory(child.documentId, directory.depth + 1, childPath),
+                        )
                     }
                 } else if (isAudioDocument(child.mimeType, child.displayName)) {
                     documents +=
@@ -72,9 +86,11 @@ internal class SafDocumentTree(private val context: Context) {
     fun scanTracks(
         readableTrees: List<String>,
         knownFiles: Set<FileFingerprint>,
+        skippedMatcher: SkippedFolderMatcher,
         checkActive: () -> Unit,
     ): SafTrackScan {
-        val outcome = combineTreeWalks(readableTrees.associateWith(::walkTree))
+        val outcome =
+            combineTreeWalks(readableTrees.associateWith { tree -> walkTree(tree, skippedMatcher) })
         val tracks =
             outcome.documents.withoutKnownFiles(knownFiles).mapNotNull { document ->
                 checkActive()
@@ -164,7 +180,11 @@ internal class SafDocumentTree(private val context: Context) {
 
     private fun Cursor.longOrNull(index: Int): Long? = if (isNull(index)) null else getLong(index)
 
-    private data class PendingDirectory(val documentId: String, val depth: Int)
+    private data class PendingDirectory(
+        val documentId: String,
+        val depth: Int,
+        val relativePath: String,
+    )
 
     private data class ChildDocument(
         val documentId: String,

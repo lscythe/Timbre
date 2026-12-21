@@ -263,6 +263,8 @@ internal class FakeLocalScanController : LocalScanController {
     override fun requestScan(trigger: LocalScanTrigger) {
         requestedTriggers += trigger
     }
+
+    override suspend fun removeLocalLibrary(): Either<AppError, Int> = 0.right()
 }
 
 internal fun TestScope.createHarness(): LibraryTestHarness {

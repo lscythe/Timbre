@@ -22,6 +22,7 @@ import android.content.ContentResolver
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -37,7 +38,8 @@ actual fun rememberPlatformScanActions(
     onPermissionResult: (Boolean) -> Unit,
     onFolderSelect: (String) -> Unit,
 ): PlatformScanActions {
-    val contentResolver = LocalContext.current.contentResolver
+    val context = LocalContext.current
+    val contentResolver = context.contentResolver
     val latestOnPermissionResult by rememberUpdatedState(onPermissionResult)
     val latestOnFolderSelect by rememberUpdatedState(onFolderSelect)
     val permissionLauncher =
@@ -54,7 +56,7 @@ actual fun rememberPlatformScanActions(
                 latestOnFolderSelect(treeUri.toString())
             }
         }
-    return remember(permissionLauncher, folderLauncher) {
+    return remember(context, permissionLauncher, folderLauncher) {
         PlatformScanActions(
             requestAudioPermission = {
                 val permission =
@@ -66,6 +68,15 @@ actual fun rememberPlatformScanActions(
                 permissionLauncher.launch(permission)
             },
             pickFolder = { folderLauncher.launch(null) },
+            openAppSettings = {
+                val intent =
+                    Intent(
+                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", context.packageName, null),
+                        )
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(intent)
+            },
         )
     }
 }

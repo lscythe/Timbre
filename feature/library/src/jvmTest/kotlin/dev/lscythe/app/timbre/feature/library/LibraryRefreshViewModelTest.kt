@@ -46,7 +46,7 @@ class LibraryRefreshViewModelTest :
 
                         viewModel.onRefresh()
                         harness.localScanController.requestedTriggers shouldContainExactly
-                            listOf(LocalScanTrigger.MANUAL)
+                            listOf(LocalScanTrigger.REFRESH)
                     }
                 }
             }

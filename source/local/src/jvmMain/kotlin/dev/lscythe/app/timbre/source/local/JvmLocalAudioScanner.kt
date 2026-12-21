@@ -22,6 +22,7 @@ import arrow.core.left
 import dev.lscythe.app.timbre.extension.api.CatalogScan
 import dev.lscythe.app.timbre.extension.api.ExtensionError
 import dev.lscythe.app.timbre.extension.api.ScanCoverage
+import dev.lscythe.app.timbre.extension.api.SourcePlaylist
 import dev.lscythe.app.timbre.extension.api.SourceTrack
 import dev.lscythe.app.timbre.extension.api.StreamCandidate
 import java.io.File
@@ -37,22 +38,30 @@ class JvmLocalAudioScanner(
 
     override suspend fun scan(
         configuredFolders: List<String>,
+        skippedFolders: List<String>,
     ): Either<ExtensionError, CatalogScan> =
         withContext(ioDispatcher) {
             val [reachableRoots, missingRoots] =
                 resolveScanRoots(configuredFolders).partition(File::isDirectory)
+            val skippedMatcher = SkippedFolderMatcher(skippedFolders)
             Either.catch {
                     val discoveredByPath = linkedMapOf<String, File>()
+                    val playlistFiles = linkedMapOf<String, File>()
                     for (root in reachableRoots) {
                         root
                             .walkTopDown()
-                            .filter { file ->
-                                file.isFile &&
-                                    file.extension.lowercase() in
-                                        LocalAudioMetadataReader.SupportedExtensions
+                            .onEnter { directory ->
+                                !skippedMatcher.isSkipped(directory.absolutePath, root.absolutePath)
                             }
+                            .filter(File::isFile)
                             .forEach { file ->
-                                discoveredByPath.putIfAbsent(file.canonicalPath, file)
+                                val ext = file.extension.lowercase()
+                                when {
+                                    ext in LocalAudioMetadataReader.SupportedExtensions ->
+                                        discoveredByPath.putIfAbsent(file.canonicalPath, file)
+                                    ext in PLAYLIST_EXTENSIONS ->
+                                        playlistFiles.putIfAbsent(file.canonicalPath, file)
+                                }
                             }
                     }
                     val tracks =
@@ -65,7 +74,12 @@ class JvmLocalAudioScanner(
                                     metadata = metadataReader.read(file),
                                 )
                             }
-                    CatalogScan(tracks = tracks, coverage = coverageExcluding(missingRoots))
+                    val playlists = scanPlaylists(playlistFiles.values, discoveredByPath.keys)
+                    CatalogScan(
+                        tracks = tracks,
+                        coverage = coverageExcluding(missingRoots),
+                        playlists = playlists,
+                    )
                 }
                 .mapLeft { throwable ->
                     ExtensionError.Unknown(
@@ -113,6 +127,48 @@ class JvmLocalAudioScanner(
                     )
                 }
         }
+
+    private fun scanPlaylists(
+        playlistFiles: Collection<File>,
+        knownCanonicalPaths: Set<String>,
+    ): List<SourcePlaylist> {
+        if (playlistFiles.isEmpty() || knownCanonicalPaths.isEmpty()) {
+            return emptyList()
+        }
+        val pathByLower = knownCanonicalPaths.associateBy { path -> path.lowercase() }
+        val pathsByFileName = knownCanonicalPaths.groupBy { path ->
+            path.replace('\\', '/').substringAfterLast('/').lowercase()
+        }
+        return playlistFiles
+            .sortedBy { file -> file.canonicalPath }
+            .mapNotNull { file ->
+                val content =
+                    runCatching { file.readText(Charsets.UTF_8) }.getOrNull()
+                        ?: return@mapNotNull null
+                val parsed =
+                    M3uPlaylistParser.parse(
+                        content = content,
+                        fallbackName = file.nameWithoutExtension,
+                        parentDir = file.parentFile?.canonicalPath,
+                    )
+                val trackIds =
+                    parsed.entries.mapNotNull { entry ->
+                        val normalized = entry.replace('\\', '/')
+                        pathByLower[normalized.lowercase()]
+                            ?: pathsByFileName[normalized.substringAfterLast('/').lowercase()]
+                                ?.firstOrNull()
+                    }
+                if (trackIds.isEmpty()) {
+                    null
+                } else {
+                    SourcePlaylist(
+                        providerPlaylistId = file.canonicalPath,
+                        name = parsed.name,
+                        trackProviderIds = trackIds,
+                    )
+                }
+            }
+    }
 
     private fun resolveScanRoots(configuredFolders: List<String>): List<File> {
         val configured = configuredFolders.filter(String::isNotBlank).map(::File)
@@ -162,6 +218,7 @@ class JvmLocalAudioScanner(
     companion object {
         private const val USER_HOME_PROPERTY = "user.home"
         private const val DEFAULT_MUSIC_DIR_NAME = "Music"
+        private val PLAYLIST_EXTENSIONS = setOf("m3u", "m3u8")
 
         private fun defaultUserMusicDir(): File? =
             System.getProperty(USER_HOME_PROPERTY)?.takeIf(String::isNotBlank)?.let { home ->
