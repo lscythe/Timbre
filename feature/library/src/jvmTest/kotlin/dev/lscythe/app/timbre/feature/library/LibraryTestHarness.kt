@@ -43,6 +43,10 @@ import dev.lscythe.app.timbre.data.playback.DefaultPlaybackController
 import dev.lscythe.app.timbre.data.playback.DefaultQueueRepository
 import dev.lscythe.app.timbre.data.playback.PlaybackStores
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
+import dev.lscythe.app.timbre.domain.library.LocalScanController
+import dev.lscythe.app.timbre.domain.library.LocalScanOutcome
+import dev.lscythe.app.timbre.domain.library.LocalScanState
+import dev.lscythe.app.timbre.domain.library.LocalScanTrigger
 import dev.lscythe.app.timbre.domain.library.collection.LibraryCollectionRepository
 import dev.lscythe.app.timbre.domain.playback.PlaybackController
 import dev.lscythe.app.timbre.extension.api.CatalogMusicSource
@@ -60,7 +64,10 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -154,6 +161,7 @@ internal data class LibraryTestHarness(
     val database: TimbreDatabase,
     val dispatchers: AppDispatchers,
     val viewModelScope: CoroutineScope,
+    val localScanController: FakeLocalScanController = FakeLocalScanController(),
 ) {
     fun newViewModel(
         collectionRepository: LibraryCollectionRepository,
@@ -163,6 +171,7 @@ internal data class LibraryTestHarness(
             stateStore = stateStore,
             collectionRepository = collectionRepository,
             libraryRepository = libraryRepository,
+            localScanController = localScanController,
             playbackController = playbackController,
             dispatchers = dispatchers,
             random = random,
@@ -243,6 +252,20 @@ private fun TestScope.createSourceRegistry(): SourceRegistry =
         externalExtensionLoader = NoOpExternalExtensionLoader,
         scope = backgroundScope,
     )
+
+internal class FakeLocalScanController : LocalScanController {
+    val mutableState = MutableStateFlow(LocalScanState())
+    val requestedTriggers = mutableListOf<LocalScanTrigger>()
+
+    override val state: StateFlow<LocalScanState> = mutableState.asStateFlow()
+    override val outcomes: Flow<LocalScanOutcome> = emptyFlow()
+
+    override fun requestScan(trigger: LocalScanTrigger) {
+        requestedTriggers += trigger
+    }
+
+    override suspend fun removeLocalLibrary(): Either<AppError, Int> = 0.right()
+}
 
 internal fun TestScope.createHarness(): LibraryTestHarness {
     val dispatchers = createTestDispatchers()

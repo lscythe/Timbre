@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -78,14 +77,6 @@ import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-private val SubScreenBottomClearance = 112.dp
-internal val SubScreenContentPadding =
-    PaddingValues(
-        start = TimbreSpacing.Medium,
-        end = TimbreSpacing.Medium,
-        top = TimbreSpacing.Small,
-        bottom = SubScreenBottomClearance,
-    )
 private val BackButtonSize = 42.dp
 private val BackIconSize = 20.dp
 private val HairlineWidth = 1.dp
@@ -124,7 +115,7 @@ internal fun SettingsAppearanceScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = SubScreenContentPadding,
+            contentPadding = subScreenContentPadding(),
             verticalArrangement = Arrangement.spacedBy(TimbreSpacing.Large),
         ) {
             appearanceItems(uiState = uiState, actions = actions)
@@ -239,7 +230,7 @@ internal fun SettingsQualityScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = SubScreenContentPadding,
+            contentPadding = subScreenContentPadding(),
             verticalArrangement = Arrangement.spacedBy(TimbreSpacing.Large),
         ) {
             item(key = "audio_quality", contentType = "audio_quality") {
@@ -277,7 +268,7 @@ internal fun SettingsAboutScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = SubScreenContentPadding,
+            contentPadding = subScreenContentPadding(),
             verticalArrangement = Arrangement.spacedBy(TimbreSpacing.Medium),
         ) {
             item(key = "about_hero", contentType = "about_hero") { AboutHeroCard(uiState) }

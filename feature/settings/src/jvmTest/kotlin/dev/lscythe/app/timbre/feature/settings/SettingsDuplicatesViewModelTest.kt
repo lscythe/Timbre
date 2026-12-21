@@ -24,7 +24,7 @@ import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 
-class SettingsViewModelDuplicatesTest :
+class SettingsDuplicatesViewModelTest :
     BehaviorSpec({
         Given("no possible duplicates") {
             When("observing SettingsViewModel") {

@@ -61,7 +61,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -389,7 +389,7 @@ private fun ExpandablePlayerSurface(
                     bottom = metrics.bottomOffset,
                 )
                 .height(metrics.sheetHeight)
-                .onGloballyPositioned { coords -> surfaceWindowTopY = coords.positionInWindow().y }
+                .onPlaced { coords -> surfaceWindowTopY = coords.positionInWindow().y }
                 .playerSheetGesture(
                     sheetState = sheetState,
                     dragConfig = dragConfig,

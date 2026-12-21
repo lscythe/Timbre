@@ -32,8 +32,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -43,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -72,12 +75,13 @@ import dev.lscythe.app.timbre.core.i18n.detail_playlist_empty_body
 import dev.lscythe.app.timbre.core.i18n.detail_playlist_empty_filter
 import dev.lscythe.app.timbre.core.i18n.detail_playlist_empty_title
 import dev.lscythe.app.timbre.core.i18n.detail_section_songs
-import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.resources.icons.DragHandle
 import dev.lscythe.app.timbre.core.resources.icons.Plus
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import dev.lscythe.app.timbre.core.ui.TrackMoreVertButton
-import dev.lscythe.app.timbre.core.ui.model.TrackUi
+import dev.lscythe.app.timbre.feature.detail.playlist.PlaylistDetailAction
+import dev.lscythe.app.timbre.feature.detail.playlist.PlaylistDetailScreenActions
+import dev.lscythe.app.timbre.feature.detail.playlist.PlaylistDetailUiState
 import dev.lscythe.app.timbre.feature.detail.playlist.PlaylistSortOrder
 import dev.lscythe.app.timbre.feature.detail.playlist.PlaylistTrackRowUi
 import dev.lscythe.app.timbre.feature.detail.playlist.labelRes
@@ -192,71 +196,99 @@ internal fun PlaylistSongsHeaderRow(
     }
 }
 
-@Composable
-internal fun PlaylistTracklistSection(
-    tracks: ImmutableList<PlaylistTrackRowUi>,
-    totalTrackCount: Int,
-    currentlyPlayingTrackId: TrackId?,
-    canReorder: Boolean,
-    onTrackClick: (TrackId) -> Unit,
-    onTrackMoreClick: (TrackUi) -> Unit,
-    onMoveTrack: (Int, Int) -> Unit,
-    onAddSongs: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var draggingIndex by remember(tracks) { mutableIntStateOf(-1) }
-    var dragOffsetY by remember(tracks) { mutableFloatStateOf(0f) }
-    var rowHeightPx by remember { mutableIntStateOf(1) }
+@Stable
+internal class PlaylistDragReorderState {
+    var draggingIndex by mutableIntStateOf(-1)
+        private set
 
-    Column(modifier = modifier.fillMaxWidth().padding(horizontal = SectionHorizontalPadding)) {
-        if (totalTrackCount == 0) {
-            PlaylistEmptyTracksCard(onAddSongs = onAddSongs)
-            return
+    var dragOffsetY by mutableFloatStateOf(0f)
+        private set
+
+    private var rowHeightPx by mutableIntStateOf(1)
+
+    fun recordRowHeight(height: Int) {
+        if (height > 0) {
+            rowHeightPx = height
         }
+    }
 
-        if (tracks.isEmpty()) {
+    fun start(index: Int) {
+        draggingIndex = index
+        dragOffsetY = 0f
+    }
+
+    fun dragBy(deltaY: Float) {
+        dragOffsetY += deltaY
+    }
+
+    fun finish(fromIndex: Int, lastIndex: Int): Int {
+        val target = computeDropTargetIndex(fromIndex, dragOffsetY, rowHeightPx, lastIndex)
+        draggingIndex = -1
+        dragOffsetY = 0f
+        return target
+    }
+}
+
+@Composable
+internal fun rememberPlaylistDragReorderState(
+    tracks: ImmutableList<PlaylistTrackRowUi>,
+): PlaylistDragReorderState = remember(tracks) { PlaylistDragReorderState() }
+
+internal fun LazyListScope.playlistTracklistItems(
+    uiState: PlaylistDetailUiState,
+    canReorder: Boolean,
+    reorderState: PlaylistDragReorderState,
+    actions: PlaylistDetailScreenActions,
+) {
+    if (uiState.totalTrackCount == 0) {
+        item(key = "playlist_tracks_empty", contentType = "playlist_tracks_empty") {
+            Box(modifier = Modifier.fillMaxWidth().padding(horizontal = SectionHorizontalPadding)) {
+                PlaylistEmptyTracksCard(onAddSongs = actions.onOpenAddSongs)
+            }
+        }
+        return
+    }
+
+    if (uiState.tracks.isEmpty()) {
+        item(key = "playlist_tracks_empty_filter", contentType = "playlist_tracks_empty_filter") {
             Text(
                 text = stringResource(I18nRes.string.detail_playlist_empty_filter),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = 12.dp),
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .padding(horizontal = SectionHorizontalPadding, vertical = 12.dp),
             )
-            return
         }
+        return
+    }
 
-        tracks.forEachIndexed { index, row ->
-            PlaylistTrackListEntry(
-                index = index,
-                lastIndex = tracks.lastIndex,
-                row = row,
-                isCurrent = row.track.id == currentlyPlayingTrackId,
-                canReorder = canReorder,
-                isDragging = draggingIndex == index,
-                dragOffsetY = dragOffsetY,
-                onClick = { onTrackClick(row.track.id) },
-                onMoreClick = { onTrackMoreClick(row.track) },
-                onMeasuredHeight = { height ->
-                    if (height > 0) rowHeightPx = height
-                },
-                onDragStart = {
-                    draggingIndex = index
-                    dragOffsetY = 0f
-                },
-                onDragDelta = { deltaY -> dragOffsetY += deltaY },
-                onDragEnd = {
-                    val target =
-                        computeDropTargetIndex(
-                            fromIndex = index,
-                            dragOffsetY = dragOffsetY,
-                            rowHeightPx = rowHeightPx,
-                            lastIndex = tracks.lastIndex,
-                        )
-                    draggingIndex = -1
-                    dragOffsetY = 0f
-                    if (target != index) onMoveTrack(index, target)
-                },
-            )
-        }
+    val tracks = uiState.tracks
+    itemsIndexed(
+        items = tracks,
+        key = { index, row -> "playlist_track_${row.track.id.value}_$index" },
+        contentType = { _, _ -> "playlist_track" },
+    ) { index, row ->
+        PlaylistTrackListEntry(
+            index = index,
+            lastIndex = tracks.lastIndex,
+            row = row,
+            isCurrent = row.track.id == uiState.currentlyPlayingTrackId,
+            canReorder = canReorder,
+            isDragging = reorderState.draggingIndex == index,
+            dragOffsetY = reorderState.dragOffsetY,
+            onClick = { actions.onAction(PlaylistDetailAction.PlayTrack(row.track.id)) },
+            onMoreClick = { actions.onOpenTrackOptions(row.track) },
+            onMeasuredHeight = reorderState::recordRowHeight,
+            onDragStart = { reorderState.start(index) },
+            onDragDelta = reorderState::dragBy,
+            onDragEnd = {
+                val target = reorderState.finish(fromIndex = index, lastIndex = tracks.lastIndex)
+                if (target != index) {
+                    actions.onAction(PlaylistDetailAction.MoveTrack(index, target))
+                }
+            },
+        )
     }
 }
 
@@ -295,7 +327,7 @@ private fun PlaylistTrackListEntry(
         } else {
             Modifier
         }
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = SectionHorizontalPadding)) {
         PlaylistTrackRow(
             row = row,
             isCurrent = isCurrent,

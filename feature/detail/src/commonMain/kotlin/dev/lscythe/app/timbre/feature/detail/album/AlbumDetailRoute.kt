@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,7 +62,7 @@ fun AlbumDetailRoute(
     sharedTransitionHost: SharedTransitionHost? = null,
     viewModel: AlbumDetailViewModel = metroViewModel(),
 ) {
-    SideEffect { viewModel.bindAlbum(albumId) }
+    remember(viewModel, albumId) { viewModel.bindAlbum(albumId) }
 
     val uiState by viewModel.uiState
     val snackbarHostState = remember { SnackbarHostState() }

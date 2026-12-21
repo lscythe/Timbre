@@ -107,7 +107,7 @@ fun rememberTimbreTypography(): Typography {
             bodySmall = style(robotoFlex, FontWeight.Normal, 12.sp, 16.sp, 0.2.sp),
             labelLarge = style(spaceMono, FontWeight.Bold, 14.sp, 18.sp, 0.1.sp),
             labelMedium = style(spaceMono, FontWeight.Normal, 12.sp, 16.sp, 0.4.sp),
-            labelSmall = style(spaceMono, FontWeight.Normal, 10.sp, 14.sp, 0.5.sp),
+            labelSmall = style(spaceMono, FontWeight.Normal, 11.sp, 16.sp, 0.4.sp),
         )
     }
 }

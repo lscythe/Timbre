@@ -37,6 +37,43 @@ enum class AppLanguage(val languageTag: String?) {
 @Serializable data class LocalScanRecord(val completedAtEpochMs: Long, val trackCount: Int)
 
 @Serializable
+enum class LocalRescanSchedule {
+    ON_CHANGE,
+    ON_LAUNCH,
+    MANUAL_ONLY,
+}
+
+@Serializable
+enum class LocalAudioFileType(val extensions: Set<String>) {
+    MP3(setOf("mp3")),
+    FLAC(setOf("flac")),
+    WAV(setOf("wav")),
+    AAC(setOf("m4a", "aac", "mp4")),
+    OGG(setOf("ogg", "oga", "opus")),
+    OTHER(setOf("wma", "aiff", "aif", "alac", "wv", "ape")),
+}
+
+@Serializable
+enum class LocalCoverArtPreference {
+    EMBEDDED_AND_FOLDER,
+    NONE,
+}
+
+@Serializable
+data class LocalLibrarySettings(
+    val skippedFolders: List<String> = DEFAULT_SKIPPED_FOLDERS,
+    val rescanSchedule: LocalRescanSchedule = LocalRescanSchedule.ON_CHANGE,
+    val enabledFileTypes: Set<LocalAudioFileType> = LocalAudioFileType.entries.toSet(),
+    val coverArtPreference: LocalCoverArtPreference = LocalCoverArtPreference.EMBEDDED_AND_FOLDER,
+    val isImportM3uPlaylistsEnabled: Boolean = true,
+) {
+    companion object {
+        val DEFAULT_SKIPPED_FOLDERS: List<String> =
+            listOf("WhatsApp Audio", "Recordings", "Ringtones", "Notifications", "Alarms")
+    }
+}
+
+@Serializable
 data class TimbreSettings(
     val audioQuality: AudioQualitySettings = AudioQualitySettings(),
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
@@ -45,6 +82,8 @@ data class TimbreSettings(
     val activeSduiTemplateId: String? = null,
     val streamInfoBadgeTemplate: String = DEFAULT_STREAM_INFO_BADGE_TEMPLATE,
     val localMusicFolders: List<String> = emptyList(),
+    val isLocalSourceEnabled: Boolean = true,
+    val localLibrary: LocalLibrarySettings = LocalLibrarySettings(),
     val artworkDisplayStyle: ArtworkDisplayStyle = ArtworkDisplayStyle.COVER,
     val isAutoplayEnabled: Boolean = true,
     val isRemoteAutoSyncEnabled: Boolean = true,

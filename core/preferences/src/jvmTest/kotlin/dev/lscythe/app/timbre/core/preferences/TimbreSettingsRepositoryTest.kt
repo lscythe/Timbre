@@ -139,6 +139,39 @@ class TimbreSettingsRepositoryTest :
             }
         }
 
+        test("keeps other settings when a removed cover art value was saved") {
+            runTest {
+                val tempDir = Files.createTempDirectory("timbre-prefs-removed-enum")
+                val file = tempDir.resolve("settings.json")
+                Files.writeString(
+                    file,
+                    """
+                    {"themeMode":"DARK","isLocalSourceEnabled":false,
+                    "localLibrary":{"skippedFolders":["Podcasts"],"rescanSchedule":"MANUAL_ONLY",
+                    "tagPreference":"EMBEDDED_FIRST","coverArtPreference":"EMBEDDED_ONLY"}}
+                    """
+                        .trimIndent(),
+                )
+                val repo =
+                    TimbreSettingsRepository(
+                        createTimbreSettingsDataStore(
+                            fileSystem = FileSystem.SYSTEM,
+                            producePath = { file.toOkioPath() },
+                            crashReporter = NoOpCrashReporter,
+                        ),
+                    )
+
+                val loaded = repo.settings.first()
+
+                loaded.themeMode shouldBe ThemeMode.DARK
+                loaded.isLocalSourceEnabled shouldBe false
+                loaded.localLibrary.skippedFolders.shouldContainExactly("Podcasts")
+                loaded.localLibrary.rescanSchedule shouldBe LocalRescanSchedule.MANUAL_ONLY
+                loaded.localLibrary.coverArtPreference shouldBe
+                    LocalCoverArtPreference.EMBEDDED_AND_FOLDER
+            }
+        }
+
         test("persists artworkDisplayStyle DOTS updates") {
             runTest {
                 val tempDir = Files.createTempDirectory("timbre-prefs-artwork-style")

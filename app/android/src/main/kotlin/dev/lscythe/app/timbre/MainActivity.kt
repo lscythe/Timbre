@@ -35,6 +35,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         WindowCompat.enableEdgeToEdge(window)
         super.onCreate(savedInstanceState)
+        requestHighRefreshRate()
         holdFirstDrawUntilContentReady()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             splashScreen.setOnExitAnimationListener { splashView ->
@@ -62,6 +63,21 @@ class MainActivity : ComponentActivity() {
                 onDarkThemeChange = ::applySystemBarAppearance,
             )
         }
+    }
+
+    private fun requestHighRefreshRate() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        val currentDisplay = display ?: return
+        val currentMode = currentDisplay.mode ?: return
+        val bestMode =
+            currentDisplay.supportedModes
+                .filter { mode ->
+                    mode.physicalWidth == currentMode.physicalWidth &&
+                        mode.physicalHeight == currentMode.physicalHeight
+                }
+                .maxByOrNull { mode -> mode.refreshRate } ?: return
+        if (bestMode.modeId == currentMode.modeId) return
+        window.attributes = window.attributes.apply { preferredDisplayModeId = bestMode.modeId }
     }
 
     private fun applySystemBarAppearance(isDarkTheme: Boolean) {

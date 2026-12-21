@@ -22,11 +22,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -62,7 +59,7 @@ import dev.lscythe.app.timbre.feature.detail.common.component.DetailNotFoundStat
 import org.jetbrains.compose.resources.stringResource
 
 private val ArtistContentTopPadding = 22.dp
-private val ArtistContentBottomPadding = 104.dp
+private val ArtistContentBottomPadding = 24.dp
 private val ArtistLoadingHeroHeight = 428.dp
 
 @Immutable
@@ -92,7 +89,10 @@ fun ArtistDetailScreen(
     Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         when {
             uiState.isLoading -> {
-                DetailLoadingHeroPlaceholder(heroHeight = ArtistLoadingHeroHeight)
+                DetailLoadingHeroPlaceholder(
+                    heroHeight = ArtistLoadingHeroHeight,
+                    isCircularArtwork = true,
+                )
             }
             !uiState.isFound -> {
                 DetailNotFoundState(
@@ -145,14 +145,14 @@ private fun ArtistDetailScrollContent(
     sharedTransitionHost: SharedTransitionHost?,
     modifier: Modifier = Modifier,
 ) {
-    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val snackbarBottomPadding = LocalSnackbarBottomPadding.current
     LazyColumn(
         state = listState,
         modifier = modifier,
         contentPadding =
             PaddingValues(
                 top = ArtistContentTopPadding,
-                bottom = ArtistContentBottomPadding + navBarBottom,
+                bottom = ArtistContentBottomPadding + snackbarBottomPadding,
             ),
         verticalArrangement = Arrangement.spacedBy(26.dp),
     ) {

@@ -232,6 +232,20 @@ class SourcesModelTest :
             suggestedSourceName("https://music.example.com:4533/sub/") shouldBe "music.example.com"
             suggestedSourceName("not a url") shouldBe ""
         }
+
+        test("applies the Navidrome demo preset as a ready-to-save OpenSubsonic form") {
+            val form = AddSourceForm(ServerEditorUiState())
+
+            form.applyOpenSubsonicDemo()
+
+            form.displayName.text.toString() shouldBe "Navidrome Demo"
+            form.baseUrl.text.toString() shouldBe "https://demo.navidrome.org"
+            form.username.text.toString() shouldBe "demo"
+            form.password.text.toString() shouldBe "demo"
+            form.isLegacyAuth shouldBe false
+            form.canLeaveAddress(PlainHttpPolicy.NEVER) shouldBe true
+            form.canFinish(SignInKind.PASSWORD, isEditing = false) shouldBe true
+        }
     })
 
 private fun server(

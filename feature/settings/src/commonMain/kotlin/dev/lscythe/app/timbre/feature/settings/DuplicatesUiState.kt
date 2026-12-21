@@ -19,15 +19,9 @@ package dev.lscythe.app.timbre.feature.settings
 
 import androidx.compose.runtime.Immutable
 import dev.lscythe.app.timbre.core.i18n.UiText
-import dev.lscythe.app.timbre.core.model.SourceId
-import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
-import dev.lscythe.app.timbre.core.ui.formatDurationMs
-import dev.lscythe.app.timbre.core.ui.sourceLabel
-import dev.lscythe.app.timbre.domain.library.PossibleDuplicate
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
 
 @Immutable
 data class DuplicateTrackUi(
@@ -52,25 +46,3 @@ internal data class DuplicatesActions(
     val onMerge: (DuplicatePairUi) -> Unit,
     val onNotTheSame: (DuplicatePairUi) -> Unit,
 )
-
-internal fun PossibleDuplicate.toUi(sourceNames: Map<SourceId, String?>): DuplicatePairUi =
-    DuplicatePairUi(
-        first = first.toDuplicateUi(sourceNames),
-        second = second.toDuplicateUi(sourceNames),
-    )
-
-private fun Track.toDuplicateUi(sourceNames: Map<SourceId, String?>): DuplicateTrackUi =
-    DuplicateTrackUi(
-        id = id,
-        title = title,
-        artist = artistDisplayName,
-        album = albumTitle?.takeIf(String::isNotBlank),
-        formattedDuration = formatDurationMs(durationMs),
-        sourceLabels =
-            sources
-                .asSequence()
-                .map { source -> source.sourceId }
-                .distinct()
-                .map { sourceId -> sourceLabel(sourceId, sourceNames[sourceId]) }
-                .toImmutableList(),
-    )

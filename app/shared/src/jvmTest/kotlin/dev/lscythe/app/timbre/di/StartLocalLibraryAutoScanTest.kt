@@ -17,6 +17,9 @@
 
 package dev.lscythe.app.timbre.di
 
+import arrow.core.Either
+import arrow.core.right
+import dev.lscythe.app.timbre.core.common.AppError
 import dev.lscythe.app.timbre.domain.library.LocalScanController
 import dev.lscythe.app.timbre.domain.library.LocalScanOutcome
 import dev.lscythe.app.timbre.domain.library.LocalScanState
@@ -96,6 +99,8 @@ private class RecordingLocalScanController : LocalScanController {
     override fun requestScan(trigger: LocalScanTrigger) {
         requests += trigger
     }
+
+    override suspend fun removeLocalLibrary(): Either<AppError, Int> = 0.right()
 }
 
 private class FakeLocalAudioChangeSource : LocalAudioChangeSource {

@@ -17,15 +17,8 @@
 
 package dev.lscythe.app.timbre.feature.detail.common
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -34,17 +27,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
-
-private val LoadingHeroObsidianLight = Color(0xFF0A0A0C)
-private val LoadingHeroObsidianDark = Color(0xFF141418)
-private val LoadingHeroCorner = 32.dp
 
 @Stable
 internal class DetailCollapsingToolbarState(
@@ -123,20 +109,15 @@ internal fun rememberDetailCollapsingToolbarState(
  * between detail destinations never flashes a blank white screen.
  */
 @Composable
+@NonRestartableComposable
 internal fun DetailLoadingHeroPlaceholder(
     heroHeight: Dp,
     modifier: Modifier = Modifier,
+    isCircularArtwork: Boolean = false,
 ) {
-    val isDark = LocalTimbreDarkTheme.current
-    val heroBackground = if (isDark) LoadingHeroObsidianDark else LoadingHeroObsidianLight
-    Column(modifier = modifier.fillMaxSize()) {
-        Surface(
-            shape =
-                RoundedCornerShape(bottomStart = LoadingHeroCorner, bottomEnd = LoadingHeroCorner),
-            color = heroBackground,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Box(modifier = Modifier.fillMaxWidth().statusBarsPadding().height(heroHeight))
-        }
-    }
+    DetailHeroSkeleton(
+        heroHeight = heroHeight,
+        modifier = modifier,
+        isCircularArtwork = isCircularArtwork,
+    )
 }

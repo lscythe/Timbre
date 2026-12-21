@@ -17,29 +17,50 @@
 
 package dev.lscythe.app.timbre.feature.detail.playlist
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.detail_filter_section_sort
 import dev.lscythe.app.timbre.core.i18n.detail_filter_show_songs
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_delete_dialog_body
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_delete_dialog_confirm
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_delete_dialog_title
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_remove_track_sheet_body
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_remove_track_sheet_confirm
+import dev.lscythe.app.timbre.core.i18n.detail_playlist_remove_track_sheet_title
 import dev.lscythe.app.timbre.core.i18n.detail_playlist_sort_title
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.ArtistId
 import dev.lscythe.app.timbre.core.model.PlaylistId
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
+import dev.lscythe.app.timbre.core.ui.ArtworkKind
 import dev.lscythe.app.timbre.core.ui.CollectEffects
+import dev.lscythe.app.timbre.core.ui.TimbreArtwork
+import dev.lscythe.app.timbre.core.ui.TimbreConfirmDialog
+import dev.lscythe.app.timbre.core.ui.TimbreConfirmSheet
 import dev.lscythe.app.timbre.core.ui.TrackOptionsConfig
 import dev.lscythe.app.timbre.core.ui.i18n.rememberUiTextMessageShower
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import dev.lscythe.app.timbre.core.ui.playlist.CreateEditPlaylistSheet
+import dev.lscythe.app.timbre.core.ui.rememberTimbreArtworkDefaults
 import dev.lscythe.app.timbre.feature.detail.common.DetailTrackOptionsHost
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogFilterSegmentSection
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogFilterSheet
@@ -50,12 +71,16 @@ import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
+private val RemoveTrackArtworkSize = 44.dp
+private const val REMOVE_TRACK_DECODE_PX = 128
+
 private enum class PlaylistActiveSheet {
     NONE,
     OPTIONS,
     ADD_SONGS,
     EDIT,
     SORT,
+    CONFIRM_DELETE,
 }
 
 @Composable
@@ -68,12 +93,13 @@ fun PlaylistDetailRoute(
     sharedTransitionHost: SharedTransitionHost? = null,
     viewModel: PlaylistDetailViewModel = metroViewModel(),
 ) {
-    SideEffect { viewModel.bindPlaylist(playlistId) }
+    remember(viewModel, playlistId) { viewModel.bindPlaylist(playlistId) }
 
     val uiState by viewModel.uiState
     val snackbarHostState = remember { SnackbarHostState() }
     var activeSheet by remember { mutableStateOf(PlaylistActiveSheet.NONE) }
     var selectedTrack by remember { mutableStateOf<TrackUi?>(null) }
+    var pendingRemoveTrack by remember { mutableStateOf<TrackUi?>(null) }
 
     val showMessage = rememberUiTextMessageShower(snackbarHostState)
 
@@ -122,7 +148,76 @@ fun PlaylistDetailRoute(
         onOpenAlbum = onOpenAlbum,
         onOpenArtist = onOpenArtist,
         onRemoveFromPlaylist = { trackId ->
-            viewModel.onAction(PlaylistDetailAction.RemoveTrack(trackId))
+            pendingRemoveTrack =
+                uiState.tracks.firstOrNull { item -> item.track.id == trackId }?.track
+                    ?: selectedTrack
+        },
+    )
+
+    val trackToRemove = pendingRemoveTrack
+    if (trackToRemove != null) {
+        PlaylistRemoveTrackSheet(
+            playlistName = uiState.name,
+            track = trackToRemove,
+            onConfirm = {
+                pendingRemoveTrack = null
+                viewModel.onAction(PlaylistDetailAction.RemoveTrack(trackToRemove.id))
+            },
+            onDismiss = { pendingRemoveTrack = null },
+        )
+    }
+}
+
+@Composable
+private fun PlaylistRemoveTrackSheet(
+    playlistName: String,
+    track: TrackUi,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val artworkDefaults = rememberTimbreArtworkDefaults(ArtworkKind.TRACK)
+    TimbreConfirmSheet(
+        title = stringResource(I18nRes.string.detail_playlist_remove_track_sheet_title),
+        body =
+            stringResource(
+                I18nRes.string.detail_playlist_remove_track_sheet_body,
+                playlistName.uppercase(),
+            ),
+        confirmLabel = stringResource(I18nRes.string.detail_playlist_remove_track_sheet_confirm),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+        headerContent = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TimbreArtwork(
+                    artworkUri = track.artworkUri,
+                    contentDescription = null,
+                    decodeSizePx = REMOVE_TRACK_DECODE_PX,
+                    glyphSeed = track.title,
+                    shapeOverride = CircleShape,
+                    defaults = artworkDefaults,
+                    modifier = Modifier.size(RemoveTrackArtworkSize),
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = track.title.uppercase(),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = track.artistDisplayName,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         },
     )
 }
@@ -142,9 +237,27 @@ private fun PlaylistModalSheets(
                 onAction = { action ->
                     if (action == PlaylistDetailAction.CycleSortOrder) {
                         onSelectSheet(PlaylistActiveSheet.SORT)
+                    } else if (action == PlaylistDetailAction.DeletePlaylist) {
+                        onSelectSheet(PlaylistActiveSheet.CONFIRM_DELETE)
                     } else {
                         onAction(action)
                     }
+                },
+                onDismiss = { onSelectSheet(PlaylistActiveSheet.NONE) },
+            )
+        }
+        PlaylistActiveSheet.CONFIRM_DELETE -> {
+            TimbreConfirmDialog(
+                title = stringResource(I18nRes.string.detail_playlist_delete_dialog_title),
+                body =
+                    stringResource(
+                        I18nRes.string.detail_playlist_delete_dialog_body,
+                        uiState.name.uppercase(),
+                    ),
+                confirmLabel = stringResource(I18nRes.string.detail_playlist_delete_dialog_confirm),
+                onConfirm = {
+                    onSelectSheet(PlaylistActiveSheet.NONE)
+                    onAction(PlaylistDetailAction.DeletePlaylist)
                 },
                 onDismiss = { onSelectSheet(PlaylistActiveSheet.NONE) },
             )

@@ -24,6 +24,11 @@ import kotlinx.collections.immutable.persistentListOf
 
 @Immutable data class LastLocalScanUi(val trackCount: Int, val date: String)
 
+enum class LocalAccessMode {
+    ALL_MUSIC,
+    PICKED_FOLDERS,
+}
+
 @Immutable
 data class LocalFilesUiState(
     val isScanning: Boolean = false,
@@ -31,16 +36,34 @@ data class LocalFilesUiState(
     val scanError: String? = null,
     val lastScan: LastLocalScanUi? = null,
     val folders: ImmutableList<String> = persistentListOf(),
+    val accessMode: LocalAccessMode = LocalAccessMode.ALL_MUSIC,
 )
 
 sealed interface LocalFilesEffect {
     data object RequestAudioPermission : LocalFilesEffect
 
+    data object NavigateBack : LocalFilesEffect
+
+    data class ReleaseFolders(val folders: List<String>) : LocalFilesEffect
+
     data class ShowMessage(val message: UiText) : LocalFilesEffect
 }
+
+@Immutable
+data class LocalFilesScreenActions(
+    val onScan: () -> Unit,
+    val onGrantAccess: () -> Unit,
+    val onOpenAppSettings: (() -> Unit)?,
+    val onSelectAccessMode: (LocalAccessMode) -> Unit,
+    val onAddFolder: (() -> Unit)?,
+    val onRemoveFolder: (String) -> Unit,
+    val onOpenLocalLibrary: () -> Unit,
+    val onRemoveLocalFiles: () -> Unit,
+)
 
 @Immutable
 data class PlatformScanActions(
     val requestAudioPermission: () -> Unit,
     val pickFolder: (() -> Unit)?,
+    val openAppSettings: (() -> Unit)? = null,
 )

@@ -62,6 +62,7 @@ internal object CatalogSyncWriter {
                 upsertScannedTrack(queries, resolver, sourceId, sourceTrack, nowEpochMs)
             }
         val removedCount = pruneStaleSourceEntries(queries, sourceId, scan)
+        syncScannedPlaylists(queries, sourceId, scan, nowEpochMs)
         DuplicateTrackReconciler.reconcile(queries)
         queries.clearTrackFts()
         queries.rebuildTrackFts()
@@ -267,4 +268,97 @@ internal object CatalogSyncWriter {
                 .trimEnd('-')
         return normalized.ifEmpty { DEFAULT_SLUG }
     }
+}
+
+private fun syncScannedPlaylists(
+    queries: TimbreDatabaseQueries,
+    sourceId: SourceId,
+    scan: CatalogScan,
+    nowEpochMs: Long,
+) {
+    val trackIdByProviderId =
+        queries.selectTrackSourcesBySourceId(sourceId.value).executeAsList().associate { row ->
+            row.provider_track_id to row.track_id
+        }
+    val scannedPlaylistIds = mutableSetOf<String>()
+    scan.playlists.forEach { playlist ->
+        val resolvedTrackIds = playlist.trackProviderIds.mapNotNull(trackIdByProviderId::get)
+        val cleanName = playlist.name.trim()
+        if (cleanName.isNotEmpty() && resolvedTrackIds.isNotEmpty()) {
+            val playlistId =
+                "pl_src_${sourceId.value}_${playlist.providerPlaylistId.hashCode().toUInt()}"
+            scannedPlaylistIds += playlistId
+            importPlaylist(
+                queries,
+                PlaylistImport(playlistId, sourceId, cleanName, resolvedTrackIds),
+                nowEpochMs,
+            )
+        }
+    }
+    if (scan.coverage !is ScanCoverage.AllExcept) {
+        pruneMissingImportedPlaylists(queries, sourceId, scannedPlaylistIds)
+    }
+}
+
+private class PlaylistImport(
+    val playlistId: String,
+    val sourceId: SourceId,
+    val name: String,
+    val trackIds: List<String>,
+)
+
+private fun importPlaylist(
+    queries: TimbreDatabaseQueries,
+    playlist: PlaylistImport,
+    nowEpochMs: Long,
+) {
+    val playlistId = playlist.playlistId
+    val importedRow = queries.selectImportedPlaylistById(playlistId).executeAsOneOrNull()
+    val createdAt = queries.selectPlaylistCreatedAtById(playlistId).executeAsOneOrNull()
+    when {
+        importedRow?.is_detached == 1L -> return
+        importedRow == null && createdAt != null -> return
+        importedRow == null ->
+            queries.upsertPlaylist(
+                id = playlistId,
+                name = playlist.name,
+                description = null,
+                artwork_uri = null,
+                primary_genre = null,
+                subgenre = null,
+                is_smart = 0L,
+                created_at = nowEpochMs,
+                updated_at = nowEpochMs,
+            )
+        else ->
+            queries.updatePlaylistMetadata(
+                name = playlist.name,
+                description = null,
+                artwork_uri = null,
+                primary_genre = null,
+                subgenre = null,
+                updated_at = nowEpochMs,
+                id = playlistId,
+            )
+    }
+    queries.insertImportedPlaylist(playlistId, playlist.sourceId.value)
+    queries.deletePlaylistTracksByPlaylistId(playlistId)
+    playlist.trackIds.forEachIndexed { index, trackId ->
+        queries.insertPlaylistTrack(playlistId, trackId, index.toLong(), nowEpochMs)
+    }
+}
+
+private fun pruneMissingImportedPlaylists(
+    queries: TimbreDatabaseQueries,
+    sourceId: SourceId,
+    scannedPlaylistIds: Set<String>,
+) {
+    queries
+        .selectImportedPlaylistsBySourceId(sourceId.value)
+        .executeAsList()
+        .filter { row -> row.is_detached == 0L && row.playlist_id !in scannedPlaylistIds }
+        .forEach { row ->
+            queries.deletePlaylistById(row.playlist_id)
+            queries.deleteImportedPlaylistById(row.playlist_id)
+        }
 }

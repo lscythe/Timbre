@@ -99,18 +99,18 @@ internal constructor(
             initialValue = AlbumDetailUiState(),
         ) {
             val albumId by selectedAlbumIdState.collectAsState()
-            val albums by
+            val loadedAlbums by
                 remember(libraryRepository) { libraryRepository.observeAlbums() }
-                    .collectAsState(initial = emptyList())
-            val artists by
+                    .collectAsState(initial = null)
+            val loadedArtists by
                 remember(libraryRepository) { libraryRepository.observeArtists() }
-                    .collectAsState(initial = emptyList())
-            val tracks by
+                    .collectAsState(initial = null)
+            val loadedTracks by
                 remember(libraryRepository) { libraryRepository.observeTracks() }
-                    .collectAsState(initial = emptyList())
-            val playlists by
+                    .collectAsState(initial = null)
+            val loadedPlaylists by
                 remember(libraryRepository) { libraryRepository.observePlaylists() }
-                    .collectAsState(initial = emptyList())
+                    .collectAsState(initial = null)
             val bookmarkedIds by
                 remember(savedItemsRepository) { savedItemsRepository.observeSavedAlbumIds() }
                     .collectAsState(initial = emptySet())
@@ -122,6 +122,10 @@ internal constructor(
                     }
                     .collectAsState(initial = null)
 
+            val albums = loadedAlbums ?: return@launchUiStateTransform AlbumDetailUiState()
+            val artists = loadedArtists ?: return@launchUiStateTransform AlbumDetailUiState()
+            val tracks = loadedTracks ?: return@launchUiStateTransform AlbumDetailUiState()
+            val playlists = loadedPlaylists ?: return@launchUiStateTransform AlbumDetailUiState()
             allDomainTracks.value = tracks
             val targetId = albumId ?: return@launchUiStateTransform AlbumDetailUiState()
             orderedAlbumTracks.value =

@@ -17,8 +17,23 @@
 
 package dev.lscythe.app.timbre.feature.player.miniplayer
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -34,13 +49,17 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -48,6 +67,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
+import dev.lscythe.app.timbre.core.designsystem.component.timbrePressScale
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.player_cd_pause
 import dev.lscythe.app.timbre.core.i18n.player_cd_play
@@ -70,6 +90,11 @@ private const val SCALLOP_AMPLITUDE = 0.075f
 private const val SCALLOP_BASE_RADIUS = 0.90f
 private const val VINYL_CENTER_DOT_RATIO = 0.34f
 private const val MIN_PROGRESS_DOTS = 2
+private const val FULL_ROTATION_DEGREES = 360f
+private const val DISC_ROTATION_DURATION_MS = 18_000
+private const val MINI_ICON_ENTER_MS = 140
+private const val MINI_ICON_EXIT_MS = 110
+private const val MINI_ICON_SCALE = 0.8f
 
 private val LightCapsuleBg = Color(0xFF1C1B1F)
 private val CapsuleSubtitleColor = Color(0xFFA3A3A3)
@@ -79,6 +104,7 @@ private val LiveBadgeInk = Color(0xFF1C1B1F)
 private val MiniDiscSize = 48.dp
 private val MiniPlayButtonSize = 48.dp
 private val MiniPlayButtonCorner = 12.dp
+private val MiniPlayButtonPausedCorner = 20.dp
 private val MiniPlayIconSize = 20.dp
 private val MiniTitleArtistSpacing = 10.dp
 private val MiniDotSize = 4.dp
@@ -170,23 +196,46 @@ internal fun MiniPlayerLeadingBadge(
     artworkUri: String?,
     accentColor: Color,
     modifier: Modifier = Modifier,
+    isPlaying: Boolean = false,
 ) {
     if (isLiveStream) {
         LiveStationSeal(
             initials = extractStationInitials(title),
             modifier = modifier.size(MiniDiscSize),
         )
-    } else if (!artworkUri.isNullOrBlank()) {
+        return
+    }
+    val rotation = remember { Animatable(0f) }
+    LaunchedEffect(isPlaying) {
+        if (isPlaying) {
+            val start = rotation.value % FULL_ROTATION_DEGREES
+            rotation.snapTo(start)
+            rotation.animateTo(
+                targetValue = start + FULL_ROTATION_DEGREES,
+                animationSpec =
+                    infiniteRepeatable(
+                        animation =
+                            tween(
+                                durationMillis = DISC_ROTATION_DURATION_MS,
+                                easing = LinearEasing,
+                            ),
+                        repeatMode = RepeatMode.Restart,
+                    ),
+            )
+        }
+    }
+    val rotatingModifier = modifier.size(MiniDiscSize).graphicsLayer { rotationZ = rotation.value }
+    if (!artworkUri.isNullOrBlank()) {
         TimbreArtwork(
             artworkUri = artworkUri,
             contentDescription = title,
             glyphSeed = title,
-            modifier = modifier.size(MiniDiscSize).clip(CircleShape),
+            modifier = rotatingModifier.clip(CircleShape),
         )
     } else {
         VinylSpindleDisc(
             accentColor = accentColor,
-            modifier = modifier.size(MiniDiscSize),
+            modifier = rotatingModifier,
         )
     }
 }
@@ -374,19 +423,54 @@ internal fun MiniPlayPauseSquircle(
         stringResource(
             if (isPlaying) I18nRes.string.player_cd_pause else I18nRes.string.player_cd_play,
         )
+    val cornerRadius by
+        animateDpAsState(
+            targetValue = if (isPlaying) MiniPlayButtonCorner else MiniPlayButtonPausedCorner,
+            animationSpec =
+                spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMediumLow,
+                ),
+            label = "mini_play_corner",
+        )
+    val interactionSource = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(MiniPlayButtonCorner),
+        interactionSource = interactionSource,
+        shape = RoundedCornerShape(cornerRadius),
         color = palette.accent,
         contentColor = palette.onAccent,
-        modifier = modifier.size(MiniPlayButtonSize).semantics { contentDescription = label },
+        modifier =
+            modifier.timbrePressScale(interactionSource).size(MiniPlayButtonSize).semantics {
+                contentDescription = label
+            },
     ) {
         Box(contentAlignment = Alignment.Center) {
-            PixelIcon(
-                imageVector = if (isPlaying) TimbreIcons.Pause else TimbreIcons.PlayFilled,
-                contentDescription = null,
-                modifier = Modifier.size(MiniPlayIconSize),
-            )
+            AnimatedContent(
+                targetState = isPlaying,
+                transitionSpec = {
+                    val enter =
+                        fadeIn(tween(MINI_ICON_ENTER_MS)) +
+                            scaleIn(
+                                initialScale = MINI_ICON_SCALE,
+                                animationSpec = tween(MINI_ICON_ENTER_MS),
+                            )
+                    val exit =
+                        fadeOut(tween(MINI_ICON_EXIT_MS)) +
+                            scaleOut(
+                                targetScale = MINI_ICON_SCALE,
+                                animationSpec = tween(MINI_ICON_EXIT_MS),
+                            )
+                    enter togetherWith exit
+                },
+                label = "mini_play_icon",
+            ) { playing ->
+                PixelIcon(
+                    imageVector = if (playing) TimbreIcons.Pause else TimbreIcons.PlayFilled,
+                    contentDescription = null,
+                    modifier = Modifier.size(MiniPlayIconSize),
+                )
+            }
         }
     }
 }

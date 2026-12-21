@@ -174,6 +174,7 @@ class LocalMusicSourceTest :
                     val scanned = source.scanCatalog().shouldBeRight()
                     scanned.tracks.shouldContainExactly(tracks)
                     scanner.lastScannedFolders shouldBe configuredFolders
+                    scanner.lastSkippedFolders shouldBe TimbreSettings().localLibrary.skippedFolders
 
                     source.search("   ", limit = 10).shouldBeRight().shouldBeEmpty()
                     source.search("midnight", limit = 0).shouldBeRight().shouldBeEmpty()
@@ -286,12 +287,15 @@ private class FakeLocalAudioScanner(
         ExtensionError.NotFound("Not configured").left(),
 ) : LocalAudioScanner {
     var lastScannedFolders: List<String>? = null
+    var lastSkippedFolders: List<String>? = null
     var lastResolvedTrackId: String? = null
 
     override suspend fun scan(
         configuredFolders: List<String>,
+        skippedFolders: List<String>,
     ): Either<ExtensionError, CatalogScan> {
         lastScannedFolders = configuredFolders
+        lastSkippedFolders = skippedFolders
         return scanResult
     }
 

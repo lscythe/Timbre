@@ -77,7 +77,7 @@ internal fun DuplicatesScreen(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = SubScreenContentPadding,
+                contentPadding = subScreenContentPadding(),
                 verticalArrangement = Arrangement.spacedBy(TimbreSpacing.Small),
             ) {
                 items(
