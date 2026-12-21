@@ -19,7 +19,6 @@ package dev.lscythe.app.timbre.feature.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +27,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -40,7 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import dev.lscythe.app.timbre.core.designsystem.theme.TimbreSpacing
+import dev.lscythe.app.timbre.core.designsystem.component.TimbrePullToRefreshBox
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.settings_plain_http_allow_subtitle
 import dev.lscythe.app.timbre.core.i18n.settings_plain_http_allow_title
@@ -78,7 +78,6 @@ import dev.lscythe.app.timbre.core.ui.TrackScrollJank
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-private val DetailBottomClearance = 140.dp
 private const val SECTION_LABEL = "section_label"
 private const val SETTING_ROW = "setting_row"
 private const val THIS_SOURCE_ROW_COUNT = 3
@@ -111,6 +110,7 @@ data class ServerDetailUiState(
     val isPlainHttpAllowed: Boolean,
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ServerDetailScreen(
     uiState: ServerDetailUiState,
@@ -127,35 +127,38 @@ internal fun ServerDetailScreen(
         onBack = onBack,
         modifier = modifier,
     ) {
-        LazyColumn(
-            state = listState,
+        TimbrePullToRefreshBox(
+            isRefreshing = uiState.server.isSyncing,
+            onRefresh = actions.onSync,
             modifier = Modifier.fillMaxSize(),
-            contentPadding =
-                PaddingValues(
-                    start = TimbreSpacing.Medium,
-                    end = TimbreSpacing.Medium,
-                    top = TimbreSpacing.Small,
-                    bottom = DetailBottomClearance,
-                ),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item(key = "identity", contentType = "identity") { ServerIdentityCard(uiState.server) }
-            connectionSection(uiState = uiState, actions = actions)
-            signInSection(server = uiState.server, actions = actions)
-            thisSourceSection(server = uiState.server, actions = actions)
-            item(key = "remove", contentType = "remove") {
-                Column(
-                    modifier = Modifier.padding(top = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    SourcesOutlinedButton(
-                        text = stringResource(I18nRes.string.settings_server_action_remove),
-                        onClick = actions.onRemove,
-                        contentColor = MaterialTheme.colorScheme.error,
-                    )
-                    SourcesBodyNote(
-                        text = stringResource(I18nRes.string.settings_server_detail_remove_note),
-                    )
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = subScreenContentPadding(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                item(key = "identity", contentType = "identity") {
+                    ServerIdentityCard(uiState.server)
+                }
+                connectionSection(uiState = uiState, actions = actions)
+                signInSection(server = uiState.server, actions = actions)
+                thisSourceSection(server = uiState.server, actions = actions)
+                item(key = "remove", contentType = "remove") {
+                    Column(
+                        modifier = Modifier.padding(top = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        SourcesOutlinedButton(
+                            text = stringResource(I18nRes.string.settings_server_action_remove),
+                            onClick = actions.onRemove,
+                            contentColor = MaterialTheme.colorScheme.error,
+                        )
+                        SourcesBodyNote(
+                            text =
+                                stringResource(I18nRes.string.settings_server_detail_remove_note),
+                        )
+                    }
                 }
             }
         }

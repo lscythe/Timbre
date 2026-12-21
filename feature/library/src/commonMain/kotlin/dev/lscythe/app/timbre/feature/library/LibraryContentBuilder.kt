@@ -40,6 +40,7 @@ internal data class LibraryInputs(
     val hasTracksInAnySource: Boolean,
     val playingTrackId: TrackId?,
     val isPlaybackActive: Boolean,
+    val isRefreshing: Boolean = false,
 )
 
 internal class LibraryContent(
@@ -71,6 +72,8 @@ internal fun buildLibraryContent(inputs: LibraryInputs): LibraryContent {
             sortOptions = sortOptions.toImmutableList(),
             layout = libraryLayoutOrDefault(inputs.layoutName),
             items = visibleEntries.map(CollectionEntry::toItem).toImmutableList(),
+            isLoading = entries == null,
+            isRefreshing = inputs.isRefreshing,
             emptyState =
                 resolveEmptyState(
                     chip = chip,

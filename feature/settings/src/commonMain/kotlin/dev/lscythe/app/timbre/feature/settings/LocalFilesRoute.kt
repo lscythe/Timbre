@@ -21,6 +21,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import dev.lscythe.app.timbre.core.ui.CollectEffects
 import dev.lscythe.app.timbre.core.ui.i18n.rememberUiTextMessageShower
@@ -29,10 +30,13 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 @Composable
 fun LocalFilesRoute(
     onBack: () -> Unit,
+    onOpenLocalLibrary: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: LocalFilesViewModel = metroViewModel(),
 ) {
     val uiState by viewModel.uiState
+    val latestOnBack by rememberUpdatedState(onBack)
+    val latestOnOpenLocalLibrary by rememberUpdatedState(onOpenLocalLibrary)
     val snackbarHostState = remember { SnackbarHostState() }
     val showMessage = rememberUiTextMessageShower(snackbarHostState)
     val platformActions =
@@ -44,19 +48,22 @@ fun LocalFilesRoute(
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             LocalFilesEffect.RequestAudioPermission -> platformActions.requestAudioPermission()
+            LocalFilesEffect.NavigateBack -> latestOnBack()
             is LocalFilesEffect.ShowMessage -> showMessage(effect.message)
+            is LocalFilesEffect.ReleaseFolders -> effect.folders.forEach(releaseFolder)
         }
     }
     val actions =
-        remember(viewModel, platformActions, releaseFolder) {
+        remember(viewModel, platformActions) {
             LocalFilesScreenActions(
                 onScan = viewModel::onScanRequested,
                 onGrantAccess = platformActions.requestAudioPermission,
+                onOpenAppSettings = platformActions.openAppSettings,
+                onSelectAccessMode = viewModel::onSelectAccessMode,
                 onAddFolder = platformActions.pickFolder,
-                onRemoveFolder = { folder ->
-                    releaseFolder(folder)
-                    viewModel.onRemoveFolder(folder)
-                },
+                onRemoveFolder = viewModel::onRemoveFolder,
+                onOpenLocalLibrary = { latestOnOpenLocalLibrary() },
+                onRemoveLocalFiles = viewModel::onRemoveLocalFiles,
             )
         }
 

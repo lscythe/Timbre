@@ -17,9 +17,16 @@
 
 package dev.lscythe.app.timbre.extension.api
 
+data class SourcePlaylist(
+    val providerPlaylistId: String,
+    val name: String,
+    val trackProviderIds: List<String>,
+)
+
 data class CatalogScan(
     val tracks: List<SourceTrack>,
     val coverage: ScanCoverage = ScanCoverage.Complete,
+    val playlists: List<SourcePlaylist> = emptyList(),
 )
 
 sealed interface ScanCoverage {

@@ -137,7 +137,7 @@ internal fun SourcesSecretField(
             )
             Box(
                 modifier =
-                    Modifier.size(36.dp).clip(CircleShape).clickable(role = Role.Button) {
+                    Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) {
                         isVisible = !isVisible
                     },
                 contentAlignment = Alignment.Center,

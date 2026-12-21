@@ -71,7 +71,8 @@ class JvmLocalAudioScannerTest :
                         defaultMusicDir = null,
                     )
 
-                val tracks = scanner.scan(listOf(musicDir.absolutePath)).shouldBeRight().tracks
+                val tracks =
+                    scanner.scan(listOf(musicDir.absolutePath), emptyList()).shouldBeRight().tracks
                 tracks.shouldHaveSize(1)
 
                 val expectedUri = wavFile.canonicalFile.toURI().toString()
@@ -131,7 +132,8 @@ class JvmLocalAudioScannerTest :
                         defaultMusicDir = null,
                     )
 
-                val tracks = scanner.scan(listOf(musicDir.absolutePath)).shouldBeRight().tracks
+                val tracks =
+                    scanner.scan(listOf(musicDir.absolutePath), emptyList()).shouldBeRight().tracks
                 tracks.shouldHaveSize(1)
 
                 val track = tracks.single()
@@ -207,7 +209,8 @@ class JvmLocalAudioScannerTest :
                         defaultMusicDir = null,
                     )
 
-                val tracks = scanner.scan(listOf(musicDir.absolutePath)).shouldBeRight().tracks
+                val tracks =
+                    scanner.scan(listOf(musicDir.absolutePath), emptyList()).shouldBeRight().tracks
                 tracks.shouldHaveSize(3)
 
                 val mp3Track = tracks.first { track ->
@@ -249,7 +252,7 @@ class JvmLocalAudioScannerTest :
                         defaultMusicDir = File(tempDir, "does-not-exist"),
                     )
 
-                scanner.scan(emptyList()).shouldBeRight().tracks.shouldBeEmpty()
+                scanner.scan(emptyList(), emptyList()).shouldBeRight().tracks.shouldBeEmpty()
                 scanner
                     .resolveStream(File(tempDir, "missing.flac").absolutePath)
                     .shouldBeLeft()
@@ -278,7 +281,10 @@ class JvmLocalAudioScannerTest :
 
                 val scan =
                     scanner
-                        .scan(listOf(musicDir.absolutePath, unpluggedDrive.absolutePath))
+                        .scan(
+                            listOf(musicDir.absolutePath, unpluggedDrive.absolutePath),
+                            emptyList(),
+                        )
                         .shouldBeRight()
 
                 val presentUri = presentFile.canonicalFile.toURI().toString()
@@ -311,7 +317,8 @@ class JvmLocalAudioScannerTest :
                         defaultMusicDir = null,
                     )
 
-                val tracks = scanner.scan(listOf(musicDir.absolutePath)).shouldBeRight().tracks
+                val tracks =
+                    scanner.scan(listOf(musicDir.absolutePath), emptyList()).shouldBeRight().tracks
                 tracks.shouldHaveSize(2)
 
                 val frameOverflowTrack = tracks.first { track ->
@@ -345,7 +352,8 @@ class JvmLocalAudioScannerTest :
                         defaultMusicDir = null,
                     )
 
-                val tracks = scanner.scan(listOf(musicDir.absolutePath)).shouldBeRight().tracks
+                val tracks =
+                    scanner.scan(listOf(musicDir.absolutePath), emptyList()).shouldBeRight().tracks
                 tracks.shouldHaveSize(1)
 
                 val track = tracks.single()
@@ -355,6 +363,114 @@ class JvmLocalAudioScannerTest :
                 track.bitDepth shouldBe 16
                 track.durationMs shouldBe 2_000L
                 track.artworkUri shouldBe null
+            }
+        }
+
+        test("discovers and resolves m3u8 playlists referencing scanned audio files") {
+            runTest {
+                val trackFile = File(musicDir, "Road Song.wav")
+                trackFile.writeBytes(
+                    buildSyntheticPcmWav(
+                        sampleRateHz = 44_100,
+                        bitsPerSample = 16,
+                        channels = 2,
+                        durationSeconds = 1,
+                    ),
+                )
+                val playlistFile = File(musicDir, "mix.m3u8")
+                playlistFile.writeText(
+                    """
+                    #EXTM3U
+                    #PLAYLIST:Weekend Mix
+                    Road%20Song.wav
+                    missing.mp3
+                    """
+                        .trimIndent(),
+                )
+                val scanner =
+                    JvmLocalAudioScanner(
+                        artworkCacheDir = artworkCacheDir,
+                        ioDispatcher = StandardTestDispatcher(testScheduler),
+                        defaultMusicDir = null,
+                    )
+
+                val scan = scanner.scan(listOf(musicDir.absolutePath), emptyList()).shouldBeRight()
+
+                scan.playlists.shouldHaveSize(1)
+                val playlist = scan.playlists.single()
+                playlist.name shouldBe "Weekend Mix"
+                playlist.trackProviderIds.shouldContainExactly(trackFile.canonicalPath)
+            }
+        }
+
+        context("skipped folders") {
+            fun writeWav(dir: File, name: String): File {
+                dir.mkdirs()
+                return File(dir, name).also { file ->
+                    file.writeBytes(
+                        buildSyntheticPcmWav(
+                            sampleRateHz = 44_100,
+                            bitsPerSample = 16,
+                            channels = 2,
+                            durationSeconds = 1,
+                        ),
+                    )
+                }
+            }
+
+            test("skips a named folder below the root but not the root or the file name") {
+                runTest {
+                    val recordingsRoot = File(tempDir, "Recordings")
+                    val kept = writeWav(File(recordingsRoot, "Album"), "keep.wav")
+                    writeWav(File(recordingsRoot, "WhatsApp Audio"), "voice.wav")
+                    writeWav(File(recordingsRoot, "Album/Recordings"), "nested.wav")
+                    val named = writeWav(File(recordingsRoot, "Album"), "Recordings.wav")
+                    val scanner =
+                        JvmLocalAudioScanner(
+                            artworkCacheDir = artworkCacheDir,
+                            ioDispatcher = StandardTestDispatcher(testScheduler),
+                            defaultMusicDir = null,
+                        )
+
+                    val tracks =
+                        scanner
+                            .scan(
+                                listOf(recordingsRoot.absolutePath),
+                                listOf("Recordings", "whatsapp audio"),
+                            )
+                            .shouldBeRight()
+                            .tracks
+
+                    tracks
+                        .map { it.providerTrackId }
+                        .shouldContainExactly(
+                            listOf(kept.canonicalPath, named.canonicalPath).sorted(),
+                        )
+                }
+            }
+
+            test("skips an absolute path rule by whole segments only") {
+                runTest {
+                    writeWav(File(musicDir, "Pod"), "a.wav")
+                    val similar = writeWav(File(musicDir, "Podcasts"), "b.wav")
+                    val scanner =
+                        JvmLocalAudioScanner(
+                            artworkCacheDir = artworkCacheDir,
+                            ioDispatcher = StandardTestDispatcher(testScheduler),
+                            defaultMusicDir = null,
+                        )
+
+                    val tracks =
+                        scanner
+                            .scan(
+                                listOf(musicDir.absolutePath),
+                                listOf(File(musicDir, "Pod").absolutePath),
+                            )
+                            .shouldBeRight()
+                            .tracks
+
+                    tracks.map { it.providerTrackId }.shouldContainExactly(similar.canonicalPath)
+                }
             }
         }
     })

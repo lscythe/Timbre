@@ -143,7 +143,7 @@ internal fun ExtensionsScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = SubScreenContentPadding,
+            contentPadding = subScreenContentPadding(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             extensionsItems(onAddRepo = onAddRepo)

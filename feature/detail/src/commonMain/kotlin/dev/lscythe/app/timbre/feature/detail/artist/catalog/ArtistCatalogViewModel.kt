@@ -91,22 +91,22 @@ internal constructor(
             initialValue = ArtistCatalogUiState(),
         ) {
             val artistId by selectedArtistIdState.collectAsState()
-            val artists by
+            val loadedArtists by
                 remember(libraryRepository) { libraryRepository.observeArtists() }
-                    .collectAsState(initial = emptyList())
-            val tracks by
+                    .collectAsState(initial = null)
+            val loadedTracks by
                 remember(libraryRepository) { libraryRepository.observeTracks() }
-                    .collectAsState(initial = emptyList())
-            val albums by
+                    .collectAsState(initial = null)
+            val loadedAlbums by
                 remember(libraryRepository) { libraryRepository.observeAlbums() }
-                    .collectAsState(initial = emptyList())
-            val playEvents by
+                    .collectAsState(initial = null)
+            val loadedPlayEvents by
                 remember(playHistoryRepository) {
                         playHistoryRepository.observeRecentPlayEvents(
                             limit = CATALOG_PLAY_HISTORY_LIMIT,
                         )
                     }
-                    .collectAsState(initial = emptyList())
+                    .collectAsState(initial = null)
             val songSort by songSortState.collectAsState()
             val isLikedOnly by likedOnlyState.collectAsState()
             val searchQuery by searchQueryState.collectAsState()
@@ -120,6 +120,11 @@ internal constructor(
                     }
                     .collectAsState(initial = null)
 
+            val artists = loadedArtists ?: return@launchUiStateTransform ArtistCatalogUiState()
+            val tracks = loadedTracks ?: return@launchUiStateTransform ArtistCatalogUiState()
+            val albums = loadedAlbums ?: return@launchUiStateTransform ArtistCatalogUiState()
+            val playEvents =
+                loadedPlayEvents ?: return@launchUiStateTransform ArtistCatalogUiState()
             allDomainTracks.value = tracks
             val targetId = artistId ?: return@launchUiStateTransform ArtistCatalogUiState()
             val artist = artists.firstOrNull { candidate -> candidate.id == targetId }

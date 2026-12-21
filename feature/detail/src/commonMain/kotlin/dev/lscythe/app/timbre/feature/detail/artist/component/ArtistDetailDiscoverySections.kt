@@ -409,7 +409,7 @@ private fun ArtistBiographyCard(
             BiographyStatsRow(biography = biography)
             Text(
                 text = biography.sourceCaption.asString(),
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
             )
         }

@@ -17,12 +17,14 @@
 
 package dev.lscythe.app.timbre.domain.library
 
+import arrow.core.Either
 import dev.lscythe.app.timbre.core.common.AppError
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
 enum class LocalScanTrigger {
     MANUAL,
+    REFRESH,
     AUTOMATIC,
 }
 
@@ -49,4 +51,6 @@ interface LocalScanController {
     val outcomes: Flow<LocalScanOutcome>
 
     fun requestScan(trigger: LocalScanTrigger)
+
+    suspend fun removeLocalLibrary(): Either<AppError, Int>
 }

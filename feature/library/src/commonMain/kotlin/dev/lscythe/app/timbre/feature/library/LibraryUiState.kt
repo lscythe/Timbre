@@ -102,6 +102,8 @@ data class LibraryUiState(
     val sortOptions: ImmutableList<CollectionSort> = persistentListOf(),
     val layout: LibraryLayout = LibraryLayout.LIST,
     val items: ImmutableList<LibraryItemUi> = persistentListOf(),
+    val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
     val emptyState: LibraryEmptyState? = null,
     val fab: LibraryFabKind = LibraryFabKind.NEW,
     val hasTracksInAnySource: Boolean = true,

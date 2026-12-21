@@ -31,9 +31,13 @@ import dev.lscythe.app.timbre.core.database.createTimbreDatabase
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.detail_artist_bio_intro_releases_genres
+import dev.lscythe.app.timbre.core.model.Album
+import dev.lscythe.app.timbre.core.model.Artist
+import dev.lscythe.app.timbre.core.model.ArtistId
 import dev.lscythe.app.timbre.core.model.AudioDeviceCapabilities
 import dev.lscythe.app.timbre.core.model.PlayEvent
 import dev.lscythe.app.timbre.core.model.PlaybackOrigin
+import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.preferences.TimbreSettings
 import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
 import dev.lscythe.app.timbre.core.source.NoOpExternalExtensionLoader
@@ -47,6 +51,7 @@ import dev.lscythe.app.timbre.data.playback.PlaybackStores
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
 import dev.lscythe.app.timbre.domain.library.PlayHistoryRepository
 import dev.lscythe.app.timbre.domain.library.SavedItemsRepository
+import dev.lscythe.app.timbre.domain.library.SourceScope
 import dev.lscythe.app.timbre.domain.playback.PlaybackController
 import dev.lscythe.app.timbre.extension.api.CatalogMusicSource
 import dev.lscythe.app.timbre.extension.api.CatalogScan
@@ -71,6 +76,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -194,10 +200,27 @@ class ArtistDetailViewModelTest :
                     }
                 }
             }
+
+            When("binding an artist before catalog flows emit") {
+                Then("uiState remains loading instead of flashing not found") {
+                    runTest {
+                        val harness = createArtistHarness(isCatalogDelayed = true)
+
+                        harness.viewModel.bindArtist(ArtistId("artist_pending"))
+                        advanceUntilIdle()
+                        Snapshot.sendApplyNotifications()
+
+                        harness.viewModel.uiState.value.isLoading shouldBe true
+                        harness.viewModel.uiState.value.isFound shouldBe false
+                    }
+                }
+            }
         }
     })
 
-private fun TestScope.createArtistHarness(): ArtistDetailTestHarness {
+private fun TestScope.createArtistHarness(
+    isCatalogDelayed: Boolean = false,
+): ArtistDetailTestHarness {
     val dispatcher = StandardTestDispatcher(testScheduler)
     val dispatchers = ArtistTestDispatchers(dispatcher)
     val database = createTimbreDatabase(JvmDatabaseDriverFactory.inMemory())
@@ -208,7 +231,7 @@ private fun TestScope.createArtistHarness(): ArtistDetailTestHarness {
             externalExtensionLoader = NoOpExternalExtensionLoader,
             scope = backgroundScope,
         )
-    val libraryRepository = DefaultLibraryRepository(database, registry, dispatchers)
+    val realLibraryRepository = DefaultLibraryRepository(database, registry, dispatchers)
     val queueRepository = DefaultQueueRepository(database, dispatchers)
     val playHistoryRepository = DefaultPlayHistoryRepository(database, dispatchers)
     val settingsRepository = TimbreSettingsRepository(ArtistInMemorySettingsStore(TimbreSettings()))
@@ -217,19 +240,14 @@ private fun TestScope.createArtistHarness(): ArtistDetailTestHarness {
             engine = ArtistFakeAudioEngine(),
             sourceRegistry = registry,
             settingsRepository = settingsRepository,
-            stores =
-                PlaybackStores(
-                    trackLookup = libraryRepository,
-                    queueRepository = queueRepository,
-                    playHistoryStore = playHistoryRepository,
-                ),
+            stores = PlaybackStores(realLibraryRepository, queueRepository, playHistoryRepository),
             dispatchers = dispatchers,
             scope = backgroundScope,
         )
     val savedItemsRepository = DefaultSavedItemsRepository(database, dispatchers)
     val viewModel =
         ArtistDetailViewModel(
-            libraryRepository = libraryRepository,
+            libraryRepository = resolveArtistRepo(realLibraryRepository, isCatalogDelayed),
             playHistoryRepository = playHistoryRepository,
             savedItemsRepository = savedItemsRepository,
             playbackController = playbackController,
@@ -237,13 +255,28 @@ private fun TestScope.createArtistHarness(): ArtistDetailTestHarness {
             scope = backgroundScope,
         )
     return ArtistDetailTestHarness(
-        testScope = this,
-        libraryRepository = libraryRepository,
-        playHistoryRepository = playHistoryRepository,
-        savedItemsRepository = savedItemsRepository,
-        playbackController = playbackController,
-        viewModel = viewModel,
+        this,
+        realLibraryRepository,
+        playHistoryRepository,
+        savedItemsRepository,
+        playbackController,
+        viewModel,
     )
+}
+
+private fun resolveArtistRepo(
+    real: LibraryRepository,
+    isCatalogDelayed: Boolean,
+): LibraryRepository = if (isCatalogDelayed) DelayedArtistLibraryRepository(real) else real
+
+private class DelayedArtistLibraryRepository(
+    delegate: LibraryRepository,
+) : LibraryRepository by delegate {
+    override fun observeArtists(scope: SourceScope): Flow<List<Artist>> = emptyFlow()
+
+    override fun observeTracks(scope: SourceScope): Flow<List<Track>> = emptyFlow()
+
+    override fun observeAlbums(scope: SourceScope): Flow<List<Album>> = emptyFlow()
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)

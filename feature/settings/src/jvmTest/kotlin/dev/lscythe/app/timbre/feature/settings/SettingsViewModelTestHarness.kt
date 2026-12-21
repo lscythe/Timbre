@@ -234,6 +234,16 @@ internal class InMemorySettingsDataStore(
     ): TimbreSettings = transform(state.value).also { updated -> state.value = updated }
 }
 
+internal class WriteFailingSettingsDataStore(
+    initial: TimbreSettings = TimbreSettings(),
+) : DataStore<TimbreSettings> {
+    override val data: Flow<TimbreSettings> = MutableStateFlow(initial)
+
+    override suspend fun updateData(
+        transform: suspend (t: TimbreSettings) -> TimbreSettings,
+    ): TimbreSettings = error("disk full")
+}
+
 private data class SettingsServerFakes(
     val accountRepository: ServerAccountRepository,
     val libraryRepository: LibraryRepository,
