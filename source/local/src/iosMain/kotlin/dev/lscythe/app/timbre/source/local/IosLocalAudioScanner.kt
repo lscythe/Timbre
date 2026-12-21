@@ -27,6 +27,7 @@ import dev.lscythe.app.timbre.extension.api.StreamCandidate
 class IosLocalAudioScanner : LocalAudioScanner {
     override suspend fun scan(
         configuredFolders: List<String>,
+        skippedFolders: List<String>,
     ): Either<ExtensionError, CatalogScan> = CatalogScan(tracks = emptyList()).right()
 
     override suspend fun resolveStream(

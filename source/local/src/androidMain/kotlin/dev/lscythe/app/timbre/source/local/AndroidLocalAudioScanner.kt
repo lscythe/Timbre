@@ -49,14 +49,21 @@ class AndroidLocalAudioScanner(
 
     override suspend fun scan(
         configuredFolders: List<String>,
+        skippedFolders: List<String>,
     ): Either<ExtensionError, CatalogScan> =
         withContext(ioDispatcher) {
             val plan = planSafFolders(configuredFolders, documentTree.persistedReadableTrees())
             val hasMediaAccess = hasAudioPermission()
+            val skippedMatcher = SkippedFolderMatcher(skippedFolders)
             if (isScanUnauthorized(hasMediaAccess, plan.readable.size)) {
                 ExtensionError.Unauthorized(PERMISSION_DENIED_MESSAGE).left()
             } else {
-                val mediaStore = if (hasMediaAccess) queryAudioCatalog() else Either.Right(null)
+                val mediaStore =
+                    if (hasMediaAccess) {
+                        queryAudioCatalog(configuredFolders, skippedMatcher)
+                    } else {
+                        Either.Right(null)
+                    }
                 val isMediaDenied = mediaStore.leftOrNull() is ExtensionError.Unauthorized
                 val mediaStoreOrNone =
                     if (plan.readable.isNotEmpty() && isMediaDenied) {
@@ -64,16 +71,24 @@ class AndroidLocalAudioScanner(
                     } else {
                         mediaStore
                     }
-                mediaStoreOrNone.map { catalog -> mergeWithDocumentTrees(catalog, plan) }
+                mediaStoreOrNone.map { catalog ->
+                    mergeWithDocumentTrees(catalog, plan, skippedMatcher)
+                }
             }
         }
 
     private fun CoroutineScope.mergeWithDocumentTrees(
         mediaStore: MediaStoreCatalog?,
         plan: SafFolderPlan,
+        skippedMatcher: SkippedFolderMatcher,
     ): CatalogScan {
         val documentScan =
-            documentTree.scanTracks(plan.readable, mediaStore?.knownFiles.orEmpty(), ::ensureActive)
+            documentTree.scanTracks(
+                plan.readable,
+                mediaStore?.knownFiles.orEmpty(),
+                skippedMatcher,
+                ::ensureActive,
+            )
         return CatalogScan(
             tracks = mediaStore?.tracks.orEmpty() + documentScan.tracks,
             coverage =
@@ -85,6 +100,12 @@ class AndroidLocalAudioScanner(
                             ::treeDocumentPrefix,
                         ),
                 ),
+            playlists =
+                if (mediaStore != null) {
+                    AndroidLocalPlaylistScanner.scanPlaylists(context, mediaStore.trackRefs)
+                } else {
+                    emptyList()
+                },
         )
     }
 
@@ -124,11 +145,17 @@ class AndroidLocalAudioScanner(
         return context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
     }
 
-    private fun queryAudioCatalog(): Either<ExtensionError, MediaStoreCatalog> =
+    private fun queryAudioCatalog(
+        configuredFolders: List<String>,
+        skippedMatcher: SkippedFolderMatcher,
+    ): Either<ExtensionError, MediaStoreCatalog> =
         Either.catch {
+                val pickedFolders = configuredFolders.mapNotNull(::storageFolderFromTreeUri)
+                val isRestrictedToPicked = configuredFolders.isNotEmpty()
                 val coverage = mountedVolumesCoverage(context)
                 val tracks = mutableListOf<SourceTrack>()
                 val knownFiles = HashSet<FileFingerprint>()
+                val trackRefs = mutableListOf<MediaStoreTrackRef>()
                 context.contentResolver
                     .query(
                         MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
@@ -140,14 +167,30 @@ class AndroidLocalAudioScanner(
                     ?.use { cursor ->
                         val columns = ScanColumns.from(cursor)
                         while (cursor.moveToNext()) {
-                            tracks += readTrack(cursor, columns)
+                            val isKept =
+                                keepMediaStoreTrack(
+                                    columns.folder(cursor),
+                                    pickedFolders,
+                                    isRestrictedToPicked,
+                                    skippedMatcher,
+                                )
+                            if (!isKept) continue
+                            val track = readTrack(cursor, columns)
+                            tracks += track
                             columns.fingerprint(cursor)?.let(knownFiles::add)
+                            trackRefs +=
+                                MediaStoreTrackRef(
+                                    providerTrackId = track.providerTrackId,
+                                    displayName = readString(cursor, columns.displayName),
+                                    relativePath = readString(cursor, columns.relativePath),
+                                )
                         }
                     }
                 MediaStoreCatalog(
                     tracks = tracks.toList(),
                     coverage = coverage,
                     knownFiles = knownFiles,
+                    trackRefs = trackRefs.toList(),
                 )
             }
             .mapLeft(::mapQueryError)
@@ -281,6 +324,9 @@ class AndroidLocalAudioScanner(
                 add(MediaStore.Audio.Media.DISPLAY_NAME)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     add(MediaStore.Audio.Media.VOLUME_NAME)
+                    add(MediaStore.Audio.Media.RELATIVE_PATH)
+                } else {
+                    add(LEGACY_DATA_COLUMN)
                 }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     add(MediaStore.Audio.Media.BITRATE)
@@ -304,6 +350,7 @@ class AndroidLocalAudioScanner(
         val tracks: List<SourceTrack>,
         val coverage: ScanCoverage,
         val knownFiles: Set<FileFingerprint>,
+        val trackRefs: List<MediaStoreTrackRef>,
     )
 
     private data class ScanColumns(
@@ -322,7 +369,19 @@ class AndroidLocalAudioScanner(
         val genre: Int,
         val albumArtist: Int,
         val volumeName: Int,
+        val relativePath: Int,
+        val data: Int,
     ) {
+        fun folder(cursor: Cursor): StorageFolder? =
+            if (relativePath >= 0) {
+                mediaStoreFolder(
+                    readString(cursor, volumeName)?.lowercase(),
+                    readString(cursor, relativePath),
+                )
+            } else {
+                readString(cursor, data)?.let(::storageFolderFromDataPath)
+            }
+
         fun fingerprint(cursor: Cursor): FileFingerprint? {
             val name = readString(cursor, displayName)
             val sizeBytes = readLong(cursor, size)?.takeIf { bytes -> bytes > 0L }
@@ -367,6 +426,18 @@ class AndroidLocalAudioScanner(
                         } else {
                             MISSING_COLUMN_INDEX
                         },
+                    relativePath =
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            cursor.getColumnIndex(MediaStore.Audio.Media.RELATIVE_PATH)
+                        } else {
+                            MISSING_COLUMN_INDEX
+                        },
+                    data =
+                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                            cursor.getColumnIndex(LEGACY_DATA_COLUMN)
+                        } else {
+                            MISSING_COLUMN_INDEX
+                        },
                 )
         }
     }
@@ -385,6 +456,7 @@ class AndroidLocalAudioScanner(
         const val TRACK_DISC_DIVISOR = 1_000
         const val BITS_PER_KILOBIT = 1_000
         const val MISSING_COLUMN_INDEX = -1
+        const val LEGACY_DATA_COLUMN = "_data"
 
         fun readString(cursor: Cursor, columnIndex: Int): String? =
             if (columnIndex >= 0 && !cursor.isNull(columnIndex)) {

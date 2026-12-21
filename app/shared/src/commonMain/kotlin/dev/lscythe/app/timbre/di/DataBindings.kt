@@ -56,11 +56,13 @@ object DataBindings {
         database: TimbreDatabase,
         sourceRegistry: SourceRegistry,
         dispatchers: AppDispatchers,
+        appScope: CoroutineScope,
     ): LibraryRepository =
         DefaultLibraryRepository(
             database = database,
             sourceRegistry = sourceRegistry,
             dispatchers = dispatchers,
+            sharedCatalogScope = appScope,
         )
 
     @SingleIn(AppScope::class)

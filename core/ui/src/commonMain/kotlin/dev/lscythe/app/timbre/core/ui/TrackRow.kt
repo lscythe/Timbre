@@ -17,11 +17,16 @@
 
 package dev.lscythe.app.timbre.core.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -42,6 +47,8 @@ private const val MILLIS_PER_SECOND = 1_000L
 private const val SECONDS_PER_MINUTE = 60L
 private const val MINUTES_PER_HOUR = 60L
 private const val TWO_DIGIT_THRESHOLD = 10L
+private const val PLAYING_OVERLAY_ENTER_MS = 160
+private const val PLAYING_OVERLAY_EXIT_MS = 140
 private val TrackArtworkSize = 48.dp
 private val TrackRowHeight = 64.dp
 private val TrackRowHorizontalPadding = 16.dp
@@ -106,22 +113,12 @@ fun TrackRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TrackRowContentSpacing),
     ) {
-        Box(modifier = Modifier.size(TrackArtworkSize), contentAlignment = Alignment.Center) {
-            TimbreArtwork(
-                artworkUri = track.artworkUri,
-                contentDescription = null,
-                glyphSeed = track.glyphSeed,
-                modifier = Modifier.matchParentSize(),
-                defaults = style.artworkDefaults,
-            )
-            if (playbackState != TrackPlaybackState.INACTIVE) {
-                PlayingArtworkOverlay(
-                    isPlaying = playbackState == TrackPlaybackState.PLAYING,
-                    shape = style.artworkDefaults.shape,
-                    modifier = Modifier.matchParentSize(),
-                )
-            }
-        }
+        TrackRowArtwork(
+            artworkUri = track.artworkUri,
+            glyphSeed = track.glyphSeed,
+            playbackState = playbackState,
+            artworkDefaults = style.artworkDefaults,
+        )
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(TrackMetadataSpacing),
@@ -151,6 +148,36 @@ fun TrackRow(
             style = style.durationStyle,
             maxLines = 1,
         )
+    }
+}
+
+@Composable
+private fun TrackRowArtwork(
+    artworkUri: String?,
+    glyphSeed: String,
+    playbackState: TrackPlaybackState,
+    artworkDefaults: TimbreArtworkDefaults,
+) {
+    Box(modifier = Modifier.size(TrackArtworkSize), contentAlignment = Alignment.Center) {
+        TimbreArtwork(
+            artworkUri = artworkUri,
+            contentDescription = null,
+            glyphSeed = glyphSeed,
+            modifier = Modifier.matchParentSize(),
+            defaults = artworkDefaults,
+        )
+        AnimatedVisibility(
+            visible = playbackState != TrackPlaybackState.INACTIVE,
+            enter = fadeIn(tween(PLAYING_OVERLAY_ENTER_MS)),
+            exit = fadeOut(tween(PLAYING_OVERLAY_EXIT_MS)),
+            modifier = Modifier.matchParentSize(),
+        ) {
+            PlayingArtworkOverlay(
+                isPlaying = playbackState == TrackPlaybackState.PLAYING,
+                shape = artworkDefaults.shape,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
     }
 }
 

@@ -43,6 +43,8 @@ internal data class TimbreSettingsDto(
     val activeSduiTemplateId: String? = null,
     val streamInfoBadgeTemplate: String = TimbreSettings.DEFAULT_STREAM_INFO_BADGE_TEMPLATE,
     val localMusicFolders: List<String> = emptyList(),
+    val isLocalSourceEnabled: Boolean = true,
+    val localLibrary: LocalLibrarySettings = LocalLibrarySettings(),
     val artworkDisplayStyle: String = ArtworkDisplayStyle.COVER.name,
     val isAutoplayEnabled: Boolean = true,
     val isRemoteAutoSyncEnabled: Boolean = true,
@@ -70,6 +72,8 @@ internal fun TimbreSettingsDto.toDomain(): TimbreSettings =
         activeSduiTemplateId = activeSduiTemplateId,
         streamInfoBadgeTemplate = streamInfoBadgeTemplate,
         localMusicFolders = localMusicFolders,
+        isLocalSourceEnabled = isLocalSourceEnabled,
+        localLibrary = localLibrary,
         artworkDisplayStyle =
             ArtworkDisplayStyle.entries.firstOrNull { it.name == artworkDisplayStyle }
                 ?: ArtworkDisplayStyle.COVER,
@@ -94,6 +98,8 @@ internal fun TimbreSettings.toDto(): TimbreSettingsDto =
         activeSduiTemplateId = activeSduiTemplateId,
         streamInfoBadgeTemplate = streamInfoBadgeTemplate,
         localMusicFolders = localMusicFolders,
+        isLocalSourceEnabled = isLocalSourceEnabled,
+        localLibrary = localLibrary,
         artworkDisplayStyle = artworkDisplayStyle.name,
         isAutoplayEnabled = isAutoplayEnabled,
         isRemoteAutoSyncEnabled = isRemoteAutoSyncEnabled,

@@ -94,20 +94,20 @@ internal constructor(
             initialValue = ArtistDetailUiState(),
         ) {
             val artistId by selectedArtistIdState.collectAsState()
-            val artists by
+            val loadedArtists by
                 remember(libraryRepository) { libraryRepository.observeArtists() }
-                    .collectAsState(initial = emptyList())
-            val tracks by
+                    .collectAsState(initial = null)
+            val loadedTracks by
                 remember(libraryRepository) { libraryRepository.observeTracks() }
-                    .collectAsState(initial = emptyList())
-            val albums by
+                    .collectAsState(initial = null)
+            val loadedAlbums by
                 remember(libraryRepository) { libraryRepository.observeAlbums() }
-                    .collectAsState(initial = emptyList())
-            val playEvents by
+                    .collectAsState(initial = null)
+            val loadedPlayEvents by
                 remember(playHistoryRepository) {
                         playHistoryRepository.observeRecentPlayEvents(limit = PLAY_HISTORY_LIMIT)
                     }
-                    .collectAsState(initial = emptyList())
+                    .collectAsState(initial = null)
             val discographyFilter by discographyFilterState.collectAsState()
             val followedIds by
                 remember(savedItemsRepository) { savedItemsRepository.observeFollowedArtistIds() }
@@ -130,6 +130,10 @@ internal constructor(
                     }
                     .collectAsState(initial = false)
 
+            val artists = loadedArtists ?: return@launchUiStateTransform ArtistDetailUiState()
+            val tracks = loadedTracks ?: return@launchUiStateTransform ArtistDetailUiState()
+            val albums = loadedAlbums ?: return@launchUiStateTransform ArtistDetailUiState()
+            val playEvents = loadedPlayEvents ?: return@launchUiStateTransform ArtistDetailUiState()
             allDomainTracks.value = tracks
 
             val targetId = artistId ?: return@launchUiStateTransform ArtistDetailUiState()

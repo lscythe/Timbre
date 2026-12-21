@@ -34,6 +34,8 @@ import dev.lscythe.app.timbre.core.ui.LibraryOriginJumpKey
 import dev.lscythe.app.timbre.core.ui.launchUiStateTransform
 import dev.lscythe.app.timbre.core.ui.playlist.PlaylistFormDraft
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
+import dev.lscythe.app.timbre.domain.library.LocalScanController
+import dev.lscythe.app.timbre.domain.library.LocalScanTrigger
 import dev.lscythe.app.timbre.domain.library.collection.CollectionSort
 import dev.lscythe.app.timbre.domain.library.collection.LibraryCollectionRepository
 import dev.lscythe.app.timbre.domain.playback.PlaybackController
@@ -54,8 +56,9 @@ import kotlinx.coroutines.flow.map
 class LibraryViewModel
 internal constructor(
     private val stateStore: StateStore,
-    private val collectionRepository: LibraryCollectionRepository,
+    collectionRepository: LibraryCollectionRepository,
     private val libraryRepository: LibraryRepository,
+    private val localScanController: LocalScanController,
     private val playbackController: PlaybackController,
     private val dispatchers: AppDispatchers,
     private val random: Random = Random.Default,
@@ -92,7 +95,8 @@ internal constructor(
             }
             val chip = libraryChipOrNull(chipName)
             val snapshot: CollectionSnapshot? by
-                remember(chip) { observeSnapshot(chip) }.collectAsState(initial = null)
+                remember(chip) { observeCollectionSnapshot(collectionRepository, chip) }
+                    .collectAsState(initial = null)
             val hasTracks by
                 remember(libraryRepository) {
                         libraryRepository
@@ -115,6 +119,13 @@ internal constructor(
                             .distinctUntilChanged()
                     }
                     .collectAsState(initial = false)
+            val isRefreshing by
+                remember(localScanController) {
+                        localScanController.state
+                            .map { scanState -> scanState.isScanning }
+                            .distinctUntilChanged()
+                    }
+                    .collectAsState(initial = false)
             val inputs =
                 LibraryInputs(
                     chipName = chipName,
@@ -126,6 +137,7 @@ internal constructor(
                     hasTracksInAnySource = hasTracks,
                     playingTrackId = playingTrackId,
                     isPlaybackActive = isPlaybackActive,
+                    isRefreshing = isRefreshing,
                 )
             remember(inputs) {
                     buildLibraryContent(inputs).also { content ->
@@ -140,12 +152,14 @@ internal constructor(
         stateStore: StateStore,
         collectionRepository: LibraryCollectionRepository,
         libraryRepository: LibraryRepository,
+        localScanController: LocalScanController,
         playbackController: PlaybackController,
         dispatchers: AppDispatchers,
     ) : this(
         stateStore = stateStore,
         collectionRepository = collectionRepository,
         libraryRepository = libraryRepository,
+        localScanController = localScanController,
         playbackController = playbackController,
         dispatchers = dispatchers,
         random = Random.Default,
@@ -201,6 +215,10 @@ internal constructor(
         )
     }
 
+    fun onRefresh() {
+        localScanController.requestScan(LocalScanTrigger.REFRESH)
+    }
+
     fun onCreatePlaylist(draft: PlaylistFormDraft) {
         launchPlaylistCreation(
             scope = activeScope,
@@ -219,16 +237,19 @@ internal constructor(
             searchQuery = stateStore.getState(LibrarySearchQueryKey).value,
             chip = selectedChip(),
         )
-
-    private fun observeSnapshot(chip: LibraryChip?): Flow<CollectionSnapshot> =
-        when (chip) {
-            LibraryChip.DOWNLOADS -> collectionRepository.observeDownloads()
-            LibraryChip.DEVICE_FILES -> collectionRepository.observeDeviceFiles()
-            LibraryChip.PODCASTS -> flowOf(emptyList())
-            null,
-            LibraryChip.PLAYLISTS,
-            LibraryChip.SONGS,
-            LibraryChip.ALBUMS,
-            LibraryChip.ARTISTS -> collectionRepository.observeSavedCollection()
-        }.map { entries -> CollectionSnapshot(chip = chip, entries = entries) }
 }
+
+private fun observeCollectionSnapshot(
+    collectionRepository: LibraryCollectionRepository,
+    chip: LibraryChip?,
+): Flow<CollectionSnapshot> =
+    when (chip) {
+        LibraryChip.DOWNLOADS -> collectionRepository.observeDownloads()
+        LibraryChip.DEVICE_FILES -> collectionRepository.observeDeviceFiles()
+        LibraryChip.PODCASTS -> flowOf(emptyList())
+        null,
+        LibraryChip.PLAYLISTS,
+        LibraryChip.SONGS,
+        LibraryChip.ALBUMS,
+        LibraryChip.ARTISTS -> collectionRepository.observeSavedCollection()
+    }.map { entries -> CollectionSnapshot(chip = chip, entries = entries) }

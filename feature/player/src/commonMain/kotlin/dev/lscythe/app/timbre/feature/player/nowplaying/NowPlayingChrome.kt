@@ -17,6 +17,17 @@
 
 package dev.lscythe.app.timbre.feature.player.nowplaying
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
@@ -33,13 +44,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -66,6 +86,15 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val DISABLED_MODE_ALPHA = 0.42f
 private const val FAVORITE_ACTIVE_CONTAINER_ALPHA = 0.14f
+private const val FAVORITE_COLOR_MS = 180
+private const val FAVORITE_ICON_ENTER_MS = 140
+private const val FAVORITE_ICON_EXIT_MS = 110
+private const val FAVORITE_ICON_INITIAL_SCALE = 0.8f
+private const val FAVORITE_POP_SCALE = 1.22f
+private const val FAVORITE_POP_UP_DAMPING = 0.55f
+private const val FAVORITE_POP_UP_STIFFNESS = 800f
+private const val FAVORITE_POP_DOWN_DAMPING = 0.5f
+private const val FAVORITE_POP_DOWN_STIFFNESS = 450f
 internal const val MARQUEE_INITIAL_DELAY_MS = 1_500
 internal const val MARQUEE_REPEAT_DELAY_MS = 2_000
 private val MarqueeVelocity = 36.dp
@@ -343,27 +372,107 @@ private fun FavoriteCircleButton(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    OutlinedCircleIconButton(
-        icon = if (isFavorite) TimbreIcons.HeartFilled else TimbreIcons.Heart,
-        contentDescription =
-            stringResource(
+    val haptics = LocalHapticFeedback.current
+    val iconTint by
+        animateColorAsState(
+            targetValue = if (isFavorite) colors.primary else colors.onSurface,
+            animationSpec = tween(FAVORITE_COLOR_MS),
+            label = "favorite_icon_tint",
+        )
+    val containerColor by
+        animateColorAsState(
+            targetValue =
                 if (isFavorite) {
-                    I18nRes.string.player_cd_remove_from_favorites
+                    colors.primary.copy(alpha = FAVORITE_ACTIVE_CONTAINER_ALPHA)
                 } else {
-                    I18nRes.string.player_cd_add_to_favorites
+                    colors.surfaceContainerLow
                 },
-            ),
-        iconTint = if (isFavorite) colors.primary else colors.onSurface,
-        containerColor =
+            animationSpec = tween(FAVORITE_COLOR_MS),
+            label = "favorite_container_color",
+        )
+    val borderColor by
+        animateColorAsState(
+            targetValue = if (isFavorite) colors.primary else colors.outlineVariant,
+            animationSpec = tween(FAVORITE_COLOR_MS),
+            label = "favorite_border_color",
+        )
+    val popScale by rememberFavoritePopScale(isFavorite = isFavorite)
+    val contentDescription =
+        stringResource(
             if (isFavorite) {
-                colors.primary.copy(alpha = FAVORITE_ACTIVE_CONTAINER_ALPHA)
+                I18nRes.string.player_cd_remove_from_favorites
             } else {
-                colors.surfaceContainerLow
+                I18nRes.string.player_cd_add_to_favorites
             },
-        borderColor = if (isFavorite) colors.primary else colors.outlineVariant,
-        onClick = onToggleFavorite,
-        modifier = modifier,
-    )
+        )
+    Surface(
+        onClick = {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onToggleFavorite()
+        },
+        shape = CircleShape,
+        color = containerColor,
+        border = BorderStroke(CircleActionBorderWidth, borderColor),
+        modifier = modifier.size(CircleActionButtonSize),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier =
+                Modifier.graphicsLayer {
+                    scaleX = popScale
+                    scaleY = popScale
+                },
+        ) {
+            AnimatedContent(
+                targetState = isFavorite,
+                transitionSpec = { favoriteIconTransitionSpec() },
+                label = "favorite_icon",
+            ) { filled ->
+                PixelIcon(
+                    imageVector = if (filled) TimbreIcons.HeartFilled else TimbreIcons.Heart,
+                    contentDescription = contentDescription,
+                    tint = iconTint,
+                    modifier = Modifier.size(CircleActionIconSize),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun rememberFavoritePopScale(isFavorite: Boolean): State<Float> {
+    val scale = remember { Animatable(1f) }
+    var isPreviouslyFavorite by remember { mutableStateOf(isFavorite) }
+    LaunchedEffect(isFavorite) {
+        if (isFavorite && !isPreviouslyFavorite) {
+            scale.animateTo(
+                targetValue = FAVORITE_POP_SCALE,
+                animationSpec = spring(FAVORITE_POP_UP_DAMPING, FAVORITE_POP_UP_STIFFNESS),
+            )
+            scale.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(FAVORITE_POP_DOWN_DAMPING, FAVORITE_POP_DOWN_STIFFNESS),
+            )
+        }
+        isPreviouslyFavorite = isFavorite
+    }
+    return scale.asState()
+}
+
+private fun favoriteIconTransitionSpec(): ContentTransform {
+    val enter =
+        fadeIn(tween(FAVORITE_ICON_ENTER_MS)) +
+            scaleIn(
+                initialScale = FAVORITE_ICON_INITIAL_SCALE,
+                animationSpec = tween(FAVORITE_ICON_ENTER_MS),
+            )
+    val exit =
+        fadeOut(tween(FAVORITE_ICON_EXIT_MS)) +
+            scaleOut(
+                targetScale = FAVORITE_ICON_INITIAL_SCALE,
+                animationSpec = tween(FAVORITE_ICON_EXIT_MS),
+            )
+    return enter togetherWith exit
 }
 
 @Composable

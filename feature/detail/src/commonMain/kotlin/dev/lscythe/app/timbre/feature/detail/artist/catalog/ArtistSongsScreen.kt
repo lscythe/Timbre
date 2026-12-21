@@ -25,12 +25,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -94,8 +91,10 @@ import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import dev.lscythe.app.timbre.feature.detail.artist.catalog.component.ArtistCatalogIdentityBanner
 import dev.lscythe.app.timbre.feature.detail.artist.catalog.component.ArtistSongsFilterSheet
 import dev.lscythe.app.timbre.feature.detail.common.DetailExpandingSearchTopBarRow
+import dev.lscythe.app.timbre.feature.detail.common.MaybeSkeletonWaveScope
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogFilterButton
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogTopBarTitle
+import dev.lscythe.app.timbre.feature.detail.common.detailTrackSkeletonItems
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -103,7 +102,7 @@ private const val SONG_ROW_ARTWORK_DECODE_PX = 144
 private val SongsActionHeight = 48.dp
 private val SongArtworkSize = 46.dp
 private val SongArtworkCorner = 12.dp
-private val SongsBottomPadding = 104.dp
+private val SongsBottomPadding = 24.dp
 
 @Composable
 fun ArtistSongsScreen(
@@ -118,7 +117,7 @@ fun ArtistSongsScreen(
     var isSearchOpen by rememberSaveable { mutableStateOf(uiState.searchQuery.isNotEmpty()) }
     var isFilterSheetOpen by rememberSaveable { mutableStateOf(false) }
     val isSearchVisible = isSearchOpen || uiState.searchQuery.isNotEmpty()
-    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val snackbarBottomPadding = LocalSnackbarBottomPadding.current
     TrackScrollJank(scrollableState = listState, stateName = "artist_songs:scroll")
 
     Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -152,7 +151,7 @@ fun ArtistSongsScreen(
             ArtistSongsList(
                 uiState = uiState,
                 listState = listState,
-                bottomPadding = SongsBottomPadding + navBarBottom,
+                bottomPadding = SongsBottomPadding + snackbarBottomPadding,
                 onOpenFilter = { isFilterSheetOpen = true },
                 onOpenTrackOptions = onOpenTrackOptions,
                 onAction = onAction,
@@ -187,52 +186,60 @@ private fun ArtistSongsList(
     onAction: (ArtistCatalogAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        state = listState,
-        modifier = modifier,
-        contentPadding = PaddingValues(top = 6.dp, bottom = bottomPadding),
-    ) {
-        item(key = "songs_banner", contentType = "banner") {
-            ArtistCatalogIdentityBanner(
-                eyebrow = stringResource(I18nRes.string.detail_artist_all_songs_eyebrow),
-                artistName = uiState.artistName,
-                artworkUri = uiState.artworkUri,
-                metaLine = uiState.songsMetaLine,
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            ArtistSongsActionRow(
-                isDownloadVisible = !uiState.isAllLocal && uiState.totalSongCount > 0,
-                onPlayAll = { onAction(ArtistCatalogAction.PlayAllSongs) },
-                onShuffle = { onAction(ArtistCatalogAction.ShuffleAllSongs) },
-                onDownload = { onAction(ArtistCatalogAction.DownloadAllSongs) },
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            ArtistSongsControlsBar(uiState = uiState, onOpenFilter = onOpenFilter)
-            Spacer(modifier = Modifier.height(10.dp))
-        }
-
-        if (uiState.songs.isEmpty() && !uiState.isLoading) {
-            item(key = "songs_empty", contentType = "empty") {
-                Text(
-                    text = stringResource(I18nRes.string.detail_empty_matching_songs),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
+    MaybeSkeletonWaveScope(isActive = uiState.isLoading) {
+        LazyColumn(
+            state = listState,
+            modifier = modifier,
+            contentPadding = PaddingValues(top = 6.dp, bottom = bottomPadding),
+        ) {
+            item(key = "songs_banner", contentType = "banner") {
+                ArtistCatalogIdentityBanner(
+                    eyebrow = stringResource(I18nRes.string.detail_artist_all_songs_eyebrow),
+                    artistName = uiState.artistName,
+                    artworkUri = uiState.artworkUri,
+                    metaLine = uiState.songsMetaLine,
                 )
+                Spacer(modifier = Modifier.height(16.dp))
+                ArtistSongsActionRow(
+                    isDownloadVisible = !uiState.isAllLocal && uiState.totalSongCount > 0,
+                    onPlayAll = { onAction(ArtistCatalogAction.PlayAllSongs) },
+                    onShuffle = { onAction(ArtistCatalogAction.ShuffleAllSongs) },
+                    onDownload = { onAction(ArtistCatalogAction.DownloadAllSongs) },
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                ArtistSongsControlsBar(uiState = uiState, onOpenFilter = onOpenFilter)
+                Spacer(modifier = Modifier.height(10.dp))
             }
-        } else {
-            itemsIndexed(
-                items = uiState.songs,
-                key = { _, item -> item.track.id.value },
-                contentType = { _, _ -> "artist_song_row" },
-            ) { index, item ->
-                ArtistCatalogSongEntry(
-                    item = item,
-                    isCurrent = item.track.id == uiState.currentlyPlayingTrackId,
-                    showDivider = index < uiState.songs.lastIndex,
-                    onClick = { onAction(ArtistCatalogAction.PlaySong(item.track.id)) },
-                    onMoreClick = { onOpenTrackOptions(item.track) },
-                )
+
+            when {
+                uiState.isLoading -> {
+                    detailTrackSkeletonItems()
+                }
+                uiState.songs.isEmpty() -> {
+                    item(key = "songs_empty", contentType = "empty") {
+                        Text(
+                            text = stringResource(I18nRes.string.detail_empty_matching_songs),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
+                        )
+                    }
+                }
+                else -> {
+                    itemsIndexed(
+                        items = uiState.songs,
+                        key = { _, item -> item.track.id.value },
+                        contentType = { _, _ -> "artist_song_row" },
+                    ) { index, item ->
+                        ArtistCatalogSongEntry(
+                            item = item,
+                            isCurrent = item.track.id == uiState.currentlyPlayingTrackId,
+                            showDivider = index < uiState.songs.lastIndex,
+                            onClick = { onAction(ArtistCatalogAction.PlaySong(item.track.id)) },
+                            onMoreClick = { onOpenTrackOptions(item.track) },
+                        )
+                    }
+                }
             }
         }
     }

@@ -17,6 +17,8 @@
 
 package dev.lscythe.app.timbre.di
 
+import dev.lscythe.app.timbre.core.preferences.LocalRescanSchedule
+import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
 import dev.lscythe.app.timbre.domain.library.LocalScanController
 import dev.lscythe.app.timbre.domain.library.LocalScanTrigger
 import dev.lscythe.app.timbre.source.local.LocalAudioChangeSource
@@ -26,6 +28,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private val ChangeDebounce: Duration = 2.seconds
@@ -34,6 +37,7 @@ fun startLocalLibraryAutoScan(appGraph: TimbreAppGraph, scope: CoroutineScope): 
     startLocalLibraryAutoScan(
         controller = appGraph.localScanController,
         changeSource = appGraph.localAudioChangeSource,
+        settingsRepository = appGraph.settingsRepository,
         scope = scope,
     )
 
@@ -42,9 +46,18 @@ internal fun startLocalLibraryAutoScan(
     controller: LocalScanController,
     changeSource: LocalAudioChangeSource,
     scope: CoroutineScope,
+    settingsRepository: TimbreSettingsRepository? = null,
 ): Job = scope.launch {
     controller.requestScan(LocalScanTrigger.AUTOMATIC)
     changeSource.changes.debounce(ChangeDebounce).collect {
-        controller.requestScan(LocalScanTrigger.AUTOMATIC)
+        val isScanOnChangeEnabled =
+            settingsRepository == null ||
+                settingsRepository.settings.first().let { settings ->
+                    settings.isLocalSourceEnabled &&
+                        settings.localLibrary.rescanSchedule == LocalRescanSchedule.ON_CHANGE
+                }
+        if (isScanOnChangeEnabled) {
+            controller.requestScan(LocalScanTrigger.AUTOMATIC)
+        }
     }
 }

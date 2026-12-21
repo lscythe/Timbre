@@ -28,13 +28,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -101,6 +98,7 @@ import dev.lscythe.app.timbre.feature.detail.artist.DiscographyFilter
 import dev.lscythe.app.timbre.feature.detail.artist.labelRes
 import dev.lscythe.app.timbre.feature.detail.common.ArtistReleaseUi
 import dev.lscythe.app.timbre.feature.detail.common.DetailExpandingSearchTopBarRow
+import dev.lscythe.app.timbre.feature.detail.common.MaybeSkeletonWaveScope
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogFilterButton
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogFilterSegmentSection
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogFilterSheet
@@ -108,6 +106,8 @@ import dev.lscythe.app.timbre.feature.detail.common.component.CatalogOutlineChip
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogTopBarTitle
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogViewMode
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogViewModeToggle
+import dev.lscythe.app.timbre.feature.detail.common.detailCatalogListSkeletonItems
+import dev.lscythe.app.timbre.feature.detail.common.detailGridSkeletonItems
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -116,7 +116,7 @@ private const val LIBRARY_ALBUM_GRID_DECODE_PX = 384
 private const val LIBRARY_ALBUM_LIST_DECODE_PX = 192
 private val AlbumsBannerBadgeSize = 64.dp
 private val AlbumsListArtSize = 60.dp
-private val AlbumsBottomPadding = 104.dp
+private val AlbumsBottomPadding = 24.dp
 
 @Composable
 fun LibraryAllAlbumsScreen(
@@ -132,7 +132,7 @@ fun LibraryAllAlbumsScreen(
     var isSearchOpen by rememberSaveable { mutableStateOf(uiState.albumSearchQuery.isNotEmpty()) }
     var isFilterOpen by rememberSaveable { mutableStateOf(false) }
     val isSearchVisible = isSearchOpen || uiState.albumSearchQuery.isNotEmpty()
-    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val snackbarBottomPadding = LocalSnackbarBottomPadding.current
 
     Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -161,7 +161,7 @@ fun LibraryAllAlbumsScreen(
                 LibraryAlbumsGrid(
                     uiState = uiState,
                     viewMode = viewMode,
-                    bottomPadding = AlbumsBottomPadding + navBarBottom,
+                    bottomPadding = AlbumsBottomPadding + snackbarBottomPadding,
                     sharedTransitionHost = sharedTransitionHost,
                     onSelectViewMode = { viewMode = it },
                     onOpenFilter = { isFilterOpen = true },
@@ -173,7 +173,7 @@ fun LibraryAllAlbumsScreen(
                 LibraryAlbumsList(
                     uiState = uiState,
                     viewMode = viewMode,
-                    bottomPadding = AlbumsBottomPadding + navBarBottom,
+                    bottomPadding = AlbumsBottomPadding + snackbarBottomPadding,
                     sharedTransitionHost = sharedTransitionHost,
                     onSelectViewMode = { viewMode = it },
                     onOpenFilter = { isFilterOpen = true },
@@ -216,37 +216,47 @@ private fun LibraryAlbumsGrid(
     val gridState = rememberLazyGridState()
     TrackScrollJank(scrollableState = gridState, stateName = "library_all_albums:grid")
 
-    LazyVerticalGrid(
-        state = gridState,
-        columns = GridCells.Fixed(2),
-        modifier = modifier,
-        contentPadding =
-            PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = bottomPadding),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
-        item(key = "lib_albums_header", span = { GridItemSpan(maxLineSpan) }, contentType = "hdr") {
-            LibraryAlbumsHeaderBlock(
-                uiState = uiState,
-                viewMode = viewMode,
-                horizontalPadding = 0.dp,
-                onSelectViewMode = onSelectViewMode,
-                onOpenFilter = onOpenFilter,
-                onAction = onAction,
-            )
-        }
+    MaybeSkeletonWaveScope(isActive = uiState.isLoading) {
+        LazyVerticalGrid(
+            state = gridState,
+            columns = GridCells.Fixed(2),
+            modifier = modifier,
+            contentPadding =
+                PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = bottomPadding),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            item(
+                key = "lib_albums_header",
+                span = { GridItemSpan(maxLineSpan) },
+                contentType = "hdr",
+            ) {
+                LibraryAlbumsHeaderBlock(
+                    uiState = uiState,
+                    viewMode = viewMode,
+                    horizontalPadding = 0.dp,
+                    onSelectViewMode = onSelectViewMode,
+                    onOpenFilter = onOpenFilter,
+                    onAction = onAction,
+                )
+            }
 
-        items(
-            items = uiState.releases,
-            key = { release -> release.id.value },
-            contentType = { "library_album_grid_tile" },
-        ) { release ->
-            LibraryAlbumGridTile(
-                release = release,
-                sharedTransitionHost = sharedTransitionHost,
-                onClick = { onOpenAlbum(release.id) },
-                onQuickPlay = { onAction(LibraryCatalogAction.PlayAlbum(release.id)) },
-            )
+            if (uiState.isLoading) {
+                detailGridSkeletonItems()
+            } else {
+                items(
+                    items = uiState.releases,
+                    key = { release -> release.id.value },
+                    contentType = { "library_album_grid_tile" },
+                ) { release ->
+                    LibraryAlbumGridTile(
+                        release = release,
+                        sharedTransitionHost = sharedTransitionHost,
+                        onClick = { onOpenAlbum(release.id) },
+                        onQuickPlay = { onAction(LibraryCatalogAction.PlayAlbum(release.id)) },
+                    )
+                }
+            }
         }
     }
 }
@@ -266,35 +276,41 @@ private fun LibraryAlbumsList(
     val listState = rememberLazyListState()
     TrackScrollJank(scrollableState = listState, stateName = "library_all_albums:list")
 
-    LazyColumn(
-        state = listState,
-        modifier = modifier,
-        contentPadding = PaddingValues(top = 6.dp, bottom = bottomPadding),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        item(key = "lib_albums_header", contentType = "hdr") {
-            LibraryAlbumsHeaderBlock(
-                uiState = uiState,
-                viewMode = viewMode,
-                horizontalPadding = 20.dp,
-                onSelectViewMode = onSelectViewMode,
-                onOpenFilter = onOpenFilter,
-                onAction = onAction,
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-        }
+    MaybeSkeletonWaveScope(isActive = uiState.isLoading) {
+        LazyColumn(
+            state = listState,
+            modifier = modifier,
+            contentPadding = PaddingValues(top = 6.dp, bottom = bottomPadding),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item(key = "lib_albums_header", contentType = "hdr") {
+                LibraryAlbumsHeaderBlock(
+                    uiState = uiState,
+                    viewMode = viewMode,
+                    horizontalPadding = 20.dp,
+                    onSelectViewMode = onSelectViewMode,
+                    onOpenFilter = onOpenFilter,
+                    onAction = onAction,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+            }
 
-        items(
-            items = uiState.releases,
-            key = { release -> release.id.value },
-            contentType = { "library_album_list_row" },
-        ) { release ->
-            LibraryAlbumListRow(
-                release = release,
-                sharedTransitionHost = sharedTransitionHost,
-                onClick = { onOpenAlbum(release.id) },
-                onQuickPlay = { onAction(LibraryCatalogAction.PlayAlbum(release.id)) },
-            )
+            if (uiState.isLoading) {
+                detailCatalogListSkeletonItems()
+            } else {
+                items(
+                    items = uiState.releases,
+                    key = { release -> release.id.value },
+                    contentType = { "library_album_list_row" },
+                ) { release ->
+                    LibraryAlbumListRow(
+                        release = release,
+                        sharedTransitionHost = sharedTransitionHost,
+                        onClick = { onOpenAlbum(release.id) },
+                        onQuickPlay = { onAction(LibraryCatalogAction.PlayAlbum(release.id)) },
+                    )
+                }
+            }
         }
     }
 }

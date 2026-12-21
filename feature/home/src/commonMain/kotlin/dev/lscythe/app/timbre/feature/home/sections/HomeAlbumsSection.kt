@@ -17,6 +17,12 @@
 
 package dev.lscythe.app.timbre.feature.home.sections
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
@@ -40,6 +46,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,10 +79,18 @@ import org.jetbrains.compose.resources.stringResource
 private const val HOME_ALBUM_COLUMNS = 2
 private const val HOME_ALBUM_DECODE_PX = 384
 private const val HOME_ALBUM_FILTER_CONTENT_TYPE = "home_album_filter_chip"
+private const val HOME_CHIP_COLOR_MS = 180
+private const val HOME_SHELF_ENTER_MS = 180
+private const val HOME_SHELF_EXIT_MS = 140
 private val AlbumArtworkShape = RoundedCornerShape(22.dp)
 private val EmptyHintShape = RoundedCornerShape(20.dp)
 private val AlbumColumnGap = 14.dp
 private val AlbumRowGap = 18.dp
+
+private data class HomeAlbumsShelfState(
+    val filter: HomeAlbumFilter,
+    val albums: ImmutableList<AlbumUi>,
+)
 
 /** Filterable 2-column Home Albums shelf with `NEW` / `SAVED` / `REVISIT` chips and quick-play. */
 @Composable
@@ -91,7 +106,6 @@ internal fun HomeAlbumsSection(
 ) {
     if (albums.isEmpty() && selectedFilter == HomeAlbumFilter.NEW) return
     val albumDefaults = rememberTimbreArtworkDefaults(ArtworkKind.ALBUM)
-    val rows = remember(albums) { albums.chunked(HOME_ALBUM_COLUMNS) }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -111,35 +125,62 @@ internal fun HomeAlbumsSection(
             selectedFilter = selectedFilter,
             onSelectFilter = onSelectFilter,
         )
-        if (albums.isEmpty()) {
-            HomeAlbumsEmptyHint(
-                selectedFilter = selectedFilter,
-                modifier = Modifier.padding(horizontal = HomeHorizontalPadding),
-            )
-        } else {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = HomeHorizontalPadding),
-                verticalArrangement = Arrangement.spacedBy(AlbumRowGap),
+        AnimatedContent(
+            targetState = HomeAlbumsShelfState(filter = selectedFilter, albums = albums),
+            contentKey = { shelf -> shelf.filter },
+            transitionSpec = {
+                fadeIn(tween(HOME_SHELF_ENTER_MS)) togetherWith fadeOut(tween(HOME_SHELF_EXIT_MS))
+            },
+            label = "home_albums_filter",
+        ) { shelf ->
+            if (shelf.albums.isEmpty()) {
+                HomeAlbumsEmptyHint(
+                    selectedFilter = shelf.filter,
+                    modifier = Modifier.padding(horizontal = HomeHorizontalPadding),
+                )
+            } else {
+                HomeAlbumsShelfGrid(
+                    albums = shelf.albums,
+                    artworkDefaults = albumDefaults,
+                    sharedTransitionHost = sharedTransitionHost,
+                    onAlbumClick = onAlbumClick,
+                    onPlayAlbum = onPlayAlbum,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeAlbumsShelfGrid(
+    albums: ImmutableList<AlbumUi>,
+    artworkDefaults: TimbreArtworkDefaults,
+    sharedTransitionHost: SharedTransitionHost?,
+    onAlbumClick: (AlbumUi) -> Unit,
+    onPlayAlbum: (AlbumUi) -> Unit,
+) {
+    val rows = remember(albums) { albums.chunked(HOME_ALBUM_COLUMNS) }
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = HomeHorizontalPadding),
+        verticalArrangement = Arrangement.spacedBy(AlbumRowGap),
+    ) {
+        rows.forEach { rowAlbums ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AlbumColumnGap),
             ) {
-                rows.forEach { rowAlbums ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(AlbumColumnGap),
-                    ) {
-                        rowAlbums.forEach { album ->
-                            HomeAlbumGridCard(
-                                album = album,
-                                artworkDefaults = albumDefaults,
-                                sharedTransitionHost = sharedTransitionHost,
-                                onClick = { onAlbumClick(album) },
-                                onQuickPlay = { onPlayAlbum(album) },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        if (rowAlbums.size < HOME_ALBUM_COLUMNS) {
-                            Spacer(modifier = Modifier.weight(1f))
-                        }
-                    }
+                rowAlbums.forEach { album ->
+                    HomeAlbumGridCard(
+                        album = album,
+                        artworkDefaults = artworkDefaults,
+                        sharedTransitionHost = sharedTransitionHost,
+                        onClick = { onAlbumClick(album) },
+                        onQuickPlay = { onPlayAlbum(album) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                if (rowAlbums.size < HOME_ALBUM_COLUMNS) {
+                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
         }
@@ -177,9 +218,19 @@ private fun HomeAlbumFilterChip(
     onClick: () -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val containerColor = if (isSelected) homeInvertedPillContainerColor() else Color.Transparent
-    val contentColor =
-        if (isSelected) homeInvertedPillContentColor() else colorScheme.onSurfaceVariant
+    val containerColor by
+        animateColorAsState(
+            targetValue = if (isSelected) homeInvertedPillContainerColor() else Color.Transparent,
+            animationSpec = tween(HOME_CHIP_COLOR_MS),
+            label = "home_album_chip_container",
+        )
+    val contentColor by
+        animateColorAsState(
+            targetValue =
+                if (isSelected) homeInvertedPillContentColor() else colorScheme.onSurfaceVariant,
+            animationSpec = tween(HOME_CHIP_COLOR_MS),
+            label = "home_album_chip_content",
+        )
     val border = if (isSelected) null else BorderStroke(1.dp, colorScheme.outlineVariant)
 
     Surface(

@@ -22,11 +22,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -56,12 +53,13 @@ import dev.lscythe.app.timbre.feature.detail.common.component.DetailNotFoundStat
 import dev.lscythe.app.timbre.feature.detail.playlist.component.PlaylistCollapsingToolbar
 import dev.lscythe.app.timbre.feature.detail.playlist.component.PlaylistSongsHeaderRow
 import dev.lscythe.app.timbre.feature.detail.playlist.component.PlaylistSubgenreFilterRow
-import dev.lscythe.app.timbre.feature.detail.playlist.component.PlaylistTracklistSection
+import dev.lscythe.app.timbre.feature.detail.playlist.component.playlistTracklistItems
 import dev.lscythe.app.timbre.feature.detail.playlist.component.rememberPlaylistCollapsingToolbarState
+import dev.lscythe.app.timbre.feature.detail.playlist.component.rememberPlaylistDragReorderState
 import org.jetbrains.compose.resources.stringResource
 
 private val PlaylistContentTopPadding = 16.dp
-private val PlaylistContentBottomPadding = 104.dp
+private val PlaylistContentBottomPadding = 24.dp
 private val PlaylistLoadingHeroHeight = 304.dp
 
 @Immutable
@@ -150,16 +148,23 @@ private fun PlaylistDetailScrollContent(
     actions: PlaylistDetailScreenActions,
     modifier: Modifier = Modifier,
 ) {
-    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val snackbarBottomPadding = LocalSnackbarBottomPadding.current
+    val reorderState = rememberPlaylistDragReorderState(uiState.tracks)
+    val isReorderable =
+        uiState.isEditable &&
+            uiState.sortOrder == PlaylistSortOrder.CUSTOM_ORDER &&
+            uiState.selectedSubgenre == null &&
+            uiState.searchQuery.isBlank() &&
+            uiState.tracks.size > 1
     LazyColumn(
         state = listState,
         modifier = modifier,
         contentPadding =
             PaddingValues(
                 top = PlaylistContentTopPadding,
-                bottom = PlaylistContentBottomPadding + navBarBottom,
+                bottom = PlaylistContentBottomPadding + snackbarBottomPadding,
             ),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.Top,
     ) {
         if (uiState.availableSubgenres.isNotEmpty()) {
             item(key = "playlist_subgenres", contentType = "playlist_subgenres") {
@@ -169,6 +174,7 @@ private fun PlaylistDetailScrollContent(
                     onSelectSubgenre = { genre ->
                         actions.onAction(PlaylistDetailAction.SelectSubgenre(genre))
                     },
+                    modifier = Modifier.padding(bottom = 16.dp),
                 )
             }
         }
@@ -177,30 +183,15 @@ private fun PlaylistDetailScrollContent(
             PlaylistSongsHeaderRow(
                 sortOrder = uiState.sortOrder,
                 onCycleSortOrder = actions.onOpenSortSheet,
+                modifier = Modifier.padding(bottom = 16.dp),
             )
         }
 
-        val isReorderable =
-            uiState.isEditable &&
-                uiState.sortOrder == PlaylistSortOrder.CUSTOM_ORDER &&
-                uiState.selectedSubgenre == null &&
-                uiState.searchQuery.isBlank() &&
-                uiState.tracks.size > 1
-        item(key = "playlist_tracklist", contentType = "playlist_tracklist") {
-            PlaylistTracklistSection(
-                tracks = uiState.tracks,
-                totalTrackCount = uiState.totalTrackCount,
-                currentlyPlayingTrackId = uiState.currentlyPlayingTrackId,
-                canReorder = isReorderable,
-                onTrackClick = { trackId ->
-                    actions.onAction(PlaylistDetailAction.PlayTrack(trackId))
-                },
-                onTrackMoreClick = actions.onOpenTrackOptions,
-                onMoveTrack = { from, to ->
-                    actions.onAction(PlaylistDetailAction.MoveTrack(from, to))
-                },
-                onAddSongs = actions.onOpenAddSongs,
-            )
-        }
+        playlistTracklistItems(
+            uiState = uiState,
+            canReorder = isReorderable,
+            reorderState = reorderState,
+            actions = actions,
+        )
     }
 }

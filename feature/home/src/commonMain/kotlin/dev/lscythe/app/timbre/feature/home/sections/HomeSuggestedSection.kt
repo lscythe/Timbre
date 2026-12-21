@@ -17,6 +17,15 @@
 
 package dev.lscythe.app.timbre.feature.home.sections
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -35,12 +44,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -88,6 +99,12 @@ private const val GLYPH_INNER_RING_RADIUS = 0.26f
 private const val GLYPH_INNER_RING_DOT_COUNT = 14
 private const val GLYPH_INNER_RING_DOT_RADIUS = 0.024f
 private const val GLYPH_ROTATION_STEP_RAD = 0.25f
+private const val GLYPH_ROTATION_STEP_DEGREES = 45f
+private const val GLYPH_ROTATION_DAMPING = 0.7f
+private const val GLYPH_ROTATION_STIFFNESS = 260f
+private const val MOOD_COPY_ENTER_MS = 200
+private const val MOOD_COPY_EXIT_MS = 140
+private const val MOOD_COPY_SLIDE_DIVISOR = 5
 private const val FULL_CIRCLE_RAD = (2.0 * PI).toFloat()
 
 private val HeroCardShape = RoundedCornerShape(28.dp)
@@ -184,27 +201,51 @@ private fun SuggestedHeroHeaderRow(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             SuggestedHeroEyebrow(eyebrow = eyebrow)
-            Text(
-                text = mood.title.asString(),
-                style =
-                    MaterialTheme.typography.displaySmall.copy(
-                        fontSize = 26.sp,
-                        lineHeight = 30.sp,
-                        letterSpacing = 1.2.sp,
-                    ),
-                color = Color.White,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = mood.subtitle.asString(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = HomeDarkSubtleText,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            AnimatedContent(
+                targetState = mood,
+                contentKey = { target -> target.mood },
+                transitionSpec = {
+                    val enter =
+                        fadeIn(tween(MOOD_COPY_ENTER_MS)) +
+                            slideInVertically(tween(MOOD_COPY_ENTER_MS)) { height ->
+                                height / MOOD_COPY_SLIDE_DIVISOR
+                            }
+                    val exit =
+                        fadeOut(tween(MOOD_COPY_EXIT_MS)) +
+                            slideOutVertically(tween(MOOD_COPY_EXIT_MS)) { height ->
+                                -height / MOOD_COPY_SLIDE_DIVISOR
+                            }
+                    enter togetherWith exit
+                },
+                label = "home_mood_copy",
+            ) { currentMood ->
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = currentMood.title.asString(),
+                        style =
+                            MaterialTheme.typography.displaySmall.copy(
+                                fontSize = 26.sp,
+                                lineHeight = 30.sp,
+                                letterSpacing = 1.2.sp,
+                            ),
+                        color = Color.White,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = currentMood.subtitle.asString(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = HomeDarkSubtleText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
-        SuggestedHeroConcentricGlyph(phaseOffset = mood.mood.ordinal * GLYPH_ROTATION_STEP_RAD)
+        SuggestedHeroConcentricGlyph(
+            phaseOffset = mood.mood.ordinal * GLYPH_ROTATION_STEP_RAD,
+            targetAngleDegrees = mood.mood.ordinal * GLYPH_ROTATION_STEP_DEGREES,
+        )
     }
 }
 
@@ -233,11 +274,26 @@ private fun SuggestedHeroEyebrow(eyebrow: String) {
 }
 
 @Composable
-private fun SuggestedHeroConcentricGlyph(phaseOffset: Float) {
+private fun SuggestedHeroConcentricGlyph(
+    phaseOffset: Float,
+    targetAngleDegrees: Float,
+) {
     val outerGlyph = remember(phaseOffset) { buildOuterHeroGlyph(phaseOffset) }
     val innerGlyph = remember(phaseOffset) { buildInnerHeroGlyph(phaseOffset) }
+    val glyphRotation by
+        animateFloatAsState(
+            targetValue = targetAngleDegrees,
+            animationSpec =
+                spring(
+                    dampingRatio = GLYPH_ROTATION_DAMPING,
+                    stiffness = GLYPH_ROTATION_STIFFNESS,
+                ),
+            label = "home_mood_glyph_rotation",
+        )
 
-    Box(modifier = Modifier.size(MoodGlyphSize)) {
+    Box(
+        modifier = Modifier.size(MoodGlyphSize).graphicsLayer { rotationZ = glyphRotation },
+    ) {
         GlyphCanvas(
             pattern = outerGlyph,
             dotColor = Color.White,

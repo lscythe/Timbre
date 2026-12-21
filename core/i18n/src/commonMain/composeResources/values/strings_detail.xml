@@ -228,6 +228,12 @@
     <string name="detail_playlist_option_sort">Sort</string>
     <string name="detail_playlist_option_mix_badge">FROM THESE SONGS</string>
     <string name="detail_playlist_option_delete">Delete playlist</string>
+    <string name="detail_playlist_delete_dialog_title">Delete playlist?</string>
+    <string name="detail_playlist_delete_dialog_body">%1$s will be permanently deleted. Your songs stay in your library.</string>
+    <string name="detail_playlist_delete_dialog_confirm">Delete</string>
+    <string name="detail_playlist_remove_track_sheet_title">Remove track?</string>
+    <string name="detail_playlist_remove_track_sheet_body">It leaves %1$s only. It stays in your library and your other playlists.</string>
+    <string name="detail_playlist_remove_track_sheet_confirm">Remove</string>
 
     <!-- Fallback nouns for dynamic snackbar messages -->
     <string name="detail_fallback_album">Album</string>

@@ -406,4 +406,18 @@ class TimbreDatabaseTest :
                 .map { it.id }
                 .shouldContainExactly("srv-2")
         }
+
+        test("migration 7 creates the imported playlist table") {
+            val driver = JvmDatabaseDriverFactory.inMemory().createDriver()
+            driver.execute(null, "DROP TABLE imported_playlist", 0)
+
+            TimbreDatabase.Schema.migrate(driver, 7L, 8L).value
+
+            val database = TimbreDatabase(driver)
+            database.timbreDatabaseQueries.insertImportedPlaylist("pl-1", "builtin.local")
+            database.timbreDatabaseQueries
+                .selectImportedPlaylistById("pl-1")
+                .executeAsOne()
+                .is_detached shouldBe 0L
+        }
     })
