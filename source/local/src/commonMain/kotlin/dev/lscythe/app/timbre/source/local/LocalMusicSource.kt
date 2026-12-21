@@ -55,8 +55,31 @@ class LocalMusicSource(
         )
 
     override suspend fun scanCatalog(): Either<ExtensionError, CatalogScan> {
-        val configuredFolders = settingsRepository.settings.first().localMusicFolders
-        return scanner.scan(configuredFolders).onRight { scan -> cachedTracks.value = scan.tracks }
+        val settings = settingsRepository.settings.first()
+        return scanner
+            .scan(settings.localMusicFolders, settings.localLibrary.skippedFolders)
+            .map { scan ->
+                val filteredTracks =
+                    scan.tracks.mapNotNull { track ->
+                        LocalScanFilter.filterTrack(track, settings.localLibrary)
+                    }
+                val keptIds = filteredTracks.mapTo(HashSet(), SourceTrack::providerTrackId)
+                val filteredPlaylists =
+                    if (settings.localLibrary.isImportM3uPlaylistsEnabled) {
+                        scan.playlists.mapNotNull { playlist ->
+                            val trackIds = playlist.trackProviderIds.filter { id -> id in keptIds }
+                            if (trackIds.isEmpty()) {
+                                null
+                            } else {
+                                playlist.copy(trackProviderIds = trackIds)
+                            }
+                        }
+                    } else {
+                        emptyList()
+                    }
+                scan.copy(tracks = filteredTracks, playlists = filteredPlaylists)
+            }
+            .onRight { scan -> cachedTracks.value = scan.tracks }
     }
 
     override suspend fun search(

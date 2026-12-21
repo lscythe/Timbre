@@ -18,11 +18,15 @@
 package dev.lscythe.app.timbre.feature.settings
 
 import androidx.compose.runtime.snapshots.Snapshot
+import arrow.core.Either
+import arrow.core.left
+import arrow.core.right
 import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.common.AppError
 import dev.lscythe.app.timbre.core.common.LocalTimeProvider
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
+import dev.lscythe.app.timbre.core.i18n.settings_message_local_files_removed
 import dev.lscythe.app.timbre.core.i18n.settings_message_synced_tracks
 import dev.lscythe.app.timbre.core.preferences.LocalScanRecord
 import dev.lscythe.app.timbre.core.preferences.TimbreSettings
@@ -318,10 +322,122 @@ class LocalFilesViewModelTest :
                 }
             }
         }
+
+        Given("local access modes") {
+            When("no folders are saved") {
+                Then("the access mode defaults to all music") {
+                    runTest {
+                        val harness = createLocalFilesHarness()
+                        harness.settle()
+
+                        harness.viewModel.uiState.value.accessMode shouldBe
+                            LocalAccessMode.ALL_MUSIC
+                    }
+                }
+            }
+
+            When("folders are saved") {
+                Then("the access mode defaults to picked folders") {
+                    runTest {
+                        val harness =
+                            createLocalFilesHarness(
+                                initialSettings =
+                                    TimbreSettings(localMusicFolders = listOf("/music/a")),
+                            )
+                        harness.settle()
+
+                        harness.viewModel.uiState.value.accessMode shouldBe
+                            LocalAccessMode.PICKED_FOLDERS
+                    }
+                }
+            }
+
+            When("picked folders mode is selected with no folders saved") {
+                Then("the access mode switches without requesting a scan") {
+                    runTest {
+                        val harness = createLocalFilesHarness()
+                        harness.settle()
+
+                        harness.viewModel.onSelectAccessMode(LocalAccessMode.PICKED_FOLDERS)
+                        harness.settle()
+
+                        harness.viewModel.uiState.value.accessMode shouldBe
+                            LocalAccessMode.PICKED_FOLDERS
+                        harness.controller.requests.shouldBeEmpty()
+                    }
+                }
+            }
+
+            When("all music mode is selected while folders are saved") {
+                Then("saved folders are cleared and a manual scan is requested") {
+                    runTest {
+                        val harness =
+                            createLocalFilesHarness(
+                                initialSettings =
+                                    TimbreSettings(localMusicFolders = listOf("/music/a")),
+                            )
+                        harness.settle()
+
+                        harness.viewModel.onSelectAccessMode(LocalAccessMode.ALL_MUSIC)
+                        harness.settle()
+
+                        harness.viewModel.uiState.value.accessMode shouldBe
+                            LocalAccessMode.ALL_MUSIC
+                        harness.viewModel.uiState.value.folders.shouldBeEmpty()
+                        harness.controller.requests shouldContainExactly
+                            listOf(LocalScanTrigger.MANUAL)
+                    }
+                }
+            }
+        }
+
+        Given("removing local files") {
+            When("removal succeeds") {
+                Then("it announces the removal and navigates back") {
+                    runTest {
+                        val harness = createLocalFilesHarness()
+                        harness.settle()
+
+                        harness.viewModel.onRemoveLocalFiles()
+                        harness.settle()
+
+                        harness.controller.removeCalls shouldBe 1
+                        harness.effects shouldContainExactly
+                            listOf(
+                                LocalFilesEffect.ShowMessage(
+                                    UiText.Resource(
+                                        I18nRes.string.settings_message_local_files_removed,
+                                    ),
+                                ),
+                                LocalFilesEffect.NavigateBack,
+                            )
+                    }
+                }
+            }
+
+            When("removal fails") {
+                Then("it announces the error without navigating back") {
+                    runTest {
+                        val harness = createLocalFilesHarness()
+                        harness.controller.removeResult =
+                            AppError.Storage.DatabaseFailure("locked").left()
+                        harness.settle()
+
+                        harness.viewModel.onRemoveLocalFiles()
+                        harness.settle()
+
+                        harness.effects shouldContainExactly
+                            listOf(LocalFilesEffect.ShowMessage(UiText.Dynamic("locked")))
+                    }
+                }
+            }
+        }
     })
 
-private class FakeLocalScanController : LocalScanController {
+internal class FakeLocalScanController : LocalScanController {
     val requests = mutableListOf<LocalScanTrigger>()
+    var removeCalls: Int = 0
+    var removeResult: Either<AppError, Int> = 0.right()
 
     override val state: MutableStateFlow<LocalScanState> = MutableStateFlow(LocalScanState())
     private val outcomeFlow = MutableSharedFlow<LocalScanOutcome>(extraBufferCapacity = 16)
@@ -332,13 +448,18 @@ private class FakeLocalScanController : LocalScanController {
         requests += trigger
     }
 
+    override suspend fun removeLocalLibrary(): Either<AppError, Int> {
+        removeCalls += 1
+        return removeResult
+    }
+
     fun emit(outcome: LocalScanOutcome) {
         outcomeFlow.tryEmit(outcome)
     }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-private class LocalFilesHarness(
+internal class LocalFilesHarness(
     private val testScope: TestScope,
     val viewModel: LocalFilesViewModel,
     val controller: FakeLocalScanController,
@@ -354,9 +475,10 @@ private class LocalFilesHarness(
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-private fun TestScope.createLocalFilesHarness(
+internal fun TestScope.createLocalFilesHarness(
     initialSettings: TimbreSettings = TimbreSettings(),
     localTimeProvider: LocalTimeProvider = FakeLocalTimeProvider(),
+    isSettingsWriteFailing: Boolean = false,
 ): LocalFilesHarness {
     val dispatcher = StandardTestDispatcher(testScheduler)
     val dispatchers =
@@ -370,7 +492,13 @@ private fun TestScope.createLocalFilesHarness(
         LocalFilesViewModel(
             scanController = controller,
             settingsRepository =
-                TimbreSettingsRepository(InMemorySettingsDataStore(initialSettings)),
+                TimbreSettingsRepository(
+                    if (isSettingsWriteFailing) {
+                        WriteFailingSettingsDataStore(initialSettings)
+                    } else {
+                        InMemorySettingsDataStore(initialSettings)
+                    },
+                ),
             dispatchers = dispatchers,
             localTimeProvider = localTimeProvider,
             scope = backgroundScope,

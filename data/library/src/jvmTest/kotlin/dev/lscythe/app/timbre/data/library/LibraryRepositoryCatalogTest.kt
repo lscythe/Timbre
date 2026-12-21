@@ -29,6 +29,7 @@ import dev.lscythe.app.timbre.domain.library.LibraryRepository
 import dev.lscythe.app.timbre.extension.api.CatalogScan
 import dev.lscythe.app.timbre.extension.api.MusicSource
 import dev.lscythe.app.timbre.extension.api.ScanCoverage
+import dev.lscythe.app.timbre.extension.api.SourcePlaylist
 import dev.lscythe.app.timbre.extension.api.SourceTrack
 import io.kotest.assertions.arrow.core.shouldBeLeft
 import io.kotest.assertions.arrow.core.shouldBeRight
@@ -399,6 +400,76 @@ class LibraryRepositoryCatalogTest :
                 repo.observeTracks().first().shouldBeEmpty()
                 repo.observeAlbums().first().shouldBeEmpty()
                 repo.observeArtists().first().shouldBeEmpty()
+            }
+        }
+
+        test("imports CatalogScan playlists idempotently and resolves tracks via track_source") {
+            runTest {
+                val trackA =
+                    SourceTrack(
+                        providerTrackId = "t-a",
+                        title = "Alpha",
+                        artistName = "Artist",
+                        durationMs = 100_000L,
+                    )
+                val trackB =
+                    SourceTrack(
+                        providerTrackId = "t-b",
+                        title = "Beta",
+                        artistName = "Artist",
+                        durationMs = 120_000L,
+                    )
+                var scan =
+                    CatalogScan(
+                        tracks = listOf(trackA, trackB),
+                        playlists =
+                            listOf(
+                                SourcePlaylist(
+                                    providerPlaylistId = "file:/music/favs.m3u8",
+                                    name = "Roadtrip",
+                                    trackProviderIds = listOf("t-b", "t-a", "missing"),
+                                ),
+                            ),
+                    )
+                val repo =
+                    DefaultLibraryRepository(
+                        database = createTimbreDatabase(JvmDatabaseDriverFactory.inMemory()),
+                        sourceRegistry = testRegistry(setOf(fakeScanningSource { scan.right() })),
+                        dispatchers = testDispatchers(),
+                    )
+
+                repo.syncLocal()
+                val firstPlaylists = repo.observePlaylists().first()
+                firstPlaylists.shouldHaveSize(1)
+                val imported = firstPlaylists.single()
+                imported.name shouldBe "Roadtrip"
+                repo
+                    .observeTracksByPlaylist(imported.id)
+                    .first()
+                    .map { it.title }
+                    .shouldContainExactly("Beta", "Alpha")
+
+                scan =
+                    scan.copy(
+                        playlists =
+                            listOf(
+                                SourcePlaylist(
+                                    providerPlaylistId = "file:/music/favs.m3u8",
+                                    name = "Roadtrip Updated",
+                                    trackProviderIds = listOf("t-a"),
+                                ),
+                            ),
+                    )
+                repo.syncLocal()
+                val secondPlaylists = repo.observePlaylists().first()
+                secondPlaylists.shouldHaveSize(1)
+                secondPlaylists.single().id shouldBe imported.id
+                secondPlaylists.single().name shouldBe "Roadtrip Updated"
+                repo
+                    .observeTracksByPlaylist(imported.id)
+                    .first()
+                    .map { it.title }
+                    .shouldContainExactly("Alpha")
             }
         }
     })

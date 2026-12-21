@@ -18,9 +18,12 @@
 package dev.lscythe.app.timbre.data.library
 
 import arrow.core.Either
+import arrow.core.raise.either
 import dev.lscythe.app.timbre.core.common.AppError
 import dev.lscythe.app.timbre.core.model.SourceId
+import dev.lscythe.app.timbre.core.preferences.LocalRescanSchedule
 import dev.lscythe.app.timbre.core.preferences.LocalScanRecord
+import dev.lscythe.app.timbre.core.preferences.TimbreSettings
 import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
 import dev.lscythe.app.timbre.domain.library.LocalScanController
@@ -30,15 +33,22 @@ import dev.lscythe.app.timbre.domain.library.LocalScanTrigger
 import dev.lscythe.app.timbre.domain.library.SyncSummary
 import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 private const val OUTCOME_BUFFER_CAPACITY = 8
 
@@ -48,9 +58,12 @@ internal constructor(
     private val settingsRepository: TimbreSettingsRepository,
     private val scope: CoroutineScope,
     private val clockEpochMs: () -> Long,
+    private val removeLocalSource: suspend () -> Either<AppError, Int> = { Either.Right(0) },
 ) : LocalScanController {
     private val scanLoopActive = MutableStateFlow(false)
     private val pendingTrigger = MutableStateFlow<LocalScanTrigger?>(null)
+    private val scanJob = MutableStateFlow<Job?>(null)
+    private val removalLock = Mutex()
     private val outcomeFlow =
         MutableSharedFlow<LocalScanOutcome>(
             extraBufferCapacity = OUTCOME_BUFFER_CAPACITY,
@@ -72,7 +85,33 @@ internal constructor(
         settingsRepository = settingsRepository,
         scope = scope,
         clockEpochMs = clockEpochMs,
+        removeLocalSource = { libraryRepository.removeSourceCatalog(LocalSourceId) },
     )
+
+    override suspend fun removeLocalLibrary(): Either<AppError, Int> {
+        pendingTrigger.value = null
+        scanJob.value?.cancelAndJoin()
+        return removalLock.withLock {
+            either {
+                settingsRepository
+                    .update { current ->
+                        current.copy(
+                            localMusicFolders = emptyList(),
+                            lastLocalScan = null,
+                            isLocalSourceEnabled = false,
+                        )
+                    }
+                    .map {}
+                    .bind()
+                removeLocalSource().bind()
+            }
+                .onRight {
+                    state.update { current ->
+                        current.copy(isPermissionRequired = false, lastError = null)
+                    }
+                }
+        }
+    }
 
     override fun requestScan(trigger: LocalScanTrigger) {
         pendingTrigger.update { current -> strongest(current, trigger) }
@@ -80,29 +119,48 @@ internal constructor(
             return
         }
         state.update { current -> current.copy(isScanning = true, lastError = null) }
-        scope.launch { runPendingScans() }
+        val job = scope.launch(start = CoroutineStart.LAZY) { runPendingScans() }
+        scanJob.value = job
+        job.invokeOnCompletion { onScanLoopFinished() }
+        job.start()
     }
 
     private suspend fun runPendingScans() {
-        try {
-            while (true) {
-                val trigger = pendingTrigger.getAndUpdate { null } ?: break
-                scanOnce(trigger)
-            }
-        } finally {
-            scanLoopActive.value = false
-            state.update { current -> current.copy(isScanning = false) }
+        while (true) {
+            val trigger = pendingTrigger.getAndUpdate { null } ?: break
+            scanOnce(trigger)
         }
-        pendingTrigger.value?.let(::requestScan)
+    }
+
+    private fun onScanLoopFinished() {
+        state.update { current -> current.copy(isScanning = false) }
+        scanLoopActive.value = false
+        if (scope.isActive) {
+            pendingTrigger.value?.let(::requestScan)
+        }
     }
 
     private suspend fun scanOnce(trigger: LocalScanTrigger) {
-        syncLocalSource()
-            .fold(
-                ifLeft = { error -> handleFailure(error, trigger) },
-                ifRight = { summary -> handleSuccess(summary, trigger) },
-            )
+        removalLock.withLock {
+            val settings = settingsRepository.settings.first()
+            if (isScanAllowed(trigger, settings)) {
+                syncLocalSource()
+                    .fold(
+                        ifLeft = { error -> handleFailure(error, trigger) },
+                        ifRight = { summary -> handleSuccess(summary, trigger) },
+                    )
+            }
+        }
     }
+
+    private fun isScanAllowed(trigger: LocalScanTrigger, settings: TimbreSettings): Boolean =
+        when (trigger) {
+            LocalScanTrigger.MANUAL -> true
+            LocalScanTrigger.REFRESH -> settings.isLocalSourceEnabled
+            LocalScanTrigger.AUTOMATIC ->
+                settings.isLocalSourceEnabled &&
+                    settings.localLibrary.rescanSchedule != LocalRescanSchedule.MANUAL_ONLY
+        }
 
     private fun handleFailure(error: AppError, trigger: LocalScanTrigger) {
         if (error is AppError.Source.ProviderFailure && error.isAuthorizationRequired) {
@@ -121,15 +179,24 @@ internal constructor(
         val record =
             LocalScanRecord(completedAtEpochMs = clockEpochMs(), trackCount = summary.scannedCount)
         settingsRepository
-            .update { current -> current.copy(lastLocalScan = record) }
+            .update { current ->
+                when {
+                    trigger == LocalScanTrigger.MANUAL ->
+                        current.copy(lastLocalScan = record, isLocalSourceEnabled = true)
+                    current.isLocalSourceEnabled -> current.copy(lastLocalScan = record)
+                    else -> current
+                }
+            }
             .onLeft { error -> outcomeFlow.tryEmit(LocalScanOutcome.Failed(error, trigger)) }
         outcomeFlow.tryEmit(LocalScanOutcome.Completed(summary, trigger))
     }
 
     private fun strongest(current: LocalScanTrigger?, requested: LocalScanTrigger) =
-        if (current == LocalScanTrigger.MANUAL) current else requested
+        listOfNotNull(current, requested).minBy(TriggerPriority::indexOf)
 
     private companion object {
         val LocalSourceId = SourceId("builtin.local")
+        val TriggerPriority =
+            listOf(LocalScanTrigger.MANUAL, LocalScanTrigger.REFRESH, LocalScanTrigger.AUTOMATIC)
     }
 }

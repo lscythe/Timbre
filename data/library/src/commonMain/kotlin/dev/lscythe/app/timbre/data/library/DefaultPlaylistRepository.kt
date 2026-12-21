@@ -105,15 +105,18 @@ class DefaultPlaylistRepository(
         val now = clockEpochMs()
         return withContext(dispatchers.io) {
             Either.catch {
-                    queries.updatePlaylistMetadata(
-                        name = cleanName,
-                        description = description?.trim()?.takeIf(String::isNotEmpty),
-                        artwork_uri = artworkUri?.trim()?.takeIf(String::isNotEmpty),
-                        primary_genre = primaryGenre?.trim()?.takeIf(String::isNotEmpty),
-                        subgenre = subgenre?.trim()?.takeIf(String::isNotEmpty),
-                        updated_at = now,
-                        id = playlistId.value,
-                    )
+                    queries.transaction {
+                        queries.updatePlaylistMetadata(
+                            name = cleanName,
+                            description = description?.trim()?.takeIf(String::isNotEmpty),
+                            artwork_uri = artworkUri?.trim()?.takeIf(String::isNotEmpty),
+                            primary_genre = primaryGenre?.trim()?.takeIf(String::isNotEmpty),
+                            subgenre = subgenre?.trim()?.takeIf(String::isNotEmpty),
+                            updated_at = now,
+                            id = playlistId.value,
+                        )
+                        queries.detachImportedPlaylist(playlistId.value)
+                    }
                 }
                 .map {}
                 .mapLeft { throwable ->
@@ -153,6 +156,7 @@ class DefaultPlaylistRepository(
                             )
                             nextPos += 1L
                         }
+                        queries.detachImportedPlaylist(playlistId.value)
                         toAdd.size
                     }
                 }
@@ -171,10 +175,13 @@ class DefaultPlaylistRepository(
     ): Either<AppError.Storage, Unit> =
         withContext(dispatchers.io) {
             Either.catch {
-                    queries.deletePlaylistTrack(
-                        playlist_id = playlistId.value,
-                        track_id = trackId.value,
-                    )
+                    queries.transaction {
+                        queries.deletePlaylistTrack(
+                            playlist_id = playlistId.value,
+                            track_id = trackId.value,
+                        )
+                        queries.detachImportedPlaylist(playlistId.value)
+                    }
                 }
                 .map {}
                 .mapLeft { throwable ->
@@ -200,6 +207,7 @@ class DefaultPlaylistRepository(
                                 track_id = trackId.value,
                             )
                         }
+                        queries.detachImportedPlaylist(playlistId.value)
                     }
                 }
                 .mapLeft { throwable ->
@@ -213,7 +221,12 @@ class DefaultPlaylistRepository(
 
     override suspend fun deletePlaylist(playlistId: PlaylistId): Either<AppError.Storage, Unit> =
         withContext(dispatchers.io) {
-            Either.catch { queries.deletePlaylistById(playlistId.value) }
+            Either.catch {
+                    queries.transaction {
+                        queries.detachImportedPlaylist(playlistId.value)
+                        queries.deletePlaylistById(playlistId.value)
+                    }
+                }
                 .map {}
                 .mapLeft { throwable ->
                     AppError.Storage.DatabaseFailure(

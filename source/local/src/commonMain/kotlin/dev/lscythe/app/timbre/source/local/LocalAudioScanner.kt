@@ -23,7 +23,10 @@ import dev.lscythe.app.timbre.extension.api.ExtensionError
 import dev.lscythe.app.timbre.extension.api.StreamCandidate
 
 interface LocalAudioScanner {
-    suspend fun scan(configuredFolders: List<String>): Either<ExtensionError, CatalogScan>
+    suspend fun scan(
+        configuredFolders: List<String>,
+        skippedFolders: List<String>,
+    ): Either<ExtensionError, CatalogScan>
 
     suspend fun resolveStream(providerTrackId: String): Either<ExtensionError, StreamCandidate>
 }

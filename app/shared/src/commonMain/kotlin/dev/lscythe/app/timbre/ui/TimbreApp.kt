@@ -93,6 +93,7 @@ import dev.lscythe.app.timbre.core.navigation.SettingsAppearanceDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsDuplicatesDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsExtensionsDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsLocalFilesDestination
+import dev.lscythe.app.timbre.core.navigation.SettingsLocalLibraryDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsQualityDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsRoute
 import dev.lscythe.app.timbre.core.navigation.SettingsServerDetailDestination
@@ -446,6 +447,7 @@ private fun isSettingsSubRoute(key: Any?): Boolean =
         key is SettingsServerDetailDestination ||
         key is SettingsDuplicatesDestination ||
         key is SettingsLocalFilesDestination ||
+        key is SettingsLocalLibraryDestination ||
         key is SettingsExtensionsDestination ||
         key is SettingsAppearanceDestination ||
         key is SettingsQualityDestination ||
