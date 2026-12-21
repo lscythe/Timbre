@@ -19,7 +19,6 @@ package dev.lscythe.app.timbre.feature.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,7 +45,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.lscythe.app.timbre.core.designsystem.theme.TimbreSpacing
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.settings_bento_sources_eyebrow
 import dev.lscythe.app.timbre.core.i18n.settings_sources_action_done
@@ -81,8 +79,6 @@ import dev.lscythe.app.timbre.core.ui.TrackScrollJank
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
-
-private val SourcesBottomClearance = 140.dp
 
 @Immutable
 data class SourcesScreenActions(
@@ -134,13 +130,7 @@ internal fun SettingsSourcesScreen(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding =
-                PaddingValues(
-                    start = TimbreSpacing.Medium,
-                    end = TimbreSpacing.Medium,
-                    top = TimbreSpacing.Small,
-                    bottom = SourcesBottomClearance,
-                ),
+            contentPadding = subScreenContentPadding(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             sourcesHeader(upcoming = upcoming, actions = actions)

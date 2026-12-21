@@ -93,6 +93,7 @@ fun LibraryRoute(
             onMix = showComingSoon,
             onAddSource = onOpenSources,
             onScanDevice = onOpenLocalFiles,
+            onRefresh = viewModel::onRefresh,
         )
 
     Box(modifier = modifier.fillMaxSize()) {

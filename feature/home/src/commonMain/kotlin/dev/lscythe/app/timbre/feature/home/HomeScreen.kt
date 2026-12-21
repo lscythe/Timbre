@@ -17,24 +17,35 @@
 
 package dev.lscythe.app.timbre.feature.home
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.ui.LocalSnackbarBottomPadding
+import dev.lscythe.app.timbre.core.ui.RevealTopBarAtListTop
 import dev.lscythe.app.timbre.core.ui.TrackScrollJank
+import dev.lscythe.app.timbre.core.ui.rememberCollapsibleTopBarState
 import dev.lscythe.app.timbre.domain.library.curation.HomeAlbumFilter
 import dev.lscythe.app.timbre.feature.home.sections.HomeAlbumsSection
 import dev.lscythe.app.timbre.feature.home.sections.HomeArtistsSection
@@ -44,12 +55,16 @@ import dev.lscythe.app.timbre.feature.home.sections.HomeHeaderSection
 import dev.lscythe.app.timbre.feature.home.sections.HomeLiveRadioSection
 import dev.lscythe.app.timbre.feature.home.sections.HomeQuickPicksSection
 import dev.lscythe.app.timbre.feature.home.sections.HomeSectionSpacing
+import dev.lscythe.app.timbre.feature.home.sections.HomeSkeletonSection
 import dev.lscythe.app.timbre.feature.home.sections.HomeSpeedDialSection
 import dev.lscythe.app.timbre.feature.home.sections.HomeSuggestedSection
+import kotlin.math.roundToInt
 
 private const val HOME_LIVE_RADIO_ITEM_KEY = "home_live_radio"
 private val HomeTopPadding = 12.dp
-private val HomeBottomClearance = 128.dp
+private val HomeHeaderBottomPadding = 12.dp
+private val HomeHeaderContentGap = 16.dp
+private val HomeBottomExtraPadding = 40.dp
 
 /** Identifies which Home section launched a shared-element artwork transition. */
 enum class HomeTransitionSection {
@@ -75,7 +90,11 @@ fun HomeScreen(
     onSelectTransitionSection: (HomeTransitionSection) -> Unit = {},
 ) {
     val listState = rememberLazyListState()
+    val topBarState = rememberCollapsibleTopBarState()
+    val density = LocalDensity.current
+    val topInset = with(density) { topBarState.heightPx.toDp() } + HomeHeaderContentGap
     TrackScrollJank(scrollableState = listState, stateName = "home:feed")
+    RevealTopBarAtListTop(listState = listState, topBarState = topBarState)
     val topFeedActions =
         remember(actions, onSelectTransitionSection) {
             actions.copy(
@@ -98,22 +117,23 @@ fun HomeScreen(
             )
         }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    Box(modifier = modifier.fillMaxSize().clipToBounds().nestedScroll(topBarState.connection)) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = HomeTopPadding, bottom = HomeBottomClearance),
+            contentPadding =
+                PaddingValues(
+                    top = topInset,
+                    bottom = LocalSnackbarBottomPadding.current + HomeBottomExtraPadding,
+                ),
             verticalArrangement = Arrangement.spacedBy(HomeSectionSpacing),
         ) {
-            item(key = "home_header", contentType = "home_header") {
-                HomeHeaderSection(
-                    timeOfDay = uiState.timeOfDayBucket,
-                    onSearchClick = actions.onSearchClick,
-                )
-            }
-
             when {
-                uiState.isLoading -> {}
+                uiState.isLoading -> {
+                    item(key = "home_skeleton", contentType = "home_skeleton") {
+                        HomeSkeletonSection()
+                    }
+                }
                 uiState.isCatalogEmpty -> {
                     item(key = "home_empty", contentType = "home_empty") {
                         HomeEmptySection(
@@ -149,6 +169,20 @@ fun HomeScreen(
                     )
                 }
             }
+        }
+
+        Box(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .onSizeChanged { size -> topBarState.updateHeight(size.height.toFloat()) }
+                    .offset { IntOffset(0, topBarState.offsetPx.roundToInt()) }
+                    .background(MaterialTheme.colorScheme.background)
+                    .padding(top = HomeTopPadding, bottom = HomeHeaderBottomPadding),
+        ) {
+            HomeHeaderSection(
+                timeOfDay = uiState.timeOfDayBucket,
+                onSearchClick = actions.onSearchClick,
+            )
         }
 
         SnackbarHost(

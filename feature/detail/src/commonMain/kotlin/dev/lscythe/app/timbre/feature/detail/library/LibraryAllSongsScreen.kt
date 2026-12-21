@@ -25,12 +25,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -96,11 +93,13 @@ import dev.lscythe.app.timbre.core.ui.TrackMoreVertButton
 import dev.lscythe.app.timbre.core.ui.TrackScrollJank
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import dev.lscythe.app.timbre.feature.detail.common.DetailExpandingSearchTopBarRow
+import dev.lscythe.app.timbre.feature.detail.common.MaybeSkeletonWaveScope
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogFilterButton
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogFilterSegmentSection
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogFilterSheet
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogTopBarTitle
 import dev.lscythe.app.timbre.feature.detail.common.component.LikedOnlyToggleCard
+import dev.lscythe.app.timbre.feature.detail.common.detailTrackSkeletonItems
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -110,7 +109,7 @@ private val SongsBannerBadgeSize = 64.dp
 private val SongsActionHeight = 48.dp
 private val SongsRowArtSize = 46.dp
 private val SongsRowArtCorner = 12.dp
-private val SongsBottomPadding = 104.dp
+private val SongsBottomPadding = 24.dp
 
 @Composable
 fun LibraryAllSongsScreen(
@@ -125,7 +124,7 @@ fun LibraryAllSongsScreen(
     var isSearchOpen by rememberSaveable { mutableStateOf(uiState.songSearchQuery.isNotEmpty()) }
     var isFilterOpen by rememberSaveable { mutableStateOf(false) }
     val isSearchVisible = isSearchOpen || uiState.songSearchQuery.isNotEmpty()
-    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val snackbarBottomPadding = LocalSnackbarBottomPadding.current
     TrackScrollJank(scrollableState = listState, stateName = "library_all_songs:scroll")
 
     Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -154,7 +153,7 @@ fun LibraryAllSongsScreen(
             LibraryAllSongsList(
                 uiState = uiState,
                 listState = listState,
-                bottomPadding = SongsBottomPadding + navBarBottom,
+                bottomPadding = SongsBottomPadding + snackbarBottomPadding,
                 onOpenFilter = { isFilterOpen = true },
                 onOpenTrackOptions = onOpenTrackOptions,
                 onAction = onAction,
@@ -189,47 +188,56 @@ private fun LibraryAllSongsList(
     onAction: (LibraryCatalogAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        state = listState,
-        modifier = modifier,
-        contentPadding = PaddingValues(top = 6.dp, bottom = bottomPadding),
-    ) {
-        item(key = "library_songs_banner", contentType = "banner") {
-            LibraryAllSongsBanner(metaLine = uiState.songsMetaLine)
-            Spacer(modifier = Modifier.height(16.dp))
-            LibraryAllSongsActionRow(
-                isDownloadVisible = !uiState.isAllLocal && uiState.totalSongCount > 0,
-                onPlayAll = { onAction(LibraryCatalogAction.PlayAllSongs) },
-                onShuffle = { onAction(LibraryCatalogAction.ShuffleAllSongs) },
-                onDownload = { onAction(LibraryCatalogAction.DownloadAllSongs) },
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            LibraryAllSongsSubHeader(uiState = uiState, onOpenFilter = onOpenFilter)
-            Spacer(modifier = Modifier.height(10.dp))
-        }
-
-        if (uiState.songs.isEmpty() && !uiState.isLoading) {
-            item(key = "library_songs_empty", contentType = "empty") {
-                Text(
-                    text = stringResource(I18nRes.string.detail_empty_matching_songs),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
+    MaybeSkeletonWaveScope(isActive = uiState.isLoading) {
+        LazyColumn(
+            state = listState,
+            modifier = modifier,
+            contentPadding = PaddingValues(top = 6.dp, bottom = bottomPadding),
+        ) {
+            item(key = "library_songs_banner", contentType = "banner") {
+                LibraryAllSongsBanner(metaLine = uiState.songsMetaLine)
+                Spacer(modifier = Modifier.height(16.dp))
+                LibraryAllSongsActionRow(
+                    isDownloadVisible = !uiState.isAllLocal && uiState.totalSongCount > 0,
+                    onPlayAll = { onAction(LibraryCatalogAction.PlayAllSongs) },
+                    onShuffle = { onAction(LibraryCatalogAction.ShuffleAllSongs) },
+                    onDownload = { onAction(LibraryCatalogAction.DownloadAllSongs) },
                 )
+                Spacer(modifier = Modifier.height(16.dp))
+                LibraryAllSongsSubHeader(uiState = uiState, onOpenFilter = onOpenFilter)
+                Spacer(modifier = Modifier.height(10.dp))
             }
-        } else {
-            itemsIndexed(
-                items = uiState.songs,
-                key = { _, item -> item.track.id.value },
-                contentType = { _, _ -> "library_song_row" },
-            ) { index, item ->
-                LibraryAllSongRow(
-                    item = item,
-                    isCurrent = item.track.id == uiState.currentlyPlayingTrackId,
-                    showDivider = index < uiState.songs.lastIndex,
-                    onClick = { onAction(LibraryCatalogAction.PlaySong(item.track.id)) },
-                    onMoreClick = { onOpenTrackOptions(item.track) },
-                )
+
+            when {
+                uiState.isLoading -> {
+                    detailTrackSkeletonItems()
+                }
+                uiState.songs.isEmpty() -> {
+                    item(key = "library_songs_empty", contentType = "empty") {
+                        Text(
+                            text = stringResource(I18nRes.string.detail_empty_matching_songs),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
+                        )
+                    }
+                }
+                else -> {
+                    itemsIndexed(
+                        items = uiState.songs,
+                        key = { _, item -> item.track.id.value },
+                        contentType = { _, _ -> "library_song_row" },
+                    ) { index, item ->
+                        LibraryAllSongRow(
+                            item = item,
+                            isCurrent = item.track.id == uiState.currentlyPlayingTrackId,
+                            showDivider = index < uiState.songs.lastIndex,
+                            onClick = { onAction(LibraryCatalogAction.PlaySong(item.track.id)) },
+                            onMoreClick = { onOpenTrackOptions(item.track) },
+                            modifier = Modifier.animateItem(),
+                        )
+                    }
+                }
             }
         }
     }
@@ -420,6 +428,7 @@ private fun LibraryAllSongRow(
     showDivider: Boolean,
     onClick: () -> Unit,
     onMoreClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val rankColor =
         if (isCurrent) {
@@ -430,7 +439,7 @@ private fun LibraryAllSongRow(
     val titleColor =
         if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
 
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+    Column(modifier = modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
         item.groupHeader?.let { header ->
             Text(
                 text = header.asString(),

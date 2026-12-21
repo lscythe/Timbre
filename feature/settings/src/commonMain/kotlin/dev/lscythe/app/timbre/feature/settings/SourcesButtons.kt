@@ -17,7 +17,13 @@
 
 package dev.lscythe.app.timbre.feature.settings
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -31,21 +37,25 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.designsystem.component.timbrePressScale
 import kotlinx.collections.immutable.ImmutableList
 
 internal const val DISABLED_ALPHA = 0.38f
+private const val SEGMENT_COLOR_MS = 180
 private val PrimaryButtonHeight = 60.dp
 private val SegmentHeight = 44.dp
 private val SegmentOuterRadius = 22.dp
@@ -60,12 +70,15 @@ internal fun SourcesPrimaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
+        interactionSource = interactionSource,
         shape = CircleShape,
         color = MaterialTheme.colorScheme.inverseSurface,
         contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-        modifier = modifier.fillMaxWidth().height(PrimaryButtonHeight),
+        modifier =
+            modifier.timbrePressScale(interactionSource).fillMaxWidth().height(PrimaryButtonHeight),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(text = text, style = buttonLabelStyle(MaterialTheme.typography.labelMedium))
@@ -144,7 +157,8 @@ internal fun <T> SourcesSegmentedChoice(
             Segment(
                 text = label(option),
                 isSelected = option == selected,
-                shape = segmentShape(index = index, count = options.size),
+                isFirst = index == 0,
+                isLast = index == options.lastIndex,
                 onClick = { onSelect(option) },
                 modifier = Modifier.weight(1f),
             )
@@ -156,16 +170,53 @@ internal fun <T> SourcesSegmentedChoice(
 private fun Segment(
     text: String,
     isSelected: Boolean,
-    shape: Shape,
+    isFirst: Boolean,
+    isLast: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val containerColor by
+        animateColorAsState(
+            targetValue =
+                if (isSelected) colorScheme.inverseSurface else colorScheme.surfaceContainerHigh,
+            animationSpec = tween(SEGMENT_COLOR_MS),
+            label = "segment_container_color",
+        )
+    val contentColor by
+        animateColorAsState(
+            targetValue = if (isSelected) colorScheme.inverseOnSurface else colorScheme.onSurface,
+            animationSpec = tween(SEGMENT_COLOR_MS),
+            label = "segment_content_color",
+        )
+    val radiusSpec =
+        spring<Dp>(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMedium,
+        )
+    val startRadius by
+        animateDpAsState(
+            targetValue = if (isSelected || isFirst) SegmentOuterRadius else SegmentInnerRadius,
+            animationSpec = radiusSpec,
+            label = "segment_start_radius",
+        )
+    val endRadius by
+        animateDpAsState(
+            targetValue = if (isSelected || isLast) SegmentOuterRadius else SegmentInnerRadius,
+            animationSpec = radiusSpec,
+            label = "segment_end_radius",
+        )
     Surface(
         onClick = onClick,
-        shape = if (isSelected) CircleShape else shape,
-        color = if (isSelected) colorScheme.inverseSurface else colorScheme.surfaceContainerHigh,
-        contentColor = if (isSelected) colorScheme.inverseOnSurface else colorScheme.onSurface,
+        shape =
+            RoundedCornerShape(
+                topStart = startRadius,
+                bottomStart = startRadius,
+                topEnd = endRadius,
+                bottomEnd = endRadius,
+            ),
+        color = containerColor,
+        contentColor = contentColor,
         modifier =
             modifier.height(SegmentHeight).semantics {
                 role = Role.RadioButton
@@ -181,22 +232,3 @@ private fun Segment(
         }
     }
 }
-
-private fun segmentShape(index: Int, count: Int): Shape =
-    when (index) {
-        0 ->
-            RoundedCornerShape(
-                topStart = SegmentOuterRadius,
-                bottomStart = SegmentOuterRadius,
-                topEnd = SegmentInnerRadius,
-                bottomEnd = SegmentInnerRadius,
-            )
-        count - 1 ->
-            RoundedCornerShape(
-                topStart = SegmentInnerRadius,
-                bottomStart = SegmentInnerRadius,
-                topEnd = SegmentOuterRadius,
-                bottomEnd = SegmentOuterRadius,
-            )
-        else -> RoundedCornerShape(SegmentInnerRadius)
-    }

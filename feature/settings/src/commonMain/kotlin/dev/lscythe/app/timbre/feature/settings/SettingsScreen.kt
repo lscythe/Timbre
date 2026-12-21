@@ -51,7 +51,6 @@ import dev.lscythe.app.timbre.core.ui.TrackScrollJank
 import org.jetbrains.compose.resources.stringResource
 
 private val BentoGap = 12.dp
-private val BottomScrollClearance = 100.dp
 
 @Composable
 fun SettingsScreen(
@@ -72,7 +71,7 @@ fun SettingsScreen(
                     start = TimbreSpacing.Medium,
                     end = TimbreSpacing.Medium,
                     top = TimbreSpacing.Medium,
-                    bottom = BottomScrollClearance,
+                    bottom = LocalSnackbarBottomPadding.current + SettingsBottomExtraPadding,
                 ),
             verticalArrangement = Arrangement.spacedBy(BentoGap),
         ) {

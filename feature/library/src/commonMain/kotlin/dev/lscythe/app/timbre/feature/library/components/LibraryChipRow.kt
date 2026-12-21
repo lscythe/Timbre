@@ -17,6 +17,10 @@
 
 package dev.lscythe.app.timbre.feature.library.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -57,6 +62,9 @@ private const val CHIP_CONTENT_TYPE = "chip"
 private const val SUB_CHIP_CONTENT_TYPE = "sub_chip"
 private const val CLEAR_CONTENT_TYPE = "clear_chip"
 private const val CLEAR_KEY = "clear"
+private const val CHIP_FADE_IN_MS = 180
+private const val CHIP_FADE_OUT_MS = 120
+private const val CHIP_COLOR_ANIM_MS = 180
 
 @Composable
 internal fun LibraryChipRow(
@@ -111,17 +119,37 @@ private fun LibraryChipLazyRow(
                     label = stringResource(entry.labelRes()),
                     isSelected = false,
                     onClick = { onChipSelect(entry) },
+                    modifier =
+                        Modifier.animateItem(
+                            fadeInSpec = tween(CHIP_FADE_IN_MS),
+                            fadeOutSpec = tween(CHIP_FADE_OUT_MS),
+                            placementSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                        ),
                 )
             }
         } else {
             item(key = CLEAR_KEY, contentType = CLEAR_CONTENT_TYPE) {
-                LibraryClearChip(onClick = onChipClear)
+                LibraryClearChip(
+                    onClick = onChipClear,
+                    modifier =
+                        Modifier.animateItem(
+                            fadeInSpec = tween(CHIP_FADE_IN_MS),
+                            fadeOutSpec = tween(CHIP_FADE_OUT_MS),
+                            placementSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                        ),
+                )
             }
             item(key = chip.name, contentType = CHIP_CONTENT_TYPE) {
                 LibraryChipPill(
                     label = stringResource(chip.labelRes()),
                     isSelected = true,
                     onClick = {},
+                    modifier =
+                        Modifier.animateItem(
+                            fadeInSpec = tween(CHIP_FADE_IN_MS),
+                            fadeOutSpec = tween(CHIP_FADE_OUT_MS),
+                            placementSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                        ),
                 )
             }
             items(
@@ -133,6 +161,12 @@ private fun LibraryChipLazyRow(
                     label = stringResource(entry.labelRes()),
                     isSelected = entry == subChip,
                     onClick = { onSubChipSelect(entry) },
+                    modifier =
+                        Modifier.animateItem(
+                            fadeInSpec = tween(CHIP_FADE_IN_MS),
+                            fadeOutSpec = tween(CHIP_FADE_OUT_MS),
+                            placementSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                        ),
                 )
             }
         }
@@ -140,12 +174,13 @@ private fun LibraryChipLazyRow(
 }
 
 @Composable
-private fun LibraryClearChip(onClick: () -> Unit) {
+private fun LibraryClearChip(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
         onClick = onClick,
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier,
     ) {
         Box(modifier = Modifier.padding(8.dp), contentAlignment = Alignment.Center) {
             PixelIcon(
@@ -162,15 +197,30 @@ private fun LibraryChipPill(
     label: String,
     isSelected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val containerColor =
-        if (isSelected) {
-            MaterialTheme.colorScheme.onSurface
-        } else {
-            MaterialTheme.colorScheme.background
-        }
-    val contentColor =
-        if (isSelected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface
+    val containerColor by
+        animateColorAsState(
+            targetValue =
+                if (isSelected) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.background
+                },
+            animationSpec = tween(CHIP_COLOR_ANIM_MS),
+            label = "chip_container_color",
+        )
+    val contentColor by
+        animateColorAsState(
+            targetValue =
+                if (isSelected) {
+                    MaterialTheme.colorScheme.surface
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+            animationSpec = tween(CHIP_COLOR_ANIM_MS),
+            label = "chip_content_color",
+        )
     val border =
         if (isSelected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
 
@@ -180,6 +230,7 @@ private fun LibraryChipPill(
         color = containerColor,
         contentColor = contentColor,
         border = border,
+        modifier = modifier,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),

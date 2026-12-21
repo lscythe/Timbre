@@ -97,6 +97,13 @@ data class AddSourceSheetActions(
     val onStartBrowserSignIn: (AddSourceTarget) -> Unit,
 )
 
+internal object OpenSubsonicDemoPreset {
+    const val DISPLAY_NAME = "Navidrome Demo"
+    const val BASE_URL = "https://demo.navidrome.org"
+    const val USERNAME = "demo"
+    const val PASSWORD = "demo"
+}
+
 @Stable
 internal class AddSourceForm(editorState: ServerEditorUiState) {
     val displayName = TextFieldState(editorState.initialDisplayName)
@@ -125,6 +132,14 @@ internal class AddSourceForm(editorState: ServerEditorUiState) {
         if (displayName.text.isBlank()) {
             displayName.setTextAndPlaceCursorAtEnd(suggestedSourceName(baseUrl.text.toString()))
         }
+    }
+
+    fun applyOpenSubsonicDemo() {
+        displayName.setTextAndPlaceCursorAtEnd(OpenSubsonicDemoPreset.DISPLAY_NAME)
+        baseUrl.setTextAndPlaceCursorAtEnd(OpenSubsonicDemoPreset.BASE_URL)
+        username.setTextAndPlaceCursorAtEnd(OpenSubsonicDemoPreset.USERNAME)
+        password.setTextAndPlaceCursorAtEnd(OpenSubsonicDemoPreset.PASSWORD)
+        isLegacyAuth = false
     }
 
     fun canFinish(kind: SignInKind, isEditing: Boolean): Boolean =
@@ -240,7 +255,23 @@ private fun AddSourceSheetContent(
                     )
                 AddSourceStep.REVIEW ->
                     (target as? AddSourceTarget.Config)?.let { config -> ReviewStep(config.config) }
-                AddSourceStep.ADDRESS -> AddressStep(form = form, policy = upcoming.plainHttpPolicy)
+                AddSourceStep.ADDRESS ->
+                    AddressStep(
+                        form = form,
+                        policy = upcoming.plainHttpPolicy,
+                        onUseOpenSubsonicDemo =
+                            if (
+                                !editorState.isEditMode &&
+                                    target == AddSourceTarget.Service(SourceService.OPENSUBSONIC)
+                            ) {
+                                {
+                                    form.applyOpenSubsonicDemo()
+                                    step = AddSourceStep.SIGN_IN
+                                }
+                            } else {
+                                null
+                            },
+                    )
                 AddSourceStep.SIGN_IN ->
                     SignInStep(
                         form = form,

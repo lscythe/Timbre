@@ -17,12 +17,22 @@
 
 package dev.lscythe.app.timbre.feature.player.nowplaying
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +48,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +61,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
+import dev.lscythe.app.timbre.core.designsystem.component.timbrePressScale
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.player_cd_disable_shuffle
 import dev.lscythe.app.timbre.core.i18n.player_cd_enable_shuffle
@@ -75,6 +87,11 @@ import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import dev.lscythe.app.timbre.feature.player.miniplayer.PlayerSheetMorphBridge
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+
+private const val TRANSPORT_MODE_COLOR_MS = 180
+private const val TRANSPORT_MODE_ICON_ENTER_MS = 140
+private const val TRANSPORT_MODE_ICON_EXIT_MS = 110
+private const val TRANSPORT_MODE_ICON_SCALE = 0.82f
 
 private val TransportClusterSpacing = 8.dp
 private val TransportSkipWidth = 64.dp
@@ -221,14 +238,17 @@ private fun ExpressivePlayPauseButton(
 
     val density = LocalDensity.current
     val isHidingSharedPlay = morphBridge?.isHidingSharedElements == true
+    val interactionSource = remember { MutableInteractionSource() }
 
     Surface(
         onClick = onClick,
+        interactionSource = interactionSource,
         shape = RoundedCornerShape(playCornerRadius),
         color = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary,
         modifier =
             modifier
+                .timbrePressScale(interactionSource)
                 .size(width = TransportPlayWidth, height = TransportButtonHeight)
                 .onGloballyPositioned { coords -> morphBridge?.updateExpandedPlay(coords, density) }
                 .graphicsLayer { alpha = if (isHidingSharedPlay) 0f else 1f },
@@ -381,12 +401,17 @@ private fun ExpressiveSkipButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
+        interactionSource = interactionSource,
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        modifier = modifier.size(width = TransportSkipWidth, height = TransportButtonHeight),
+        modifier =
+            modifier
+                .timbrePressScale(interactionSource)
+                .size(width = TransportSkipWidth, height = TransportButtonHeight),
     ) {
         Box(contentAlignment = Alignment.Center) {
             PixelIcon(
@@ -408,6 +433,22 @@ private fun TransportModeIconButton(
 ) {
     val activeColor = MaterialTheme.colorScheme.primary
     val inactiveColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val tint by
+        animateColorAsState(
+            targetValue = if (isActive) activeColor else inactiveColor,
+            animationSpec = tween(TRANSPORT_MODE_COLOR_MS),
+            label = "transport_mode_tint",
+        )
+    val dotScale by
+        animateFloatAsState(
+            targetValue = if (isActive) 1f else 0f,
+            animationSpec =
+                spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMedium,
+                ),
+            label = "transport_mode_dot",
+        )
     Box(
         modifier =
             modifier
@@ -420,16 +461,41 @@ private fun TransportModeIconButton(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(TransportActiveDotSpacing),
         ) {
-            PixelIcon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = if (isActive) activeColor else inactiveColor,
-                modifier = Modifier.size(TransportOuterIconSize),
-            )
-            if (isActive) {
-                Canvas(modifier = Modifier.size(TransportActiveDotSize)) {
-                    drawCircle(color = activeColor)
-                }
+            AnimatedContent(
+                targetState = icon,
+                transitionSpec = {
+                    val enter =
+                        fadeIn(tween(TRANSPORT_MODE_ICON_ENTER_MS)) +
+                            scaleIn(
+                                initialScale = TRANSPORT_MODE_ICON_SCALE,
+                                animationSpec = tween(TRANSPORT_MODE_ICON_ENTER_MS),
+                            )
+                    val exit =
+                        fadeOut(tween(TRANSPORT_MODE_ICON_EXIT_MS)) +
+                            scaleOut(
+                                targetScale = TRANSPORT_MODE_ICON_SCALE,
+                                animationSpec = tween(TRANSPORT_MODE_ICON_EXIT_MS),
+                            )
+                    enter togetherWith exit
+                },
+                label = "transport_mode_icon",
+            ) { targetIcon ->
+                PixelIcon(
+                    imageVector = targetIcon,
+                    contentDescription = contentDescription,
+                    tint = tint,
+                    modifier = Modifier.size(TransportOuterIconSize),
+                )
+            }
+            Canvas(
+                modifier =
+                    Modifier.size(TransportActiveDotSize).graphicsLayer {
+                        scaleX = dotScale
+                        scaleY = dotScale
+                        alpha = dotScale
+                    },
+            ) {
+                drawCircle(color = activeColor)
             }
         }
     }

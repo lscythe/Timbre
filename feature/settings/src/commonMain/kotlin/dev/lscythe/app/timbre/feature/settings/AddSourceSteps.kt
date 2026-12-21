@@ -47,6 +47,9 @@ import dev.lscythe.app.timbre.core.i18n.settings_add_source_action_check
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_address_port_note
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_badge_soon
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_config_url_label
+import dev.lscythe.app.timbre.core.i18n.settings_add_source_demo_action
+import dev.lscythe.app.timbre.core.i18n.settings_add_source_demo_subtitle
+import dev.lscythe.app.timbre.core.i18n.settings_add_source_demo_title
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_from_link_note
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_from_link_section
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_official_configs_empty
@@ -318,6 +321,7 @@ internal fun AddressStep(
     form: AddSourceForm,
     policy: PlainHttpPolicy,
     modifier: Modifier = Modifier,
+    onUseOpenSubsonicDemo: (() -> Unit)? = null,
 ) {
     val availability = form.plainHttp(policy)
     val fieldCount = if (availability == PlainHttpAvailability.CAN_ALLOW) 2 else 1
@@ -343,6 +347,22 @@ internal fun AddressStep(
         SourcesBodyNote(
             text = stringResource(I18nRes.string.settings_add_source_address_port_note),
         )
+        if (onUseOpenSubsonicDemo != null) {
+            SourcesSettingRow(
+                title = stringResource(I18nRes.string.settings_add_source_demo_title),
+                icon = SourceMark.OPENSUBSONIC.icon,
+                subtitle = stringResource(I18nRes.string.settings_add_source_demo_subtitle),
+                shape = groupedShape(0, 1),
+                onClick = onUseOpenSubsonicDemo,
+                modifier = Modifier.padding(top = StepSpacing),
+            ) {
+                SourcesPillButton(
+                    text = stringResource(I18nRes.string.settings_add_source_demo_action),
+                    onClick = onUseOpenSubsonicDemo,
+                    isProminent = true,
+                )
+            }
+        }
     }
 }
 

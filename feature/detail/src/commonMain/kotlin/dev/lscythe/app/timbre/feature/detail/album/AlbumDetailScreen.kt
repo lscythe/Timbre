@@ -22,11 +22,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -51,15 +48,15 @@ import dev.lscythe.app.timbre.core.ui.TrackScrollJank
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import dev.lscythe.app.timbre.feature.detail.album.component.AlbumCollapsingToolbar
 import dev.lscythe.app.timbre.feature.detail.album.component.AlbumReleaseFooter
-import dev.lscythe.app.timbre.feature.detail.album.component.AlbumTracklistSection
 import dev.lscythe.app.timbre.feature.detail.album.component.MoreByArtistSection
+import dev.lscythe.app.timbre.feature.detail.album.component.albumTracklistItems
 import dev.lscythe.app.timbre.feature.detail.album.component.rememberAlbumCollapsingToolbarState
 import dev.lscythe.app.timbre.feature.detail.common.DetailLoadingHeroPlaceholder
 import dev.lscythe.app.timbre.feature.detail.common.component.DetailNotFoundState
 import org.jetbrains.compose.resources.stringResource
 
 private val AlbumContentTopPadding = 16.dp
-private val AlbumContentBottomPadding = 104.dp
+private val AlbumContentBottomPadding = 24.dp
 private val AlbumLoadingHeroHeight = 468.dp
 
 @Immutable
@@ -137,32 +134,29 @@ private fun AlbumDetailScrollContent(
     sharedTransitionHost: SharedTransitionHost?,
     modifier: Modifier = Modifier,
 ) {
-    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val snackbarBottomPadding = LocalSnackbarBottomPadding.current
     LazyColumn(
         state = listState,
         modifier = modifier,
         contentPadding =
             PaddingValues(
                 top = AlbumContentTopPadding,
-                bottom = AlbumContentBottomPadding + navBarBottom,
+                bottom = AlbumContentBottomPadding + snackbarBottomPadding,
             ),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
+        verticalArrangement = Arrangement.Top,
     ) {
-        item(key = "album_tracklist", contentType = "album_tracklist") {
-            AlbumTracklistSection(
-                tracks = uiState.tracks,
-                currentlyPlayingTrackId = uiState.currentlyPlayingTrackId,
-                onTrackClick = { trackId ->
-                    actions.onAction(AlbumDetailAction.PlayTrack(trackId))
-                },
-                onTrackMoreClick = actions.onOpenTrackOptions,
-            )
-        }
+        albumTracklistItems(
+            tracks = uiState.tracks,
+            currentlyPlayingTrackId = uiState.currentlyPlayingTrackId,
+            onTrackClick = { trackId -> actions.onAction(AlbumDetailAction.PlayTrack(trackId)) },
+            onTrackMoreClick = actions.onOpenTrackOptions,
+        )
 
         item(key = "album_release_footer", contentType = "album_release_footer") {
             AlbumReleaseFooter(
                 primaryLine = uiState.releaseFooterPrimary.asString(),
                 secondaryLine = uiState.releaseFooterSecondary.asString(),
+                modifier = Modifier.padding(top = 24.dp),
             )
         }
 
@@ -177,6 +171,7 @@ private fun AlbumDetailScrollContent(
                     onQuickPlayAlbum = { albumId ->
                         actions.onAction(AlbumDetailAction.PlayRelatedAlbum(albumId))
                     },
+                    modifier = Modifier.padding(top = 24.dp),
                 )
             }
         }
