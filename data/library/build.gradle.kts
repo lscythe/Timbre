@@ -22,6 +22,7 @@ kotlin {
         commonMain.dependencies {
             api(project(":domain:library"))
             implementation(project(":core:database"))
+            implementation(project(":core:preferences"))
             implementation(project(":core:source"))
             implementation(project(":extension-api"))
             implementation(libs.bundles.sqldelight.common)

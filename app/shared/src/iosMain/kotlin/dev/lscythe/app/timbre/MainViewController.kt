@@ -29,7 +29,9 @@ import dev.lscythe.app.timbre.core.source.NoOpExternalExtensionLoader
 import dev.lscythe.app.timbre.di.PlatformDependencies
 import dev.lscythe.app.timbre.di.configureStartupRemoteSync
 import dev.lscythe.app.timbre.di.createTimbreAppGraph
+import dev.lscythe.app.timbre.di.startLocalLibraryAutoScan
 import dev.lscythe.app.timbre.media.createTimbreImageLoader
+import dev.lscythe.app.timbre.source.local.IosLocalAudioChangeSource
 import dev.lscythe.app.timbre.source.local.IosLocalAudioScanner
 import dev.lscythe.app.timbre.ui.TimbreApp
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -61,6 +63,7 @@ fun mainViewController() =
                 settingsPath = { "${resolveDocumentsDir()}/$SETTINGS_FILE_NAME".toPath() },
                 stateStorePath = { "${resolveDocumentsDir()}/$STATE_STORE_FILE_NAME".toPath() },
                 localAudioScanner = IosLocalAudioScanner(),
+                localAudioChangeSourceFactory = { IosLocalAudioChangeSource() },
                 audioEngine = IosAudioEngine(),
             ),
         )
@@ -73,7 +76,10 @@ fun mainViewController() =
                 )
             }
             ComposeUIViewController {
-                LaunchedEffect(appGraph) { configureStartupRemoteSync(appGraph) }
+                LaunchedEffect(appGraph) {
+                    startLocalLibraryAutoScan(appGraph, this)
+                    configureStartupRemoteSync(appGraph)
+                }
                 TimbreApp(appGraph = appGraph)
             }
         }

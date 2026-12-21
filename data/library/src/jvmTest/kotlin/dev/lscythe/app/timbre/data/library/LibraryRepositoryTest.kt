@@ -393,8 +393,16 @@ class LibraryRepositoryTest :
 
                 repo.toggleFavorite(id1).shouldBeRight()
                 repo.findTracksByIds(listOf(id1)).shouldBeRight().single().isFavorite shouldBe true
+                database.timbreDatabaseQueries
+                    .selectTrackById(id1.value)
+                    .executeAsOne()
+                    .favorited_at shouldBe 4_000L
                 repo.toggleFavorite(id1).shouldBeRight()
                 repo.findTracksByIds(listOf(id1)).shouldBeRight().single().isFavorite shouldBe false
+                database.timbreDatabaseQueries
+                    .selectTrackById(id1.value)
+                    .executeAsOne()
+                    .favorited_at shouldBe null
                 repo
                     .toggleFavorite(TrackId("missing"))
                     .shouldBeLeft()

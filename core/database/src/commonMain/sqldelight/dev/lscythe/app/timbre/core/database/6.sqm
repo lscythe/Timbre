@@ -1,0 +1,3 @@
+ALTER TABLE track ADD COLUMN favorited_at INTEGER;
+
+UPDATE track SET favorited_at = added_at WHERE is_favorite = 1;

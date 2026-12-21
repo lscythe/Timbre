@@ -61,6 +61,7 @@ val TopLevelRouteSerializersModule: SerializersModule = SerializersModule {
         subclass(SettingsSourcesDestination::class)
         subclass(SettingsServerDetailDestination::class)
         subclass(SettingsDuplicatesDestination::class)
+        subclass(SettingsLocalFilesDestination::class)
         subclass(SettingsExtensionsDestination::class)
         subclass(SettingsAppearanceDestination::class)
         subclass(SettingsQualityDestination::class)

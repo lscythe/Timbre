@@ -32,6 +32,7 @@ import dev.lscythe.app.timbre.core.model.ArtworkDisplayStyle
 import dev.lscythe.app.timbre.core.model.AudioQuality
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.preferences.AppLanguage
+import dev.lscythe.app.timbre.core.preferences.LocalScanRecord
 import dev.lscythe.app.timbre.core.preferences.ThemeMode
 import dev.lscythe.app.timbre.core.preferences.TimbreSettings
 import dev.lscythe.app.timbre.domain.library.SyncSummary
@@ -59,6 +60,32 @@ import kotlinx.coroutines.test.runTest
 
 class SettingsViewModelTest :
     BehaviorSpec({
+        Given("a stored local scan and a device day that differs from UTC") {
+            When("observing SettingsViewModel") {
+                Then("shows the local scan date") {
+                    runTest {
+                        val harness =
+                            createSettingsHarness(
+                                initialSettings =
+                                    TimbreSettings(
+                                        lastLocalScan =
+                                            LocalScanRecord(
+                                                completedAtEpochMs = 1_700_000_000_000L,
+                                                trackCount = 7,
+                                            ),
+                                    ),
+                                localTimeProvider = FakeLocalTimeProvider(20_231_115L),
+                            )
+
+                        harness.settleUiState { state -> state.lastLocalScan != null }
+
+                        harness.viewModel.uiState.value.lastLocalScan shouldBe
+                            LastLocalScanUi(trackCount = 7, date = "2023-11-15")
+                    }
+                }
+            }
+        }
+
         Given("existing servers and preferences") {
             When("observing SettingsViewModel") {
                 Then("exposes servers, settings, badge preview, and distribution metadata") {

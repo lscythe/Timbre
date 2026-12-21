@@ -26,6 +26,7 @@ import dev.lscythe.app.timbre.core.navigation.SettingsAboutDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsAppearanceDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsDuplicatesDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsExtensionsDestination
+import dev.lscythe.app.timbre.core.navigation.SettingsLocalFilesDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsQualityDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsRoute as SettingsDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsServerDetailDestination
@@ -69,7 +70,13 @@ private fun EntryProviderScope<NavKey>.installSourcesEntries(navigator: Navigato
             },
             onOpenExtensions = { navigator.navigate(SettingsExtensionsDestination) },
             onOpenDuplicates = { navigator.navigate(SettingsDuplicatesDestination) },
+            onOpenLocalFiles = { navigator.navigate(SettingsLocalFilesDestination) },
         )
+    }
+    entry<SettingsLocalFilesDestination>(
+        clazzContentKey = { "${SETTINGS_SUB_CONTENT_KEY_PREFIX}local-files" },
+    ) {
+        LocalFilesRoute(onBack = navigator::goBack)
     }
     entry<SettingsDuplicatesDestination>(
         clazzContentKey = { "${SETTINGS_SUB_CONTENT_KEY_PREFIX}duplicates" },

@@ -20,20 +20,32 @@ package dev.lscythe.app.timbre.feature.library
 import androidx.appstate.datastore.PersistToDataStore
 import androidx.appstate.statestore.StateStoreKey
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 
-/** Persists the active [LibraryTab] name in Jetpack AppState's DataStore-backed StateStore. */
-object LibraryTabKey : StateStoreKey<String>(LibraryTab.ALL.name), PersistToDataStore<String> {
-    override val name: String = "library.selected_tab"
+object LibraryChipKey : StateStoreKey<String>(""), PersistToDataStore<String> {
+    override val name: String = "library.selected_chip"
     override val serializer: KSerializer<String> = String.serializer()
 }
 
-object LibrarySourceScopeKey : StateStoreKey<String>(""), PersistToDataStore<String> {
-    override val name: String = "library.source_scope"
+object LibrarySubChipKey : StateStoreKey<String>(""), PersistToDataStore<String> {
+    override val name: String = "library.selected_sub_chip"
     override val serializer: KSerializer<String> = String.serializer()
 }
 
-/** Persists the current Library search query in Jetpack AppState's DataStore-backed StateStore. */
+object LibrarySortsKey :
+    StateStoreKey<Map<String, String>>(emptyMap()), PersistToDataStore<Map<String, String>> {
+    override val name: String = "library.sorts"
+    override val serializer: KSerializer<Map<String, String>> =
+        MapSerializer(String.serializer(), String.serializer())
+}
+
+object LibraryLayoutKey :
+    StateStoreKey<String>(LibraryLayout.LIST.name), PersistToDataStore<String> {
+    override val name: String = "library.layout"
+    override val serializer: KSerializer<String> = String.serializer()
+}
+
 object LibrarySearchQueryKey : StateStoreKey<String>(""), PersistToDataStore<String> {
     override val name: String = "library.search_query"
     override val serializer: KSerializer<String> = String.serializer()

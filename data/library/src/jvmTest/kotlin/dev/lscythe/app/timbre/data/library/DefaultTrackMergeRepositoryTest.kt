@@ -200,12 +200,18 @@ class DefaultTrackMergeRepositoryTest :
                     val fixture = separateTracks(this)
                     val queries = fixture.queries
                     queries.insertPlayEvent(SERVER_TRACK, serverId.value, 5_000L, 1L, 1L, 0L)
-                    queries.updateTrackFavorite(is_favorite = 1L, id = SERVER_TRACK)
+                    queries.updateTrackFavorite(
+                        is_favorite = 1L,
+                        favorited_at = 3_000L,
+                        id = SERVER_TRACK,
+                    )
                     queries.upsertPlaylist("pl-1", "Mix", null, null, null, null, 0L, 1L, 1L)
                     queries.insertPlaylistTrack("pl-1", SERVER_TRACK, 0L, 1L)
                     queries.insertSavedItem(PINNED_TRACK_KIND, SERVER_TRACK, 1L)
 
                     fixture.merge().shouldBeRight()
+
+                    queries.selectTrackById(LOCAL_TRACK).executeAsOne().favorited_at shouldBe 3_000L
 
                     queries
                         .selectRecentPlayEvents(10L)
@@ -295,12 +301,19 @@ class DefaultTrackMergeRepositoryTest :
                 runTest {
                     val fixture = autoMergedTrack(this)
                     val queries = fixture.queries
-                    queries.updateTrackFavorite(is_favorite = 1L, id = LOCAL_TRACK)
+                    queries.updateTrackFavorite(
+                        is_favorite = 1L,
+                        favorited_at = 3_000L,
+                        id = LOCAL_TRACK,
+                    )
                     queries.upsertPlaylist("pl-1", "Mix", null, null, null, null, 0L, 1L, 1L)
                     queries.insertPlaylistTrack("pl-1", LOCAL_TRACK, 0L, 1L)
                     queries.insertSavedItem(PINNED_TRACK_KIND, LOCAL_TRACK, 1L)
 
                     fixture.unmerge(LOCAL_TRACK, serverId).shouldBeRight()
+
+                    queries.selectTrackById(SERVER_TRACK).executeAsOne().favorited_at shouldBe
+                        3_000L
 
                     fixture.library.tracks().map { it.isFavorite }.shouldContainExactly(true, true)
                     queries

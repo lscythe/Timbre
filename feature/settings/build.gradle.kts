@@ -37,5 +37,7 @@ kotlin {
             implementation(libs.bundles.lifecycle.compose)
             implementation(libs.bundles.metrox.viewmodel)
         }
+
+        androidMain.dependencies { implementation(libs.androidx.activity.compose) }
     }
 }

@@ -187,6 +187,39 @@ class TimbreSettingsRepositoryTest :
             }
         }
 
+        test("has no last local scan by default and persists one across reloads") {
+            runTest {
+                val tempDir = Files.createTempDirectory("timbre-prefs-last-scan")
+                val file = tempDir.resolve("settings.json")
+                val reloadedFile = tempDir.resolve("settings-reloaded.json")
+                val record =
+                    LocalScanRecord(completedAtEpochMs = 1_700_000_000_000L, trackCount = 42)
+                val repo =
+                    TimbreSettingsRepository(
+                        createTimbreSettingsDataStore(
+                            fileSystem = FileSystem.SYSTEM,
+                            producePath = { file.toOkioPath() },
+                            crashReporter = NoOpCrashReporter,
+                        ),
+                    )
+
+                repo.settings.first().lastLocalScan shouldBe null
+
+                repo.update { current -> current.copy(lastLocalScan = record) }.shouldBeRight()
+
+                Files.copy(file, reloadedFile)
+                val reloadedRepo =
+                    TimbreSettingsRepository(
+                        createTimbreSettingsDataStore(
+                            fileSystem = FileSystem.SYSTEM,
+                            producePath = { reloadedFile.toOkioPath() },
+                            crashReporter = NoOpCrashReporter,
+                        ),
+                    )
+                reloadedRepo.settings.first().lastLocalScan shouldBe record
+            }
+        }
+
         test("enables remote auto-sync by default and persists round-trip updates") {
             runTest {
                 val tempDir = Files.createTempDirectory("timbre-prefs-remote-sync")

@@ -26,6 +26,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import arrow.core.Either
+import arrow.core.flatMap
 import arrow.core.left
 import arrow.core.right
 import dev.lscythe.app.timbre.extension.api.CatalogScan
@@ -34,33 +35,84 @@ import dev.lscythe.app.timbre.extension.api.ScanCoverage
 import dev.lscythe.app.timbre.extension.api.SourceTrack
 import dev.lscythe.app.timbre.extension.api.StreamCandidate
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 class AndroidLocalAudioScanner(
     private val context: Context,
     private val ioDispatcher: CoroutineDispatcher,
 ) : LocalAudioScanner {
+    private val documentTree = SafDocumentTree(context)
+
+    private val streamFactory = AudioStreamCandidateFactory(context)
+
     override suspend fun scan(
         configuredFolders: List<String>,
-    ): Either<ExtensionError, CatalogScan> {
-        if (!hasAudioPermission()) {
-            return ExtensionError.Unauthorized(PERMISSION_DENIED_MESSAGE).left()
+    ): Either<ExtensionError, CatalogScan> =
+        withContext(ioDispatcher) {
+            val plan = planSafFolders(configuredFolders, documentTree.persistedReadableTrees())
+            val hasMediaAccess = hasAudioPermission()
+            if (isScanUnauthorized(hasMediaAccess, plan.readable.size)) {
+                ExtensionError.Unauthorized(PERMISSION_DENIED_MESSAGE).left()
+            } else {
+                val mediaStore = if (hasMediaAccess) queryAudioCatalog() else Either.Right(null)
+                val isMediaDenied = mediaStore.leftOrNull() is ExtensionError.Unauthorized
+                val mediaStoreOrNone =
+                    if (plan.readable.isNotEmpty() && isMediaDenied) {
+                        Either.Right(null)
+                    } else {
+                        mediaStore
+                    }
+                mediaStoreOrNone.map { catalog -> mergeWithDocumentTrees(catalog, plan) }
+            }
         }
-        return withContext(ioDispatcher) { queryAudioCatalog() }
+
+    private fun CoroutineScope.mergeWithDocumentTrees(
+        mediaStore: MediaStoreCatalog?,
+        plan: SafFolderPlan,
+    ): CatalogScan {
+        val documentScan =
+            documentTree.scanTracks(plan.readable, mediaStore?.knownFiles.orEmpty(), ::ensureActive)
+        return CatalogScan(
+            tracks = mediaStore?.tracks.orEmpty() + documentScan.tracks,
+            coverage =
+                safCoverage(
+                    mediaStoreCoverage = mediaStore?.coverage,
+                    unreadableDocumentPrefixes =
+                        (plan.skipped + documentScan.unreachableTrees).mapTo(
+                            HashSet(),
+                            ::treeDocumentPrefix,
+                        ),
+                ),
+        )
     }
 
     override suspend fun resolveStream(
         providerTrackId: String,
-    ): Either<ExtensionError, StreamCandidate> {
-        if (!hasAudioPermission()) {
-            return ExtensionError.Unauthorized(PERMISSION_DENIED_MESSAGE).left()
+    ): Either<ExtensionError, StreamCandidate> =
+        withContext(ioDispatcher) {
+            val documentUri = SafProviderId.decode(providerTrackId)
+            val mediaId = providerTrackId.toLongOrNull()
+            when {
+                documentUri != null -> resolveDocumentStream(documentUri, providerTrackId)
+                !hasAudioPermission() ->
+                    ExtensionError.Unauthorized(PERMISSION_DENIED_MESSAGE).left()
+                mediaId != null -> queryStreamCandidate(mediaId, providerTrackId)
+                else -> ExtensionError.NotFound("Local track '$providerTrackId' not found.").left()
+            }
         }
-        val mediaId =
-            providerTrackId.toLongOrNull()
-                ?: return ExtensionError.NotFound("Local track '$providerTrackId' not found.")
-                    .left()
-        return withContext(ioDispatcher) { queryStreamCandidate(mediaId, providerTrackId) }
-    }
+
+    private fun resolveDocumentStream(
+        documentUri: String,
+        providerTrackId: String,
+    ): Either<ExtensionError, StreamCandidate> =
+        Either.catch { documentTree.resolveStream(documentUri, streamFactory) }
+            .mapLeft(::mapQueryError)
+            .flatMap { candidate ->
+                candidate?.right()
+                    ?: ExtensionError.NotFound("Local track '$providerTrackId' not found.").left()
+            }
 
     private fun hasAudioPermission(): Boolean {
         val permission =
@@ -72,10 +124,11 @@ class AndroidLocalAudioScanner(
         return context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
     }
 
-    private fun queryAudioCatalog(): Either<ExtensionError, CatalogScan> =
+    private fun queryAudioCatalog(): Either<ExtensionError, MediaStoreCatalog> =
         Either.catch {
-                val coverage = mountedVolumesCoverage()
+                val coverage = mountedVolumesCoverage(context)
                 val tracks = mutableListOf<SourceTrack>()
+                val knownFiles = HashSet<FileFingerprint>()
                 context.contentResolver
                     .query(
                         MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
@@ -88,22 +141,16 @@ class AndroidLocalAudioScanner(
                         val columns = ScanColumns.from(cursor)
                         while (cursor.moveToNext()) {
                             tracks += readTrack(cursor, columns)
+                            columns.fingerprint(cursor)?.let(knownFiles::add)
                         }
                     }
-                CatalogScan(tracks = tracks.toList(), coverage = coverage)
+                MediaStoreCatalog(
+                    tracks = tracks.toList(),
+                    coverage = coverage,
+                    knownFiles = knownFiles,
+                )
             }
             .mapLeft(::mapQueryError)
-
-    private fun mountedVolumesCoverage(): ScanCoverage =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            ScanCoverage.Only(
-                MediaStore.getExternalVolumeNames(context).mapTo(HashSet()) { volumeName ->
-                    "${MediaStore.Audio.Media.getContentUri(volumeName)}/"
-                },
-            )
-        } else {
-            ScanCoverage.Complete
-        }
 
     private fun audioCollectionUri(volumeName: String?): Uri =
         if (volumeName != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -151,51 +198,21 @@ class AndroidLocalAudioScanner(
             )
     }
 
-    private fun readStreamCandidate(cursor: Cursor, mediaId: Long): StreamCandidate {
-        val mimeType =
-            readString(cursor, cursor.getColumnIndex(MediaStore.Audio.Media.MIME_TYPE))
-                ?.takeIf(String::isNotBlank) ?: DEFAULT_MIME_TYPE
-        val fileSizeBytes =
-            readLong(cursor, cursor.getColumnIndex(MediaStore.Audio.Media.SIZE))
-                ?.takeIf { size -> size > 0L }
-        val durationMs =
-            readLong(cursor, cursor.getColumnIndex(MediaStore.Audio.Media.DURATION))
-                ?.takeIf { duration -> duration > 0L }
-        val codec = inferCodecFromMimeType(mimeType)
-        val contentUri =
-            ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaId)
-        val probed =
-            AndroidAudioStreamProber.probe(
-                context = context,
-                request =
-                    StreamProbeRequest(
-                        uri = contentUri,
-                        codec = codec,
-                        mimeType = mimeType,
-                        fileSizeBytes = fileSizeBytes,
-                        durationMs = durationMs,
-                        fallbackBitrateKbps = cursor.readMediaStoreBitrateKbps(),
-                    ),
-            )
-        return StreamCandidate(
-            url = contentUri.toString(),
-            codec = codec,
-            mimeType = mimeType,
-            sampleRateHz = probed.sampleRateHz,
-            bitrateKbps = probed.bitrateKbps,
-            bitDepth = probed.bitDepth,
-            channelCount = probed.channelCount,
-            containerFormat = probed.containerFormat,
-            fileSizeBytes = fileSizeBytes,
-            quality =
-                AudioQualityInferrer.infer(
-                    codec = codec,
-                    sampleRateHz = probed.sampleRateHz,
-                    bitDepth = probed.bitDepth,
-                    bitrateKbps = probed.bitrateKbps,
-                ),
+    private fun readStreamCandidate(cursor: Cursor, mediaId: Long): StreamCandidate =
+        streamFactory.create(
+            contentUri =
+                ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaId),
+            mimeType =
+                readString(cursor, cursor.getColumnIndex(MediaStore.Audio.Media.MIME_TYPE))
+                    ?.takeIf(String::isNotBlank) ?: DEFAULT_MIME_TYPE,
+            fileSizeBytes =
+                readLong(cursor, cursor.getColumnIndex(MediaStore.Audio.Media.SIZE))
+                    ?.takeIf { size -> size > 0L },
+            durationMs =
+                readLong(cursor, cursor.getColumnIndex(MediaStore.Audio.Media.DURATION))
+                    ?.takeIf { duration -> duration > 0L },
+            fallbackBitrateKbps = cursor.readMediaStoreBitrateKbps(),
         )
-    }
 
     private fun readTrack(cursor: Cursor, columns: ScanColumns): SourceTrack {
         val id = cursor.getLong(columns.id)
@@ -261,6 +278,7 @@ class AndroidLocalAudioScanner(
                 add(MediaStore.Audio.Media.YEAR)
                 add(MediaStore.Audio.Media.MIME_TYPE)
                 add(MediaStore.Audio.Media.SIZE)
+                add(MediaStore.Audio.Media.DISPLAY_NAME)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     add(MediaStore.Audio.Media.VOLUME_NAME)
                 }
@@ -282,11 +300,11 @@ class AndroidLocalAudioScanner(
             )
         }
 
-    private fun inferCodecFromMimeType(mimeType: String): String {
-        val normalized = mimeType.trim().lowercase()
-        return MimeToCodec[normalized]
-            ?: normalized.removePrefix(AUDIO_MIME_PREFIX).uppercase().ifBlank { UNKNOWN_CODEC }
-    }
+    private data class MediaStoreCatalog(
+        val tracks: List<SourceTrack>,
+        val coverage: ScanCoverage,
+        val knownFiles: Set<FileFingerprint>,
+    )
 
     private data class ScanColumns(
         val id: Int,
@@ -299,11 +317,18 @@ class AndroidLocalAudioScanner(
         val year: Int,
         val mimeType: Int,
         val size: Int,
+        val displayName: Int,
         val bitrate: Int,
         val genre: Int,
         val albumArtist: Int,
         val volumeName: Int,
     ) {
+        fun fingerprint(cursor: Cursor): FileFingerprint? {
+            val name = readString(cursor, displayName)
+            val sizeBytes = readLong(cursor, size)?.takeIf { bytes -> bytes > 0L }
+            return if (name != null && sizeBytes != null) FileFingerprint(name, sizeBytes) else null
+        }
+
         companion object {
             fun from(cursor: Cursor): ScanColumns =
                 ScanColumns(
@@ -317,6 +342,7 @@ class AndroidLocalAudioScanner(
                     year = cursor.getColumnIndex(MediaStore.Audio.Media.YEAR),
                     mimeType = cursor.getColumnIndex(MediaStore.Audio.Media.MIME_TYPE),
                     size = cursor.getColumnIndex(MediaStore.Audio.Media.SIZE),
+                    displayName = cursor.getColumnIndex(MediaStore.Audio.Media.DISPLAY_NAME),
                     bitrate =
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                             cursor.getColumnIndex(MediaStore.Audio.Media.BITRATE)
@@ -356,35 +382,9 @@ class AndroidLocalAudioScanner(
         const val UNKNOWN_TITLE = "Unknown Title"
         const val UNKNOWN_ARTIST = "Unknown Artist"
         const val DEFAULT_MIME_TYPE = "audio/mpeg"
-        const val AUDIO_MIME_PREFIX = "audio/"
-        const val UNKNOWN_CODEC = "UNKNOWN"
         const val TRACK_DISC_DIVISOR = 1_000
         const val BITS_PER_KILOBIT = 1_000
         const val MISSING_COLUMN_INDEX = -1
-
-        val MimeToCodec =
-            mapOf(
-                "audio/flac" to "FLAC",
-                "audio/x-flac" to "FLAC",
-                "audio/alac" to "ALAC",
-                "audio/wav" to "WAV",
-                "audio/x-wav" to "WAV",
-                "audio/vnd.wave" to "WAV",
-                "audio/aiff" to "AIFF",
-                "audio/x-aiff" to "AIFF",
-                "audio/l16" to "PCM",
-                "audio/pcm" to "PCM",
-                "audio/mpeg" to "MP3",
-                "audio/mp3" to "MP3",
-                "audio/mp4" to "AAC",
-                "audio/m4a" to "AAC",
-                "audio/aac" to "AAC",
-                "audio/aacp" to "AAC",
-                "audio/ogg" to "VORBIS",
-                "application/ogg" to "VORBIS",
-                "audio/vorbis" to "VORBIS",
-                "audio/opus" to "OPUS",
-            )
 
         fun readString(cursor: Cursor, columnIndex: Int): String? =
             if (columnIndex >= 0 && !cursor.isNull(columnIndex)) {
@@ -410,6 +410,17 @@ class AndroidLocalAudioScanner(
 }
 
 private const val MEDIA_STORE_BITS_PER_KILOBIT = 1_000
+
+private fun mountedVolumesCoverage(context: Context): ScanCoverage =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        ScanCoverage.Only(
+            MediaStore.getExternalVolumeNames(context).mapTo(HashSet()) { volumeName ->
+                "${MediaStore.Audio.Media.getContentUri(volumeName)}/"
+            },
+        )
+    } else {
+        ScanCoverage.Complete
+    }
 
 private fun Cursor.readMediaStoreBitrateKbps(): Int? {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null

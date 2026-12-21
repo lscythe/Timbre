@@ -28,6 +28,8 @@ const val SETTINGS_SUB_CONTENT_KEY_PREFIX: String = "settings-sub:"
 
 @Serializable data object SettingsDuplicatesDestination : NavKey
 
+@Serializable data object SettingsLocalFilesDestination : NavKey
+
 @Serializable data object SettingsExtensionsDestination : NavKey
 
 @Serializable data object SettingsAppearanceDestination : NavKey

@@ -256,8 +256,7 @@ class DefaultLibraryRepository(
             Either.catch {
                     queries.transactionWithResult {
                         queries.selectTrackById(trackId.value).executeAsOneOrNull()?.let { track ->
-                            val nextFavorite = if (track.is_favorite == 0L) 1L else 0L
-                            queries.updateTrackFavorite(is_favorite = nextFavorite, id = track.id)
+                            queries.flipFavorite(track, clockEpochMs())
                         }
                     }
                 }
@@ -276,6 +275,15 @@ class DefaultLibraryRepository(
                     }
                 }
         }
+}
+
+private fun TimbreDatabaseQueries.flipFavorite(track: DbTrack, nowEpochMs: Long) {
+    val isLiking = track.is_favorite == 0L
+    updateTrackFavorite(
+        is_favorite = if (isLiking) 1L else 0L,
+        favorited_at = if (isLiking) nowEpochMs else null,
+        id = track.id,
+    )
 }
 
 internal fun observeHydratedTracks(

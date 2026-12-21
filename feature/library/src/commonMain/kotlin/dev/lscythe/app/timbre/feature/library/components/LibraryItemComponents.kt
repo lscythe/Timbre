@@ -17,10 +17,7 @@
 
 package dev.lscythe.app.timbre.feature.library.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,210 +35,131 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
-import dev.lscythe.app.timbre.core.designsystem.shape.ExpressiveShapeRole
 import dev.lscythe.app.timbre.core.designsystem.shape.expressiveGlyphTileColorsFor
-import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveShape
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.common_song_count
-import dev.lscythe.app.timbre.core.i18n.library_badge_local
 import dev.lscythe.app.timbre.core.i18n.library_cd_more_options_for_track
-import dev.lscythe.app.timbre.core.i18n.library_cd_play_album
-import dev.lscythe.app.timbre.core.i18n.library_liked_songs_subtitle
 import dev.lscythe.app.timbre.core.i18n.library_liked_songs_title
+import dev.lscythe.app.timbre.core.i18n.library_subtitle_album
+import dev.lscythe.app.timbre.core.i18n.library_subtitle_artist
+import dev.lscythe.app.timbre.core.i18n.library_subtitle_playlist
+import dev.lscythe.app.timbre.core.i18n.library_subtitle_song
 import dev.lscythe.app.timbre.core.model.TrackId
-import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
-import dev.lscythe.app.timbre.core.navigation.sharedAlbumArtwork
-import dev.lscythe.app.timbre.core.navigation.sharedArtistArtwork
-import dev.lscythe.app.timbre.core.resources.icons.ChevronRight
 import dev.lscythe.app.timbre.core.resources.icons.HeartFilled
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
-import dev.lscythe.app.timbre.core.ui.AlbumQuickPlayButton
 import dev.lscythe.app.timbre.core.ui.GlyphPalette
 import dev.lscythe.app.timbre.core.ui.PlayingArtworkOverlay
+import dev.lscythe.app.timbre.core.ui.PlaylistCoverArtwork
 import dev.lscythe.app.timbre.core.ui.TimbreArtwork
 import dev.lscythe.app.timbre.core.ui.TimbreArtworkDefaults
 import dev.lscythe.app.timbre.core.ui.TrackMoreVertButton
 import dev.lscythe.app.timbre.core.ui.TrackPlaybackState
-import dev.lscythe.app.timbre.core.ui.model.AlbumUi
-import dev.lscythe.app.timbre.core.ui.model.ArtistUi
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
+import dev.lscythe.app.timbre.feature.library.LibraryItemUi
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-private const val ALBUM_DECODE_SIZE_PX = 384
-private const val ARTIST_DECODE_SIZE_PX = 256
+private const val ARTWORK_DECODE_SIZE_PX = 384
 private val ItemHorizontalPadding = 16.dp
-private val SongArtworkSize = 48.dp
-private val SongArtworkCorner = 12.dp
-private val SavedBadgeBg = Color(0xCC1C1B1F)
+private val RowArtworkSize = 48.dp
+private val RowArtworkCorner = 12.dp
+private val CardArtworkCorner = 16.dp
 
 @Composable
-internal fun ExpressiveArtistTile(
-    artist: ArtistUi,
-    artworkSize: Dp,
-    showSongCount: Boolean,
+internal fun LibraryEntryRow(
+    item: LibraryItemUi,
+    playbackState: TrackPlaybackState,
     artworkDefaults: TimbreArtworkDefaults,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    sharedTransitionHost: SharedTransitionHost? = null,
+    onTrackMoreClick: (TrackUi) -> Unit = {},
 ) {
-    val isDarkTheme = LocalTimbreDarkTheme.current
-    val shape = rememberExpressiveShape(seed = artist.name, role = ExpressiveShapeRole.ARTIST)
-    val tileColors =
-        remember(artist.name, isDarkTheme) {
-            expressiveGlyphTileColorsFor(seed = artist.name, isDarkTheme = isDarkTheme)
-        }
-
-    val interactionSource = remember { MutableInteractionSource() }
-
-    Column(
+    if (item is LibraryItemUi.Track) {
+        LibrarySongRow(
+            track = item.track,
+            playbackState = playbackState,
+            artworkDefaults = artworkDefaults,
+            onClick = onClick,
+            modifier = modifier,
+            onMoreClick = { onTrackMoreClick(item.track) },
+        )
+        return
+    }
+    Row(
         modifier =
-            modifier.clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                role = Role.Button,
-                onClick = onClick,
-            ),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = ItemHorizontalPadding, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        TimbreArtwork(
-            artworkUri = artist.artworkUri,
-            contentDescription = artist.name,
-            decodeSizePx = ARTIST_DECODE_SIZE_PX,
-            glyphSeed = artist.name,
-            shapeOverride = shape,
-            containerColorOverride = tileColors.containerColor,
-            glyphPaletteOverride =
-                GlyphPalette(
-                    dotColor = tileColors.dotColor,
-                    accentColor = tileColors.accentColor,
-                ),
-            defaults = artworkDefaults,
-            modifier =
-                Modifier.size(artworkSize)
-                    .sharedArtistArtwork(artistId = artist.id.value, host = sharedTransitionHost)
-                    .clip(shape)
-                    .indication(interactionSource = interactionSource, indication = ripple()),
+        LibraryItemArtwork(
+            item = item,
+            artworkDefaults = artworkDefaults,
+            shape = item.artworkShape(RowArtworkCorner),
+            modifier = Modifier.size(RowArtworkSize),
         )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = artist.name,
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-        )
-        if (showSongCount) {
-            Text(
-                text =
-                    pluralStringResource(
-                            I18nRes.plurals.common_song_count,
-                            artist.trackCount,
-                            artist.trackCount,
-                        )
-                        .uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            BasicText(
+                text = libraryItemTitle(item),
+                style =
+                    MaterialTheme.typography.bodyLarge.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    ),
                 maxLines = 1,
-                textAlign = TextAlign.Center,
+                overflow = TextOverflow.Ellipsis,
+            )
+            BasicText(
+                text = libraryItemSubtitle(item),
+                style =
+                    MaterialTheme.typography.bodySmall.copy(
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
 }
 
 @Composable
-internal fun ExpressiveAlbumCard(
-    album: AlbumUi,
-    showSavedBadge: Boolean,
-    showReleaseYear: Boolean,
+internal fun LibraryEntryCard(
+    item: LibraryItemUi,
     artworkDefaults: TimbreArtworkDefaults,
     onClick: () -> Unit,
-    onQuickPlay: () -> Unit,
     modifier: Modifier = Modifier,
-    sharedTransitionHost: SharedTransitionHost? = null,
 ) {
-    val isDarkTheme = LocalTimbreDarkTheme.current
-    val shape = rememberExpressiveShape(seed = album.title, role = ExpressiveShapeRole.ALBUM)
-    val tileColors =
-        remember(album.title, isDarkTheme) {
-            expressiveGlyphTileColorsFor(seed = album.title, isDarkTheme = isDarkTheme)
-        }
-    val releaseYear = album.releaseYear
-    val subtitle =
-        if (showReleaseYear && releaseYear != null) {
-            "${album.artistName} · $releaseYear"
-        } else {
-            album.artistName
-        }
-
-    val interactionSource = remember { MutableInteractionSource() }
-
-    Column(
-        modifier =
-            modifier.clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                role = Role.Button,
-                onClick = onClick,
-            ),
-    ) {
-        Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f)) {
-            TimbreArtwork(
-                artworkUri = album.artworkUri,
-                contentDescription = album.title,
-                decodeSizePx = ALBUM_DECODE_SIZE_PX,
-                glyphSeed = album.title,
-                shapeOverride = shape,
-                containerColorOverride = tileColors.containerColor,
-                glyphPaletteOverride =
-                    GlyphPalette(
-                        dotColor = tileColors.dotColor,
-                        accentColor = tileColors.accentColor,
-                    ),
-                defaults = artworkDefaults,
-                modifier =
-                    Modifier.matchParentSize()
-                        .sharedAlbumArtwork(albumId = album.id.value, host = sharedTransitionHost)
-                        .clip(shape)
-                        .indication(interactionSource = interactionSource, indication = ripple()),
-            )
-            if (showSavedBadge) {
-                LocalAlbumBadgePill(modifier = Modifier.align(Alignment.BottomStart).padding(10.dp))
-            }
-            AlbumQuickPlayButton(
-                contentDescription =
-                    stringResource(I18nRes.string.library_cd_play_album, album.title),
-                onClick = onQuickPlay,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp),
-            )
-        }
-        Spacer(modifier = Modifier.height(10.dp))
+    Column(modifier = modifier.clickable(role = Role.Button, onClick = onClick)) {
+        LibraryItemArtwork(
+            item = item,
+            artworkDefaults = artworkDefaults,
+            shape = item.artworkShape(CardArtworkCorner),
+            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+        )
+        Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = album.title,
+            text = libraryItemTitle(item),
             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            text = subtitle,
+            text = libraryItemSubtitle(item),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -251,89 +169,121 @@ internal fun ExpressiveAlbumCard(
 }
 
 @Composable
-private fun LocalAlbumBadgePill(modifier: Modifier = Modifier) {
-    Surface(
-        shape = CircleShape,
-        color = SavedBadgeBg,
-        contentColor = Color.White,
-        modifier = modifier,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            Box(
-                modifier =
-                    Modifier.size(5.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
+private fun LibraryItemArtwork(
+    item: LibraryItemUi,
+    artworkDefaults: TimbreArtworkDefaults,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+) {
+    when (item) {
+        is LibraryItemUi.LikedSongs ->
+            Surface(
+                shape = shape,
+                color = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                modifier = modifier,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    PixelIcon(
+                        imageVector = TimbreIcons.HeartFilled,
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+        is LibraryItemUi.Playlist ->
+            PlaylistCoverArtwork(
+                playlistName = item.playlist.name,
+                artworkUri = item.playlist.artworkUri,
+                modifier = modifier,
             )
-            Text(
-                text = stringResource(I18nRes.string.library_badge_local),
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                maxLines = 1,
+        is LibraryItemUi.Album ->
+            SeededArtwork(
+                artworkUri = item.album.artworkUri,
+                seed = item.album.title,
+                shape = shape,
+                artworkDefaults = artworkDefaults,
+                modifier = modifier,
             )
-        }
+        is LibraryItemUi.Artist ->
+            SeededArtwork(
+                artworkUri = item.artist.artworkUri,
+                seed = item.artist.name,
+                shape = shape,
+                artworkDefaults = artworkDefaults,
+                modifier = modifier,
+            )
+        is LibraryItemUi.Track ->
+            SeededArtwork(
+                artworkUri = item.track.artworkUri,
+                seed = item.track.glyphSeed,
+                shape = shape,
+                artworkDefaults = artworkDefaults,
+                modifier = modifier,
+            )
     }
 }
 
 @Composable
-internal fun PinnedLikedSongsRow(
-    likedCount: Int,
-    onClick: () -> Unit,
+private fun SeededArtwork(
+    artworkUri: String?,
+    seed: String,
+    shape: Shape,
+    artworkDefaults: TimbreArtworkDefaults,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = ItemHorizontalPadding, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Surface(
-            shape = RoundedCornerShape(SongArtworkCorner),
-            color = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.size(SongArtworkSize),
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                PixelIcon(
-                    imageVector = TimbreIcons.HeartFilled,
-                    contentDescription = null,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
+    val isDarkTheme = LocalTimbreDarkTheme.current
+    val tileColors =
+        remember(seed, isDarkTheme) {
+            expressiveGlyphTileColorsFor(seed = seed, isDarkTheme = isDarkTheme)
         }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                text = stringResource(I18nRes.string.library_liked_songs_title),
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-            )
-            val countText =
-                pluralStringResource(I18nRes.plurals.common_song_count, likedCount, likedCount)
-            Text(
-                text = stringResource(I18nRes.string.library_liked_songs_subtitle, countText),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
-        }
-        PixelIcon(
-            imageVector = TimbreIcons.ChevronRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(16.dp),
-        )
-    }
+    TimbreArtwork(
+        artworkUri = artworkUri,
+        contentDescription = null,
+        decodeSizePx = ARTWORK_DECODE_SIZE_PX,
+        glyphSeed = seed,
+        shapeOverride = shape,
+        containerColorOverride = tileColors.containerColor,
+        glyphPaletteOverride =
+            GlyphPalette(dotColor = tileColors.dotColor, accentColor = tileColors.accentColor),
+        defaults = artworkDefaults,
+        modifier = modifier,
+    )
 }
+
+private fun LibraryItemUi.artworkShape(corner: Dp): Shape =
+    if (this is LibraryItemUi.Artist) CircleShape else RoundedCornerShape(corner)
+
+@Composable
+private fun libraryItemTitle(item: LibraryItemUi): String =
+    when (item) {
+        is LibraryItemUi.LikedSongs -> stringResource(I18nRes.string.library_liked_songs_title)
+        is LibraryItemUi.Playlist -> item.playlist.name
+        is LibraryItemUi.Album -> item.album.title
+        is LibraryItemUi.Artist -> item.artist.name
+        is LibraryItemUi.Track -> item.track.title
+    }
+
+@Composable
+private fun libraryItemSubtitle(item: LibraryItemUi): String =
+    when (item) {
+        is LibraryItemUi.LikedSongs ->
+            stringResource(I18nRes.string.library_subtitle_playlist, songCountText(item.trackCount))
+        is LibraryItemUi.Playlist ->
+            stringResource(
+                I18nRes.string.library_subtitle_playlist,
+                songCountText(item.playlist.songCount),
+            )
+        is LibraryItemUi.Album ->
+            stringResource(I18nRes.string.library_subtitle_album, item.album.artistName)
+        is LibraryItemUi.Artist -> stringResource(I18nRes.string.library_subtitle_artist)
+        is LibraryItemUi.Track ->
+            stringResource(I18nRes.string.library_subtitle_song, item.track.artistDisplayName)
+    }
+
+@Composable
+private fun songCountText(count: Int): String =
+    pluralStringResource(I18nRes.plurals.common_song_count, count, count)
 
 @Composable
 internal fun LibrarySongRow(
@@ -349,7 +299,7 @@ internal fun LibrarySongRow(
         remember(track.glyphSeed, isDarkTheme) {
             expressiveGlyphTileColorsFor(seed = track.glyphSeed, isDarkTheme = isDarkTheme)
         }
-    val shape = RoundedCornerShape(SongArtworkCorner)
+    val shape = RoundedCornerShape(RowArtworkCorner)
     val titleColor =
         if (playbackState == TrackPlaybackState.INACTIVE) {
             MaterialTheme.colorScheme.onSurface
@@ -366,7 +316,7 @@ internal fun LibrarySongRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box(modifier = Modifier.size(SongArtworkSize), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.size(RowArtworkSize), contentAlignment = Alignment.Center) {
             TimbreArtwork(
                 artworkUri = track.artworkUri,
                 contentDescription = null,
@@ -389,10 +339,7 @@ internal fun LibrarySongRow(
                 )
             }
         }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             BasicText(
                 text = track.title,
                 style =
@@ -404,7 +351,8 @@ internal fun LibrarySongRow(
                 overflow = TextOverflow.Ellipsis,
             )
             BasicText(
-                text = track.artistDisplayName,
+                text =
+                    stringResource(I18nRes.string.library_subtitle_song, track.artistDisplayName),
                 style =
                     MaterialTheme.typography.bodySmall.copy(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

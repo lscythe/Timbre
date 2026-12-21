@@ -36,4 +36,8 @@ sealed interface ScanCoverage {
     data class AllExcept(val uriPrefixes: Set<String>) : ScanCoverage {
         override fun covers(uri: String): Boolean = uriPrefixes.none(uri::startsWith)
     }
+
+    data class Union(val parts: List<ScanCoverage>) : ScanCoverage {
+        override fun covers(uri: String): Boolean = parts.any { part -> part.covers(uri) }
+    }
 }
