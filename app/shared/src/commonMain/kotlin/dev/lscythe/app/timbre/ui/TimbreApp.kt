@@ -24,7 +24,9 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -47,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.entryProvider
@@ -130,6 +133,7 @@ private const val ROUTE_FADE_TRANSITION_MS = 200
 private const val HOLD_UNDERLAY_ALPHA = 0.99f
 private val SnackbarMiniPlayerClearance = 88.dp
 private val SnackbarDefaultBottomPadding = 12.dp
+private val NavigationBarOverlayHeight = 80.dp
 
 @Composable
 fun TimbreApp(
@@ -311,6 +315,12 @@ private fun TimbreAppContent(
                                         targetZIndex = backStackDepth,
                                     )
                                 },
+                                predictivePopTransitionSpec = { _ ->
+                                    timbrePopTransition(
+                                        initialKey = initialState.key,
+                                        targetZIndex = backStackDepth,
+                                    )
+                                },
                             )
                             SnackbarHost(
                                 hostState = snackbarHostState,
@@ -331,49 +341,37 @@ private fun timbreForwardTransition(
     targetZIndex: Float,
 ): ContentTransform =
     when {
-        isNowPlayingSceneKey(targetKey) ->
+        isNowPlayingSceneKey(targetKey) -> {
+            val slideSpec =
+                tween<IntOffset>(NOW_PLAYING_SHEET_TRANSITION_MS, easing = FastOutSlowInEasing)
+            val exitFade =
+                fadeOut(tween(NOW_PLAYING_SHEET_TRANSITION_MS), targetAlpha = HOLD_UNDERLAY_ALPHA)
             ContentTransform(
-                targetContentEnter =
-                    slideInVertically(
-                        animationSpec =
-                            tween(
-                                durationMillis = NOW_PLAYING_SHEET_TRANSITION_MS,
-                                easing = FastOutSlowInEasing,
-                            ),
-                        initialOffsetY = { fullHeight -> fullHeight },
-                    ),
-                initialContentExit =
-                    fadeOut(
-                        animationSpec = tween(durationMillis = NOW_PLAYING_SHEET_TRANSITION_MS),
-                        targetAlpha = HOLD_UNDERLAY_ALPHA,
-                    ),
+                targetContentEnter = slideInVertically(slideSpec) { fullHeight -> fullHeight },
+                initialContentExit = exitFade,
                 targetContentZIndex = targetZIndex,
             )
-
-        isDetailSceneKey(targetKey) ->
+        }
+        isDetailSceneKey(targetKey) -> {
+            val slideSpec =
+                tween<IntOffset>(DETAIL_ENTER_TRANSITION_MS, easing = FastOutSlowInEasing)
+            val fadeSpec = tween<Float>(DETAIL_ENTER_TRANSITION_MS, easing = FastOutSlowInEasing)
             ContentTransform(
                 targetContentEnter =
-                    fadeIn(
-                        animationSpec =
-                            tween(
-                                durationMillis = DETAIL_ENTER_TRANSITION_MS,
-                                easing = FastOutSlowInEasing,
-                            ),
-                    ),
+                    slideInHorizontally(slideSpec) { width -> width / DETAIL_SLIDE_DIVISOR } +
+                        fadeIn(fadeSpec),
                 initialContentExit =
-                    fadeOut(
-                        animationSpec = tween(durationMillis = DETAIL_ENTER_TRANSITION_MS),
-                        targetAlpha = HOLD_UNDERLAY_ALPHA,
-                    ),
+                    fadeOut(tween(DETAIL_ENTER_TRANSITION_MS), targetAlpha = HOLD_UNDERLAY_ALPHA),
                 targetContentZIndex = targetZIndex,
             )
-
-        else ->
+        }
+        else -> {
             ContentTransform(
                 targetContentEnter = fadeIn(tween(ROUTE_FADE_TRANSITION_MS)),
                 initialContentExit = fadeOut(tween(ROUTE_FADE_TRANSITION_MS)),
                 targetContentZIndex = targetZIndex,
             )
+        }
     }
 
 private fun timbrePopTransition(
@@ -400,13 +398,21 @@ private fun timbrePopTransition(
             ContentTransform(
                 targetContentEnter = EnterTransition.None,
                 initialContentExit =
-                    fadeOut(
+                    slideOutHorizontally(
                         animationSpec =
                             tween(
                                 durationMillis = DETAIL_EXIT_TRANSITION_MS,
                                 easing = FastOutSlowInEasing,
                             ),
-                    ),
+                        targetOffsetX = { fullWidth -> fullWidth / DETAIL_SLIDE_DIVISOR },
+                    ) +
+                        fadeOut(
+                            animationSpec =
+                                tween(
+                                    durationMillis = DETAIL_EXIT_TRANSITION_MS,
+                                    easing = FastOutSlowInEasing,
+                                ),
+                        ),
                 targetContentZIndex = targetZIndex,
             )
 
@@ -417,6 +423,8 @@ private fun timbrePopTransition(
                 targetContentZIndex = targetZIndex,
             )
     }
+
+private const val DETAIL_SLIDE_DIVISOR = 12
 
 private fun isFullBleedDetailRoute(key: Any?): Boolean =
     key is ArtistDetailDestination ||
@@ -449,10 +457,18 @@ private fun resolveSnackbarBottomPadding(
     navBarBottomInset: Dp,
 ): Dp =
     when {
-        isPlayerOverlayVisible && isNavigationChromeVisible -> SnackbarMiniPlayerClearance
-        isPlayerOverlayVisible -> navBarBottomInset + SnackbarMiniPlayerClearance
-        !isNavigationChromeVisible -> navBarBottomInset + SnackbarDefaultBottomPadding
-        else -> SnackbarDefaultBottomPadding
+        isPlayerOverlayVisible && isNavigationChromeVisible -> {
+            navBarBottomInset + NavigationBarOverlayHeight + SnackbarMiniPlayerClearance
+        }
+        isPlayerOverlayVisible -> {
+            navBarBottomInset + SnackbarMiniPlayerClearance
+        }
+        isNavigationChromeVisible -> {
+            navBarBottomInset + NavigationBarOverlayHeight + SnackbarDefaultBottomPadding
+        }
+        else -> {
+            navBarBottomInset + SnackbarDefaultBottomPadding
+        }
     }
 
 private fun isNowPlayingSceneKey(sceneKey: Any): Boolean = sceneKey == NOW_PLAYING_CONTENT_KEY

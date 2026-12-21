@@ -46,4 +46,5 @@ data class LibraryScreenActions(
     val onMix: () -> Unit,
     val onAddSource: () -> Unit,
     val onScanDevice: () -> Unit,
+    val onRefresh: () -> Unit = {},
 )

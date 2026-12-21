@@ -19,12 +19,16 @@ package dev.lscythe.app.timbre.core.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
@@ -39,11 +43,15 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.PlatformContext
+import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
+import coil3.decode.DataSource
+import coil3.memory.MemoryCache
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import coil3.size.Precision
+import dev.lscythe.app.timbre.core.designsystem.component.DotMatrixImageLoadingOverlay
 import dev.lscythe.app.timbre.core.designsystem.component.RadialReveal
 import dev.lscythe.app.timbre.core.designsystem.glyph.COMPACT_HALFTONE_GRID_SIZE
 import dev.lscythe.app.timbre.core.designsystem.glyph.DEFAULT_HALFTONE_GRID_SIZE
@@ -298,58 +306,123 @@ private fun CoverAsyncArtwork(
 ) {
     val cacheKey = "${artworkUri}_$decodeSizePx"
     val lastLoadedCacheKey = remember { LastCacheKeyRef() }
+    val isMemoryCached = rememberIsCoverMemoryCached(defaults.platformContext, cacheKey)
+    val loadState = remember(cacheKey) { CoverLoadState() }
+    val previousCoverKey =
+        lastLoadedCacheKey.value?.takeIf { keepPreviousCoverWhileLoading && it != cacheKey }
     val imageRequest =
-        remember(
-            defaults.platformContext,
-            artworkUri,
-            decodeSizePx,
-            keepPreviousCoverWhileLoading,
-        ) {
-            val previousCoverKey =
-                if (keepPreviousCoverWhileLoading) {
-                    lastLoadedCacheKey.value?.takeIf { it != cacheKey }
-                } else {
-                    null
-                }
-            val thumbnailPlaceholderKey =
-                if (previousCoverKey == null && decodeSizePx != DEFAULT_ARTWORK_DECODE_SIZE_PX) {
-                    "${artworkUri}_$DEFAULT_ARTWORK_DECODE_SIZE_PX"
-                } else {
-                    null
-                }
-            ImageRequest.Builder(defaults.platformContext)
-                .data(artworkUri)
-                .memoryCacheKey(cacheKey)
-                .apply {
-                    when {
-                        previousCoverKey != null -> {
-                            placeholderMemoryCacheKey(previousCoverKey)
-                            crossfade(true)
-                        }
-
-                        thumbnailPlaceholderKey != null -> {
-                            placeholderMemoryCacheKey(thumbnailPlaceholderKey)
-                        }
-                    }
-                }
-                .size(decodeSizePx)
-                .precision(Precision.INEXACT)
-                .build()
+        remember(defaults.platformContext, artworkUri, decodeSizePx, previousCoverKey) {
+            buildCoverImageRequest(
+                platformContext = defaults.platformContext,
+                artworkUri = artworkUri,
+                decodeSizePx = decodeSizePx,
+                cacheKey = cacheKey,
+                previousCoverKey = previousCoverKey,
+            )
         }
-    AsyncImage(
-        model = imageRequest,
-        contentDescription = contentDescription,
-        placeholder = if (hasGlyphFallback) null else defaults.fallbackPainter,
-        error = fallbackPainter,
-        fallback = fallbackPainter,
-        onSuccess = {
-            if (keepPreviousCoverWhileLoading) {
-                lastLoadedCacheKey.value = cacheKey
+    Box(modifier = modifier) {
+        AsyncImage(
+            model = imageRequest,
+            contentDescription = contentDescription,
+            placeholder = if (hasGlyphFallback) null else defaults.fallbackPainter,
+            error = fallbackPainter,
+            fallback = fallbackPainter,
+            onLoading = { loadState.onLoading(keepPreviousCoverWhileLoading || isMemoryCached) },
+            onSuccess = { success ->
+                if (keepPreviousCoverWhileLoading) {
+                    lastLoadedCacheKey.value = cacheKey
+                }
+                loadState.onSuccess(success.result.dataSource == DataSource.MEMORY_CACHE)
+            },
+            onError = { loadState.onError() },
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.matchParentSize(),
+        )
+        DotMatrixImageLoadingOverlay(
+            isLoading = loadState.isLoading,
+            isRevealing = loadState.isRevealing,
+            onRevealFinish = loadState::onRevealFinish,
+            modifier = Modifier.matchParentSize(),
+        )
+    }
+}
+
+private class CoverLoadState {
+    var isLoading by mutableStateOf(false)
+        private set
+
+    var isRevealing by mutableStateOf(false)
+        private set
+
+    private var hasSeenLoading: Boolean = false
+
+    fun onLoading(shouldSkipOverlay: Boolean) {
+        if (!shouldSkipOverlay) {
+            isLoading = true
+            hasSeenLoading = true
+        }
+    }
+
+    fun onSuccess(isFromMemoryCache: Boolean) {
+        if (isFromMemoryCache) {
+            isLoading = false
+            isRevealing = false
+        } else if (hasSeenLoading) {
+            isLoading = false
+            isRevealing = true
+        }
+    }
+
+    fun onError() {
+        isLoading = false
+        isRevealing = false
+    }
+
+    fun onRevealFinish() {
+        isRevealing = false
+    }
+}
+
+@Composable
+private fun rememberIsCoverMemoryCached(
+    platformContext: PlatformContext,
+    cacheKey: String,
+): Boolean =
+    remember(platformContext, cacheKey) {
+        SingletonImageLoader.get(platformContext).memoryCache?.get(MemoryCache.Key(cacheKey)) !=
+            null
+    }
+
+private fun buildCoverImageRequest(
+    platformContext: PlatformContext,
+    artworkUri: String,
+    decodeSizePx: Int,
+    cacheKey: String,
+    previousCoverKey: String?,
+): ImageRequest {
+    val thumbnailPlaceholderKey =
+        if (previousCoverKey == null && decodeSizePx != DEFAULT_ARTWORK_DECODE_SIZE_PX) {
+            "${artworkUri}_$DEFAULT_ARTWORK_DECODE_SIZE_PX"
+        } else {
+            null
+        }
+    return ImageRequest.Builder(platformContext)
+        .data(artworkUri)
+        .memoryCacheKey(cacheKey)
+        .apply {
+            when {
+                previousCoverKey != null -> {
+                    placeholderMemoryCacheKey(previousCoverKey)
+                    crossfade(true)
+                }
+                thumbnailPlaceholderKey != null -> {
+                    placeholderMemoryCacheKey(thumbnailPlaceholderKey)
+                }
             }
-        },
-        contentScale = ContentScale.Crop,
-        modifier = modifier,
-    )
+        }
+        .size(decodeSizePx)
+        .precision(Precision.INEXACT)
+        .build()
 }
 
 private class LastCacheKeyRef(var value: String? = null)

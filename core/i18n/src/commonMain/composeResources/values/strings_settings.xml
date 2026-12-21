@@ -232,6 +232,9 @@
     <string name="settings_add_source_server_address_label">SERVER ADDRESS</string>
     <string name="settings_add_source_plain_http_blocked">Plain HTTP is off for this address. Use https, or change it under Sources › Plain HTTP.</string>
     <string name="settings_add_source_address_port_note">Include the port if your server uses one, like :4533.</string>
+    <string name="settings_add_source_demo_title">Try Navidrome demo</string>
+    <string name="settings_add_source_demo_subtitle">demo.navidrome.org · public sample library</string>
+    <string name="settings_add_source_demo_action">USE DEMO</string>
     <string name="settings_plain_http_allow_title">Allow plain HTTP</string>
     <string name="settings_plain_http_allow_subtitle">For a server on your home network only. What you send is not encrypted.</string>
     <string name="settings_add_source_plain_http_required_notice">Allow plain HTTP or use an https address to continue.</string>

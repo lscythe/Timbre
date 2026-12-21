@@ -17,11 +17,16 @@
 
 package dev.lscythe.app.timbre.feature.library
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +37,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -53,6 +59,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
+import dev.lscythe.app.timbre.core.designsystem.component.TimbrePullToRefreshBox
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.library_fab_new
 import dev.lscythe.app.timbre.core.i18n.library_fab_shuffle_all
@@ -72,9 +79,13 @@ import dev.lscythe.app.timbre.feature.library.sheets.LibrarySortSheet
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 
+private const val FAB_ENTER_MS = 180
+private const val FAB_EXIT_MS = 140
+private const val FAB_SCALE = 0.88f
 private val ScreenHorizontalPadding = 16.dp
 private val ContentTopGap = 4.dp
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(
     uiState: LibraryUiState,
@@ -90,7 +101,7 @@ fun LibraryScreen(
     val topBarState = rememberLibraryTopBarState()
     val density = LocalDensity.current
     val topInset = with(density) { topBarState.heightPx.toDp() } + ContentTopGap
-    val isScrollable = uiState.emptyState == null
+    val isScrollable = !uiState.isLoading && uiState.emptyState == null
     DisposableEffect(uiState.chip, uiState.subChip, uiState.sort, isScrollable) {
         topBarState.reveal()
         onDispose {}
@@ -105,13 +116,20 @@ fun LibraryScreen(
                     if (isScrollable) Modifier.nestedScroll(topBarState.connection) else Modifier,
                 ),
     ) {
-        LibraryEntriesContent(
-            uiState = uiState,
-            actions = actions,
-            topBarState = topBarState,
-            topInset = topInset,
+        TimbrePullToRefreshBox(
+            isRefreshing = uiState.isRefreshing,
+            onRefresh = actions.onRefresh,
+            indicatorTopPadding = topInset,
             modifier = Modifier.fillMaxSize(),
-        )
+        ) {
+            LibraryEntriesContent(
+                uiState = uiState,
+                actions = actions,
+                topBarState = topBarState,
+                topInset = topInset,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
 
         Column(
             modifier =
@@ -209,22 +227,35 @@ private fun LibraryFab(
     onShuffleAll: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    when (kind) {
-        LibraryFabKind.NONE -> Unit
-        LibraryFabKind.NEW ->
-            LibraryFabButton(
-                label = stringResource(I18nRes.string.library_fab_new),
-                icon = TimbreIcons.Plus,
-                onClick = onNew,
-                modifier = modifier,
-            )
-        LibraryFabKind.SHUFFLE_ALL ->
-            LibraryFabButton(
-                label = stringResource(I18nRes.string.library_fab_shuffle_all),
-                icon = TimbreIcons.Shuffle,
-                onClick = onShuffleAll,
-                modifier = modifier,
-            )
+    AnimatedContent(
+        targetState = kind,
+        transitionSpec = {
+            val enter =
+                fadeIn(tween(FAB_ENTER_MS)) +
+                    scaleIn(initialScale = FAB_SCALE, animationSpec = tween(FAB_ENTER_MS))
+            val exit =
+                fadeOut(tween(FAB_EXIT_MS)) +
+                    scaleOut(targetScale = FAB_SCALE, animationSpec = tween(FAB_EXIT_MS))
+            enter togetherWith exit
+        },
+        label = "library_fab",
+        modifier = modifier,
+    ) { targetKind ->
+        when (targetKind) {
+            LibraryFabKind.NONE -> Unit
+            LibraryFabKind.NEW ->
+                LibraryFabButton(
+                    label = stringResource(I18nRes.string.library_fab_new),
+                    icon = TimbreIcons.Plus,
+                    onClick = onNew,
+                )
+            LibraryFabKind.SHUFFLE_ALL ->
+                LibraryFabButton(
+                    label = stringResource(I18nRes.string.library_fab_shuffle_all),
+                    icon = TimbreIcons.Shuffle,
+                    onClick = onShuffleAll,
+                )
+        }
     }
 }
 

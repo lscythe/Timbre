@@ -17,11 +17,11 @@
 
 package dev.lscythe.app.timbre.core.ui
 
-import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -36,7 +36,9 @@ import dev.lscythe.app.timbre.core.resources.icons.Close
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import org.jetbrains.compose.resources.stringResource
 
-private val CloseButtonSize = 44.dp
+private val CloseButtonTouchSize = 48.dp
+private val CloseVisualSize = 44.dp
+private val CloseButtonShape = RoundedCornerShape(16.dp)
 private val CloseIconSize = 18.dp
 
 @Composable
@@ -45,17 +47,24 @@ fun SheetCloseButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier =
             modifier
-                .size(CloseButtonSize)
-                .clip(CircleShape)
-                .border(1.dp, colorScheme.outline, CircleShape)
+                .size(CloseButtonTouchSize)
+                .clip(CloseButtonShape)
                 .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        PixelIcon(
-            imageVector = TimbreIcons.Close,
-            contentDescription = stringResource(I18nRes.string.common_action_close),
-            tint = colorScheme.onSurface,
-            modifier = Modifier.size(CloseIconSize),
-        )
+        Box(
+            modifier =
+                Modifier.size(CloseVisualSize)
+                    .clip(CloseButtonShape)
+                    .background(colorScheme.surfaceContainerHigh),
+            contentAlignment = Alignment.Center,
+        ) {
+            PixelIcon(
+                imageVector = TimbreIcons.Close,
+                contentDescription = stringResource(I18nRes.string.common_action_close),
+                tint = colorScheme.onSurface,
+                modifier = Modifier.size(CloseIconSize),
+            )
+        }
     }
 }

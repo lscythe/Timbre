@@ -25,7 +25,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -260,9 +260,9 @@ private fun LikedSongsSpeedDialTile(
         shape = SpeedDialTileShape,
         color = HomeCrimsonAccent,
         contentColor = Color.White,
-        modifier = modifier.height(SpeedDialTileHeight),
+        modifier = modifier.heightIn(min = SpeedDialTileHeight),
     ) {
-        Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             GlyphCanvas(
                 pattern = glyph,
                 dotColor = Color.White,
@@ -316,9 +316,9 @@ private fun StandardSpeedDialTile(
         shape = SpeedDialTileShape,
         color = homeCardSurfaceColor(),
         contentColor = colorScheme.onSurface,
-        modifier = modifier.height(SpeedDialTileHeight),
+        modifier = modifier.heightIn(min = SpeedDialTileHeight),
     ) {
-        Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             leadingArtwork()
             Column(
                 modifier = Modifier.weight(1f).padding(horizontal = 12.dp),

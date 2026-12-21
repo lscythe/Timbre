@@ -31,8 +31,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -78,24 +80,29 @@ import org.jetbrains.compose.resources.stringResource
 private const val MORE_RELEASE_DECODE_PX = 384
 private val MoreReleaseTileSize = 156.dp
 
-@Composable
-internal fun AlbumTracklistSection(
+internal fun LazyListScope.albumTracklistItems(
     tracks: ImmutableList<AlbumTrackRowUi>,
     currentlyPlayingTrackId: TrackId?,
     onTrackClick: (TrackId) -> Unit,
     onTrackMoreClick: (TrackUi) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
-        if (tracks.isEmpty()) {
+    if (tracks.isEmpty()) {
+        item(key = "album_tracks_empty", contentType = "album_tracks_empty") {
             Text(
                 text = stringResource(I18nRes.string.detail_album_empty_tracks),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
             )
-            return
         }
-        tracks.forEachIndexed { index, item ->
+        return
+    }
+    itemsIndexed(
+        items = tracks,
+        key = { _, item -> "album_track_${item.track.id.value}" },
+        contentType = { _, _ -> "album_track" },
+    ) { index, item ->
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
             AlbumTrackRow(
                 item = item,
                 isCurrent = item.track.id == currentlyPlayingTrackId,

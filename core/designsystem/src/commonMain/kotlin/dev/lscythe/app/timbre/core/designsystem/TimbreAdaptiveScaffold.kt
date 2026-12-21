@@ -19,12 +19,13 @@ package dev.lscythe.app.timbre.core.designsystem
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -35,6 +36,7 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -45,7 +47,6 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
@@ -57,6 +58,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
@@ -182,7 +184,7 @@ private fun RailScaffoldLayout(
     content: @Composable () -> Unit,
 ) {
     val safePadding =
-        animatedSafeDrawingPadding(
+        safeDrawingPadding(
             isApplied = chrome.isNavigationChromeVisible || chrome.isMiniPlayerVisible,
             includeTop = chrome.isTopSafePaddingApplied,
         )
@@ -223,18 +225,27 @@ private fun CompactScaffoldLayout(
     content: @Composable () -> Unit,
 ) {
     val safePadding =
-        animatedSafeDrawingPadding(
+        safeDrawingPadding(
             isApplied = chrome.isNavigationChromeVisible || chrome.isMiniPlayerVisible,
             includeTop = chrome.isTopSafePaddingApplied,
             includeBottom = false,
         )
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        bottomBar = {
-            Column {
-                VerticalChromeVisibility(isVisible = chrome.isMiniPlayerVisible) { miniPlayer() }
-                VerticalChromeVisibility(isVisible = chrome.isNavigationChromeVisible) {
+    Surface(modifier = modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.fillMaxSize().padding(safePadding)) { content() }
+            Column(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+                AnimatedVisibility(
+                    visible = chrome.isMiniPlayerVisible,
+                    enter = slideInVertically(chromeTween()) { height -> height },
+                    exit = slideOutVertically(chromeTween()) { height -> height },
+                ) {
+                    miniPlayer()
+                }
+                AnimatedVisibility(
+                    visible = chrome.isNavigationChromeVisible,
+                    enter = slideInVertically(chromeTween()) { height -> height },
+                    exit = slideOutVertically(chromeTween()) { height -> height },
+                ) {
                     TimbreNavigationBar(
                         destinations = destinations,
                         modifier =
@@ -247,10 +258,6 @@ private fun CompactScaffoldLayout(
                     )
                 }
             }
-        },
-    ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize().padding(innerPadding).padding(safePadding)) {
-            content()
         }
     }
 }
@@ -274,25 +281,18 @@ private fun VerticalChromeVisibility(
 }
 
 @Composable
-private fun animatedSafeDrawingPadding(
+private fun safeDrawingPadding(
     isApplied: Boolean,
     includeTop: Boolean = true,
     includeBottom: Boolean = true,
 ): PaddingValues {
-    val fraction by
-        animateFloatAsState(targetValue = if (isApplied) 1f else 0f, animationSpec = chromeTween())
-    val topFraction by
-        animateFloatAsState(
-            targetValue = if (isApplied && includeTop) 1f else 0f,
-            animationSpec = chromeTween(),
-        )
     val insets = WindowInsets.safeDrawing.asPaddingValues()
     val layoutDirection = LocalLayoutDirection.current
     return PaddingValues(
-        start = insets.calculateStartPadding(layoutDirection) * fraction,
-        top = insets.calculateTopPadding() * topFraction,
-        end = insets.calculateEndPadding(layoutDirection) * fraction,
-        bottom = if (includeBottom) insets.calculateBottomPadding() * fraction else 0.dp,
+        start = if (isApplied) insets.calculateStartPadding(layoutDirection) else 0.dp,
+        top = if (isApplied && includeTop) insets.calculateTopPadding() else 0.dp,
+        end = if (isApplied) insets.calculateEndPadding(layoutDirection) else 0.dp,
+        bottom = if (isApplied && includeBottom) insets.calculateBottomPadding() else 0.dp,
     )
 }
 

@@ -360,6 +360,7 @@ private fun MiniPlayerCapsuleContent(
     val latestProgress by rememberUpdatedState(state.progressFraction)
     val isLiveStream by rememberUpdatedState(state.isLiveStream)
     val latestLiveLabel by rememberUpdatedState(state.liveNowPlayingLabel)
+    val isPlaybackActive by rememberUpdatedState(state.isPlaybackActive)
     val sharedAlpha = if (isHidingSharedElements) 0f else 1f
 
     Row(
@@ -381,6 +382,7 @@ private fun MiniPlayerCapsuleContent(
                 progressFraction = latestProgress,
                 palette = palette,
                 badgeAlpha = sharedAlpha,
+                isPlaying = isPlaybackActive,
             )
         }
         MiniPlayPauseSquircle(
@@ -400,6 +402,7 @@ private fun MiniPlayerTrackSlot(
     progressFraction: Float,
     palette: MiniPlayerPalette,
     badgeAlpha: Float,
+    isPlaying: Boolean,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -411,6 +414,7 @@ private fun MiniPlayerTrackSlot(
             title = track.title,
             artworkUri = track.artworkUri,
             accentColor = palette.accent,
+            isPlaying = isPlaying,
             modifier = Modifier.alpha(badgeAlpha),
         )
         Column(
