@@ -61,10 +61,10 @@ import dev.lscythe.app.timbre.core.resources.icons.Support
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import dev.lscythe.app.timbre.core.ui.layout.LocalSnackbarBottomPadding
 import dev.lscythe.app.timbre.core.ui.performance.TrackScrollJank
-import dev.lscythe.app.timbre.feature.settings.SettingsSubScreenScaffold
-import dev.lscythe.app.timbre.feature.settings.SourcesSectionLabel
-import dev.lscythe.app.timbre.feature.settings.groupedShape
-import dev.lscythe.app.timbre.feature.settings.subScreenContentPadding
+import dev.lscythe.app.timbre.feature.settings.common.SettingsSubScreenScaffold
+import dev.lscythe.app.timbre.feature.settings.common.subScreenContentPadding
+import dev.lscythe.app.timbre.feature.settings.sources.SourcesSectionLabel
+import dev.lscythe.app.timbre.feature.settings.sources.groupedShape
 import org.jetbrains.compose.resources.stringResource
 
 private const val CONTENT_TYPE_LABEL = "label"
