@@ -36,6 +36,8 @@ class AppErrorTest :
                     isGoogleCastSupported = false,
                     isDlnaCastSupported = true,
                     isCrashReportingSupported = false,
+                    appVersion = "1.0.0",
+                    appBuild = "1",
                 )
 
             capabilities.distribution shouldBe DistributionChannel.FOSS

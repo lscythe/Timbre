@@ -37,6 +37,7 @@ import dev.lscythe.app.timbre.ui.TimbreApp
 import kotlinx.cinterop.ExperimentalForeignApi
 import okio.FileSystem
 import okio.Path.Companion.toPath
+import platform.Foundation.NSBundle
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSUserDomainMask
@@ -55,6 +56,8 @@ fun mainViewController() =
                         isGoogleCastSupported = false,
                         isDlnaCastSupported = true,
                         isCrashReportingSupported = true,
+                        appVersion = readBundleInfo("CFBundleShortVersionString"),
+                        appBuild = readBundleInfo("CFBundleVersion"),
                     ),
                 externalExtensionLoader = NoOpExternalExtensionLoader,
                 databaseDriverFactory = IosDatabaseDriverFactory(),
@@ -83,6 +86,9 @@ fun mainViewController() =
                 TimbreApp(appGraph = appGraph)
             }
         }
+
+private fun readBundleInfo(key: String): String =
+    NSBundle.mainBundle.objectForInfoDictionaryKey(key) as? String ?: "dev"
 
 @OptIn(ExperimentalForeignApi::class)
 private fun resolveDocumentsDir(): String =

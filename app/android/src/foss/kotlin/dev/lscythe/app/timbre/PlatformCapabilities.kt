@@ -33,6 +33,8 @@ internal object PlatformCapabilities {
             isGoogleCastSupported = false,
             isDlnaCastSupported = true,
             isCrashReportingSupported = false,
+            appVersion = BuildConfig.VERSION_NAME,
+            appBuild = BuildConfig.VERSION_CODE.toString(),
         )
 
     fun createExternalExtensionLoader(): ExternalExtensionLoader = FossExternalExtensionLoader()
