@@ -22,7 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.unit.dp
 import dev.lscythe.app.timbre.core.designsystem.theme.TimbreSpacing
-import dev.lscythe.app.timbre.core.ui.LocalSnackbarBottomPadding
+import dev.lscythe.app.timbre.core.ui.layout.LocalSnackbarBottomPadding
 
 internal val SettingsBottomExtraPadding = 24.dp
 

@@ -37,9 +37,9 @@ import dev.lscythe.app.timbre.core.model.PlaylistId
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
-import dev.lscythe.app.timbre.core.ui.EffectChannel
-import dev.lscythe.app.timbre.core.ui.launchUiStateTransform
 import dev.lscythe.app.timbre.core.ui.model.AlbumUi
+import dev.lscythe.app.timbre.core.ui.state.EffectChannel
+import dev.lscythe.app.timbre.core.ui.state.launchUiStateTransform
 import dev.lscythe.app.timbre.domain.library.curation.HomeAlbumFilter
 import dev.lscythe.app.timbre.domain.library.curation.HomeCurationEngine
 import dev.lscythe.app.timbre.domain.library.curation.HomeCurationInput

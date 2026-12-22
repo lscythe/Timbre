@@ -42,10 +42,10 @@ import dev.lscythe.app.timbre.core.i18n.detail_artist_not_found_message
 import dev.lscythe.app.timbre.core.i18n.detail_artist_not_found_title
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
-import dev.lscythe.app.timbre.core.ui.LocalSnackbarBottomPadding
-import dev.lscythe.app.timbre.core.ui.TrackScrollJank
+import dev.lscythe.app.timbre.core.ui.layout.LocalSnackbarBottomPadding
 import dev.lscythe.app.timbre.core.ui.model.ArtistUi
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
+import dev.lscythe.app.timbre.core.ui.performance.TrackScrollJank
 import dev.lscythe.app.timbre.feature.detail.artist.component.ArtistBiographySection
 import dev.lscythe.app.timbre.feature.detail.artist.component.ArtistCollapsingToolbar
 import dev.lscythe.app.timbre.feature.detail.artist.component.ArtistDiscographySection

@@ -78,7 +78,7 @@ import dev.lscythe.app.timbre.core.i18n.detail_section_songs
 import dev.lscythe.app.timbre.core.resources.icons.DragHandle
 import dev.lscythe.app.timbre.core.resources.icons.Plus
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
-import dev.lscythe.app.timbre.core.ui.TrackMoreVertButton
+import dev.lscythe.app.timbre.core.ui.trackoptions.TrackMoreVertButton
 import dev.lscythe.app.timbre.feature.detail.playlist.PlaylistDetailAction
 import dev.lscythe.app.timbre.feature.detail.playlist.PlaylistDetailScreenActions
 import dev.lscythe.app.timbre.feature.detail.playlist.PlaylistDetailUiState

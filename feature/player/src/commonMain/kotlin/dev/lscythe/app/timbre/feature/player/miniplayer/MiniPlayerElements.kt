@@ -69,7 +69,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
-import dev.lscythe.app.timbre.core.designsystem.component.timbrePressScale
+import dev.lscythe.app.timbre.core.designsystem.component.motion.timbrePressScale
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.player_cd_buffering
 import dev.lscythe.app.timbre.core.i18n.player_cd_pause
@@ -78,7 +78,7 @@ import dev.lscythe.app.timbre.core.i18n.player_mini_live
 import dev.lscythe.app.timbre.core.resources.icons.Pause
 import dev.lscythe.app.timbre.core.resources.icons.PlayFilled
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
-import dev.lscythe.app.timbre.core.ui.TimbreArtwork
+import dev.lscythe.app.timbre.core.ui.artwork.TimbreArtwork
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.floor

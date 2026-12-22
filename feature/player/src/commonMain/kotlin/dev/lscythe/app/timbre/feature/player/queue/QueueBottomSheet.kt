@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import dev.lscythe.app.timbre.core.designsystem.component.sheet.TimbreBottomSheet
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.asString
@@ -43,9 +44,8 @@ import dev.lscythe.app.timbre.core.i18n.player_queue_empty
 import dev.lscythe.app.timbre.core.i18n.player_queue_now_playing
 import dev.lscythe.app.timbre.core.i18n.player_queue_previously_played
 import dev.lscythe.app.timbre.core.i18n.player_queue_title
-import dev.lscythe.app.timbre.core.ui.TimbreBottomSheet
-import dev.lscythe.app.timbre.core.ui.TrackScrollJank
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
+import dev.lscythe.app.timbre.core.ui.performance.TrackScrollJank
 import dev.lscythe.app.timbre.feature.player.QueueTrackUi
 import dev.lscythe.app.timbre.feature.player.audiodetails.AudioSectionCaption
 import dev.lscythe.app.timbre.feature.player.nowplaying.SheetTitleHeader

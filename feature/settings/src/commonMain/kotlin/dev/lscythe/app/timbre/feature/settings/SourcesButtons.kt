@@ -51,7 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.lscythe.app.timbre.core.designsystem.component.timbrePressScale
+import dev.lscythe.app.timbre.core.designsystem.component.motion.timbrePressScale
 import kotlinx.collections.immutable.ImmutableList
 
 internal const val DISABLED_ALPHA = 0.38f

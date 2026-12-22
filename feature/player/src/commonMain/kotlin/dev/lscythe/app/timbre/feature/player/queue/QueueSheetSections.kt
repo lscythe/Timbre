@@ -66,9 +66,9 @@ import dev.lscythe.app.timbre.core.resources.icons.Close
 import dev.lscythe.app.timbre.core.resources.icons.DragHandle
 import dev.lscythe.app.timbre.core.resources.icons.Plus
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
-import dev.lscythe.app.timbre.core.ui.PlayingIndicator
-import dev.lscythe.app.timbre.core.ui.TimbreArtwork
+import dev.lscythe.app.timbre.core.ui.artwork.TimbreArtwork
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
+import dev.lscythe.app.timbre.core.ui.track.PlayingIndicator
 import dev.lscythe.app.timbre.feature.player.QueueTrackUi
 import dev.lscythe.app.timbre.feature.player.audiodetails.AudioSectionCaption
 import org.jetbrains.compose.resources.stringResource

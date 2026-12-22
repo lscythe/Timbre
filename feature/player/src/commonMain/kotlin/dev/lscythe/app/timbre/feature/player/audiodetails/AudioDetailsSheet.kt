@@ -42,6 +42,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.designsystem.component.sheet.TimbreBottomSheet
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.asString
@@ -50,8 +51,7 @@ import dev.lscythe.app.timbre.core.i18n.player_audio_details_bit_perfect_title
 import dev.lscythe.app.timbre.core.i18n.player_audio_details_copy
 import dev.lscythe.app.timbre.core.i18n.player_audio_details_guide_title
 import dev.lscythe.app.timbre.core.i18n.player_audio_details_title
-import dev.lscythe.app.timbre.core.ui.PlayingIndicator
-import dev.lscythe.app.timbre.core.ui.TimbreBottomSheet
+import dev.lscythe.app.timbre.core.ui.track.PlayingIndicator
 import dev.lscythe.app.timbre.feature.player.nowplaying.SheetTitleHeader
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource

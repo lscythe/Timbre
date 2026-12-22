@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.designsystem.component.sheet.TimbreBottomSheet
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.settings_config_update_action_install
 import dev.lscythe.app.timbre.core.i18n.settings_config_update_action_not_now
@@ -51,7 +52,6 @@ import dev.lscythe.app.timbre.core.i18n.settings_extensions_repos_empty
 import dev.lscythe.app.timbre.core.i18n.settings_extensions_repos_header
 import dev.lscythe.app.timbre.core.i18n.settings_extensions_title
 import dev.lscythe.app.timbre.core.i18n.settings_sources_sub_eyebrow
-import dev.lscythe.app.timbre.core.ui.TimbreBottomSheet
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)

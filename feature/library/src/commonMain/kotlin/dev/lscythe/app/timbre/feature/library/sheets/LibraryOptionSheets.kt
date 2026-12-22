@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
+import dev.lscythe.app.timbre.core.designsystem.component.sheet.TimbreBottomSheet
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
 import dev.lscythe.app.timbre.core.designsystem.theme.TimbreShapeTokens
 import dev.lscythe.app.timbre.core.i18n.I18nRes
@@ -78,7 +79,6 @@ import dev.lscythe.app.timbre.core.resources.icons.PlaylistAdd
 import dev.lscythe.app.timbre.core.resources.icons.Plus
 import dev.lscythe.app.timbre.core.resources.icons.TasteMatch
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
-import dev.lscythe.app.timbre.core.ui.TimbreBottomSheet
 import dev.lscythe.app.timbre.domain.library.collection.CollectionSort
 import dev.lscythe.app.timbre.feature.library.components.labelRes
 import kotlinx.collections.immutable.ImmutableList

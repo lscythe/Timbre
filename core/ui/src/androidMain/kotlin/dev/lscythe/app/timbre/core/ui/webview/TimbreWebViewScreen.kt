@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.dp
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.common_webview_message_browser_data_cleared
 import dev.lscythe.app.timbre.core.i18n.common_webview_message_link_copied
-import dev.lscythe.app.timbre.core.ui.TimbreBottomSheet
+import dev.lscythe.app.timbre.core.designsystem.component.sheet.TimbreBottomSheet
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 

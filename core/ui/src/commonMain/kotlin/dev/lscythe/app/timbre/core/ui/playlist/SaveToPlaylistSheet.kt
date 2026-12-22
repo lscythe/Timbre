@@ -63,6 +63,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
+import dev.lscythe.app.timbre.core.designsystem.component.sheet.SheetCloseButton
+import dev.lscythe.app.timbre.core.designsystem.component.sheet.TimbreBottomSheet
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.common_cd_already_in_playlist
 import dev.lscythe.app.timbre.core.i18n.common_cd_clear_search
@@ -83,10 +85,8 @@ import dev.lscythe.app.timbre.core.resources.icons.Close
 import dev.lscythe.app.timbre.core.resources.icons.Plus
 import dev.lscythe.app.timbre.core.resources.icons.Search
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
-import dev.lscythe.app.timbre.core.ui.PlaylistCoverArtwork
-import dev.lscythe.app.timbre.core.ui.SheetCloseButton
-import dev.lscythe.app.timbre.core.ui.TimbreArtwork
-import dev.lscythe.app.timbre.core.ui.TimbreBottomSheet
+import dev.lscythe.app.timbre.core.ui.artwork.PlaylistCoverArtwork
+import dev.lscythe.app.timbre.core.ui.artwork.TimbreArtwork
 import dev.lscythe.app.timbre.core.ui.model.PlaylistUi
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet

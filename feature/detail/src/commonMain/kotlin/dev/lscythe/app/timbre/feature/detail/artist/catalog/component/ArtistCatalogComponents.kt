@@ -50,8 +50,8 @@ import dev.lscythe.app.timbre.core.i18n.asString
 import dev.lscythe.app.timbre.core.i18n.common_action_back
 import dev.lscythe.app.timbre.core.resources.icons.ChevronLeft
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
-import dev.lscythe.app.timbre.core.ui.GlyphPalette
-import dev.lscythe.app.timbre.core.ui.TimbreArtwork
+import dev.lscythe.app.timbre.core.ui.artwork.GlyphPalette
+import dev.lscythe.app.timbre.core.ui.artwork.TimbreArtwork
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogTopBarTitle
 import org.jetbrains.compose.resources.stringResource
 

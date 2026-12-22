@@ -46,8 +46,8 @@ import dev.lscythe.app.timbre.core.i18n.settings_coming_soon_radio_home
 import dev.lscythe.app.timbre.core.i18n.settings_coming_soon_rewind
 import dev.lscythe.app.timbre.core.i18n.settings_coming_soon_visualizer
 import dev.lscythe.app.timbre.core.i18n.settings_header_title
-import dev.lscythe.app.timbre.core.ui.LocalSnackbarBottomPadding
-import dev.lscythe.app.timbre.core.ui.TrackScrollJank
+import dev.lscythe.app.timbre.core.ui.layout.LocalSnackbarBottomPadding
+import dev.lscythe.app.timbre.core.ui.performance.TrackScrollJank
 import org.jetbrains.compose.resources.stringResource
 
 private val BentoGap = 12.dp

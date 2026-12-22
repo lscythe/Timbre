@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.lscythe.app.timbre.core.designsystem.component.sheet.TimbreConfirmSheet
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.settings_local_files_action_remove
 import dev.lscythe.app.timbre.core.i18n.settings_local_files_remove_folder_body
@@ -42,9 +43,8 @@ import dev.lscythe.app.timbre.core.i18n.settings_local_files_remove_sheet_body_w
 import dev.lscythe.app.timbre.core.i18n.settings_local_files_remove_sheet_title
 import dev.lscythe.app.timbre.core.i18n.settings_local_files_screen_title
 import dev.lscythe.app.timbre.core.i18n.settings_sources_sub_eyebrow
-import dev.lscythe.app.timbre.core.ui.LocalSnackbarBottomPadding
-import dev.lscythe.app.timbre.core.ui.TimbreConfirmSheet
-import dev.lscythe.app.timbre.core.ui.TrackScrollJank
+import dev.lscythe.app.timbre.core.ui.layout.LocalSnackbarBottomPadding
+import dev.lscythe.app.timbre.core.ui.performance.TrackScrollJank
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 

@@ -21,7 +21,6 @@ import androidx.compose.runtime.Immutable
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.TrackId
-import dev.lscythe.app.timbre.core.ui.TrackOptionsConfig
 import dev.lscythe.app.timbre.core.ui.model.PlaylistUi
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import kotlinx.collections.immutable.ImmutableList

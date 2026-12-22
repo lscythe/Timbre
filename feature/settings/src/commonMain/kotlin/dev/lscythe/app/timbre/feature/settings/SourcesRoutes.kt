@@ -39,9 +39,9 @@ import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.settings_message_coming_soon
 import dev.lscythe.app.timbre.core.model.ServerAccountId
-import dev.lscythe.app.timbre.core.ui.CollectEffects
-import dev.lscythe.app.timbre.core.ui.LocalSnackbarBottomPadding
 import dev.lscythe.app.timbre.core.ui.i18n.rememberUiTextMessageShower
+import dev.lscythe.app.timbre.core.ui.layout.LocalSnackbarBottomPadding
+import dev.lscythe.app.timbre.core.ui.state.CollectEffects
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.flow.Flow
 

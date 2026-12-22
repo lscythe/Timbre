@@ -58,9 +58,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import dev.lscythe.app.timbre.core.common.DistributionChannel
-import dev.lscythe.app.timbre.core.designsystem.NavigationDestination
-import dev.lscythe.app.timbre.core.designsystem.TimbreAdaptiveScaffold
-import dev.lscythe.app.timbre.core.designsystem.TimbreMotion
+import dev.lscythe.app.timbre.core.designsystem.motion.TimbreMotion
+import dev.lscythe.app.timbre.core.designsystem.navigation.NavigationDestination
+import dev.lscythe.app.timbre.core.designsystem.navigation.TimbreAdaptiveScaffold
 import dev.lscythe.app.timbre.core.designsystem.theme.TimbreBrandAccent
 import dev.lscythe.app.timbre.core.designsystem.theme.TimbreTheme
 import dev.lscythe.app.timbre.core.i18n.I18nRes
@@ -115,9 +115,9 @@ import dev.lscythe.app.timbre.core.resources.icons.Home
 import dev.lscythe.app.timbre.core.resources.icons.Library
 import dev.lscythe.app.timbre.core.resources.icons.Settings
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
-import dev.lscythe.app.timbre.core.ui.LocalArtworkDisplayStyle
-import dev.lscythe.app.timbre.core.ui.LocalSnackbarBottomPadding
+import dev.lscythe.app.timbre.core.ui.artwork.LocalArtworkDisplayStyle
 import dev.lscythe.app.timbre.core.ui.i18n.rememberUiTextMessageShower
+import dev.lscythe.app.timbre.core.ui.layout.LocalSnackbarBottomPadding
 import dev.lscythe.app.timbre.core.ui.webview.LocalTimbreUrlOpener
 import dev.lscythe.app.timbre.core.ui.webview.TimbreUrlOpener
 import dev.lscythe.app.timbre.di.TimbreAppGraph

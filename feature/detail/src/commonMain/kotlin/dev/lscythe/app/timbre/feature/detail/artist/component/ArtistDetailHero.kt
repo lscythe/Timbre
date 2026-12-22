@@ -73,8 +73,8 @@ import dev.lscythe.app.timbre.core.navigation.sharedArtistArtwork
 import dev.lscythe.app.timbre.core.resources.icons.MoreHorizontal
 import dev.lscythe.app.timbre.core.resources.icons.PlayFilled
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
-import dev.lscythe.app.timbre.core.ui.GlyphPalette
-import dev.lscythe.app.timbre.core.ui.TimbreArtwork
+import dev.lscythe.app.timbre.core.ui.artwork.GlyphPalette
+import dev.lscythe.app.timbre.core.ui.artwork.TimbreArtwork
 import dev.lscythe.app.timbre.feature.detail.artist.ArtistDetailUiState
 import dev.lscythe.app.timbre.feature.detail.common.DetailCollapsingToolbarState
 import dev.lscythe.app.timbre.feature.detail.common.component.HeroBackButton

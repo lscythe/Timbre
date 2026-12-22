@@ -19,8 +19,8 @@ package dev.lscythe.app.timbre.feature.settings
 
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.Track
-import dev.lscythe.app.timbre.core.ui.formatDurationMs
-import dev.lscythe.app.timbre.core.ui.sourceLabel
+import dev.lscythe.app.timbre.core.ui.i18n.sourceLabel
+import dev.lscythe.app.timbre.core.ui.track.formatDurationMs
 import dev.lscythe.app.timbre.domain.library.PossibleDuplicate
 import kotlinx.collections.immutable.toImmutableList
 

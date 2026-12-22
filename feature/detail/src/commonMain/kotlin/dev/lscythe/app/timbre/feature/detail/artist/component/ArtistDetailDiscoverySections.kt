@@ -83,8 +83,8 @@ import dev.lscythe.app.timbre.core.i18n.detail_stat_songs
 import dev.lscythe.app.timbre.core.i18n.detail_stat_years
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.navigation.sharedArtistArtwork
-import dev.lscythe.app.timbre.core.ui.GlyphPalette
-import dev.lscythe.app.timbre.core.ui.TimbreArtwork
+import dev.lscythe.app.timbre.core.ui.artwork.GlyphPalette
+import dev.lscythe.app.timbre.core.ui.artwork.TimbreArtwork
 import dev.lscythe.app.timbre.core.ui.model.ArtistUi
 import dev.lscythe.app.timbre.feature.detail.artist.ArtistBiographyUi
 import kotlin.math.PI

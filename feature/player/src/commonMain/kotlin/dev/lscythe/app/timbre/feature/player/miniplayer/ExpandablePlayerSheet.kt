@@ -71,11 +71,11 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.materialkolor.PaletteStyle
-import dev.lscythe.app.timbre.core.designsystem.TimbreMotion
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
 import dev.lscythe.app.timbre.core.designsystem.glyph.DEFAULT_HALFTONE_GRID_SIZE
 import dev.lscythe.app.timbre.core.designsystem.glyph.GlyphCanvas
 import dev.lscythe.app.timbre.core.designsystem.glyph.GlyphPattern
+import dev.lscythe.app.timbre.core.designsystem.motion.TimbreMotion
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
 import dev.lscythe.app.timbre.core.designsystem.theme.TimbreTheme
 import dev.lscythe.app.timbre.core.model.AlbumId
@@ -85,8 +85,8 @@ import dev.lscythe.app.timbre.core.model.PlaylistId
 import dev.lscythe.app.timbre.core.resources.icons.Pause
 import dev.lscythe.app.timbre.core.resources.icons.PlayFilled
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
-import dev.lscythe.app.timbre.core.ui.LocalArtworkDisplayStyle
-import dev.lscythe.app.timbre.core.ui.TimbreArtwork
+import dev.lscythe.app.timbre.core.ui.artwork.LocalArtworkDisplayStyle
+import dev.lscythe.app.timbre.core.ui.artwork.TimbreArtwork
 import dev.lscythe.app.timbre.core.ui.glyph.rememberCoverGlyph
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import dev.lscythe.app.timbre.feature.player.NowPlayingArtworkMode

@@ -53,6 +53,8 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.designsystem.component.sheet.SheetCloseButton
+import dev.lscythe.app.timbre.core.designsystem.component.sheet.TimbreBottomSheet
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
 import dev.lscythe.app.timbre.core.designsystem.theme.TimbreDarkColorScheme
 import dev.lscythe.app.timbre.core.i18n.I18nRes
@@ -67,8 +69,6 @@ import dev.lscythe.app.timbre.core.i18n.settings_add_source_title_address
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_title_review
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_title_service
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_title_sign_in
-import dev.lscythe.app.timbre.core.ui.SheetCloseButton
-import dev.lscythe.app.timbre.core.ui.TimbreBottomSheet
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 

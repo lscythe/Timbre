@@ -71,8 +71,8 @@ import dev.lscythe.app.timbre.core.resources.icons.Lock
 import dev.lscythe.app.timbre.core.resources.icons.Pause
 import dev.lscythe.app.timbre.core.resources.icons.Refresh
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
-import dev.lscythe.app.timbre.core.ui.LocalSnackbarBottomPadding
-import dev.lscythe.app.timbre.core.ui.TrackScrollJank
+import dev.lscythe.app.timbre.core.ui.layout.LocalSnackbarBottomPadding
+import dev.lscythe.app.timbre.core.ui.performance.TrackScrollJank
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 

@@ -30,8 +30,8 @@ import dev.lscythe.app.timbre.core.preferences.LocalCoverArtPreference
 import dev.lscythe.app.timbre.core.preferences.LocalLibrarySettings
 import dev.lscythe.app.timbre.core.preferences.LocalRescanSchedule
 import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
-import dev.lscythe.app.timbre.core.ui.EffectChannel
-import dev.lscythe.app.timbre.core.ui.launchUiStateTransform
+import dev.lscythe.app.timbre.core.ui.state.EffectChannel
+import dev.lscythe.app.timbre.core.ui.state.launchUiStateTransform
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject

@@ -56,6 +56,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.designsystem.component.sheet.SheetCloseButton
+import dev.lscythe.app.timbre.core.designsystem.component.sheet.TimbreBottomSheet
 import dev.lscythe.app.timbre.core.designsystem.shape.PlaylistArtworkSpec
 import dev.lscythe.app.timbre.core.designsystem.shape.PlaylistArtworkUriCodec
 import dev.lscythe.app.timbre.core.designsystem.shape.PlaylistCoverColor
@@ -67,8 +69,6 @@ import dev.lscythe.app.timbre.core.i18n.common_playlist_action_create
 import dev.lscythe.app.timbre.core.i18n.common_playlist_action_save
 import dev.lscythe.app.timbre.core.i18n.common_playlist_edit_title
 import dev.lscythe.app.timbre.core.i18n.common_playlist_new_title
-import dev.lscythe.app.timbre.core.ui.SheetCloseButton
-import dev.lscythe.app.timbre.core.ui.TimbreBottomSheet
 import org.jetbrains.compose.resources.stringResource
 
 private const val DEFAULT_COVER_PREVIEW_SEED = "LATE BUS HOME"

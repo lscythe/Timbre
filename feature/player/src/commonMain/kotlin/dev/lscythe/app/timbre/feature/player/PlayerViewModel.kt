@@ -33,10 +33,10 @@ import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.preferences.TimbreSettings
 import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
-import dev.lscythe.app.timbre.core.ui.LibraryOriginJump
-import dev.lscythe.app.timbre.core.ui.LibraryOriginJumpKey
-import dev.lscythe.app.timbre.core.ui.launchUiStateTransform
 import dev.lscythe.app.timbre.core.ui.model.toUi
+import dev.lscythe.app.timbre.core.ui.state.LibraryOriginJump
+import dev.lscythe.app.timbre.core.ui.state.LibraryOriginJumpKey
+import dev.lscythe.app.timbre.core.ui.state.launchUiStateTransform
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
 import dev.lscythe.app.timbre.domain.library.PlaylistRepository
 import dev.lscythe.app.timbre.domain.playback.AutoplayContinuation

@@ -57,14 +57,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
-import dev.lscythe.app.timbre.core.designsystem.component.TimbrePullToRefreshBox
+import dev.lscythe.app.timbre.core.designsystem.component.loading.TimbrePullToRefreshBox
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.library_fab_new
 import dev.lscythe.app.timbre.core.i18n.library_fab_shuffle_all
 import dev.lscythe.app.timbre.core.resources.icons.Plus
 import dev.lscythe.app.timbre.core.resources.icons.Shuffle
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
-import dev.lscythe.app.timbre.core.ui.LocalSnackbarBottomPadding
+import dev.lscythe.app.timbre.core.ui.layout.LocalSnackbarBottomPadding
 import dev.lscythe.app.timbre.feature.library.components.LibraryChipRow
 import dev.lscythe.app.timbre.feature.library.components.LibraryEntriesContent
 import dev.lscythe.app.timbre.feature.library.components.LibrarySortRow

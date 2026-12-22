@@ -58,7 +58,7 @@ import dev.lscythe.app.timbre.core.i18n.common_webview_menu_default_browser
 import dev.lscythe.app.timbre.core.i18n.common_webview_menu_find_in_page
 import dev.lscythe.app.timbre.core.i18n.common_webview_menu_open_browser
 import dev.lscythe.app.timbre.core.i18n.common_webview_menu_text_size
-import dev.lscythe.app.timbre.core.ui.TimbreBottomSheet
+import dev.lscythe.app.timbre.core.designsystem.component.sheet.TimbreBottomSheet
 import org.jetbrains.compose.resources.stringResource
 
 private const val MATRIX_SIZE = 11

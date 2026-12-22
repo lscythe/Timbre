@@ -42,7 +42,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.lscythe.app.timbre.core.designsystem.component.DotProgressIndicator
+import dev.lscythe.app.timbre.core.designsystem.component.loading.DotProgressIndicator
+import dev.lscythe.app.timbre.core.designsystem.component.sheet.TimbreBottomSheet
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.asString
 import dev.lscythe.app.timbre.core.i18n.settings_about_changelog_empty
@@ -53,7 +54,6 @@ import dev.lscythe.app.timbre.core.i18n.settings_about_changelog_retry
 import dev.lscythe.app.timbre.core.i18n.settings_about_library_open_website
 import dev.lscythe.app.timbre.core.i18n.settings_about_license_sheet_title
 import dev.lscythe.app.timbre.core.i18n.settings_about_project_changelog_title
-import dev.lscythe.app.timbre.core.ui.TimbreBottomSheet
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
 

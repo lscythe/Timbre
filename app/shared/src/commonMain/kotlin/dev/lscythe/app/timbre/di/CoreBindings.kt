@@ -30,7 +30,7 @@ import dev.lscythe.app.timbre.core.preferences.SecureCredentialStore
 import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
 import dev.lscythe.app.timbre.core.preferences.createTimbreSettingsDataStore
 import dev.lscythe.app.timbre.core.source.SourceRegistry
-import dev.lscythe.app.timbre.core.ui.createTimbreStateStore
+import dev.lscythe.app.timbre.core.ui.state.createTimbreStateStore
 import dev.lscythe.app.timbre.data.server.GitHubAppReleaseRepository
 import dev.lscythe.app.timbre.data.server.ServerSourceCoordinator
 import dev.lscythe.app.timbre.domain.server.AppReleaseRepository

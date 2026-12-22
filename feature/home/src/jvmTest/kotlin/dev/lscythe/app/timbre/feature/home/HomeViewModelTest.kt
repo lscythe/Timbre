@@ -42,7 +42,7 @@ import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.source.NoOpExternalExtensionLoader
 import dev.lscythe.app.timbre.core.source.SourceRegistry
-import dev.lscythe.app.timbre.core.ui.createInMemoryTimbreStateStore
+import dev.lscythe.app.timbre.core.ui.state.createInMemoryTimbreStateStore
 import dev.lscythe.app.timbre.data.library.DefaultLibraryRepository
 import dev.lscythe.app.timbre.data.library.DefaultPlayHistoryRepository
 import dev.lscythe.app.timbre.data.library.DefaultSavedItemsRepository

@@ -25,8 +25,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import dev.lscythe.app.timbre.core.ui.CollectEffects
 import dev.lscythe.app.timbre.core.ui.i18n.rememberUiTextMessageShower
+import dev.lscythe.app.timbre.core.ui.state.CollectEffects
 import dev.lscythe.app.timbre.core.ui.webview.rememberTimbreUrlOpener
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 

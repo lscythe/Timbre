@@ -20,8 +20,8 @@ package dev.lscythe.app.timbre.feature.library
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.PlaybackOrigin
 import dev.lscythe.app.timbre.core.model.TrackId
-import dev.lscythe.app.timbre.core.ui.LibraryOriginJump
-import dev.lscythe.app.timbre.core.ui.LibraryOriginJumpKey
+import dev.lscythe.app.timbre.core.ui.state.LibraryOriginJump
+import dev.lscythe.app.timbre.core.ui.state.LibraryOriginJumpKey
 import dev.lscythe.app.timbre.domain.library.collection.CollectionSort
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.collections.shouldContainExactly

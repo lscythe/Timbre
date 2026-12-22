@@ -33,8 +33,8 @@ import dev.lscythe.app.timbre.core.i18n.settings_about_snackbar_up_to_date
 import dev.lscythe.app.timbre.core.i18n.settings_about_snackbar_update_available
 import dev.lscythe.app.timbre.core.i18n.settings_about_snackbar_update_failed
 import dev.lscythe.app.timbre.core.resources.Res
-import dev.lscythe.app.timbre.core.ui.EffectChannel
-import dev.lscythe.app.timbre.core.ui.launchUiStateTransform
+import dev.lscythe.app.timbre.core.ui.state.EffectChannel
+import dev.lscythe.app.timbre.core.ui.state.launchUiStateTransform
 import dev.lscythe.app.timbre.domain.server.AppReleaseRepository
 import dev.lscythe.app.timbre.domain.server.UpdateCheckResult
 import dev.zacsweers.metro.AppScope

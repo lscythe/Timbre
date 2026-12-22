@@ -50,8 +50,8 @@ import dev.lscythe.app.timbre.core.i18n.settings_duplicates_empty
 import dev.lscythe.app.timbre.core.i18n.settings_duplicates_no_album
 import dev.lscythe.app.timbre.core.i18n.settings_duplicates_title
 import dev.lscythe.app.timbre.core.i18n.settings_sources_sub_eyebrow
-import dev.lscythe.app.timbre.core.ui.LocalSnackbarBottomPadding
-import dev.lscythe.app.timbre.core.ui.TrackScrollJank
+import dev.lscythe.app.timbre.core.ui.layout.LocalSnackbarBottomPadding
+import dev.lscythe.app.timbre.core.ui.performance.TrackScrollJank
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
