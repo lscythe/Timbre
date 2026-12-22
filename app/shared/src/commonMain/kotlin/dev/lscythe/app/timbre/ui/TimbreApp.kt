@@ -54,9 +54,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
+import dev.lscythe.app.timbre.core.common.DistributionChannel
 import dev.lscythe.app.timbre.core.designsystem.NavigationDestination
 import dev.lscythe.app.timbre.core.designsystem.TimbreAdaptiveScaffold
 import dev.lscythe.app.timbre.core.designsystem.TimbreMotion
+import dev.lscythe.app.timbre.core.designsystem.theme.TimbreBrandAccent
 import dev.lscythe.app.timbre.core.designsystem.theme.TimbreTheme
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.ProvideAppLocale
@@ -269,7 +271,13 @@ private fun TimbreAppContent(
                 navBarBottomInset = navBarBottomInset,
             )
 
-        TimbreTheme(isDarkTheme = isDarkTheme) {
+        val brandAccent =
+            if (appGraph.buildCapabilities.distribution == DistributionChannel.FOSS) {
+                TimbreBrandAccent.PURPLE
+            } else {
+                TimbreBrandAccent.RED
+            }
+        TimbreTheme(isDarkTheme = isDarkTheme, brandAccent = brandAccent) {
             CompositionLocalProvider(
                 LocalArtworkDisplayStyle provides artworkDisplayStyle,
                 LocalSnackbarBottomPadding provides snackbarBottomPadding,

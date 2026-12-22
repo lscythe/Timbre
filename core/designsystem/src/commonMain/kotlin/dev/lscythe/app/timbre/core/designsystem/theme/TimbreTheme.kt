@@ -68,6 +68,18 @@ private val DarkAccentRedContainer = Color(0xFF4A1412)
 private val DarkOnAccentRedContainer = Color(0xFFFFDAD8)
 private val DarkTertiaryInk = Color(0xFFD4D4D4)
 
+private val LightAccentPurple = Color(0xFF8B3CE0)
+private val LightAccentPurpleContainer = Color(0xFFF3E8FF)
+private val LightOnAccentPurpleContainer = Color(0xFF4C1D95)
+private val DarkAccentPurple = Color(0xFFA855F7)
+private val DarkAccentPurpleContainer = Color(0xFF3B1566)
+private val DarkOnAccentPurpleContainer = Color(0xFFF3E8FF)
+
+enum class TimbreBrandAccent {
+    RED,
+    PURPLE,
+}
+
 val TimbreSeedColor: Color = LightAccentRed
 
 val TimbreLightColorScheme: ColorScheme =
@@ -157,12 +169,40 @@ val TimbreAmoledColorScheme: ColorScheme =
         surfaceDim = Color.Black,
     )
 
+val TimbreFossLightColorScheme: ColorScheme =
+    TimbreLightColorScheme.copy(
+        primary = LightAccentPurple,
+        onPrimary = Color.White,
+        primaryContainer = LightAccentPurpleContainer,
+        onPrimaryContainer = LightOnAccentPurpleContainer,
+        inversePrimary = DarkAccentPurple,
+    )
+
+val TimbreFossDarkColorScheme: ColorScheme =
+    TimbreDarkColorScheme.copy(
+        primary = DarkAccentPurple,
+        onPrimary = Color.White,
+        primaryContainer = DarkAccentPurpleContainer,
+        onPrimaryContainer = DarkOnAccentPurpleContainer,
+        inversePrimary = LightAccentPurple,
+    )
+
+val TimbreFossAmoledColorScheme: ColorScheme =
+    TimbreAmoledColorScheme.copy(
+        primary = DarkAccentPurple,
+        onPrimary = Color.White,
+        primaryContainer = DarkAccentPurpleContainer,
+        onPrimaryContainer = DarkOnAccentPurpleContainer,
+        inversePrimary = LightAccentPurple,
+    )
+
 /** Exposes whether the enclosing [TimbreTheme] is currently rendering in dark mode. */
 val LocalTimbreDarkTheme: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }
 
 @Composable
 fun TimbreTheme(
     isDarkTheme: Boolean = isSystemInDarkTheme(),
+    brandAccent: TimbreBrandAccent = TimbreBrandAccent.RED,
     seedColor: Color? = null,
     isAmoled: Boolean = false,
     style: PaletteStyle = PaletteStyle.Content,
@@ -188,10 +228,21 @@ fun TimbreTheme(
         }
     } else {
         val colorScheme =
-            when {
-                !isDarkTheme -> TimbreLightColorScheme
-                isAmoled -> TimbreAmoledColorScheme
-                else -> TimbreDarkColorScheme
+            when (brandAccent) {
+                TimbreBrandAccent.PURPLE -> {
+                    when {
+                        !isDarkTheme -> TimbreFossLightColorScheme
+                        isAmoled -> TimbreFossAmoledColorScheme
+                        else -> TimbreFossDarkColorScheme
+                    }
+                }
+                TimbreBrandAccent.RED -> {
+                    when {
+                        !isDarkTheme -> TimbreLightColorScheme
+                        isAmoled -> TimbreAmoledColorScheme
+                        else -> TimbreDarkColorScheme
+                    }
+                }
             }
         MaterialTheme(
             colorScheme = colorScheme,
