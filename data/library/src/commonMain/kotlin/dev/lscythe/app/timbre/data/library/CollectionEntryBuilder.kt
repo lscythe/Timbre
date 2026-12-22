@@ -54,7 +54,7 @@ internal class CollectionEntryBuilder(
         followedArtistTimes: Map<String, Long>,
     ): List<CollectionEntry> {
         val liked = facts.tracks.filter(Track::isFavorite)
-        return listOf(likedSongs(liked)) +
+        return (if (liked.isEmpty()) emptyList() else listOf(likedSongs(liked))) +
             catalog.playlists.map(::playlistEntry) +
             catalog.albums.mapNotNull { album ->
                 savedAlbumTimes[album.id.value]?.let { savedAt ->
