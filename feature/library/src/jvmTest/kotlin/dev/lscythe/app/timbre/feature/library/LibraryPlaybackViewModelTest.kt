@@ -146,11 +146,11 @@ class LibraryPlaybackViewModelTest :
                         val harness = createHarness()
                         val viewModel = harness.newViewModel(FakeLibraryCollectionRepository())
 
-                        harness.stateStore.setState(LibraryOriginJumpKey, LibraryOriginJump.Songs)
+                        harness.stateStore[LibraryOriginJumpKey] = LibraryOriginJump.Songs
                         harness.settle(viewModel) { state -> state.chip == LibraryChip.SONGS }
 
                         viewModel.uiState.value.chip shouldBe LibraryChip.SONGS
-                        harness.stateStore.getState(LibraryOriginJumpKey).value shouldBe null
+                        harness.stateStore[LibraryOriginJumpKey].value shouldBe null
                     }
                 }
             }
@@ -162,10 +162,8 @@ class LibraryPlaybackViewModelTest :
                         val viewModel = harness.newViewModel(FakeLibraryCollectionRepository())
                         viewModel.onChipSelected(LibraryChip.ALBUMS)
 
-                        harness.stateStore.setState(
-                            LibraryOriginJumpKey,
-                            LibraryOriginJump.Search("Einaudi"),
-                        )
+                        harness.stateStore[LibraryOriginJumpKey] =
+                            LibraryOriginJump.Search("Einaudi")
                         harness.settle(viewModel) { state ->
                             state.searchQuery == "Einaudi" && state.chip == null
                         }
@@ -187,15 +185,13 @@ class LibraryPlaybackViewModelTest :
                         }
                         advanceUntilIdle()
 
-                        harness.stateStore.setState(
-                            LibraryOriginJumpKey,
-                            LibraryOriginJump.Album(AlbumId("divenire"), "Divenire"),
-                        )
+                        harness.stateStore[LibraryOriginJumpKey] =
+                            LibraryOriginJump.Album(AlbumId("divenire"), "Divenire")
                         harness.settle(viewModel) { effects.isNotEmpty() }
 
                         effects shouldContainExactly
                             listOf(LibraryEffect.OpenAlbum(AlbumId("divenire")))
-                        harness.stateStore.getState(LibraryOriginJumpKey).value shouldBe null
+                        harness.stateStore[LibraryOriginJumpKey].value shouldBe null
                         collector.cancel()
                     }
                 }

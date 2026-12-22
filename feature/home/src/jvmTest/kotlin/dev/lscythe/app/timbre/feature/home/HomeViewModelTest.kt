@@ -137,7 +137,7 @@ class HomeViewModelTest :
                                 state.albums.single().id == targetAlbum.id
                         }
 
-                        harness.stateStore.getState(HomeAlbumFilterKey).value shouldBe
+                        harness.stateStore[HomeAlbumFilterKey].value shouldBe
                             HomeAlbumFilter.SAVED.name
                         harness.viewModel.uiState.value.selectedAlbumFilter shouldBe
                             HomeAlbumFilter.SAVED
@@ -162,7 +162,7 @@ class HomeViewModelTest :
                             state.suggestedMood?.mood == ListeningMood.CALM
                         }
 
-                        harness.stateStore.getState(HomeMoodOffsetKey).value shouldBe 1
+                        harness.stateStore[HomeMoodOffsetKey].value shouldBe 1
                         harness.viewModel.uiState.value.suggestedMood?.mood shouldBe
                             ListeningMood.CALM
                     }

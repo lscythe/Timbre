@@ -62,13 +62,23 @@ class TimbreStateStoreTest :
         test("in-memory store reads defaults and updates state") {
             val store = createInMemoryTimbreStateStore()
 
-            store.getState(EphemeralFilterKey).value shouldBe "all"
+            store[EphemeralFilterKey].value shouldBe "all"
 
-            store.setState(EphemeralFilterKey, "favorites")
-            store.getState(EphemeralFilterKey).value shouldBe "favorites"
+            store[EphemeralFilterKey] = "favorites"
+            store[EphemeralFilterKey].value shouldBe "favorites"
 
-            store.updateState(EphemeralFilterKey) { current -> "$current:lossless" }
-            store.getState(EphemeralFilterKey).value shouldBe "favorites:lossless"
+            store.update(EphemeralFilterKey) { current -> "$current:lossless" }
+            store[EphemeralFilterKey].value shouldBe "favorites:lossless"
+        }
+
+        test("writing a key that was never read registers it with its default") {
+            val writtenStore = createInMemoryTimbreStateStore()
+            writtenStore[EphemeralFilterKey] = "favorites"
+            writtenStore[EphemeralFilterKey].value shouldBe "favorites"
+
+            val updatedStore = createInMemoryTimbreStateStore()
+            updatedStore.update(EphemeralFilterKey) { current -> "$current:lossless" }
+            updatedStore[EphemeralFilterKey].value shouldBe "all:lossless"
         }
 
         test("DataStore-backed store persists durable keys and reloads across instances") {
@@ -85,7 +95,7 @@ class TimbreStateStoreTest :
                     scope = writerScope,
                 )
 
-            writerStore.setState(PersistedTabKey, "library")
+            writerStore[PersistedTabKey] = "library"
             Snapshot.sendApplyNotifications()
 
             withTimeout(5_000L) {
@@ -109,7 +119,7 @@ class TimbreStateStoreTest :
                     scope = readerScope,
                 )
 
-            val restoredState = readerStore.getState(PersistedTabKey)
+            val restoredState = readerStore[PersistedTabKey]
             Snapshot.sendApplyNotifications()
 
             withTimeout(5_000L) {
