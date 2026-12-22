@@ -20,6 +20,9 @@ package dev.lscythe.app.timbre.core.preferences
 import dev.lscythe.app.timbre.core.model.ArtworkDisplayStyle
 import dev.lscythe.app.timbre.core.model.AudioQuality
 import dev.lscythe.app.timbre.core.model.AudioQualitySettings
+import dev.lscythe.app.timbre.core.model.PlainHttpPolicy
+import dev.lscythe.app.timbre.core.model.ServerAccountId
+import dev.lscythe.app.timbre.core.model.SongPreference
 import dev.lscythe.app.timbre.core.model.SourceId
 import kotlinx.serialization.Serializable
 
@@ -31,6 +34,7 @@ internal data class AudioQualitySettingsDto(
     val isDataSaverEnabled: Boolean = false,
     val isDolbyAtmosPreferred: Boolean = false,
     val providerOrder: List<String> = emptyList(),
+    val songPreference: String = SongPreference.ON_PHONE.name,
 )
 
 /** Data-layer persistence DTO for [TimbreSettings] stored in DataStore JSON. */
@@ -49,6 +53,8 @@ internal data class TimbreSettingsDto(
     val isAutoplayEnabled: Boolean = true,
     val isRemoteAutoSyncEnabled: Boolean = true,
     val lastLocalScan: LocalScanRecord? = null,
+    val plainHttpPolicy: String = PlainHttpPolicy.HOME_NETWORK.name,
+    val plainHttpBlockedServerIds: Set<String> = emptySet(),
 )
 
 internal fun TimbreSettingsDto.toDomain(): TimbreSettings =
@@ -64,6 +70,9 @@ internal fun TimbreSettingsDto.toDomain(): TimbreSettings =
                 isDataSaverEnabled = audioQuality.isDataSaverEnabled,
                 isDolbyAtmosPreferred = audioQuality.isDolbyAtmosPreferred,
                 providerOrder = audioQuality.providerOrder.map(::SourceId),
+                songPreference =
+                    SongPreference.entries.firstOrNull { it.name == audioQuality.songPreference }
+                        ?: SongPreference.ON_PHONE,
             ),
         themeMode = ThemeMode.entries.firstOrNull { it.name == themeMode } ?: ThemeMode.SYSTEM,
         appLanguage =
@@ -80,6 +89,10 @@ internal fun TimbreSettingsDto.toDomain(): TimbreSettings =
         isAutoplayEnabled = isAutoplayEnabled,
         isRemoteAutoSyncEnabled = isRemoteAutoSyncEnabled,
         lastLocalScan = lastLocalScan,
+        plainHttpPolicy =
+            PlainHttpPolicy.entries.firstOrNull { it.name == plainHttpPolicy }
+                ?: PlainHttpPolicy.HOME_NETWORK,
+        plainHttpBlockedServerIds = plainHttpBlockedServerIds.map(::ServerAccountId).toSet(),
     )
 
 internal fun TimbreSettings.toDto(): TimbreSettingsDto =
@@ -91,6 +104,7 @@ internal fun TimbreSettings.toDto(): TimbreSettingsDto =
                 isDataSaverEnabled = audioQuality.isDataSaverEnabled,
                 isDolbyAtmosPreferred = audioQuality.isDolbyAtmosPreferred,
                 providerOrder = audioQuality.providerOrder.map(SourceId::value),
+                songPreference = audioQuality.songPreference.name,
             ),
         themeMode = themeMode.name,
         appLanguage = appLanguage.name,
@@ -104,4 +118,6 @@ internal fun TimbreSettings.toDto(): TimbreSettingsDto =
         isAutoplayEnabled = isAutoplayEnabled,
         isRemoteAutoSyncEnabled = isRemoteAutoSyncEnabled,
         lastLocalScan = lastLocalScan,
+        plainHttpPolicy = plainHttpPolicy.name,
+        plainHttpBlockedServerIds = plainHttpBlockedServerIds.map(ServerAccountId::value).toSet(),
     )

@@ -19,6 +19,8 @@ package dev.lscythe.app.timbre.core.preferences
 
 import dev.lscythe.app.timbre.core.model.ArtworkDisplayStyle
 import dev.lscythe.app.timbre.core.model.AudioQualitySettings
+import dev.lscythe.app.timbre.core.model.PlainHttpPolicy
+import dev.lscythe.app.timbre.core.model.ServerAccountId
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -88,6 +90,8 @@ data class TimbreSettings(
     val isAutoplayEnabled: Boolean = true,
     val isRemoteAutoSyncEnabled: Boolean = true,
     val lastLocalScan: LocalScanRecord? = null,
+    val plainHttpPolicy: PlainHttpPolicy = PlainHttpPolicy.HOME_NETWORK,
+    val plainHttpBlockedServerIds: Set<ServerAccountId> = emptySet(),
 ) {
     companion object {
         const val DEFAULT_STREAM_INFO_BADGE_TEMPLATE: String = "{codec} · {bits} · {khz}"

@@ -35,6 +35,8 @@ val PlaylistId.isDailyMix: Boolean
 
 @Serializable @JvmInline value class SourceId(val value: String)
 
+val LocalSourceId = SourceId("builtin.local")
+
 @Serializable @JvmInline value class DownloadId(val value: String)
 
 @Serializable @JvmInline value class CredentialId(val value: String)
