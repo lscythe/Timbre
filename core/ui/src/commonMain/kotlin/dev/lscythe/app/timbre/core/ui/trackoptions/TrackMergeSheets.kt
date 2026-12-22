@@ -39,10 +39,7 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -70,15 +67,14 @@ import dev.lscythe.app.timbre.core.i18n.common_track_split_hint
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.resources.icons.Search
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
-import dev.lscythe.app.timbre.core.ui.PixelSheetDragHandle
 import dev.lscythe.app.timbre.core.ui.SheetCloseButton
 import dev.lscythe.app.timbre.core.ui.TimbreArtwork
+import dev.lscythe.app.timbre.core.ui.TimbreBottomSheet
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 private const val ARTWORK_DECODE_PX = 144
-private val SheetTopCorner = 28.dp
 private val ArtworkSize = 48.dp
 private val SearchBarHeight = 46.dp
 private val SearchIconSize = 18.dp
@@ -96,13 +92,10 @@ internal fun MergePickSheet(
     onPick: (TrackUi) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(
+    TimbreBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberPickSheetState(),
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        shape = RoundedCornerShape(topStart = SheetTopCorner, topEnd = SheetTopCorner),
-        dragHandle = { PixelSheetDragHandle() },
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp),
@@ -131,13 +124,10 @@ internal fun SplitPickSheet(
     onPick: (SourceId) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(
+    TimbreBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberPickSheetState(),
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        shape = RoundedCornerShape(topStart = SheetTopCorner, topEnd = SheetTopCorner),
-        dragHandle = { PixelSheetDragHandle() },
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp),
@@ -171,14 +161,6 @@ internal fun SplitPickSheet(
         }
     }
 }
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun rememberPickSheetState() =
-    rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-    )
 
 @Composable
 private fun PickSheetHeader(

@@ -38,12 +38,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,7 +66,7 @@ import dev.lscythe.app.timbre.core.i18n.detail_playlist_select_songs_to_add
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.resources.icons.Check
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
-import dev.lscythe.app.timbre.core.ui.PixelSheetDragHandle
+import dev.lscythe.app.timbre.core.ui.TimbreBottomSheet
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
@@ -78,7 +75,6 @@ import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-private val EditSheetCornerRadius = 28.dp
 private val PickerListMaxHeight = 360.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -89,11 +85,6 @@ internal fun AddSongsToPlaylistSheet(
     onConfirmAdd: (List<TrackId>) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState =
-        rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        )
     var query by rememberSaveable { mutableStateOf("") }
     var selectedIds by remember { mutableStateOf(persistentSetOf<TrackId>()) }
     val filteredTracks =
@@ -111,14 +102,7 @@ internal fun AddSongsToPlaylistSheet(
             }
         }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape =
-            RoundedCornerShape(topStart = EditSheetCornerRadius, topEnd = EditSheetCornerRadius),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        dragHandle = { PixelSheetDragHandle() },
-    ) {
+    TimbreBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier =
                 Modifier.fillMaxWidth()

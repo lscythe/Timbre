@@ -37,8 +37,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
 
 private const val EMBLEM_GRID_SIZE = 5
 private const val EMBLEM_ACCENT_ROW = 0
@@ -47,7 +45,6 @@ private const val EMBLEM_INACTIVE_ALPHA = 0.35f
 private const val EMBLEM_DOT_RADIUS_FRACTION = 0.08f
 private const val CONFIRM_LETTER_SPACING_SP = 0.8f
 
-private val DialogShape = RoundedCornerShape(28.dp)
 private val DialogContentPadding = 24.dp
 private val DialogEmblemSize = 44.dp
 private val DialogButtonShape = RoundedCornerShape(20.dp)
@@ -82,59 +79,49 @@ fun TimbreConfirmDialog(
     modifier: Modifier = Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val isDark = LocalTimbreDarkTheme.current
-    val containerColor =
-        if (isDark) colorScheme.surfaceContainerLow else colorScheme.surfaceContainerLowest
 
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            modifier = modifier.fillMaxWidth(),
-            shape = DialogShape,
-            color = containerColor,
-        ) {
-            Column(modifier = Modifier.fillMaxWidth().padding(DialogContentPadding)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    DialogDotMatrixEmblem()
-                    SheetCloseButton(onClick = onDismiss)
-                }
-                Spacer(modifier = Modifier.height(DialogTitleTopSpacing))
+    TimbreDialog(onDismissRequest = onDismiss, modifier = modifier) {
+        Column(modifier = Modifier.fillMaxWidth().padding(DialogContentPadding)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top,
+            ) {
+                DialogDotMatrixEmblem()
+                SheetCloseButton(onClick = onDismiss)
+            }
+            Spacer(modifier = Modifier.height(DialogTitleTopSpacing))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                color = colorScheme.onSurface,
+            )
+            Spacer(modifier = Modifier.height(DialogBodyTopSpacing))
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodyLarge,
+                color = colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.height(DialogButtonTopSpacing))
+            Surface(
+                onClick = onConfirm,
+                shape = DialogButtonShape,
+                color = colorScheme.onSurface,
+                contentColor = colorScheme.surface,
+            ) {
                 Text(
-                    text = title,
+                    text = confirmLabel.uppercase(),
                     style =
-                        MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                    color = colorScheme.onSurface,
+                        MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = CONFIRM_LETTER_SPACING_SP.sp,
+                        ),
+                    modifier =
+                        Modifier.padding(
+                            horizontal = DialogButtonHorizontalPadding,
+                            vertical = DialogButtonVerticalPadding,
+                        ),
                 )
-                Spacer(modifier = Modifier.height(DialogBodyTopSpacing))
-                Text(
-                    text = body,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = colorScheme.onSurfaceVariant,
-                )
-                Spacer(modifier = Modifier.height(DialogButtonTopSpacing))
-                Surface(
-                    onClick = onConfirm,
-                    shape = DialogButtonShape,
-                    color = colorScheme.onSurface,
-                    contentColor = colorScheme.surface,
-                ) {
-                    Text(
-                        text = confirmLabel.uppercase(),
-                        style =
-                            MaterialTheme.typography.labelLarge.copy(
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = CONFIRM_LETTER_SPACING_SP.sp,
-                            ),
-                        modifier =
-                            Modifier.padding(
-                                horizontal = DialogButtonHorizontalPadding,
-                                vertical = DialogButtonVerticalPadding,
-                            ),
-                    )
-                }
             }
         }
     }

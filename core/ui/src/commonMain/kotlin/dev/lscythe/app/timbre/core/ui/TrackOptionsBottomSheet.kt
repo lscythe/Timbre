@@ -36,11 +36,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
@@ -97,7 +94,6 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val TRACK_OPTIONS_ARTWORK_DECODE_PX = 160
-private val SheetTopCorner = 28.dp
 private val HeaderArtSize = 52.dp
 private val HeaderArtCorner = 12.dp
 private val QuickActionHeight = 70.dp
@@ -173,11 +169,6 @@ fun TrackOptionsBottomSheet(
     modifier: Modifier = Modifier,
     config: TrackOptionsConfig = TrackOptionsConfig(),
 ) {
-    val sheetState =
-        rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        )
     val sheetContainerColor =
         if (LocalTimbreDarkTheme.current) {
             MaterialTheme.colorScheme.surfaceContainerLow
@@ -186,12 +177,9 @@ fun TrackOptionsBottomSheet(
         }
     val rows = remember(track, config) { buildTrackOptionRows(track, config) }
 
-    ModalBottomSheet(
+    TimbreBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = SheetTopCorner, topEnd = SheetTopCorner),
         containerColor = sheetContainerColor,
-        dragHandle = { PixelSheetDragHandle() },
         modifier = modifier,
     ) {
         Column(

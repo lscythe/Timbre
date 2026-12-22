@@ -32,12 +32,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -57,13 +54,12 @@ import dev.lscythe.app.timbre.core.i18n.detail_filter_liked_only_title
 import dev.lscythe.app.timbre.core.i18n.detail_liked_song_count
 import dev.lscythe.app.timbre.core.resources.icons.Check
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
-import dev.lscythe.app.timbre.core.ui.PixelSheetDragHandle
+import dev.lscythe.app.timbre.core.ui.TimbreBottomSheet
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val SELECTED_SEGMENT_WEIGHT = 1.35f
-private val SheetCornerRadius = 28.dp
 private val SegmentHeight = 46.dp
 private val SegmentOuterRadius = 23.dp
 private val SegmentInnerRadius = 8.dp
@@ -80,11 +76,6 @@ internal fun CatalogFilterSheet(
     onDismiss: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val sheetState =
-        rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        )
     val sheetContainerColor =
         if (LocalTimbreDarkTheme.current) {
             MaterialTheme.colorScheme.surfaceContainerLow
@@ -92,12 +83,9 @@ internal fun CatalogFilterSheet(
             MaterialTheme.colorScheme.background
         }
 
-    ModalBottomSheet(
+    TimbreBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = SheetCornerRadius, topEnd = SheetCornerRadius),
         containerColor = sheetContainerColor,
-        dragHandle = { PixelSheetDragHandle() },
     ) {
         Column(
             modifier =

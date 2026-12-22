@@ -28,13 +28,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,7 +43,7 @@ import dev.lscythe.app.timbre.core.i18n.player_queue_empty
 import dev.lscythe.app.timbre.core.i18n.player_queue_now_playing
 import dev.lscythe.app.timbre.core.i18n.player_queue_previously_played
 import dev.lscythe.app.timbre.core.i18n.player_queue_title
-import dev.lscythe.app.timbre.core.ui.PixelSheetDragHandle
+import dev.lscythe.app.timbre.core.ui.TimbreBottomSheet
 import dev.lscythe.app.timbre.core.ui.TrackScrollJank
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import dev.lscythe.app.timbre.feature.player.QueueTrackUi
@@ -64,7 +60,6 @@ private const val AUTOPLAY_ITEM_CONTENT_TYPE = "queue_autoplay_item"
 
 private fun playedQueueItemKey(entryKey: String): String = "played_$entryKey"
 
-private val QueueSheetCornerRadius = 28.dp
 private val QueueHorizontalPadding = 20.dp
 private val QueueTitleBottomPadding = 14.dp
 private val QueueChipsBottomPadding = 16.dp
@@ -88,24 +83,7 @@ fun QueueBottomSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val sheetState =
-        rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        )
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape =
-            RoundedCornerShape(
-                topStart = QueueSheetCornerRadius,
-                topEnd = QueueSheetCornerRadius,
-            ),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        dragHandle = { PixelSheetDragHandle() },
-        modifier = modifier,
-    ) {
+    TimbreBottomSheet(onDismissRequest = onDismiss, modifier = modifier) {
         Column(modifier = Modifier.fillMaxWidth()) {
             SheetTitleHeader(
                 title = stringResource(I18nRes.string.player_queue_title),

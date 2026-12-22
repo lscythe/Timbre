@@ -40,10 +40,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -71,6 +68,7 @@ import dev.lscythe.app.timbre.core.i18n.common_playlist_action_save
 import dev.lscythe.app.timbre.core.i18n.common_playlist_edit_title
 import dev.lscythe.app.timbre.core.i18n.common_playlist_new_title
 import dev.lscythe.app.timbre.core.ui.SheetCloseButton
+import dev.lscythe.app.timbre.core.ui.TimbreBottomSheet
 import org.jetbrains.compose.resources.stringResource
 
 private const val DEFAULT_COVER_PREVIEW_SEED = "LATE BUS HOME"
@@ -129,14 +127,8 @@ fun CreateEditPlaylistSheet(
             color = PlaylistCoverColor.fromToken(colorToken),
             isPinnedToHome = isPinnedToHome,
         )
-    val sheetState =
-        rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        )
-    ModalBottomSheet(
+    TimbreBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
         sheetMaxWidth = Dp.Unspecified,
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,

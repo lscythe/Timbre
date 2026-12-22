@@ -32,12 +32,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,16 +50,14 @@ import dev.lscythe.app.timbre.core.i18n.player_audio_details_bit_perfect_title
 import dev.lscythe.app.timbre.core.i18n.player_audio_details_copy
 import dev.lscythe.app.timbre.core.i18n.player_audio_details_guide_title
 import dev.lscythe.app.timbre.core.i18n.player_audio_details_title
-import dev.lscythe.app.timbre.core.ui.PixelSheetDragHandle
 import dev.lscythe.app.timbre.core.ui.PlayingIndicator
+import dev.lscythe.app.timbre.core.ui.TimbreBottomSheet
 import dev.lscythe.app.timbre.feature.player.nowplaying.SheetTitleHeader
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
 
-private val DetailsSheetCornerRadius = 28.dp
 private val DetailsCardCornerRadius = 22.dp
 private val DetailsHorizontalPadding = 20.dp
-private val DetailsBottomPadding = 28.dp
 private val DetailsSectionSpacing = 18.dp
 private val HeroCardPadding = 20.dp
 private val HeroInnerSpacing = 8.dp
@@ -90,25 +85,21 @@ internal fun AudioDetailsSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val sheetState =
-        rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        )
     @Suppress("DEPRECATION")
     val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
+    val copyableSummary = details.copyableSummary.asString()
 
-    ModalBottomSheet(
+    TimbreBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape =
-            RoundedCornerShape(
-                topStart = DetailsSheetCornerRadius,
-                topEnd = DetailsSheetCornerRadius,
-            ),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        dragHandle = { PixelSheetDragHandle() },
         modifier = modifier,
+        footer = {
+            CopyDetailsButton(
+                onClick = {
+                    clipboardManager.setText(AnnotatedString(copyableSummary))
+                    onCopyDetails()
+                },
+            )
+        },
     ) {
         Column(
             modifier =
@@ -117,7 +108,7 @@ internal fun AudioDetailsSheet(
                     .padding(
                         start = DetailsHorizontalPadding,
                         end = DetailsHorizontalPadding,
-                        bottom = DetailsBottomPadding,
+                        bottom = DetailsSectionSpacing,
                     ),
             verticalArrangement = Arrangement.spacedBy(DetailsSectionSpacing),
         ) {
@@ -168,26 +159,24 @@ internal fun AudioDetailsSheet(
                 items = details.guideItems,
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+    }
+}
 
-            val copyableSummary = details.copyableSummary.asString()
-            Surface(
-                onClick = {
-                    clipboardManager.setText(AnnotatedString(copyableSummary))
-                    onCopyDetails()
-                },
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.onSurface,
-                contentColor = MaterialTheme.colorScheme.surface,
-                modifier = Modifier.fillMaxWidth().height(CopyButtonHeight),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = stringResource(I18nRes.string.player_audio_details_copy),
-                        style =
-                            MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                    )
-                }
-            }
+@Composable
+private fun CopyDetailsButton(onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.onSurface,
+        contentColor = MaterialTheme.colorScheme.surface,
+        modifier = Modifier.fillMaxWidth().height(CopyButtonHeight),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = stringResource(I18nRes.string.player_audio_details_copy),
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+            )
         }
     }
 }
