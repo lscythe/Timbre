@@ -26,6 +26,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.ReportDrawn
 import androidx.activity.compose.setContent
 import androidx.core.view.WindowCompat
+import dev.lscythe.app.timbre.core.ui.webview.TimbreWebViewSheet
 import dev.lscythe.app.timbre.diagnostics.PlatformDiagnostics
 import dev.lscythe.app.timbre.ui.TimbreApp
 
@@ -61,6 +62,9 @@ class MainActivity : ComponentActivity() {
                 appGraph = appGraph,
                 onContentReady = { isContentReady = true },
                 onDarkThemeChange = ::applySystemBarAppearance,
+                webViewSheet = { url, onDismiss ->
+                    TimbreWebViewSheet(url = url, onDismiss = onDismiss)
+                },
             )
         }
     }

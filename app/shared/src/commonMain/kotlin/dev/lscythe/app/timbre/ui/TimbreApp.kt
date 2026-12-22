@@ -43,8 +43,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -115,6 +118,8 @@ import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import dev.lscythe.app.timbre.core.ui.LocalArtworkDisplayStyle
 import dev.lscythe.app.timbre.core.ui.LocalSnackbarBottomPadding
 import dev.lscythe.app.timbre.core.ui.i18n.rememberUiTextMessageShower
+import dev.lscythe.app.timbre.core.ui.webview.LocalTimbreUrlOpener
+import dev.lscythe.app.timbre.core.ui.webview.TimbreUrlOpener
 import dev.lscythe.app.timbre.di.TimbreAppGraph
 import dev.lscythe.app.timbre.feature.player.NOW_PLAYING_CONTENT_KEY
 import dev.lscythe.app.timbre.feature.player.NowPlayingRoute
@@ -144,6 +149,7 @@ fun TimbreApp(
     modifier: Modifier = Modifier,
     onContentReady: () -> Unit = {},
     onDarkThemeChange: (Boolean) -> Unit = {},
+    webViewSheet: (@Composable (url: String, onDismiss: () -> Unit) -> Unit)? = null,
 ) {
     val loadedSettings by
         appGraph.settingsRepository.settings.collectAsStateWithLifecycle<TimbreSettings?>(
@@ -172,6 +178,7 @@ fun TimbreApp(
             artworkDisplayStyle = settings.artworkDisplayStyle,
             isDarkTheme = isDarkTheme,
             modifier = modifier,
+            webViewSheet = webViewSheet,
         )
     }
 }
@@ -183,6 +190,7 @@ private fun TimbreAppContent(
     artworkDisplayStyle: ArtworkDisplayStyle,
     isDarkTheme: Boolean,
     modifier: Modifier = Modifier,
+    webViewSheet: (@Composable (url: String, onDismiss: () -> Unit) -> Unit)? = null,
     playerViewModel: PlayerViewModel = metroViewModel(),
 ) {
     LaunchedEffect(appGraph) { appGraph.playbackController.restoreSavedQueue() }
@@ -277,10 +285,13 @@ private fun TimbreAppContent(
             } else {
                 TimbreBrandAccent.RED
             }
+        var activeWebUrl by rememberSaveable { mutableStateOf<String?>(null) }
+        val urlOpener = remember { TimbreUrlOpener { url -> activeWebUrl = url } }
         TimbreTheme(isDarkTheme = isDarkTheme, brandAccent = brandAccent) {
             CompositionLocalProvider(
                 LocalArtworkDisplayStyle provides artworkDisplayStyle,
                 LocalSnackbarBottomPadding provides snackbarBottomPadding,
+                LocalTimbreUrlOpener provides urlOpener.takeIf { webViewSheet != null },
             ) {
                 TimbreAdaptiveScaffold(
                     destinations = destinations,
@@ -339,6 +350,10 @@ private fun TimbreAppContent(
                             )
                         }
                     }
+                }
+                val currentWebUrl = activeWebUrl
+                if (currentWebUrl != null) {
+                    webViewSheet?.invoke(currentWebUrl) { activeWebUrl = null }
                 }
             }
         }
