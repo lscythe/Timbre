@@ -61,10 +61,13 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.LocalPlatformContext
 import dev.lscythe.app.timbre.core.designsystem.glyph.DEFAULT_HALFTONE_GRID_SIZE
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
+import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.player_mini_buffering
 import dev.lscythe.app.timbre.core.ui.glyph.prefetchCoverGlyph
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import dev.lscythe.app.timbre.feature.player.PlayerUiState
 import kotlin.math.abs
+import org.jetbrains.compose.resources.stringResource
 
 private const val TRACK_TRANSITION_MS = 200
 private const val TRACK_SLIDE_DIVISOR = 6
@@ -361,6 +364,7 @@ private fun MiniPlayerCapsuleContent(
     val isLiveStream by rememberUpdatedState(state.isLiveStream)
     val latestLiveLabel by rememberUpdatedState(state.liveNowPlayingLabel)
     val isPlaybackActive by rememberUpdatedState(state.isPlaybackActive)
+    val isBuffering by rememberUpdatedState(state.isBuffering)
     val sharedAlpha = if (isHidingSharedElements) 0f else 1f
 
     Row(
@@ -383,10 +387,12 @@ private fun MiniPlayerCapsuleContent(
                 palette = palette,
                 badgeAlpha = sharedAlpha,
                 isPlaying = isPlaybackActive,
+                isBuffering = isBuffering,
             )
         }
         MiniPlayPauseSquircle(
             isPlaying = state.isPlaybackActive,
+            isBuffering = state.isBuffering,
             palette = palette,
             onClick = onTogglePlayPause,
             modifier = Modifier.alpha(sharedAlpha),
@@ -403,6 +409,7 @@ private fun MiniPlayerTrackSlot(
     palette: MiniPlayerPalette,
     badgeAlpha: Float,
     isPlaying: Boolean,
+    isBuffering: Boolean,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -424,7 +431,12 @@ private fun MiniPlayerTrackSlot(
             MiniPlayerHeaderLine(
                 trackKey = track.id.value,
                 title = track.title,
-                subtitle = track.artistDisplayName,
+                subtitle =
+                    if (isBuffering) {
+                        stringResource(I18nRes.string.player_mini_buffering)
+                    } else {
+                        track.artistDisplayName
+                    },
                 titleColor = palette.title,
                 subtitleColor = palette.subtitle,
             )
