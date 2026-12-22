@@ -90,12 +90,12 @@ internal constructor(
             scope = activeScope,
             dispatcher = dispatchers.default,
             beforeRun = {
-                stateStore.getState(HomeAlbumFilterKey)
-                stateStore.getState(HomeMoodOffsetKey)
+                stateStore[HomeAlbumFilterKey]
+                stateStore[HomeMoodOffsetKey]
             },
         ) {
-            val selectedAlbumFilterName by stateStore.getState(HomeAlbumFilterKey)
-            val moodOffset by stateStore.getState(HomeMoodOffsetKey)
+            val selectedAlbumFilterName by stateStore[HomeAlbumFilterKey]
+            val moodOffset by stateStore[HomeMoodOffsetKey]
             val tracksOrNull by
                 remember(repositories) { repositories.library.observeTracks() }
                     .collectAsState(initial = null)
@@ -244,12 +244,12 @@ internal constructor(
     )
 
     fun onSelectAlbumFilter(filter: HomeAlbumFilter) {
-        stateStore.setState(HomeAlbumFilterKey, filter.name)
+        stateStore[HomeAlbumFilterKey] = filter.name
     }
 
     fun onCycleMood() {
-        val current = stateStore.getState(HomeMoodOffsetKey).value
-        stateStore.setState(HomeMoodOffsetKey, (current + 1).mod(ListeningMood.entries.size))
+        val current = stateStore[HomeMoodOffsetKey].value
+        stateStore[HomeMoodOffsetKey] = (current + 1).mod(ListeningMood.entries.size)
     }
 
     fun onPlayQuickPick(trackId: TrackId) {

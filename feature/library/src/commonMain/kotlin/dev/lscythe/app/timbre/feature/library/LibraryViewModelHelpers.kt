@@ -88,17 +88,17 @@ internal fun applyLibraryOriginJump(
             effectChannel.send(LibraryEffect.OpenArtist(artistId = jump.artistId))
         is LibraryOriginJump.Search -> showSearch(stateStore, jump.query)
     }
-    stateStore.setState(LibraryOriginJumpKey, null)
+    stateStore[LibraryOriginJumpKey] = null
 }
 
 private fun showSearch(stateStore: StateStore, query: String) {
-    stateStore.setState(LibraryChipKey, "")
-    stateStore.setState(LibrarySubChipKey, "")
-    stateStore.setState(LibrarySearchQueryKey, query)
+    stateStore[LibraryChipKey] = ""
+    stateStore[LibrarySubChipKey] = ""
+    stateStore[LibrarySearchQueryKey] = query
 }
 
 private fun showSongsChip(stateStore: StateStore) {
-    stateStore.setState(LibraryChipKey, LibraryChip.SONGS.name)
-    stateStore.setState(LibrarySubChipKey, "")
-    stateStore.setState(LibrarySearchQueryKey, "")
+    stateStore[LibraryChipKey] = LibraryChip.SONGS.name
+    stateStore[LibrarySubChipKey] = ""
+    stateStore[LibrarySearchQueryKey] = ""
 }

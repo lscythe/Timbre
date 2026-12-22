@@ -267,10 +267,8 @@ class LibraryViewModelTest :
                 Then("a stored sort that the view does not offer falls back to the default") {
                     runTest {
                         val harness = createHarness()
-                        harness.stateStore.setState(
-                            LibrarySortsKey,
-                            mapOf("DEFAULT" to CollectionSort.RECENTLY_ADDED.name),
-                        )
+                        harness.stateStore[LibrarySortsKey] =
+                            mapOf("DEFAULT" to CollectionSort.RECENTLY_ADDED.name)
                         val viewModel = harness.newViewModel(FakeLibraryCollectionRepository())
 
                         harness.settle(viewModel) { state -> state.sortOptions.isNotEmpty() }
@@ -307,7 +305,7 @@ class LibraryViewModelTest :
                         viewModel.onChipCleared()
                         harness.settle(viewModel) { state -> state.chip == null }
                         viewModel.uiState.value.sort shouldBe CollectionSort.TITLE_ASCENDING
-                        harness.stateStore.getState(LibrarySortsKey).value shouldBe
+                        harness.stateStore[LibrarySortsKey].value shouldBe
                             mapOf("DEFAULT" to CollectionSort.TITLE_ASCENDING.name)
                     }
                 }
@@ -339,8 +337,7 @@ class LibraryViewModelTest :
                         }
 
                         viewModel.uiState.value.layout shouldBe LibraryLayout.GRID
-                        harness.stateStore.getState(LibraryLayoutKey).value shouldBe
-                            LibraryLayout.GRID.name
+                        harness.stateStore[LibraryLayoutKey].value shouldBe LibraryLayout.GRID.name
                     }
                 }
             }

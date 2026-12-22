@@ -106,13 +106,13 @@ internal constructor(
             scope = activeScope,
             dispatcher = dispatchers.default,
             beforeRun = {
-                stateStore.getState(NowPlayingArtworkModeKey)
-                stateStore.getState(BitPerfectModeKey)
+                stateStore[NowPlayingArtworkModeKey]
+                stateStore[BitPerfectModeKey]
             },
         ) {
             val playbackState by playbackController.state.collectAsState()
-            val storedArtworkModeName by stateStore.getState(NowPlayingArtworkModeKey)
-            val isBitPerfectEnabled by stateStore.getState(BitPerfectModeKey)
+            val storedArtworkModeName by stateStore[NowPlayingArtworkModeKey]
+            val isBitPerfectEnabled by stateStore[BitPerfectModeKey]
             val artworkMode =
                 NowPlayingArtworkMode.entries.firstOrNull { mode ->
                     mode.name == storedArtworkModeName && mode != NowPlayingArtworkMode.VISUAL
@@ -264,7 +264,7 @@ internal constructor(
 
     fun onSelectArtworkMode(mode: NowPlayingArtworkMode) {
         if (mode == NowPlayingArtworkMode.VISUAL) return
-        stateStore.setState(NowPlayingArtworkModeKey, mode.name)
+        stateStore[NowPlayingArtworkModeKey] = mode.name
     }
 
     fun onToggleFavorite() {
@@ -273,11 +273,11 @@ internal constructor(
     }
 
     fun onToggleBitPerfectMode(enabled: Boolean) {
-        stateStore.setState(BitPerfectModeKey, enabled)
+        stateStore[BitPerfectModeKey] = enabled
     }
 
     fun onRequestLibraryOriginJump(jump: LibraryOriginJump) {
-        stateStore.setState(LibraryOriginJumpKey, jump)
+        stateStore[LibraryOriginJumpKey] = jump
     }
 
     fun onTogglePlayPause() {

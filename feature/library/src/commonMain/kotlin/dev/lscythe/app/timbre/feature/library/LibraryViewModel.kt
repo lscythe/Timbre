@@ -76,20 +76,20 @@ internal constructor(
             scope = activeScope,
             dispatcher = dispatchers.default,
             beforeRun = {
-                stateStore.getState(LibraryChipKey)
-                stateStore.getState(LibrarySubChipKey)
-                stateStore.getState(LibrarySortsKey)
-                stateStore.getState(LibraryLayoutKey)
-                stateStore.getState(LibrarySearchQueryKey)
-                stateStore.getState(LibraryOriginJumpKey)
+                stateStore[LibraryChipKey]
+                stateStore[LibrarySubChipKey]
+                stateStore[LibrarySortsKey]
+                stateStore[LibraryLayoutKey]
+                stateStore[LibrarySearchQueryKey]
+                stateStore[LibraryOriginJumpKey]
             },
         ) {
-            val chipName by stateStore.getState(LibraryChipKey)
-            val subChipName by stateStore.getState(LibrarySubChipKey)
-            val sorts by stateStore.getState(LibrarySortsKey)
-            val layoutName by stateStore.getState(LibraryLayoutKey)
-            val searchQuery by stateStore.getState(LibrarySearchQueryKey)
-            val pendingOriginJump = stateStore.getState(LibraryOriginJumpKey).value
+            val chipName by stateStore[LibraryChipKey]
+            val subChipName by stateStore[LibrarySubChipKey]
+            val sorts by stateStore[LibrarySortsKey]
+            val layoutName by stateStore[LibraryLayoutKey]
+            val searchQuery by stateStore[LibrarySearchQueryKey]
+            val pendingOriginJump = stateStore[LibraryOriginJumpKey].value
             if (pendingOriginJump != null) {
                 SideEffect { applyLibraryOriginJump(pendingOriginJump, stateStore, effectChannel) }
             }
@@ -167,35 +167,35 @@ internal constructor(
     )
 
     fun onSearchQueryChanged(query: String) {
-        stateStore.setState(LibrarySearchQueryKey, query)
+        stateStore[LibrarySearchQueryKey] = query
     }
 
     fun onChipSelected(chip: LibraryChip) {
         if (selectedChip() == chip) return
-        stateStore.setState(LibraryChipKey, chip.name)
-        stateStore.setState(LibrarySubChipKey, "")
+        stateStore[LibraryChipKey] = chip.name
+        stateStore[LibrarySubChipKey] = ""
     }
 
     fun onChipCleared() {
-        stateStore.setState(LibraryChipKey, "")
-        stateStore.setState(LibrarySubChipKey, "")
+        stateStore[LibraryChipKey] = ""
+        stateStore[LibrarySubChipKey] = ""
     }
 
     fun onSubChipSelected(subChip: LibrarySubChip) {
         if (subChip !in selectedChip().subChipOptions()) return
-        val isAlreadySelected = stateStore.getState(LibrarySubChipKey).value == subChip.name
-        stateStore.setState(LibrarySubChipKey, if (isAlreadySelected) "" else subChip.name)
+        val isAlreadySelected = stateStore[LibrarySubChipKey].value == subChip.name
+        stateStore[LibrarySubChipKey] = if (isAlreadySelected) "" else subChip.name
     }
 
     fun onSortSelected(sort: CollectionSort) {
         val chip = selectedChip()
         if (sort !in chip.sortOptions()) return
-        val sorts = stateStore.getState(LibrarySortsKey).value
-        stateStore.setState(LibrarySortsKey, sorts + (chip.sortKey() to sort.name))
+        val sorts = stateStore[LibrarySortsKey].value
+        stateStore[LibrarySortsKey] = sorts + (chip.sortKey() to sort.name)
     }
 
     fun onLayoutSelected(layout: LibraryLayout) {
-        stateStore.setState(LibraryLayoutKey, layout.name)
+        stateStore[LibraryLayoutKey] = layout.name
     }
 
     fun onTrackClicked(trackId: TrackId) {
@@ -229,12 +229,11 @@ internal constructor(
         )
     }
 
-    private fun selectedChip(): LibraryChip? =
-        libraryChipOrNull(stateStore.getState(LibraryChipKey).value)
+    private fun selectedChip(): LibraryChip? = libraryChipOrNull(stateStore[LibraryChipKey].value)
 
     private fun playbackOrigin() =
         resolvePlaybackOrigin(
-            searchQuery = stateStore.getState(LibrarySearchQueryKey).value,
+            searchQuery = stateStore[LibrarySearchQueryKey].value,
             chip = selectedChip(),
         )
 }
