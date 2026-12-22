@@ -133,7 +133,7 @@ internal fun EmbeddedMiniPlayerBar(
 
 /**
  * Floating mini player displayed above navigation chrome when a track or live radio stream is
- * loaded. Tapping opens Now Playing; swiping right skips to the next track, swiping left skips to
+ * loaded. Tapping opens Now Playing; swiping left skips to the next track, swiping right skips to
  * the previous track, and dragging upward expands smoothly into Now Playing.
  */
 @Composable
@@ -339,9 +339,9 @@ private fun handleGestureRelease(
 ) {
     if (axis == AXIS_HORIZONTAL) {
         if (totalX >= swipeThresholdPx) {
-            callbacks.onSkipNext()
-        } else if (totalX <= -swipeThresholdPx) {
             callbacks.onSkipPrevious()
+        } else if (totalX <= -swipeThresholdPx) {
+            callbacks.onSkipNext()
         }
     } else if (axis == AXIS_VERTICAL) {
         callbacks.onVerticalDragEnd?.invoke(velocityY)

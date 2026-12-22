@@ -602,8 +602,8 @@ private fun finishPlayerSheetGesture(
         }
         GESTURE_AXIS_HORIZONTAL -> {
             when {
-                tracker.totalX >= dragConfig.horizontalSwipeThresholdPx -> actions.onSkipNext()
-                tracker.totalX <= -dragConfig.horizontalSwipeThresholdPx -> actions.onSkipPrevious()
+                tracker.totalX >= dragConfig.horizontalSwipeThresholdPx -> actions.onSkipPrevious()
+                tracker.totalX <= -dragConfig.horizontalSwipeThresholdPx -> actions.onSkipNext()
             }
         }
     }
