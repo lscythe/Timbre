@@ -18,14 +18,11 @@
 package dev.lscythe.app.timbre.feature.library
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -47,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -69,7 +67,6 @@ import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import dev.lscythe.app.timbre.core.ui.LocalSnackbarBottomPadding
 import dev.lscythe.app.timbre.feature.library.components.LibraryChipRow
 import dev.lscythe.app.timbre.feature.library.components.LibraryEntriesContent
-import dev.lscythe.app.timbre.feature.library.components.LibraryInlineSearchField
 import dev.lscythe.app.timbre.feature.library.components.LibrarySortRow
 import dev.lscythe.app.timbre.feature.library.components.LibraryTopHeader
 import dev.lscythe.app.timbre.feature.library.components.labelRes
@@ -94,6 +91,7 @@ fun LibraryScreen(
     modifier: Modifier = Modifier,
 ) {
     var isSearchExpanded by rememberSaveable { mutableStateOf(uiState.searchQuery.isNotEmpty()) }
+    var isSearchFocusRequested by remember { mutableStateOf(false) }
     var isSortSheetOpen by rememberSaveable { mutableStateOf(false) }
     var isNewSheetOpen by rememberSaveable { mutableStateOf(false) }
     val isSearchFieldVisible = isSearchExpanded || uiState.searchQuery.isNotEmpty()
@@ -140,29 +138,20 @@ fun LibraryScreen(
         ) {
             LibraryTopHeader(
                 isSearchExpanded = isSearchFieldVisible,
-                onToggleSearch = {
-                    if (isSearchFieldVisible) {
-                        actions.onSearchQueryChange("")
-                        isSearchExpanded = false
-                    } else {
-                        isSearchExpanded = true
-                    }
+                query = uiState.searchQuery,
+                onQueryChange = actions.onSearchQueryChange,
+                shouldFocusSearch = isSearchFocusRequested,
+                onOpenSearch = {
+                    isSearchFocusRequested = true
+                    isSearchExpanded = true
+                },
+                onCloseSearch = {
+                    actions.onSearchQueryChange("")
+                    isSearchFocusRequested = false
+                    isSearchExpanded = false
                 },
                 onOpenHistory = actions.onOpenHistory,
             )
-            AnimatedVisibility(
-                visible = isSearchFieldVisible,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut(),
-            ) {
-                LibraryInlineSearchField(
-                    query = uiState.searchQuery,
-                    onQueryChange = actions.onSearchQueryChange,
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .padding(horizontal = ScreenHorizontalPadding, vertical = 4.dp),
-                )
-            }
             LibraryChipRow(
                 chip = uiState.chip,
                 subChip = uiState.subChip,
