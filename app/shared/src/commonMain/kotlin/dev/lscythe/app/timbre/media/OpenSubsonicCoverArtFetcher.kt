@@ -162,7 +162,7 @@ class OpenSubsonicCoverArtFetcher(
         val widthPx = options.size.width.toPixelsOrZero()
         val heightPx = options.size.height.toPixelsOrZero()
         val largestDimension = maxOf(widthPx, heightPx)
-        return if (largestDimension > 0) largestDimension else DEFAULT_COVER_ART_SIZE_PX
+        return maxOf(largestDimension, DEFAULT_COVER_ART_SIZE_PX)
     }
 
     private fun Dimension.toPixelsOrZero(): Int =

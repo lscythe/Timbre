@@ -68,6 +68,11 @@ import dev.lscythe.app.timbre.core.resources.icons.Track
 import dev.lscythe.app.timbre.core.ui.glyph.rememberCoverGlyph
 
 const val DEFAULT_ARTWORK_DECODE_SIZE_PX = 128
+private const val ARTWORK_BUCKET_SMALL_PX = 160
+private const val ARTWORK_BUCKET_MEDIUM_PX = 384
+private const val ARTWORK_BUCKET_LARGE_PX = 512
+private val StandardArtworkBuckets =
+    listOf(ARTWORK_BUCKET_LARGE_PX, ARTWORK_BUCKET_MEDIUM_PX, ARTWORK_BUCKET_SMALL_PX)
 private const val COMPACT_GLYPH_DECODE_THRESHOLD_PX = 160
 private val FallbackIconSize = 24.dp
 
@@ -304,20 +309,28 @@ private fun CoverAsyncArtwork(
     defaults: TimbreArtworkDefaults,
     modifier: Modifier = Modifier,
 ) {
-    val cacheKey = "${artworkUri}_$decodeSizePx"
+    val bucketSizePx = normalizeArtworkDecodeSizePx(decodeSizePx)
+    val cacheKey = artworkCacheKey(artworkUri, bucketSizePx)
     val lastLoadedCacheKey = remember { LastCacheKeyRef() }
-    val isMemoryCached = rememberIsCoverMemoryCached(defaults.platformContext, cacheKey)
+    val cachedKey = rememberCachedArtworkKey(defaults.platformContext, artworkUri, bucketSizePx)
     val loadState = remember(cacheKey) { CoverLoadState() }
     val previousCoverKey =
         lastLoadedCacheKey.value?.takeIf { keepPreviousCoverWhileLoading && it != cacheKey }
+    val fallbackPlaceholderKey = cachedKey?.takeIf { previousCoverKey == null && it != cacheKey }
     val imageRequest =
-        remember(defaults.platformContext, artworkUri, decodeSizePx, previousCoverKey) {
+        remember(
+            defaults.platformContext,
+            artworkUri,
+            bucketSizePx,
+            previousCoverKey,
+            fallbackPlaceholderKey,
+        ) {
             buildCoverImageRequest(
                 platformContext = defaults.platformContext,
                 artworkUri = artworkUri,
-                decodeSizePx = decodeSizePx,
-                cacheKey = cacheKey,
-                previousCoverKey = previousCoverKey,
+                bucketSizePx = bucketSizePx,
+                placeholderKey = previousCoverKey ?: fallbackPlaceholderKey,
+                crossfadeEnabled = previousCoverKey != null,
             )
         }
     Box(modifier = modifier) {
@@ -327,7 +340,9 @@ private fun CoverAsyncArtwork(
             placeholder = if (hasGlyphFallback) null else defaults.fallbackPainter,
             error = fallbackPainter,
             fallback = fallbackPainter,
-            onLoading = { loadState.onLoading(keepPreviousCoverWhileLoading || isMemoryCached) },
+            onLoading = {
+                loadState.onLoading(keepPreviousCoverWhileLoading || cachedKey != null)
+            },
             onSuccess = { success ->
                 if (keepPreviousCoverWhileLoading) {
                     lastLoadedCacheKey.value = cacheKey
@@ -383,47 +398,56 @@ private class CoverLoadState {
     }
 }
 
+internal fun normalizeArtworkDecodeSizePx(decodeSizePx: Int): Int =
+    when {
+        decodeSizePx <= ARTWORK_BUCKET_SMALL_PX -> ARTWORK_BUCKET_SMALL_PX
+        decodeSizePx <= ARTWORK_BUCKET_MEDIUM_PX -> ARTWORK_BUCKET_MEDIUM_PX
+        decodeSizePx <= ARTWORK_BUCKET_LARGE_PX -> ARTWORK_BUCKET_LARGE_PX
+        else -> decodeSizePx
+    }
+
+internal fun artworkCacheKey(artworkUri: String, bucketSizePx: Int): String =
+    "${artworkUri}_$bucketSizePx"
+
+internal fun fallbackCacheKeysFor(artworkUri: String, bucketSizePx: Int): List<String> =
+    StandardArtworkBuckets.filter { bucket -> bucket != bucketSizePx }
+        .map { bucket -> artworkCacheKey(artworkUri, bucket) }
+
 @Composable
-private fun rememberIsCoverMemoryCached(
+private fun rememberCachedArtworkKey(
     platformContext: PlatformContext,
-    cacheKey: String,
-): Boolean =
-    remember(platformContext, cacheKey) {
-        SingletonImageLoader.get(platformContext).memoryCache?.get(MemoryCache.Key(cacheKey)) !=
-            null
+    artworkUri: String,
+    bucketSizePx: Int,
+): String? =
+    remember(platformContext, artworkUri, bucketSizePx) {
+        val memoryCache = SingletonImageLoader.get(platformContext).memoryCache
+        val candidates =
+            listOf(artworkCacheKey(artworkUri, bucketSizePx)) +
+                fallbackCacheKeysFor(artworkUri, bucketSizePx)
+        candidates.firstOrNull { key -> memoryCache?.get(MemoryCache.Key(key)) != null }
     }
 
 private fun buildCoverImageRequest(
     platformContext: PlatformContext,
     artworkUri: String,
-    decodeSizePx: Int,
-    cacheKey: String,
-    previousCoverKey: String?,
-): ImageRequest {
-    val thumbnailPlaceholderKey =
-        if (previousCoverKey == null && decodeSizePx != DEFAULT_ARTWORK_DECODE_SIZE_PX) {
-            "${artworkUri}_$DEFAULT_ARTWORK_DECODE_SIZE_PX"
-        } else {
-            null
-        }
-    return ImageRequest.Builder(platformContext)
+    bucketSizePx: Int,
+    placeholderKey: String?,
+    crossfadeEnabled: Boolean,
+): ImageRequest =
+    ImageRequest.Builder(platformContext)
         .data(artworkUri)
-        .memoryCacheKey(cacheKey)
+        .memoryCacheKey(artworkCacheKey(artworkUri, bucketSizePx))
         .apply {
-            when {
-                previousCoverKey != null -> {
-                    placeholderMemoryCacheKey(previousCoverKey)
-                    crossfade(true)
-                }
-                thumbnailPlaceholderKey != null -> {
-                    placeholderMemoryCacheKey(thumbnailPlaceholderKey)
-                }
+            if (placeholderKey != null) {
+                placeholderMemoryCacheKey(placeholderKey)
+            }
+            if (crossfadeEnabled) {
+                crossfade(true)
             }
         }
-        .size(decodeSizePx)
+        .size(bucketSizePx)
         .precision(Precision.INEXACT)
         .build()
-}
 
 private class LastCacheKeyRef(var value: String? = null)
 

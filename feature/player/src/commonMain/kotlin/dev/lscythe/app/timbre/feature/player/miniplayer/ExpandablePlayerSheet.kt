@@ -719,6 +719,7 @@ private fun SharedMorphArtwork(
                 dotColor = expandedColors.onSurface,
                 accentColor = glyphAccentColor,
                 containerColor = glyphContainerColor,
+                isCached = false,
                 modifier = Modifier.fillMaxSize().graphicsLayer { alpha = dotsCrossfadeAlpha },
             )
         }

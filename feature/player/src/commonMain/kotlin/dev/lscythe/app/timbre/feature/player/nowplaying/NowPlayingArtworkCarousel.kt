@@ -43,7 +43,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.lscythe.app.timbre.core.designsystem.component.RadialReveal
+import dev.lscythe.app.timbre.core.designsystem.component.DotMatrixApertureReveal
 import dev.lscythe.app.timbre.core.designsystem.glyph.DEFAULT_HALFTONE_GRID_SIZE
 import dev.lscythe.app.timbre.core.designsystem.glyph.GlyphCanvas
 import dev.lscythe.app.timbre.core.designsystem.glyph.GlyphPattern
@@ -323,7 +323,7 @@ private fun ArtworkStageCard(
     cardSize: Dp,
     modifier: Modifier = Modifier,
 ) {
-    RadialReveal(
+    DotMatrixApertureReveal(
         isRevealed = isDotsMode,
         modifier = modifier.size(cardSize).clip(MaterialTheme.shapes.large),
         base = {
@@ -335,15 +335,17 @@ private fun ArtworkStageCard(
                 decodeSizePx = ARTWORK_DECODE_SIZE_PX,
             )
         },
-    ) {
-        GlyphCanvas(
-            pattern = glyphPattern,
-            dotColor = MaterialTheme.colorScheme.onSurface,
-            accentColor =
-                glyphPattern.dominantColorArgb?.let(::Color) ?: MaterialTheme.colorScheme.primary,
-            containerColor = MaterialTheme.colorScheme.background,
-        )
-    }
+        overlay = {
+            GlyphCanvas(
+                pattern = glyphPattern,
+                dotColor = MaterialTheme.colorScheme.onSurface,
+                accentColor =
+                    glyphPattern.dominantColorArgb?.let(::Color)
+                        ?: MaterialTheme.colorScheme.primary,
+                containerColor = MaterialTheme.colorScheme.background,
+            )
+        },
+    )
 }
 
 private fun dispatchPagerSelection(

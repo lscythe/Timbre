@@ -122,7 +122,7 @@ class OpenSubsonicCoverArtFetcherTest :
                     val requestedUrl = capturedUrl.shouldNotBeNull()
                     requestedUrl.contains(OpenSubsonicEndpoints.GET_COVER_ART_PATH) shouldBe true
                     requestedUrl.contains("id=al-42") shouldBe true
-                    requestedUrl.contains("size=256") shouldBe true
+                    requestedUrl.contains("size=512") shouldBe true
                     requestedUrl.contains("u=alice") shouldBe true
                     requestedUrl.contains("s=fixedsalt") shouldBe true
                     requestedUrl.contains("t=") shouldBe true
@@ -401,22 +401,18 @@ class OpenSubsonicCoverArtFetcherTest :
                         serverSourceCoordinator = coordinator,
                     )
                 val uri = "timbre-subsonic://acc-1/cover/al-99".toUri()
-                val options = Options(context = PlatformContext.INSTANCE, size = Size(256, 256))
+                val sizes = listOf(Size(128, 128), Size(256, 256), Size(512, 512), Size(160, 160))
 
                 try {
-                    val firstFetcher = factory.create(uri, options, imageLoader).shouldNotBeNull()
-                    val firstResult = firstFetcher.fetch().shouldBeInstanceOf<SourceFetchResult>()
-                    firstResult.dataSource shouldBe DataSource.NETWORK
-                    firstResult.source.use { source ->
-                        source.source().readByteArray() shouldBe expectedBytes
-                    }
-                    requestCount shouldBe 1
-
-                    val secondFetcher = factory.create(uri, options, imageLoader).shouldNotBeNull()
-                    val secondResult = secondFetcher.fetch().shouldBeInstanceOf<SourceFetchResult>()
-                    secondResult.dataSource shouldBe DataSource.DISK
-                    secondResult.source.use { source ->
-                        source.source().readByteArray() shouldBe expectedBytes
+                    sizes.forEachIndexed { index, size ->
+                        val options = Options(context = PlatformContext.INSTANCE, size = size)
+                        val fetcher = factory.create(uri, options, imageLoader).shouldNotBeNull()
+                        val result = fetcher.fetch().shouldBeInstanceOf<SourceFetchResult>()
+                        result.dataSource shouldBe
+                            if (index == 0) DataSource.NETWORK else DataSource.DISK
+                        result.source.use { source ->
+                            source.source().readByteArray() shouldBe expectedBytes
+                        }
                     }
                     requestCount shouldBe 1
                 } finally {

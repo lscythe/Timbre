@@ -22,9 +22,26 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 
 class CoverGlyphCacheTest :
     FunSpec({
+        test("skips the disk cache for local artwork whose address is reused") {
+            isGlyphDiskCacheable("content://media/external/audio/albumart/7") shouldBe false
+            isGlyphDiskCacheable("file:/music/.artwork/cover.jpg") shouldBe false
+            isGlyphDiskCacheable("file:///music/cover.jpg") shouldBe false
+            isGlyphDiskCacheable("/music/cover.jpg") shouldBe false
+        }
+
+        test("keeps the disk cache for remote artwork") {
+            isGlyphDiskCacheable("https://example.com/cover.jpg") shouldBe true
+            isGlyphDiskCacheable("timbre-subsonic://account/cover/al-1") shouldBe true
+        }
+
         test("stores, retrieves, and evicts least-recently-used entries beyond capacity") {
             val cache = CoverGlyphCache(maxEntries = 2)
             val p1 = GlyphPattern(persistentListOf(), dominantColorArgb = 0xFF112233.toInt())
@@ -43,5 +60,40 @@ class CoverGlyphCacheTest :
             cache.get(k2).shouldBeNull()
             cache.get(k1) shouldBe p1
             cache.get(k3) shouldBe p3
+        }
+
+        test("deduplicates concurrent in-flight loads for the same key") {
+            val key = CoverGlyphKey("uri://shared", 26)
+            val expected = GlyphPattern(persistentListOf(), dominantColorArgb = 0xFFABCDEF.toInt())
+            val started = CompletableDeferred<Unit>()
+            val gate = CompletableDeferred<Unit>()
+            var loadCount = 0
+
+            val results = coroutineScope {
+                val coordinator = CoverGlyphLoadCoordinator(scope = this)
+                val first =
+                    async(start = CoroutineStart.UNDISPATCHED) {
+                        coordinator.loadOrJoin(key) {
+                            loadCount += 1
+                            started.complete(Unit)
+                            gate.await()
+                            expected
+                        }
+                    }
+                started.await()
+                val second =
+                    async(start = CoroutineStart.UNDISPATCHED) {
+                        coordinator.loadOrJoin(key) {
+                            loadCount += 1
+                            gate.await()
+                            expected
+                        }
+                    }
+                gate.complete(Unit)
+                listOf(first, second).awaitAll()
+            }
+
+            loadCount shouldBe 1
+            results shouldBe listOf(expected, expected)
         }
     })
