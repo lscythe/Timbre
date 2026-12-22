@@ -44,4 +44,13 @@ dependencies {
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
     systemProperty("timbre.rootDir", rootProject.projectDir.absolutePath)
+    inputs
+        .files(
+            fileTree(rootProject.projectDir) {
+                include("**/src/**/*.kt", "**/*.gradle.kts", "app/android/src/**/*.xml")
+                exclude("**/build/**", "**/.*/**", "website/**")
+            },
+        )
+        .withPropertyName("checkedSources")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
