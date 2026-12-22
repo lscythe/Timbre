@@ -76,9 +76,9 @@ import dev.lscythe.app.timbre.core.resources.icons.EyeOff
 import dev.lscythe.app.timbre.core.resources.icons.NoAccount
 import dev.lscythe.app.timbre.core.resources.icons.Smartphone
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
-import dev.lscythe.app.timbre.feature.settings.SourcesChevron
-import dev.lscythe.app.timbre.feature.settings.SourcesSectionLabel
-import dev.lscythe.app.timbre.feature.settings.TimbreAppIconBadge
+import dev.lscythe.app.timbre.feature.settings.hub.TimbreAppIconBadge
+import dev.lscythe.app.timbre.feature.settings.sources.SourcesChevron
+import dev.lscythe.app.timbre.feature.settings.sources.SourcesSectionLabel
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
