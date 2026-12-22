@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -33,7 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.lscythe.app.timbre.core.designsystem.component.TimbrePullToRefreshBox
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.settings_local_files_action_remove
 import dev.lscythe.app.timbre.core.i18n.settings_local_files_remove_folder_body
@@ -50,7 +48,6 @@ import dev.lscythe.app.timbre.core.ui.TrackScrollJank
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LocalFilesScreen(
     uiState: LocalFilesUiState,
@@ -69,49 +66,43 @@ internal fun LocalFilesScreen(
         onBack = onBack,
         modifier = modifier,
     ) {
-        TimbrePullToRefreshBox(
-            isRefreshing = uiState.isScanning,
-            onRefresh = actions.onScan,
+        LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
+            contentPadding = subScreenContentPadding(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = subScreenContentPadding(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                item(key = "identity", contentType = "identity") {
-                    LocalIdentityCard(uiState = uiState)
-                }
-                if (uiState.isPermissionRequired) {
-                    item(key = "no_access", contentType = "no_access") {
-                        LocalNoAccessCard(
-                            trackCount = uiState.lastScan?.trackCount,
-                            onOpenSettings = actions.onOpenAppSettings ?: actions.onGrantAccess,
-                            onPickFolders = actions.onAddFolder,
-                        )
-                    }
-                }
-                item(key = "access", contentType = "access") {
-                    LocalAccessSection(
-                        uiState = uiState,
-                        onSelectAccessMode = actions.onSelectAccessMode,
-                        onAddFolder = actions.onAddFolder,
-                        onRequestRemoveFolder = { folder -> pendingRemoveFolder = folder },
+            item(key = "identity", contentType = "identity") {
+                LocalIdentityCard(uiState = uiState)
+            }
+            if (uiState.isPermissionRequired) {
+                item(key = "no_access", contentType = "no_access") {
+                    LocalNoAccessCard(
+                        trackCount = uiState.lastScan?.trackCount,
+                        onOpenSettings = actions.onOpenAppSettings ?: actions.onGrantAccess,
+                        onPickFolders = actions.onAddFolder,
                     )
                 }
-                item(key = "library", contentType = "library") {
-                    LocalLibrarySection(
-                        uiState = uiState,
-                        onScan = actions.onScan,
-                        onOpenLocalLibrary = actions.onOpenLocalLibrary,
-                    )
-                }
-                item(key = "this_source", contentType = "this_source") {
-                    LocalThisSourceSection(
-                        onRequestRemoveLocalFiles = { isRemoveLocalSheetOpen = true },
-                    )
-                }
+            }
+            item(key = "access", contentType = "access") {
+                LocalAccessSection(
+                    uiState = uiState,
+                    onSelectAccessMode = actions.onSelectAccessMode,
+                    onAddFolder = actions.onAddFolder,
+                    onRequestRemoveFolder = { folder -> pendingRemoveFolder = folder },
+                )
+            }
+            item(key = "library", contentType = "library") {
+                LocalLibrarySection(
+                    uiState = uiState,
+                    onScan = actions.onScan,
+                    onOpenLocalLibrary = actions.onOpenLocalLibrary,
+                )
+            }
+            item(key = "this_source", contentType = "this_source") {
+                LocalThisSourceSection(
+                    onRequestRemoveLocalFiles = { isRemoveLocalSheetOpen = true },
+                )
             }
         }
         SnackbarHost(
