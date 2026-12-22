@@ -18,9 +18,20 @@
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 
 plugins {
+    alias(libs.plugins.aboutlibraries)
     alias(libs.plugins.timbre.kmp.library.android)
     alias(libs.plugins.timbre.kmp.compose)
     alias(libs.plugins.timbre.di)
+}
+
+aboutLibraries {
+    export {
+        outputFile.set(
+            rootProject.file(
+                "core/resources/src/commonMain/composeResources/files/aboutlibraries.json",
+            ),
+        )
+    }
 }
 
 kotlin {

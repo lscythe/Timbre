@@ -17,7 +17,6 @@
 
 package dev.lscythe.app.timbre.feature.settings
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,7 +36,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -48,25 +46,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
-import dev.lscythe.app.timbre.core.designsystem.theme.TimbreShapeTokens
 import dev.lscythe.app.timbre.core.designsystem.theme.TimbreSpacing
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.common_action_back
-import dev.lscythe.app.timbre.core.i18n.settings_about_description
-import dev.lscythe.app.timbre.core.i18n.settings_about_version_license
 import dev.lscythe.app.timbre.core.i18n.settings_appearance_language_section
 import dev.lscythe.app.timbre.core.i18n.settings_appearance_theme_mode_section
-import dev.lscythe.app.timbre.core.i18n.settings_bento_about_eyebrow
 import dev.lscythe.app.timbre.core.i18n.settings_bento_appearance_eyebrow
-import dev.lscythe.app.timbre.core.i18n.settings_distribution_extensions_status
 import dev.lscythe.app.timbre.core.i18n.settings_header_title
 import dev.lscythe.app.timbre.core.i18n.settings_language_code_english
 import dev.lscythe.app.timbre.core.i18n.settings_language_code_system
 import dev.lscythe.app.timbre.core.i18n.settings_language_english
 import dev.lscythe.app.timbre.core.i18n.settings_language_system
 import dev.lscythe.app.timbre.core.i18n.settings_quality_title
-import dev.lscythe.app.timbre.core.i18n.settings_state_disabled
-import dev.lscythe.app.timbre.core.i18n.settings_state_enabled
 import dev.lscythe.app.timbre.core.i18n.settings_theme_mode_dark
 import dev.lscythe.app.timbre.core.i18n.settings_theme_mode_light
 import dev.lscythe.app.timbre.core.i18n.settings_theme_mode_system
@@ -250,80 +241,6 @@ internal fun SettingsQualityScreen(
                     isExternalExtensionsSupported = uiState.isExternalExtensionsSupported,
                 )
             }
-        }
-    }
-}
-
-@Composable
-internal fun SettingsAboutScreen(
-    uiState: SettingsUiState,
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    SettingsSubScreenScaffold(
-        eyebrow = stringResource(I18nRes.string.settings_header_title),
-        title = stringResource(I18nRes.string.settings_bento_about_eyebrow),
-        onBack = onBack,
-        modifier = modifier,
-    ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = subScreenContentPadding(),
-            verticalArrangement = Arrangement.spacedBy(TimbreSpacing.Medium),
-        ) {
-            item(key = "about_hero", contentType = "about_hero") { AboutHeroCard(uiState) }
-        }
-    }
-}
-
-@Composable
-private fun AboutHeroCard(uiState: SettingsUiState) {
-    val colorScheme = MaterialTheme.colorScheme
-    val extensionsLabel =
-        stringResource(
-            if (uiState.isExternalExtensionsSupported) {
-                I18nRes.string.settings_state_enabled
-            } else {
-                I18nRes.string.settings_state_disabled
-            },
-        )
-    Surface(
-        shape = TimbreShapeTokens.Large,
-        color = colorScheme.surfaceContainerLow,
-        border = BorderStroke(HairlineWidth, colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(TimbreSpacing.Large),
-            verticalArrangement = Arrangement.spacedBy(TimbreSpacing.Compact),
-        ) {
-            TimbreAppIconBadge(cornerRadius = 16.dp, modifier = Modifier.size(56.dp))
-            Text(
-                text = "TIMBRE",
-                style = MaterialTheme.typography.displaySmall,
-                color = colorScheme.onSurface,
-            )
-            Text(
-                text = stringResource(I18nRes.string.settings_about_description),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colorScheme.onSurfaceVariant,
-            )
-            HorizontalDivider(color = colorScheme.outlineVariant)
-            Text(
-                text = stringResource(I18nRes.string.settings_about_version_license),
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
-                color = colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text =
-                    stringResource(
-                        I18nRes.string.settings_distribution_extensions_status,
-                        uiState.distributionLabel,
-                        extensionsLabel,
-                    ),
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.6.sp),
-                color = colorScheme.onSurfaceVariant,
-            )
         }
     }
 }

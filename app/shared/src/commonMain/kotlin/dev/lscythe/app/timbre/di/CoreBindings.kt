@@ -31,7 +31,9 @@ import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
 import dev.lscythe.app.timbre.core.preferences.createTimbreSettingsDataStore
 import dev.lscythe.app.timbre.core.source.SourceRegistry
 import dev.lscythe.app.timbre.core.ui.createTimbreStateStore
+import dev.lscythe.app.timbre.data.server.GitHubAppReleaseRepository
 import dev.lscythe.app.timbre.data.server.ServerSourceCoordinator
+import dev.lscythe.app.timbre.domain.server.AppReleaseRepository
 import dev.lscythe.app.timbre.extension.api.MusicSource
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
@@ -101,6 +103,11 @@ object CoreBindings {
     @SingleIn(AppScope::class)
     @Provides
     fun provideHttpClient(): HttpClient = createTimbreHttpClient()
+
+    @SingleIn(AppScope::class)
+    @Provides
+    fun provideAppReleaseRepository(httpClient: HttpClient): AppReleaseRepository =
+        GitHubAppReleaseRepository(httpClient = httpClient)
 
     @SingleIn(AppScope::class)
     @Provides
