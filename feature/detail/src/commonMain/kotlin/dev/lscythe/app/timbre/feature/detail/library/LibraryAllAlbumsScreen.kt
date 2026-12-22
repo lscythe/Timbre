@@ -90,10 +90,10 @@ import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.navigation.sharedAlbumArtwork
 import dev.lscythe.app.timbre.core.resources.icons.Album
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
-import dev.lscythe.app.timbre.core.ui.AlbumQuickPlayButton
-import dev.lscythe.app.timbre.core.ui.LocalSnackbarBottomPadding
-import dev.lscythe.app.timbre.core.ui.TimbreArtwork
-import dev.lscythe.app.timbre.core.ui.TrackScrollJank
+import dev.lscythe.app.timbre.core.ui.artwork.TimbreArtwork
+import dev.lscythe.app.timbre.core.ui.layout.LocalSnackbarBottomPadding
+import dev.lscythe.app.timbre.core.ui.performance.TrackScrollJank
+import dev.lscythe.app.timbre.core.ui.track.AlbumQuickPlayButton
 import dev.lscythe.app.timbre.feature.detail.artist.DiscographyFilter
 import dev.lscythe.app.timbre.feature.detail.artist.labelRes
 import dev.lscythe.app.timbre.feature.detail.common.ArtistReleaseUi

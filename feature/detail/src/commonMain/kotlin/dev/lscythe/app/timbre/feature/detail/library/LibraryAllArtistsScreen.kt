@@ -87,10 +87,10 @@ import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.navigation.sharedArtistArtwork
 import dev.lscythe.app.timbre.core.resources.icons.Artist
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
-import dev.lscythe.app.timbre.core.ui.LocalSnackbarBottomPadding
-import dev.lscythe.app.timbre.core.ui.TimbreArtwork
-import dev.lscythe.app.timbre.core.ui.TrackScrollJank
+import dev.lscythe.app.timbre.core.ui.artwork.TimbreArtwork
+import dev.lscythe.app.timbre.core.ui.layout.LocalSnackbarBottomPadding
 import dev.lscythe.app.timbre.core.ui.model.ArtistUi
+import dev.lscythe.app.timbre.core.ui.performance.TrackScrollJank
 import dev.lscythe.app.timbre.feature.detail.common.DetailExpandingSearchTopBarRow
 import dev.lscythe.app.timbre.feature.detail.common.MaybeSkeletonWaveScope
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogFilterButton

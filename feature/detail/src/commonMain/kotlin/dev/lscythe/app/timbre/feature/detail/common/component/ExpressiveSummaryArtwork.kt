@@ -26,8 +26,8 @@ import dev.lscythe.app.timbre.core.designsystem.shape.ExpressiveShapeRole
 import dev.lscythe.app.timbre.core.designsystem.shape.expressiveGlyphTileColorsFor
 import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveShape
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
-import dev.lscythe.app.timbre.core.ui.GlyphPalette
-import dev.lscythe.app.timbre.core.ui.TimbreArtwork
+import dev.lscythe.app.timbre.core.ui.artwork.GlyphPalette
+import dev.lscythe.app.timbre.core.ui.artwork.TimbreArtwork
 
 private const val SUMMARY_ARTWORK_DECODE_PX = 128
 private val SummaryArtworkSize = 48.dp

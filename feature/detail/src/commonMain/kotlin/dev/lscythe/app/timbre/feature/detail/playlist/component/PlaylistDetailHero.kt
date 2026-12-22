@@ -75,7 +75,7 @@ import dev.lscythe.app.timbre.core.resources.icons.MoreHorizontal
 import dev.lscythe.app.timbre.core.resources.icons.PlayFilled
 import dev.lscythe.app.timbre.core.resources.icons.Plus
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
-import dev.lscythe.app.timbre.core.ui.PlaylistCoverArtwork
+import dev.lscythe.app.timbre.core.ui.artwork.PlaylistCoverArtwork
 import dev.lscythe.app.timbre.feature.detail.common.DetailCollapsingToolbarState
 import dev.lscythe.app.timbre.feature.detail.common.DetailExpandingSearchTopBarRow
 import dev.lscythe.app.timbre.feature.detail.common.rememberDetailCollapsingToolbarState

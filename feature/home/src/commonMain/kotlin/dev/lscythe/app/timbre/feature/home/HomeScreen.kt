@@ -41,11 +41,11 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import dev.lscythe.app.timbre.core.designsystem.component.topbar.RevealTopBarAtListTop
+import dev.lscythe.app.timbre.core.designsystem.component.topbar.rememberCollapsibleTopBarState
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
-import dev.lscythe.app.timbre.core.ui.LocalSnackbarBottomPadding
-import dev.lscythe.app.timbre.core.ui.RevealTopBarAtListTop
-import dev.lscythe.app.timbre.core.ui.TrackScrollJank
-import dev.lscythe.app.timbre.core.ui.rememberCollapsibleTopBarState
+import dev.lscythe.app.timbre.core.ui.layout.LocalSnackbarBottomPadding
+import dev.lscythe.app.timbre.core.ui.performance.TrackScrollJank
 import dev.lscythe.app.timbre.domain.library.curation.HomeAlbumFilter
 import dev.lscythe.app.timbre.feature.home.sections.HomeAlbumsSection
 import dev.lscythe.app.timbre.feature.home.sections.HomeArtistsSection

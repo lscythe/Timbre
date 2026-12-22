@@ -31,4 +31,6 @@ data class BuildCapabilities(
     val isGoogleCastSupported: Boolean,
     val isDlnaCastSupported: Boolean,
     val isCrashReportingSupported: Boolean,
+    val appVersion: String,
+    val appBuild: String,
 )

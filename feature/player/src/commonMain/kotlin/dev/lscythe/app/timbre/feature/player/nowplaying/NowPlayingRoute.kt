@@ -52,7 +52,6 @@ import dev.lscythe.app.timbre.core.i18n.player_message_speed_dial_coming_soon
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.ArtistId
 import dev.lscythe.app.timbre.core.model.PlaylistId
-import dev.lscythe.app.timbre.core.ui.LibraryOriginJump
 import dev.lscythe.app.timbre.core.ui.glyph.rememberCoverGlyph
 import dev.lscythe.app.timbre.core.ui.i18n.rememberUiTextMessageShower
 import dev.lscythe.app.timbre.core.ui.model.PlaybackOriginAction
@@ -60,6 +59,7 @@ import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import dev.lscythe.app.timbre.core.ui.playlist.CreateEditPlaylistSheet
 import dev.lscythe.app.timbre.core.ui.playlist.SaveToPlaylistSheet
 import dev.lscythe.app.timbre.core.ui.playlist.SaveToPlaylistTargetUi
+import dev.lscythe.app.timbre.core.ui.state.LibraryOriginJump
 import dev.lscythe.app.timbre.feature.player.PlayerPlaylistAction
 import dev.lscythe.app.timbre.feature.player.PlayerUiState
 import dev.lscythe.app.timbre.feature.player.PlayerViewModel

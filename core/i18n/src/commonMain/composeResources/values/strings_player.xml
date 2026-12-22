@@ -33,6 +33,7 @@
     <string name="player_cd_next_track">Next track</string>
     <string name="player_cd_play">Play</string>
     <string name="player_cd_pause">Pause</string>
+    <string name="player_cd_buffering">Buffering</string>
     <string name="player_cd_playback_progress">Playback progress</string>
     <string name="player_cd_remove_from_queue">Remove %1$s</string>
     <string name="player_cd_reorder_track">Reorder %1$s</string>
@@ -43,6 +44,7 @@
     <string name="player_dock_end_of_queue">End of queue</string>
 
     <string name="player_mini_live">LIVE</string>
+    <string name="player_mini_buffering">BUFFERING</string>
 
     <string name="player_options_title">OPTIONS</string>
     <string name="player_option_save_to_playlist">Save to playlist</string>

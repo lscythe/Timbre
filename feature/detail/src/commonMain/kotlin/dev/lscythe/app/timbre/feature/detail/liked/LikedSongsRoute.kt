@@ -26,9 +26,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.ArtistId
-import dev.lscythe.app.timbre.core.ui.CollectEffects
 import dev.lscythe.app.timbre.core.ui.i18n.rememberUiTextMessageShower
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
+import dev.lscythe.app.timbre.core.ui.state.CollectEffects
 import dev.lscythe.app.timbre.feature.detail.common.DetailTrackOptionsHost
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 

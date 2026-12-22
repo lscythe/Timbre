@@ -45,9 +45,9 @@ import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.detail_playlist_not_found_message
 import dev.lscythe.app.timbre.core.i18n.detail_playlist_not_found_title
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
-import dev.lscythe.app.timbre.core.ui.LocalSnackbarBottomPadding
-import dev.lscythe.app.timbre.core.ui.TrackScrollJank
+import dev.lscythe.app.timbre.core.ui.layout.LocalSnackbarBottomPadding
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
+import dev.lscythe.app.timbre.core.ui.performance.TrackScrollJank
 import dev.lscythe.app.timbre.feature.detail.common.DetailLoadingHeroPlaceholder
 import dev.lscythe.app.timbre.feature.detail.common.component.DetailNotFoundState
 import dev.lscythe.app.timbre.feature.detail.playlist.component.PlaylistCollapsingToolbar

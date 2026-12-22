@@ -74,8 +74,8 @@ import dev.lscythe.app.timbre.core.resources.icons.Blocks
 import dev.lscythe.app.timbre.core.resources.icons.Radio
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import dev.lscythe.app.timbre.core.resources.icons.Wifi
-import dev.lscythe.app.timbre.core.ui.LocalSnackbarBottomPadding
-import dev.lscythe.app.timbre.core.ui.TrackScrollJank
+import dev.lscythe.app.timbre.core.ui.layout.LocalSnackbarBottomPadding
+import dev.lscythe.app.timbre.core.ui.performance.TrackScrollJank
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource

@@ -21,7 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import dev.lscythe.app.timbre.core.ui.CollectEffects
+import dev.lscythe.app.timbre.core.ui.state.CollectEffects
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 @Composable

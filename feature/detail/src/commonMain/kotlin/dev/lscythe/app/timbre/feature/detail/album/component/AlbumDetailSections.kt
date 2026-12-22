@@ -67,11 +67,11 @@ import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.navigation.sharedAlbumArtwork
-import dev.lscythe.app.timbre.core.ui.AlbumQuickPlayButton
-import dev.lscythe.app.timbre.core.ui.GlyphPalette
-import dev.lscythe.app.timbre.core.ui.TimbreArtwork
-import dev.lscythe.app.timbre.core.ui.TrackMoreVertButton
+import dev.lscythe.app.timbre.core.ui.artwork.GlyphPalette
+import dev.lscythe.app.timbre.core.ui.artwork.TimbreArtwork
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
+import dev.lscythe.app.timbre.core.ui.track.AlbumQuickPlayButton
+import dev.lscythe.app.timbre.core.ui.trackoptions.TrackMoreVertButton
 import dev.lscythe.app.timbre.feature.detail.album.AlbumTrackRowUi
 import dev.lscythe.app.timbre.feature.detail.common.ArtistReleaseUi
 import kotlinx.collections.immutable.ImmutableList

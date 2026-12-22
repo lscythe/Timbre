@@ -97,6 +97,9 @@ data class PlayerUiState(
     val isPlaying: Boolean
         get() = status == PlaybackStatus.PLAYING
 
+    val isBuffering: Boolean
+        get() = status == PlaybackStatus.BUFFERING
+
     /**
      * True whenever playback is actively playing or preparing/buffering the next track so transport
      * Play/Pause buttons stay steady on Pause during track swipes without flickering.

@@ -56,6 +56,9 @@ import okio.Path.Companion.toOkioPath
 import org.jetbrains.compose.resources.stringResource
 
 private const val STATE_STORE_FILE_NAME = "timbre_state_store.preferences_pb"
+private const val VERSION_PROPERTY = "timbre.version"
+private const val BUILD_PROPERTY = "timbre.build"
+private const val UNKNOWN_VERSION = "dev"
 
 fun main() {
     val dataDir = resolveDesktopDataDir().apply { mkdirs() }
@@ -110,6 +113,8 @@ private fun createDesktopPlatformDependencies(
                 isGoogleCastSupported = false,
                 isDlnaCastSupported = true,
                 isCrashReportingSupported = false,
+                appVersion = System.getProperty(VERSION_PROPERTY) ?: UNKNOWN_VERSION,
+                appBuild = System.getProperty(BUILD_PROPERTY) ?: UNKNOWN_VERSION,
             ),
         externalExtensionLoader = DesktopExternalExtensionLoader(),
         databaseDriverFactory = JvmDatabaseDriverFactory(File(dataDir, "timbre.db")),

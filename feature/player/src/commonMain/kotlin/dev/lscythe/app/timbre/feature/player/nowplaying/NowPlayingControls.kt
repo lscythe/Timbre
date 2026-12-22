@@ -61,7 +61,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
-import dev.lscythe.app.timbre.core.designsystem.component.timbrePressScale
+import dev.lscythe.app.timbre.core.designsystem.component.motion.timbrePressScale
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.player_cd_disable_shuffle
 import dev.lscythe.app.timbre.core.i18n.player_cd_enable_shuffle

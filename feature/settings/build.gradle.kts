@@ -34,6 +34,7 @@ kotlin {
             implementation(project(":core:preferences"))
             implementation(project(":core:model"))
             implementation(project(":core:common"))
+            implementation(libs.aboutlibraries.core)
             implementation(libs.bundles.lifecycle.compose)
             implementation(libs.bundles.metrox.viewmodel)
         }

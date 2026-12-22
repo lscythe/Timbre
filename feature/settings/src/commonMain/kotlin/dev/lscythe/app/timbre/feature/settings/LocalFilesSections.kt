@@ -56,7 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
-import dev.lscythe.app.timbre.core.designsystem.component.TimbreLoadingIndicator
+import dev.lscythe.app.timbre.core.designsystem.component.loading.DotProgressIndicator
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.settings_local_files_access_all_subtitle
@@ -378,25 +378,44 @@ private fun LocalScanNowRow(
         color = colorScheme.surfaceContainerLowest,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                Text(
-                    text = stringResource(I18nRes.string.settings_local_files_scan_now_title),
-                    style =
-                        MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = colorScheme.onSurface,
+        Column {
+            LocalScanNowHeader(uiState = uiState, status = status, onScan = onScan)
+            AnimatedVisibility(visible = uiState.isScanning) {
+                DotProgressIndicator(
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
                 )
-                SourceStatusLine(status = status)
             }
-            LocalScanActionButton(isScanning = uiState.isScanning, onScan = onScan)
         }
+    }
+}
+
+@Composable
+private fun LocalScanNowHeader(
+    uiState: LocalFilesUiState,
+    status: SourceStatus,
+    onScan: () -> Unit,
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Text(
+                text = stringResource(I18nRes.string.settings_local_files_scan_now_title),
+                style =
+                    MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.SemiBold,
+                    ),
+                color = colorScheme.onSurface,
+            )
+            SourceStatusLine(status = status)
+        }
+        LocalScanActionButton(isScanning = uiState.isScanning, onScan = onScan)
     }
 }
 
@@ -413,16 +432,12 @@ private fun LocalScanActionButton(isScanning: Boolean, onScan: () -> Unit) {
         modifier = Modifier.size(CircleActionSize).semantics { contentDescription = scanCd },
     ) {
         Box(contentAlignment = Alignment.Center) {
-            if (isScanning) {
-                TimbreLoadingIndicator(modifier = Modifier.size(ScanIconSize))
-            } else {
-                PixelIcon(
-                    imageVector = TimbreIcons.Refresh,
-                    contentDescription = null,
-                    tint = colorScheme.onSurface,
-                    modifier = Modifier.size(ScanIconSize),
-                )
-            }
+            PixelIcon(
+                imageVector = TimbreIcons.Refresh,
+                contentDescription = null,
+                tint = if (isScanning) colorScheme.onSurfaceVariant else colorScheme.onSurface,
+                modifier = Modifier.size(ScanIconSize),
+            )
         }
     }
 }

@@ -20,7 +20,6 @@ package dev.lscythe.app.timbre.core.ui.trackoptions
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.TrackId
-import dev.lscythe.app.timbre.core.ui.TrackOptionsConfig
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe

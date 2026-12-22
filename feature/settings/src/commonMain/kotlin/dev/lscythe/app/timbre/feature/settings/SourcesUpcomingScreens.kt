@@ -26,13 +26,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.designsystem.component.sheet.TimbreBottomSheet
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.settings_config_update_action_install
 import dev.lscythe.app.timbre.core.i18n.settings_config_update_action_not_now
@@ -55,7 +52,6 @@ import dev.lscythe.app.timbre.core.i18n.settings_extensions_repos_empty
 import dev.lscythe.app.timbre.core.i18n.settings_extensions_repos_header
 import dev.lscythe.app.timbre.core.i18n.settings_extensions_title
 import dev.lscythe.app.timbre.core.i18n.settings_sources_sub_eyebrow
-import dev.lscythe.app.timbre.core.ui.PixelSheetDragHandle
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -67,16 +63,9 @@ internal fun ConfigUpdateSheet(
     modifier: Modifier = Modifier,
 ) {
     var isAutoInstallOn by rememberSaveable { mutableStateOf(false) }
-    ModalBottomSheet(
+    TimbreBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState =
-            rememberBottomSheetState(
-                initialValue = SheetValue.Hidden,
-                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-            ),
         containerColor = MaterialTheme.colorScheme.background,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        dragHandle = { PixelSheetDragHandle() },
         modifier = modifier,
     ) {
         Column(

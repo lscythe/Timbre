@@ -38,9 +38,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import dev.lscythe.app.timbre.core.designsystem.component.DotMatrixSkeleton
-import dev.lscythe.app.timbre.core.designsystem.component.SkeletonBar
-import dev.lscythe.app.timbre.core.designsystem.component.SkeletonWaveScope
+import dev.lscythe.app.timbre.core.designsystem.component.loading.DotMatrixSkeleton
+import dev.lscythe.app.timbre.core.designsystem.component.loading.SkeletonBar
+import dev.lscythe.app.timbre.core.designsystem.component.loading.SkeletonWaveScope
 
 private const val SPEED_DIAL_ROWS = 2
 private const val SPEED_DIAL_COLUMNS = 2

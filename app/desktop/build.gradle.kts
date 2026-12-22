@@ -27,11 +27,13 @@ dependencies { implementation(project(":app:shared")) }
 compose.desktop {
     application {
         mainClass = "dev.lscythe.app.timbre.MainKt"
+        val appVersion = "1.0.0"
+        jvmArgs("-Dtimbre.version=$appVersion", "-Dtimbre.build=1")
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "dev.lscythe.app.timbre"
-            packageVersion = "1.0.0"
+            packageVersion = appVersion
 
             macOS { iconFile.set(project.file("src/main/resources/icon.icns")) }
             windows { iconFile.set(project.file("src/main/resources/icon.ico")) }

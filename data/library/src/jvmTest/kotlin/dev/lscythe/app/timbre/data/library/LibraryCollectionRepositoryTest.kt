@@ -144,15 +144,11 @@ private inline fun <reified T : CollectionEntry> List<CollectionEntry>.only(): L
 class LibraryCollectionRepositoryTest :
     FunSpec({
         context("saved collection") {
-            test("liked songs is present with no liked tracks") {
+            test("liked songs is omitted when no tracks are liked") {
                 runTest {
                     val fixture = collectionFixture()
 
-                    val liked = fixture.saved().only<CollectionEntry.LikedSongs>().single()
-
-                    liked.trackCount shouldBe 0
-                    liked.savedAtEpochMs shouldBe null
-                    liked.lastPlayedAtEpochMs shouldBe null
+                    fixture.saved().only<CollectionEntry.LikedSongs>().shouldBeEmpty()
                 }
             }
 

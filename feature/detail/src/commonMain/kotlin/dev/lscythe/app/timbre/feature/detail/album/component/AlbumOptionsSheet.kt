@@ -19,7 +19,9 @@ package dev.lscythe.app.timbre.feature.detail.album.component
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
-import dev.lscythe.app.timbre.core.designsystem.component.TimbreOptionRow
+import dev.lscythe.app.timbre.core.designsystem.component.sheet.TimbreOptionRow
+import dev.lscythe.app.timbre.core.designsystem.component.sheet.TimbreOptionsSheet
+import dev.lscythe.app.timbre.core.designsystem.component.sheet.TimbreOptionsSheetSummary
 import dev.lscythe.app.timbre.core.designsystem.shape.ExpressiveShapeRole
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.common_track_option_add_to_queue
@@ -40,8 +42,6 @@ import dev.lscythe.app.timbre.core.resources.icons.Radio
 import dev.lscythe.app.timbre.core.resources.icons.Share
 import dev.lscythe.app.timbre.core.resources.icons.Shuffle
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
-import dev.lscythe.app.timbre.core.ui.TimbreOptionsSheet
-import dev.lscythe.app.timbre.core.ui.TimbreOptionsSheetSummary
 import dev.lscythe.app.timbre.feature.detail.album.AlbumDetailAction
 import dev.lscythe.app.timbre.feature.detail.album.AlbumDetailUiState
 import dev.lscythe.app.timbre.feature.detail.common.component.ExpressiveSummaryArtwork

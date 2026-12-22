@@ -58,7 +58,7 @@ import dev.lscythe.app.timbre.core.i18n.home_live_radio_preview_world_city
 import dev.lscythe.app.timbre.core.i18n.home_live_radio_preview_world_station
 import dev.lscythe.app.timbre.core.i18n.home_live_radio_preview_world_time
 import dev.lscythe.app.timbre.core.i18n.home_live_radio_title
-import dev.lscythe.app.timbre.core.ui.TrackScrollJank
+import dev.lscythe.app.timbre.core.ui.performance.TrackScrollJank
 import org.jetbrains.compose.resources.stringResource
 
 private val RadioCardShape = RoundedCornerShape(28.dp)

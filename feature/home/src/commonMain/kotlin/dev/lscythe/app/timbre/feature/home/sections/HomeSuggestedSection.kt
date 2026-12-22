@@ -73,12 +73,12 @@ import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.navigation.sharedAlbumArtwork
 import dev.lscythe.app.timbre.core.resources.icons.PlayFilled
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
-import dev.lscythe.app.timbre.core.ui.ArtworkKind
-import dev.lscythe.app.timbre.core.ui.GlyphPalette
-import dev.lscythe.app.timbre.core.ui.TimbreArtwork
-import dev.lscythe.app.timbre.core.ui.TimbreArtworkDefaults
+import dev.lscythe.app.timbre.core.ui.artwork.ArtworkKind
+import dev.lscythe.app.timbre.core.ui.artwork.GlyphPalette
+import dev.lscythe.app.timbre.core.ui.artwork.TimbreArtwork
+import dev.lscythe.app.timbre.core.ui.artwork.TimbreArtworkDefaults
+import dev.lscythe.app.timbre.core.ui.artwork.rememberTimbreArtworkDefaults
 import dev.lscythe.app.timbre.core.ui.model.AlbumUi
-import dev.lscythe.app.timbre.core.ui.rememberTimbreArtworkDefaults
 import dev.lscythe.app.timbre.feature.home.AlbumRecommendationUi
 import dev.lscythe.app.timbre.feature.home.SuggestedMoodCardUi
 import kotlin.math.PI

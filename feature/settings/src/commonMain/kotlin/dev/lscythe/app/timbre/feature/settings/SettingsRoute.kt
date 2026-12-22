@@ -87,20 +87,6 @@ fun SettingsQualityRoute(
 }
 
 @Composable
-fun SettingsAboutRoute(
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier,
-    viewModel: SettingsViewModel = metroViewModel(),
-) {
-    val uiState by viewModel.uiState
-    SettingsAboutScreen(
-        uiState = uiState,
-        onBack = onBack,
-        modifier = modifier.fillMaxSize(),
-    )
-}
-
-@Composable
 private fun rememberSettingsScreenActions(viewModel: SettingsViewModel): SettingsScreenActions =
     remember(viewModel) {
         SettingsScreenActions(

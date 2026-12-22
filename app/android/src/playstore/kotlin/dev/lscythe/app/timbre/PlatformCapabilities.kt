@@ -31,6 +31,8 @@ internal object PlatformCapabilities {
             isGoogleCastSupported = true,
             isDlnaCastSupported = true,
             isCrashReportingSupported = true,
+            appVersion = BuildConfig.VERSION_NAME,
+            appBuild = BuildConfig.VERSION_CODE.toString(),
         )
 
     fun createExternalExtensionLoader(): ExternalExtensionLoader = NoOpExternalExtensionLoader

@@ -19,11 +19,11 @@ package dev.lscythe.app.timbre.feature.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import dev.lscythe.app.timbre.core.designsystem.component.dialog.TimbreConfirmDialog
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.settings_remove_server_dialog_body
 import dev.lscythe.app.timbre.core.i18n.settings_remove_server_dialog_title
 import dev.lscythe.app.timbre.core.i18n.settings_server_action_remove
-import dev.lscythe.app.timbre.core.ui.TimbreConfirmDialog
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 

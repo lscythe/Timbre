@@ -23,10 +23,10 @@ import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.library_message_playlist_created
 import dev.lscythe.app.timbre.core.model.PlaybackOrigin
-import dev.lscythe.app.timbre.core.ui.EffectChannel
-import dev.lscythe.app.timbre.core.ui.LibraryOriginJump
-import dev.lscythe.app.timbre.core.ui.LibraryOriginJumpKey
 import dev.lscythe.app.timbre.core.ui.playlist.PlaylistFormDraft
+import dev.lscythe.app.timbre.core.ui.state.EffectChannel
+import dev.lscythe.app.timbre.core.ui.state.LibraryOriginJump
+import dev.lscythe.app.timbre.core.ui.state.LibraryOriginJumpKey
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch

@@ -69,6 +69,10 @@ run = "./gradlew dependencyGuard"
 description = "Regenerate Dependency Guard classpath baselines"
 run = "./gradlew dependencyGuardBaseline"
 
+[tasks."about:export"]
+description = "Export third-party library definitions for the About screen"
+run = "./gradlew :app:shared:exportLibraryDefinitions"
+
 [tasks.check]
 description = "Run all hk checks across the entire repository"
 run = "hk check --all"

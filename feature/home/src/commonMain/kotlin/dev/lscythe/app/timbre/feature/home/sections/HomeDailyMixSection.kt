@@ -54,9 +54,9 @@ import dev.lscythe.app.timbre.core.i18n.home_daily_mix_title
 import dev.lscythe.app.timbre.core.i18n.home_daily_mix_updated_today
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.navigation.sharedPlaylistArtwork
-import dev.lscythe.app.timbre.core.ui.AlbumQuickPlayButton
-import dev.lscythe.app.timbre.core.ui.PlaylistCoverArtwork
-import dev.lscythe.app.timbre.core.ui.TrackScrollJank
+import dev.lscythe.app.timbre.core.ui.artwork.PlaylistCoverArtwork
+import dev.lscythe.app.timbre.core.ui.performance.TrackScrollJank
+import dev.lscythe.app.timbre.core.ui.track.AlbumQuickPlayButton
 import dev.lscythe.app.timbre.feature.home.DailyMixCardUi
 import dev.lscythe.app.timbre.feature.home.HomeScreenActions
 import kotlinx.collections.immutable.ImmutableList

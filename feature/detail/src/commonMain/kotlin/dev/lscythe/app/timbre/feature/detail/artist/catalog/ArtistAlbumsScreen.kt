@@ -83,11 +83,11 @@ import dev.lscythe.app.timbre.core.i18n.detail_song_count_upper
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.navigation.sharedAlbumArtwork
-import dev.lscythe.app.timbre.core.ui.AlbumQuickPlayButton
-import dev.lscythe.app.timbre.core.ui.GlyphPalette
-import dev.lscythe.app.timbre.core.ui.LocalSnackbarBottomPadding
-import dev.lscythe.app.timbre.core.ui.TimbreArtwork
-import dev.lscythe.app.timbre.core.ui.TrackScrollJank
+import dev.lscythe.app.timbre.core.ui.artwork.GlyphPalette
+import dev.lscythe.app.timbre.core.ui.artwork.TimbreArtwork
+import dev.lscythe.app.timbre.core.ui.layout.LocalSnackbarBottomPadding
+import dev.lscythe.app.timbre.core.ui.performance.TrackScrollJank
+import dev.lscythe.app.timbre.core.ui.track.AlbumQuickPlayButton
 import dev.lscythe.app.timbre.feature.detail.artist.DiscographyFilter
 import dev.lscythe.app.timbre.feature.detail.artist.catalog.component.ArtistAlbumsFilterSheet
 import dev.lscythe.app.timbre.feature.detail.artist.catalog.component.ArtistCatalogIdentityBanner

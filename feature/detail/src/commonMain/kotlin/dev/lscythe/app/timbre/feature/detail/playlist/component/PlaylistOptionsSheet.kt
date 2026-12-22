@@ -22,7 +22,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import dev.lscythe.app.timbre.core.designsystem.component.TimbreOptionRow
+import dev.lscythe.app.timbre.core.designsystem.component.sheet.TimbreOptionRow
+import dev.lscythe.app.timbre.core.designsystem.component.sheet.TimbreOptionsSheet
+import dev.lscythe.app.timbre.core.designsystem.component.sheet.TimbreOptionsSheetSummary
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.asString
 import dev.lscythe.app.timbre.core.i18n.common_track_option_add_to_queue
@@ -41,9 +43,7 @@ import dev.lscythe.app.timbre.core.resources.icons.Share
 import dev.lscythe.app.timbre.core.resources.icons.Shuffle
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import dev.lscythe.app.timbre.core.resources.icons.Trash
-import dev.lscythe.app.timbre.core.ui.PlaylistCoverArtwork
-import dev.lscythe.app.timbre.core.ui.TimbreOptionsSheet
-import dev.lscythe.app.timbre.core.ui.TimbreOptionsSheetSummary
+import dev.lscythe.app.timbre.core.ui.artwork.PlaylistCoverArtwork
 import dev.lscythe.app.timbre.feature.detail.playlist.PlaylistDetailAction
 import dev.lscythe.app.timbre.feature.detail.playlist.PlaylistDetailUiState
 import dev.lscythe.app.timbre.feature.detail.playlist.labelRes

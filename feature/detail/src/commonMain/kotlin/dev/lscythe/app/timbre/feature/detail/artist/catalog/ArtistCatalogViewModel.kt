@@ -35,8 +35,8 @@ import dev.lscythe.app.timbre.core.model.PlaybackOrigin
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
-import dev.lscythe.app.timbre.core.ui.EffectChannel
-import dev.lscythe.app.timbre.core.ui.launchUiStateTransform
+import dev.lscythe.app.timbre.core.ui.state.EffectChannel
+import dev.lscythe.app.timbre.core.ui.state.launchUiStateTransform
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
 import dev.lscythe.app.timbre.domain.library.PlayHistoryRepository
 import dev.lscythe.app.timbre.domain.playback.PlaybackController
@@ -52,6 +52,7 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -91,22 +92,24 @@ internal constructor(
             initialValue = ArtistCatalogUiState(),
         ) {
             val artistId by selectedArtistIdState.collectAsState()
-            val loadedArtists by
-                remember(libraryRepository) { libraryRepository.observeArtists() }
+            val loadedCatalog by
+                remember(libraryRepository) {
+                        combine(
+                            libraryRepository.observeArtists(),
+                            libraryRepository.observeTracks(),
+                            libraryRepository.observeAlbums(),
+                        ) { artists, tracks, albums ->
+                            Triple(artists, tracks, albums)
+                        }
+                    }
                     .collectAsState(initial = null)
-            val loadedTracks by
-                remember(libraryRepository) { libraryRepository.observeTracks() }
-                    .collectAsState(initial = null)
-            val loadedAlbums by
-                remember(libraryRepository) { libraryRepository.observeAlbums() }
-                    .collectAsState(initial = null)
-            val loadedPlayEvents by
+            val playEvents by
                 remember(playHistoryRepository) {
                         playHistoryRepository.observeRecentPlayEvents(
                             limit = CATALOG_PLAY_HISTORY_LIMIT,
                         )
                     }
-                    .collectAsState(initial = null)
+                    .collectAsState(initial = emptyList())
             val songSort by songSortState.collectAsState()
             val isLikedOnly by likedOnlyState.collectAsState()
             val searchQuery by searchQueryState.collectAsState()
@@ -120,13 +123,13 @@ internal constructor(
                     }
                     .collectAsState(initial = null)
 
-            val artists = loadedArtists ?: return@launchUiStateTransform ArtistCatalogUiState()
-            val tracks = loadedTracks ?: return@launchUiStateTransform ArtistCatalogUiState()
-            val albums = loadedAlbums ?: return@launchUiStateTransform ArtistCatalogUiState()
-            val playEvents =
-                loadedPlayEvents ?: return@launchUiStateTransform ArtistCatalogUiState()
+            val targetId = artistId
+            val catalog = loadedCatalog
+            if (catalog == null || targetId == null) {
+                return@launchUiStateTransform ArtistCatalogUiState()
+            }
+            val [artists, tracks, albums] = catalog
             allDomainTracks.value = tracks
-            val targetId = artistId ?: return@launchUiStateTransform ArtistCatalogUiState()
             val artist = artists.firstOrNull { candidate -> candidate.id == targetId }
             val playCounts = playEvents.groupingBy { event -> event.trackId }.eachCount()
             visibleDomainSongs.value =

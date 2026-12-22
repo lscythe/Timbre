@@ -25,8 +25,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.i18n.UiText
-import dev.lscythe.app.timbre.core.ui.EffectChannel
-import dev.lscythe.app.timbre.core.ui.launchUiStateTransform
+import dev.lscythe.app.timbre.core.ui.state.EffectChannel
+import dev.lscythe.app.timbre.core.ui.state.launchUiStateTransform
 import dev.lscythe.app.timbre.core.ui.trackoptions.TrackMergeMessages
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
 import dev.lscythe.app.timbre.domain.library.TrackMergeRepository

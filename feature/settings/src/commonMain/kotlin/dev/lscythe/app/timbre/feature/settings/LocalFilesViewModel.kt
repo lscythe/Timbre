@@ -30,8 +30,8 @@ import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.settings_message_local_files_removed
 import dev.lscythe.app.timbre.core.i18n.settings_message_synced_tracks
 import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
-import dev.lscythe.app.timbre.core.ui.EffectChannel
-import dev.lscythe.app.timbre.core.ui.launchUiStateTransform
+import dev.lscythe.app.timbre.core.ui.state.EffectChannel
+import dev.lscythe.app.timbre.core.ui.state.launchUiStateTransform
 import dev.lscythe.app.timbre.domain.library.LocalScanController
 import dev.lscythe.app.timbre.domain.library.LocalScanOutcome
 import dev.lscythe.app.timbre.domain.library.LocalScanTrigger

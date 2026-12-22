@@ -65,12 +65,12 @@ import dev.lscythe.app.timbre.core.i18n.home_albums_title
 import dev.lscythe.app.timbre.core.i18n.home_cd_play_album
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.navigation.sharedAlbumArtwork
-import dev.lscythe.app.timbre.core.ui.AlbumQuickPlayButton
-import dev.lscythe.app.timbre.core.ui.ArtworkKind
-import dev.lscythe.app.timbre.core.ui.TimbreArtwork
-import dev.lscythe.app.timbre.core.ui.TimbreArtworkDefaults
+import dev.lscythe.app.timbre.core.ui.artwork.ArtworkKind
+import dev.lscythe.app.timbre.core.ui.artwork.TimbreArtwork
+import dev.lscythe.app.timbre.core.ui.artwork.TimbreArtworkDefaults
+import dev.lscythe.app.timbre.core.ui.artwork.rememberTimbreArtworkDefaults
 import dev.lscythe.app.timbre.core.ui.model.AlbumUi
-import dev.lscythe.app.timbre.core.ui.rememberTimbreArtworkDefaults
+import dev.lscythe.app.timbre.core.ui.track.AlbumQuickPlayButton
 import dev.lscythe.app.timbre.domain.library.curation.HomeAlbumFilter
 import dev.lscythe.app.timbre.feature.home.labelRes
 import kotlinx.collections.immutable.ImmutableList

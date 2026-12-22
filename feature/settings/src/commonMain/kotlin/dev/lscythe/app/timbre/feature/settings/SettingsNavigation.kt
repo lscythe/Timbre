@@ -32,6 +32,7 @@ import dev.lscythe.app.timbre.core.navigation.SettingsQualityDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsRoute as SettingsDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsServerDetailDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsSourcesDestination
+import dev.lscythe.app.timbre.feature.settings.about.SettingsAboutRoute
 
 fun settingsEntryProviderInstaller(): EntryProviderInstaller = { navigator ->
     entry<SettingsDestination> {

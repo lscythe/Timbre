@@ -77,8 +77,8 @@ import dev.lscythe.app.timbre.core.resources.icons.Download
 import dev.lscythe.app.timbre.core.resources.icons.MoreHorizontal
 import dev.lscythe.app.timbre.core.resources.icons.PlayFilled
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
-import dev.lscythe.app.timbre.core.ui.GlyphPalette
-import dev.lscythe.app.timbre.core.ui.TimbreArtwork
+import dev.lscythe.app.timbre.core.ui.artwork.GlyphPalette
+import dev.lscythe.app.timbre.core.ui.artwork.TimbreArtwork
 import dev.lscythe.app.timbre.feature.detail.album.AlbumDetailAction
 import dev.lscythe.app.timbre.feature.detail.album.AlbumDetailScreenActions
 import dev.lscythe.app.timbre.feature.detail.album.AlbumDetailUiState

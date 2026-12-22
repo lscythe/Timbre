@@ -351,6 +351,8 @@ private fun testBuildCapabilities(): BuildCapabilities =
         isGoogleCastSupported = false,
         isDlnaCastSupported = true,
         isCrashReportingSupported = false,
+        appVersion = "1.0.0",
+        appBuild = "1",
     )
 
 internal class RecordingSettingsSyncScheduler : RemoteSyncScheduler {

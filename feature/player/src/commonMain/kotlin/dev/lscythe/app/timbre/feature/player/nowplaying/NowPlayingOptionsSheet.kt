@@ -27,7 +27,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.lscythe.app.timbre.core.designsystem.component.TimbreOptionRow
+import dev.lscythe.app.timbre.core.designsystem.component.sheet.TimbreOptionRow
+import dev.lscythe.app.timbre.core.designsystem.component.sheet.TimbreOptionsSheet
+import dev.lscythe.app.timbre.core.designsystem.component.sheet.TimbreOptionsSheetSummary
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.common_track_option_download
 import dev.lscythe.app.timbre.core.i18n.common_track_option_go_to_album
@@ -47,9 +49,7 @@ import dev.lscythe.app.timbre.core.resources.icons.FolderPlus
 import dev.lscythe.app.timbre.core.resources.icons.InfoBox
 import dev.lscythe.app.timbre.core.resources.icons.Share
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
-import dev.lscythe.app.timbre.core.ui.TimbreArtwork
-import dev.lscythe.app.timbre.core.ui.TimbreOptionsSheet
-import dev.lscythe.app.timbre.core.ui.TimbreOptionsSheetSummary
+import dev.lscythe.app.timbre.core.ui.artwork.TimbreArtwork
 import dev.lscythe.app.timbre.core.ui.model.AudioStreamUi
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import org.jetbrains.compose.resources.StringResource

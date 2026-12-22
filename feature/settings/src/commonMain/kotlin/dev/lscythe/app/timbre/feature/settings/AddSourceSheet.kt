@@ -34,11 +34,8 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -56,6 +53,8 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.designsystem.component.sheet.SheetCloseButton
+import dev.lscythe.app.timbre.core.designsystem.component.sheet.TimbreBottomSheet
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
 import dev.lscythe.app.timbre.core.designsystem.theme.TimbreDarkColorScheme
 import dev.lscythe.app.timbre.core.i18n.I18nRes
@@ -70,8 +69,6 @@ import dev.lscythe.app.timbre.core.i18n.settings_add_source_title_address
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_title_review
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_title_service
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_title_sign_in
-import dev.lscythe.app.timbre.core.ui.PixelSheetDragHandle
-import dev.lscythe.app.timbre.core.ui.SheetCloseButton
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -178,20 +175,13 @@ internal fun AddSourceSheet(
     actions: AddSourceSheetActions,
     modifier: Modifier = Modifier,
 ) {
-    val sheetState =
-        rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        )
     MaterialTheme(colorScheme = AddSourceSheetColors) {
         CompositionLocalProvider(LocalTimbreDarkTheme provides true) {
-            ModalBottomSheet(
+            TimbreBottomSheet(
                 onDismissRequest = actions.onDismiss,
-                sheetState = sheetState,
                 containerColor = MaterialTheme.colorScheme.surface,
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 shape = RectangleShape,
-                dragHandle = { PixelSheetDragHandle() },
                 modifier = modifier,
             ) {
                 key(editorState.sessionId) {

@@ -45,13 +45,13 @@ import dev.lscythe.app.timbre.core.model.PlaylistId
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
-import dev.lscythe.app.timbre.core.ui.TrackOptionAction
-import dev.lscythe.app.timbre.core.ui.launchUiStateTransform
+import dev.lscythe.app.timbre.core.ui.i18n.sourceLabels
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import dev.lscythe.app.timbre.core.ui.model.toUi
 import dev.lscythe.app.timbre.core.ui.playlist.PlaylistFormDraft
-import dev.lscythe.app.timbre.core.ui.sourceLabels
+import dev.lscythe.app.timbre.core.ui.state.launchUiStateTransform
 import dev.lscythe.app.timbre.core.ui.trackoptions.TrackMergeMessages
+import dev.lscythe.app.timbre.core.ui.trackoptions.TrackOptionAction
 import dev.lscythe.app.timbre.core.ui.trackoptions.TrackOptionsUiState
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
 import dev.lscythe.app.timbre.domain.library.PlaylistRepository

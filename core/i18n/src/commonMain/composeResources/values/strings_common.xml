@@ -167,4 +167,30 @@
     <string name="common_cd_open_quick_picks">Open Home Quick Picks</string>
     <string name="common_cd_open_search">Open search for %1$s</string>
     <string name="common_cd_open_up_next">Open Up next queue</string>
+
+    <string name="common_webview_loading">Loading…</string>
+    <string name="common_webview_error_title">Page didn\'t load</string>
+    <string name="common_webview_error_eyebrow">NO CONNECTION</string>
+    <string name="common_webview_error_heading">Can\'t reach %1$s</string>
+    <string name="common_webview_error_body">This page could not be loaded. Check your connection and try again.</string>
+    <string name="common_webview_action_try_again">TRY AGAIN</string>
+    <string name="common_webview_action_copy_link">COPY LINK</string>
+    <string name="common_webview_menu_copy_link">Copy link</string>
+    <string name="common_webview_menu_find_in_page">Find in page</string>
+    <string name="common_webview_menu_open_browser">Open in your browser</string>
+    <string name="common_webview_menu_default_browser">BROWSER</string>
+    <string name="common_webview_menu_clear_browser_data">Clear browser data</string>
+    <string name="common_webview_menu_text_size">TEXT SIZE</string>
+    <string name="common_webview_find_placeholder">Find in page</string>
+    <string name="common_webview_find_matches">%1$d/%2$d</string>
+    <string name="common_webview_message_link_copied">Link copied</string>
+    <string name="common_webview_message_browser_data_cleared">Browser data cleared</string>
+    <string name="common_webview_cd_back">Back</string>
+    <string name="common_webview_cd_forward">Forward</string>
+    <string name="common_webview_cd_reload">Reload</string>
+    <string name="common_webview_cd_share">Share link</string>
+    <string name="common_webview_cd_open_external">Open in browser</string>
+    <string name="common_webview_cd_more">More options</string>
+    <string name="common_webview_cd_find_prev">Previous match</string>
+    <string name="common_webview_cd_find_next">Next match</string>
 </resources>

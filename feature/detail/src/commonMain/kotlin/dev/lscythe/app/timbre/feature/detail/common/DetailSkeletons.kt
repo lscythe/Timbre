@@ -40,9 +40,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.lscythe.app.timbre.core.designsystem.component.DotMatrixSkeleton
-import dev.lscythe.app.timbre.core.designsystem.component.SkeletonBar
-import dev.lscythe.app.timbre.core.designsystem.component.SkeletonWaveScope
+import dev.lscythe.app.timbre.core.designsystem.component.loading.DotMatrixSkeleton
+import dev.lscythe.app.timbre.core.designsystem.component.loading.SkeletonBar
+import dev.lscythe.app.timbre.core.designsystem.component.loading.SkeletonWaveScope
 
 private const val HERO_TRACK_SKELETON_COUNT = 6
 private const val DEFAULT_TRACK_SKELETON_COUNT = 8

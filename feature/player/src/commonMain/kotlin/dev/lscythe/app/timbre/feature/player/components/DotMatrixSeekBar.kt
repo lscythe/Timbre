@@ -61,8 +61,8 @@ import androidx.compose.ui.unit.dp
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.player_cd_playback_progress
 import dev.lscythe.app.timbre.core.model.TrackId
-import dev.lscythe.app.timbre.core.ui.formatDurationMs
 import dev.lscythe.app.timbre.core.ui.model.AudioStreamUi
+import dev.lscythe.app.timbre.core.ui.track.formatDurationMs
 import kotlin.math.abs
 import kotlin.math.roundToLong
 import kotlinx.coroutines.delay

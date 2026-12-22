@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
+import coil3.disk.DiskCache
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.size.Precision
@@ -35,10 +36,21 @@ import dev.lscythe.app.timbre.core.designsystem.glyph.GlyphPattern
 import dev.lscythe.app.timbre.core.designsystem.glyph.HalftoneGlyphConverter
 import dev.lscythe.app.timbre.core.designsystem.glyph.NameGlyphGenerator
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import okio.Buffer
+import okio.use
 
 private const val GLYPH_SAMPLE_SIZE_PX = 48
-private const val DEFAULT_CACHE_MAX_ENTRIES = 128
+private const val DEFAULT_CACHE_MAX_ENTRIES = 512
+private const val GLYPH_DISK_CACHE_KEY_PREFIX = "timbre-glyph-v1"
+private val LocalArtworkPrefixes = listOf("content:", "file:", "/")
 
 internal class RgbaPixelGrid(
     val pixels: IntArray,
@@ -51,10 +63,6 @@ internal data class CoverGlyphKey(
     val gridSize: Int,
 )
 
-/**
- * Bounded LRU cache of computed cover [GlyphPattern]s accessed on the main coroutine context while
- * heavy pixel quantization runs off-thread.
- */
 internal class CoverGlyphCache(
     private val maxEntries: Int = DEFAULT_CACHE_MAX_ENTRIES,
 ) {
@@ -77,13 +85,35 @@ internal class CoverGlyphCache(
     }
 }
 
-private val DefaultCoverGlyphCache = CoverGlyphCache()
+internal class CoverGlyphLoadCoordinator(
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob()),
+) {
+    private val mutex = Mutex()
+    private val inFlight = mutableMapOf<CoverGlyphKey, Deferred<GlyphPattern?>>()
 
-/**
- * Loads and caches a duotone halftone [GlyphPattern] (plus dominant MaterialKolor seed color) from
- * [artworkUri] via Coil 3, falling back to a deterministic [NameGlyphGenerator] pattern from
- * [fallbackSeed] while loading or when [artworkUri] is blank or fails to decode.
- */
+    suspend fun loadOrJoin(
+        key: CoverGlyphKey,
+        loader: suspend () -> GlyphPattern?,
+    ): GlyphPattern? {
+        val deferred = mutex.withLock {
+            inFlight[key]
+                ?: scope
+                    .async {
+                        try {
+                            loader()
+                        } finally {
+                            withContext(NonCancellable) { mutex.withLock { inFlight.remove(key) } }
+                        }
+                    }
+                    .also { created -> inFlight[key] = created }
+        }
+        return deferred.await()
+    }
+}
+
+private val DefaultCoverGlyphCache = CoverGlyphCache()
+private val DefaultCoverGlyphCoordinator = CoverGlyphLoadCoordinator()
+
 @Composable
 fun rememberCoverGlyph(
     artworkUri: String?,
@@ -97,7 +127,9 @@ fun rememberCoverGlyph(
     val cleanUri = artworkUri?.takeIf(String::isNotBlank)
     val cacheKey = remember(cleanUri, gridSize) { cleanUri?.let { CoverGlyphKey(it, gridSize) } }
     val cachedPattern = remember(cacheKey) { cacheKey?.let(DefaultCoverGlyphCache::get) }
-    var resolvedPattern by remember { mutableStateOf(cachedPattern ?: fallbackPattern) }
+    val resolvedStateKey = if (keepPreviousWhileLoading) null else cacheKey
+    var resolvedPattern by
+        remember(resolvedStateKey) { mutableStateOf(cachedPattern ?: fallbackPattern) }
 
     LaunchedEffect(platformContext, cacheKey, fallbackPattern, keepPreviousWhileLoading) {
         if (cacheKey == null) {
@@ -127,10 +159,6 @@ fun rememberCoverGlyph(
     }
 }
 
-/**
- * Pre-warms [DefaultCoverGlyphCache] for [artworkUri] at [gridSize] so surfaces like Now Playing
- * render the halftone glyph and dominant color on frame zero without flashing a fallback pattern.
- */
 suspend fun prefetchCoverGlyph(
     platformContext: PlatformContext,
     artworkUri: String?,
@@ -141,11 +169,11 @@ suspend fun prefetchCoverGlyph(
     val cacheKey = CoverGlyphKey(cleanUri, gridSize)
     if (DefaultCoverGlyphCache.get(cacheKey) != null) return
     val loaded =
-        loadCoverGlyph(
+        loadOrFetchGlyph(
             platformContext = platformContext,
-            artworkUri = cleanUri,
-            gridSize = gridSize,
+            cacheKey = cacheKey,
             computationDispatcher = computationDispatcher,
+            ioDispatcher = DefaultAppDispatchers.io,
         )
     if (loaded != null && loaded.dots.isNotEmpty()) {
         DefaultCoverGlyphCache.put(cacheKey, loaded)
@@ -162,17 +190,93 @@ private suspend fun loadAndCacheCoverGlyph(
         return cached
     }
     val loaded =
-        loadCoverGlyph(
+        loadOrFetchGlyph(
             platformContext = platformContext,
-            artworkUri = cacheKey.artworkUri,
-            gridSize = cacheKey.gridSize,
+            cacheKey = cacheKey,
             computationDispatcher = computationDispatcher,
+            ioDispatcher = DefaultAppDispatchers.io,
         )
     if (loaded != null && loaded.dots.isNotEmpty()) {
         DefaultCoverGlyphCache.put(cacheKey, loaded)
         return loaded
     }
     return fallbackPattern
+}
+
+private suspend fun loadOrFetchGlyph(
+    platformContext: PlatformContext,
+    cacheKey: CoverGlyphKey,
+    computationDispatcher: CoroutineDispatcher,
+    ioDispatcher: CoroutineDispatcher,
+): GlyphPattern? {
+    val diskCache =
+        SingletonImageLoader.get(platformContext).diskCache.takeIf {
+            isGlyphDiskCacheable(cacheKey.artworkUri)
+        }
+    return DefaultCoverGlyphCoordinator.loadOrJoin(cacheKey) {
+        val fromDisk = withContext(ioDispatcher) { readGlyphFromDiskCache(diskCache, cacheKey) }
+        if (fromDisk != null && fromDisk.dots.isNotEmpty()) {
+            return@loadOrJoin fromDisk
+        }
+        val computed =
+            loadCoverGlyph(
+                platformContext = platformContext,
+                artworkUri = cacheKey.artworkUri,
+                gridSize = cacheKey.gridSize,
+                computationDispatcher = computationDispatcher,
+            )
+        if (computed != null && computed.dots.isNotEmpty()) {
+            withContext(ioDispatcher) { writeGlyphToDiskCache(diskCache, cacheKey, computed) }
+        }
+        computed
+    }
+}
+
+internal fun isGlyphDiskCacheable(artworkUri: String): Boolean =
+    LocalArtworkPrefixes.none { prefix ->
+        artworkUri.startsWith(prefix, ignoreCase = true)
+    }
+
+private fun glyphDiskCacheKey(cacheKey: CoverGlyphKey): String =
+    "$GLYPH_DISK_CACHE_KEY_PREFIX:${cacheKey.gridSize}:${cacheKey.artworkUri}"
+
+private fun readGlyphFromDiskCache(
+    diskCache: DiskCache?,
+    cacheKey: CoverGlyphKey,
+): GlyphPattern? {
+    val cache = diskCache ?: return null
+    return try {
+        val bytes =
+            cache.openSnapshot(glyphDiskCacheKey(cacheKey))?.use { snapshot ->
+                cache.fileSystem.read(snapshot.data) { readByteArray() }
+            } ?: return null
+        CoverGlyphCodec.decode(bytes)
+    } catch (_: Exception) {
+        null
+    }
+}
+
+private fun writeGlyphToDiskCache(
+    diskCache: DiskCache?,
+    cacheKey: CoverGlyphKey,
+    pattern: GlyphPattern,
+) {
+    val cache = diskCache ?: return
+    var editor: DiskCache.Editor? = null
+    try {
+        editor = cache.openEditor(glyphDiskCacheKey(cacheKey)) ?: return
+        val encoded = CoverGlyphCodec.encode(pattern)
+        Buffer().write(encoded).use { buffer ->
+            cache.fileSystem.write(editor.data) { writeAll(buffer) }
+        }
+        editor.commit()
+    } catch (_: Exception) {
+        try {
+            editor?.abort()
+        } catch (_: Exception) {
+            return
+        }
+    }
 }
 
 private suspend fun loadCoverGlyph(

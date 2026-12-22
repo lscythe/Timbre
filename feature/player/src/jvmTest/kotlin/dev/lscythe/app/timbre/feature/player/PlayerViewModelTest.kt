@@ -52,8 +52,8 @@ import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
 import dev.lscythe.app.timbre.core.preferences.createTimbreSettingsDataStore
 import dev.lscythe.app.timbre.core.source.NoOpExternalExtensionLoader
 import dev.lscythe.app.timbre.core.source.SourceRegistry
-import dev.lscythe.app.timbre.core.ui.createInMemoryTimbreStateStore
 import dev.lscythe.app.timbre.core.ui.model.PlaybackOriginAction
+import dev.lscythe.app.timbre.core.ui.state.createInMemoryTimbreStateStore
 import dev.lscythe.app.timbre.data.library.DefaultLibraryRepository
 import dev.lscythe.app.timbre.data.library.DefaultPlayHistoryRepository
 import dev.lscythe.app.timbre.data.library.DefaultPlaylistRepository

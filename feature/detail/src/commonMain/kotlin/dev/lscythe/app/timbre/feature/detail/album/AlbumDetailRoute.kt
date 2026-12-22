@@ -32,13 +32,13 @@ import dev.lscythe.app.timbre.core.i18n.detail_album_already_in_playlist
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.ArtistId
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
-import dev.lscythe.app.timbre.core.ui.CollectEffects
-import dev.lscythe.app.timbre.core.ui.TrackOptionsConfig
 import dev.lscythe.app.timbre.core.ui.i18n.rememberUiTextMessageShower
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import dev.lscythe.app.timbre.core.ui.playlist.CreateEditPlaylistSheet
 import dev.lscythe.app.timbre.core.ui.playlist.SaveToPlaylistSheet
 import dev.lscythe.app.timbre.core.ui.playlist.SaveToPlaylistTargetUi
+import dev.lscythe.app.timbre.core.ui.state.CollectEffects
+import dev.lscythe.app.timbre.core.ui.trackoptions.TrackOptionsConfig
 import dev.lscythe.app.timbre.feature.detail.album.component.AlbumOptionsBottomSheet
 import dev.lscythe.app.timbre.feature.detail.common.DetailTrackOptionsHost
 import dev.zacsweers.metrox.viewmodel.metroViewModel

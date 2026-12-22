@@ -41,10 +41,7 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -66,6 +63,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
+import dev.lscythe.app.timbre.core.designsystem.component.sheet.SheetCloseButton
+import dev.lscythe.app.timbre.core.designsystem.component.sheet.TimbreBottomSheet
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.common_cd_already_in_playlist
 import dev.lscythe.app.timbre.core.i18n.common_cd_clear_search
@@ -86,10 +85,8 @@ import dev.lscythe.app.timbre.core.resources.icons.Close
 import dev.lscythe.app.timbre.core.resources.icons.Plus
 import dev.lscythe.app.timbre.core.resources.icons.Search
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
-import dev.lscythe.app.timbre.core.ui.PixelSheetDragHandle
-import dev.lscythe.app.timbre.core.ui.PlaylistCoverArtwork
-import dev.lscythe.app.timbre.core.ui.SheetCloseButton
-import dev.lscythe.app.timbre.core.ui.TimbreArtwork
+import dev.lscythe.app.timbre.core.ui.artwork.PlaylistCoverArtwork
+import dev.lscythe.app.timbre.core.ui.artwork.TimbreArtwork
 import dev.lscythe.app.timbre.core.ui.model.PlaylistUi
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
@@ -102,7 +99,6 @@ import org.jetbrains.compose.resources.stringResource
 private const val HEADER_ARTWORK_DECODE_PX = 144
 private const val PLAYLIST_ROW_DECODE_PX = 144
 private const val ALREADY_INCLUDED_BADGE_ALPHA = 0.65f
-private val SheetTopCorner = 28.dp
 private val HeaderArtworkSize = 52.dp
 private val HeaderArtworkCorner = 14.dp
 private val SearchBarHeight = 46.dp
@@ -151,19 +147,10 @@ fun SaveToPlaylistSheet(
                     .toImmutableList()
             }
         }
-    val sheetState =
-        rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        )
-
-    ModalBottomSheet(
+    TimbreBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        shape = RoundedCornerShape(topStart = SheetTopCorner, topEnd = SheetTopCorner),
-        dragHandle = { PixelSheetDragHandle() },
         modifier = modifier,
     ) {
         SaveToPlaylistSheetBody(

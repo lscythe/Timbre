@@ -50,12 +50,12 @@ import dev.lscythe.app.timbre.core.i18n.home_action_see_all
 import dev.lscythe.app.timbre.core.i18n.home_your_artists_title
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.navigation.sharedArtistArtwork
-import dev.lscythe.app.timbre.core.ui.ArtworkKind
-import dev.lscythe.app.timbre.core.ui.TimbreArtwork
-import dev.lscythe.app.timbre.core.ui.TimbreArtworkDefaults
-import dev.lscythe.app.timbre.core.ui.TrackScrollJank
+import dev.lscythe.app.timbre.core.ui.artwork.ArtworkKind
+import dev.lscythe.app.timbre.core.ui.artwork.TimbreArtwork
+import dev.lscythe.app.timbre.core.ui.artwork.TimbreArtworkDefaults
+import dev.lscythe.app.timbre.core.ui.artwork.rememberTimbreArtworkDefaults
 import dev.lscythe.app.timbre.core.ui.model.ArtistUi
-import dev.lscythe.app.timbre.core.ui.rememberTimbreArtworkDefaults
+import dev.lscythe.app.timbre.core.ui.performance.TrackScrollJank
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
