@@ -60,6 +60,7 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -94,20 +95,22 @@ internal constructor(
             initialValue = ArtistDetailUiState(),
         ) {
             val artistId by selectedArtistIdState.collectAsState()
-            val loadedArtists by
-                remember(libraryRepository) { libraryRepository.observeArtists() }
+            val loadedCatalog by
+                remember(libraryRepository) {
+                        combine(
+                            libraryRepository.observeArtists(),
+                            libraryRepository.observeTracks(),
+                            libraryRepository.observeAlbums(),
+                        ) { artists, tracks, albums ->
+                            Triple(artists, tracks, albums)
+                        }
+                    }
                     .collectAsState(initial = null)
-            val loadedTracks by
-                remember(libraryRepository) { libraryRepository.observeTracks() }
-                    .collectAsState(initial = null)
-            val loadedAlbums by
-                remember(libraryRepository) { libraryRepository.observeAlbums() }
-                    .collectAsState(initial = null)
-            val loadedPlayEvents by
+            val playEvents by
                 remember(playHistoryRepository) {
                         playHistoryRepository.observeRecentPlayEvents(limit = PLAY_HISTORY_LIMIT)
                     }
-                    .collectAsState(initial = null)
+                    .collectAsState(initial = emptyList())
             val discographyFilter by discographyFilterState.collectAsState()
             val followedIds by
                 remember(savedItemsRepository) { savedItemsRepository.observeFollowedArtistIds() }
@@ -130,13 +133,13 @@ internal constructor(
                     }
                     .collectAsState(initial = false)
 
-            val artists = loadedArtists ?: return@launchUiStateTransform ArtistDetailUiState()
-            val tracks = loadedTracks ?: return@launchUiStateTransform ArtistDetailUiState()
-            val albums = loadedAlbums ?: return@launchUiStateTransform ArtistDetailUiState()
-            val playEvents = loadedPlayEvents ?: return@launchUiStateTransform ArtistDetailUiState()
+            val targetId = artistId
+            val catalog = loadedCatalog
+            if (catalog == null || targetId == null) {
+                return@launchUiStateTransform ArtistDetailUiState()
+            }
+            val [artists, tracks, albums] = catalog
             allDomainTracks.value = tracks
-
-            val targetId = artistId ?: return@launchUiStateTransform ArtistDetailUiState()
             val playCountByTrack = playEvents.groupingBy { event -> event.trackId }.eachCount()
             val artist = artists.firstOrNull { item -> item.id == targetId }
             val artistTracks =

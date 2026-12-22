@@ -215,11 +215,33 @@ class ArtistDetailViewModelTest :
                     }
                 }
             }
+
+            When("play history never emits") {
+                Then("artist detail still hydrates from local catalog") {
+                    runTest {
+                        val harness = createArtistHarness(isPlayHistorySilent = true)
+                        harness.syncSampleCatalog()
+                        val marlowe =
+                            harness.libraryRepository.observeArtists().first().first {
+                                it.name == "Marlowe Fen"
+                            }
+
+                        harness.viewModel.bindArtist(marlowe.id)
+                        harness.settle { state -> !state.isLoading && state.isFound }
+
+                        val state = harness.viewModel.uiState.value
+                        state.isLoading shouldBe false
+                        state.isFound shouldBe true
+                        state.artistName shouldBe "Marlowe Fen"
+                    }
+                }
+            }
         }
     })
 
 private fun TestScope.createArtistHarness(
     isCatalogDelayed: Boolean = false,
+    isPlayHistorySilent: Boolean = false,
 ): ArtistDetailTestHarness {
     val dispatcher = StandardTestDispatcher(testScheduler)
     val dispatchers = ArtistTestDispatchers(dispatcher)
@@ -248,7 +270,12 @@ private fun TestScope.createArtistHarness(
     val viewModel =
         ArtistDetailViewModel(
             libraryRepository = resolveArtistRepo(realLibraryRepository, isCatalogDelayed),
-            playHistoryRepository = playHistoryRepository,
+            playHistoryRepository =
+                if (isPlayHistorySilent) {
+                    SilentPlayHistoryRepository(playHistoryRepository)
+                } else {
+                    playHistoryRepository
+                },
             savedItemsRepository = savedItemsRepository,
             playbackController = playbackController,
             dispatchers = dispatchers,
@@ -262,6 +289,12 @@ private fun TestScope.createArtistHarness(
         playbackController,
         viewModel,
     )
+}
+
+private class SilentPlayHistoryRepository(
+    delegate: PlayHistoryRepository,
+) : PlayHistoryRepository by delegate {
+    override fun observeRecentPlayEvents(limit: Long): Flow<List<PlayEvent>> = emptyFlow()
 }
 
 private fun resolveArtistRepo(
