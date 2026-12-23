@@ -41,16 +41,16 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.dp
 import dev.lscythe.app.timbre.core.designsystem.theme.TimbreShapeTokens
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-private const val SKELETON_WAVE_DURATION_MS = 1900
-private const val DEFAULT_BAND_HALF_WIDTH = 0.28f
-private const val WAVE_START = -0.30f
-private const val WAVE_END = 1.55f
+private const val SKELETON_WAVE_DURATION_MS = 1200
+private const val DEFAULT_BAND_HALF_WIDTH = 0.36f
+private const val WAVE_START = -0.06f
+private const val WAVE_SPACING = 1.2f
+private const val WAVE_SLANT = 0.12f
 private const val DEFAULT_STAGGER_OFFSET = 0.14f
 private const val DOT_ALPHA = 0.28f
 private const val MIN_VISIBLE_INTENSITY = 0.01f
@@ -169,16 +169,20 @@ private fun DrawScope.drawDotMatrix(
             edgeMargin = geometry.edgeMarginPx,
         )
     for (col in 0 until geometry.cols) {
-        val intensity = skeletonDotIntensity(col = col, cols = geometry.cols, wave = wave)
-        if (intensity <= MIN_VISIBLE_INTENSITY) continue
-        val radius = geometry.maxRadiusPx * intensity
         val cx = dotCenter(col, geometry.cols, geometry.insetX, geometry.stepX, size.width)
         for (row in 0 until geometry.rows) {
             val cy = dotCenter(row, geometry.rows, geometry.insetY, geometry.stepY, size.height)
-            if (isCircular && !isDotInsideCircle(cx, cy, geometry.maxRadiusPx, bounds)) {
-                continue
-            }
-            drawCircle(color = dotColor, radius = radius, center = Offset(cx, cy))
+            val intensity = skeletonDotIntensity(col, geometry.cols, wave, y = cy / size.height)
+            val isHidden =
+                intensity <= MIN_VISIBLE_INTENSITY ||
+                    isCircular && !isDotInsideCircle(cx, cy, geometry.maxRadiusPx, bounds)
+            if (isHidden) continue
+            drawCircle(
+                color = dotColor,
+                radius = geometry.maxRadiusPx,
+                center = Offset(cx, cy),
+                alpha = intensity,
+            )
         }
     }
 }
@@ -226,10 +230,13 @@ internal fun skeletonDotIntensity(
     col: Int,
     cols: Int,
     wave: SkeletonWave,
+    y: Float = 0.5f,
 ): Float {
     val x = if (cols > 1) col.toFloat() / (cols - 1) else 0.5f
-    val waveX = WAVE_START + wave.progress * (WAVE_END - WAVE_START) - wave.staggerColumns
-    val distance = abs(x - waveX)
+    val waveX =
+        WAVE_START + wave.progress * WAVE_SPACING - wave.staggerColumns + (0.5f - y) * WAVE_SLANT
+    val offsetFromWave = (x - waveX).mod(WAVE_SPACING)
+    val distance = min(offsetFromWave, WAVE_SPACING - offsetFromWave)
     if (distance >= wave.bandHalfWidth) return 0f
     val normalized = distance / wave.bandHalfWidth
     return ((1.0 + cos(normalized * PI)) / 2.0).toFloat()

@@ -62,6 +62,31 @@ class TimbrePullToRefreshTest :
             pullRingDotOffsetFactor(foldProgress = 1.4f) shouldBe 0f
         }
 
+        test("pill stays centred in the gap the pull opens above the content") {
+            computePillTranslationY(distanceFraction = 0f, thresholdPx = 72f, pillSizePx = 44f)
+                .shouldBe(-22f plusOrMinus 0.01f)
+            computePillTranslationY(distanceFraction = 1f, thresholdPx = 72f, pillSizePx = 44f)
+                .shouldBe(14f plusOrMinus 0.01f)
+        }
+
+        test("pill grows with the pull, pops when armed and shrinks as it folds away") {
+            pullPillScale(distanceFraction = 0f, armed = 0f, fold = 0f) shouldBe
+                (0.6f plusOrMinus 0.01f)
+            pullPillScale(distanceFraction = 1f, armed = 0f, fold = 0f) shouldBe
+                (1f plusOrMinus 0.01f)
+            pullPillScale(distanceFraction = 1.2f, armed = 1f, fold = 0f) shouldBe
+                (1.13f plusOrMinus 0.01f)
+            pullPillScale(distanceFraction = 1f, armed = 0f, fold = 1f) shouldBe
+                (0.6f plusOrMinus 0.01f)
+        }
+
+        test("pill fades in at the start of the pull and out as it folds") {
+            pullPillAlpha(distanceFraction = 0f, fold = 0f) shouldBe 0f
+            pullPillAlpha(distanceFraction = 0.5f, fold = 0f) shouldBe 1f
+            pullPillAlpha(distanceFraction = 1f, fold = 0.5f) shouldBe 0.5f
+            pullPillAlpha(distanceFraction = 1f, fold = 1f) shouldBe 0f
+        }
+
         test("computePullContentTranslationY scales with distance and clamps at max pull") {
             computePullContentTranslationY(distanceFraction = 0f, thresholdPx = 100f) shouldBe 0f
             computePullContentTranslationY(distanceFraction = 0.5f, thresholdPx = 100f) shouldBe 50f
