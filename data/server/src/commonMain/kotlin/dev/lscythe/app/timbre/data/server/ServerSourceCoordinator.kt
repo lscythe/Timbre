@@ -21,6 +21,7 @@ import dev.lscythe.app.timbre.core.model.CredentialId
 import dev.lscythe.app.timbre.core.network.TimbreNetworkJson
 import dev.lscythe.app.timbre.domain.server.ServerAccount
 import dev.lscythe.app.timbre.domain.server.ServerAccountRepository
+import dev.lscythe.app.timbre.domain.server.ServerConnectionPolicy
 import dev.lscythe.app.timbre.domain.server.ServerSourceSynchronizer
 import dev.lscythe.app.timbre.domain.server.ServerType
 import dev.lscythe.app.timbre.extension.api.MusicSource
@@ -35,6 +36,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -48,6 +51,7 @@ class ServerSourceCoordinator(
     private val serverAccountRepository: ServerAccountRepository,
     private val httpClient: HttpClient,
     scope: CoroutineScope,
+    private val connectionPolicy: ServerConnectionPolicy,
     private val json: Json = TimbreNetworkJson,
     private val saltGenerator: () -> String = OpenSubsonicAuthSigner::generateSalt,
 ) : ServerSourceSynchronizer {
@@ -60,8 +64,7 @@ class ServerSourceCoordinator(
 
     init {
         scope.launch {
-            serverAccountRepository
-                .observeAccounts()
+            merge(serverAccountRepository.observeAccounts().map {}, connectionPolicy.changes)
                 .conflate()
                 .retryWhen { _, attempt ->
                     val step = (attempt + 1).coerceAtMost(MAX_RETRY_STEPS).toInt()
@@ -94,7 +97,9 @@ class ServerSourceCoordinator(
         val apiClient =
             mutex.withLock {
                 if (!hasInitialized) {
-                    serverAccountRepository.listAccounts().getOrNull()?.let(::applyAccountsLocked)
+                    serverAccountRepository.listAccounts().getOrNull()?.let {
+                        applyAccountsLocked(it)
+                    }
                 }
                 entriesByAccountId[accountId]?.apiClient
             } ?: return null
@@ -104,10 +109,12 @@ class ServerSourceCoordinator(
             .getOrNull()
     }
 
-    private fun applyAccountsLocked(accounts: List<ServerAccount>) {
+    private suspend fun applyAccountsLocked(accounts: List<ServerAccount>) {
         val nextEntries = LinkedHashMap<String, ManagedServerSource>()
         for (account in accounts) {
-            if (!account.isEnabled) {
+            if (
+                !account.isEnabled || connectionPolicy.check(account.id, account.baseUrl).isLeft()
+            ) {
                 continue
             }
             val fingerprint = account.toFingerprint()

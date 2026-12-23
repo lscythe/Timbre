@@ -42,6 +42,7 @@ import dev.lscythe.app.timbre.core.i18n.settings_sources_sync_failed_count
 import dev.lscythe.app.timbre.core.i18n.settings_sources_tile_title_with_configs
 import dev.lscythe.app.timbre.core.i18n.settings_sources_updates_to_review
 import dev.lscythe.app.timbre.core.model.ServerAccountId
+import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.feature.settings.hub.ServerAccountUi
 import dev.lscythe.app.timbre.feature.settings.localfiles.LastLocalScanUi
 import org.jetbrains.compose.resources.StringResource
@@ -115,6 +116,7 @@ enum class SourceStatusTone {
 data class SourceRowUi(
     val key: String,
     val serverId: ServerAccountId?,
+    val sourceId: SourceId?,
     val name: UiText,
     val mark: SourceMark,
     val trust: SourceTrust,
@@ -124,16 +126,11 @@ data class SourceRowUi(
 
 fun buildSourceRows(
     servers: List<ServerAccountUi>,
-    order: List<ServerAccountId>,
+    order: List<SourceId>,
     lastLocalScan: LastLocalScanUi? = null,
-): List<SourceRowUi> {
-    val rank = order.withIndex().associate { (index, id) -> id to index }
-    val orderedServers = servers.sortedBy { server ->
-        val fallbackRank = order.size + servers.indexOf(server)
-        rank[server.id] ?: fallbackRank
-    }
-    return orderedServers.map(::serverRow) + localFilesRow(lastLocalScan)
-}
+): List<SourceRowUi> =
+    servers.inSourceOrder(order, ServerAccountUi::sourceId).map(::serverRow) +
+        localFilesRow(lastLocalScan)
 
 fun sourceStatus(server: ServerAccountUi): SourceStatus =
     when {
@@ -172,6 +169,7 @@ private fun serverRow(server: ServerAccountUi): SourceRowUi =
     SourceRowUi(
         key = "server_${server.id.value}",
         serverId = server.id,
+        sourceId = server.sourceId,
         name = UiText.Dynamic(server.displayName),
         mark = SourceMark.OPENSUBSONIC,
         trust = SourceTrust.BUILT_IN,
@@ -201,6 +199,7 @@ private fun localFilesRow(lastLocalScan: LastLocalScanUi?): SourceRowUi =
     SourceRowUi(
         key = LOCAL_FILES_KEY,
         serverId = null,
+        sourceId = null,
         name = UiText.Resource(I18nRes.string.settings_sources_local_files_name),
         mark = SourceMark.LOCAL_FILES,
         trust = SourceTrust.BUILT_IN,

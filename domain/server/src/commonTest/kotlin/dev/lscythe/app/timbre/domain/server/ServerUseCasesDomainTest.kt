@@ -158,6 +158,7 @@ class ServerUseCasesDomainTest :
                 val syncUseCase =
                     SyncServerAccountUseCase(
                         serverAccountRepository = repo,
+                        connectionPolicy = FakeServerConnectionPolicy(),
                         libraryRepository = library,
                         serverSourceSynchronizer = synchronizer,
                         clockEpochMs = { 9_000L },
@@ -214,6 +215,7 @@ class ServerUseCasesDomainTest :
                 val syncUseCase =
                     SyncServerAccountUseCase(
                         serverAccountRepository = repo,
+                        connectionPolicy = FakeServerConnectionPolicy(),
                         libraryRepository = library,
                         serverSourceSynchronizer = RecordingSynchronizer(),
                         clockEpochMs = { 10_000L },
@@ -228,6 +230,49 @@ class ServerUseCasesDomainTest :
                     .shouldBeInstanceOf<AppError.Source.ProviderFailure>()
                 repo.getAccount(enabled.id).shouldBeRight()?.lastSyncError shouldBe
                     "Connection timed out"
+            }
+        }
+
+        test("SyncServerAccountUseCase records a blocked connection without syncing") {
+            runTest {
+                val repo = FakeServerAccountRepository()
+                val account =
+                    repo
+                        .saveAccount(
+                            ServerAccountDraft(
+                                displayName = "Plain",
+                                baseUrl = "http://music.example.com",
+                                username = "alice",
+                                password = "secret",
+                            ),
+                        )
+                        .shouldBeRight()
+                val synchronizer = RecordingSynchronizer()
+                val syncedSources = mutableListOf<SourceId>()
+                val blocked =
+                    AppError.Source.ConnectionBlocked(
+                        sourceId = account.id.value,
+                        message = "Plain HTTP is not allowed",
+                    )
+                val syncUseCase =
+                    SyncServerAccountUseCase(
+                        serverAccountRepository = repo,
+                        libraryRepository =
+                            FakeLibraryRepository(
+                                onSync = { sourceId ->
+                                    syncedSources += sourceId
+                                    SyncSummary(0, 0, 0).right()
+                                },
+                            ),
+                        serverSourceSynchronizer = synchronizer,
+                        connectionPolicy = FakeServerConnectionPolicy(blocked.left()),
+                    )
+
+                syncUseCase(account.id).shouldBeLeft() shouldBe blocked
+
+                syncedSources.shouldBeEmpty()
+                synchronizer.refreshCount shouldBe 0
+                repo.getAccount(account.id).shouldBeRight()?.lastSyncError shouldBe blocked.message
             }
         }
 
@@ -281,6 +326,7 @@ class ServerUseCasesDomainTest :
                 val syncOne =
                     SyncServerAccountUseCase(
                         serverAccountRepository = repo,
+                        connectionPolicy = FakeServerConnectionPolicy(),
                         libraryRepository = library,
                         serverSourceSynchronizer = RecordingSynchronizer(),
                         clockEpochMs = { 5_000L },

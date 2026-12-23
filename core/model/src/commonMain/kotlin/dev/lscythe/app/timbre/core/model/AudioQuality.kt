@@ -38,12 +38,20 @@ enum class DecoderKind {
 }
 
 @Serializable
+enum class SongPreference {
+    LIST_ORDER,
+    BEST_QUALITY,
+    ON_PHONE,
+}
+
+@Serializable
 data class AudioQualitySettings(
     val streamingQuality: AudioQuality = AudioQuality.LOSSLESS,
     val downloadQuality: AudioQuality = AudioQuality.LOSSLESS,
     val isDataSaverEnabled: Boolean = false,
     val isDolbyAtmosPreferred: Boolean = false,
     val providerOrder: List<SourceId> = emptyList(),
+    val songPreference: SongPreference = SongPreference.ON_PHONE,
 )
 
 @Serializable

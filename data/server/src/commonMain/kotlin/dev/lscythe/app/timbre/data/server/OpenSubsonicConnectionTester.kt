@@ -26,6 +26,7 @@ import dev.lscythe.app.timbre.core.source.toAppError
 import dev.lscythe.app.timbre.domain.server.ServerAccountDraft
 import dev.lscythe.app.timbre.domain.server.ServerAccountRepository
 import dev.lscythe.app.timbre.domain.server.ServerConnectionInfo
+import dev.lscythe.app.timbre.domain.server.ServerConnectionPolicy
 import dev.lscythe.app.timbre.domain.server.ServerConnectionTester
 import dev.lscythe.app.timbre.source.opensubsonic.OpenSubsonicApiClient
 import dev.lscythe.app.timbre.source.opensubsonic.OpenSubsonicAuthSigner
@@ -38,6 +39,7 @@ import kotlinx.serialization.json.Json
 class OpenSubsonicConnectionTester(
     private val httpClient: HttpClient,
     private val serverAccountRepository: ServerAccountRepository,
+    private val connectionPolicy: ServerConnectionPolicy,
     private val json: Json = TimbreNetworkJson,
     private val saltGenerator: () -> String = OpenSubsonicAuthSigner::generateSalt,
 ) : ServerConnectionTester {
@@ -59,6 +61,7 @@ class OpenSubsonicConnectionTester(
             OpenSubsonicUrlNormalizer.normalize(draft.baseUrl)
                 .mapLeft { error -> error.toAppError(sourceId) }
                 .bind()
+        connectionPolicy.check(draft.id, normalizedUrl, draft.isPlainHttpConfirmed).bind()
         val resolvedPassword = resolvePassword(draft, sourceId).bind()
 
         val config =

@@ -40,6 +40,45 @@ import kotlinx.coroutines.test.runTest
 
 class OpenSubsonicConnectionTesterTest :
     FunSpec({
+        test("refuses a disallowed plain HTTP address without making any request") {
+            runTest {
+                val database = createTimbreDatabase(JvmDatabaseDriverFactory.inMemory())
+                val repo =
+                    DefaultServerAccountRepository(
+                        database = database,
+                        credentialStore = InMemorySecureCredentialStore(),
+                        dispatchers = testDispatchers(),
+                    )
+                var requestCount = 0
+                val handler: MockRequestHandler = {
+                    requestCount += 1
+                    respond(content = "", status = HttpStatusCode.OK)
+                }
+
+                createTimbreHttpClient(MockEngine) { addHandler(handler) }
+                    .use { httpClient ->
+                        OpenSubsonicConnectionTester(
+                                httpClient = httpClient,
+                                serverAccountRepository = repo,
+                                connectionPolicy = testConnectionPolicy(),
+                            )
+                            .testConnection(
+                                ServerAccountDraft(
+                                    displayName = "Public",
+                                    baseUrl = "http://music.example.com",
+                                    username = "alice",
+                                    password = "sesame",
+                                    isPlainHttpConfirmed = true,
+                                ),
+                            )
+                            .shouldBeLeft()
+                            .shouldBeInstanceOf<AppError.Source.ConnectionBlocked>()
+
+                        requestCount shouldBe 0
+                    }
+            }
+        }
+
         test("tests new draft and reads stored password for null or whitespace edit password") {
             runTest {
                 val database = createTimbreDatabase(JvmDatabaseDriverFactory.inMemory())
@@ -97,6 +136,7 @@ class OpenSubsonicConnectionTesterTest :
                             OpenSubsonicConnectionTester(
                                 httpClient = httpClient,
                                 serverAccountRepository = repo,
+                                connectionPolicy = testConnectionPolicy(),
                                 saltGenerator = { "c19b2d" },
                             )
 
@@ -197,6 +237,7 @@ class OpenSubsonicConnectionTesterTest :
                             OpenSubsonicConnectionTester(
                                 httpClient = httpClient,
                                 serverAccountRepository = repo,
+                                connectionPolicy = testConnectionPolicy(),
                                 saltGenerator = { "c19b2d" },
                             )
 

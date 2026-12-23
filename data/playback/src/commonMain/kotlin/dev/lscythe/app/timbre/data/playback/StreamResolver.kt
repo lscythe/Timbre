@@ -18,6 +18,7 @@
 package dev.lscythe.app.timbre.data.playback
 
 import arrow.core.Either
+import arrow.core.flatMap
 import arrow.core.left
 import arrow.core.right
 import dev.lscythe.app.timbre.core.audio.PlatformAudioEngine
@@ -28,9 +29,11 @@ import dev.lscythe.app.timbre.core.model.AudioStreamInfo
 import dev.lscythe.app.timbre.core.model.DecoderKind
 import dev.lscythe.app.timbre.core.model.DecoderSelectionResolver
 import dev.lscythe.app.timbre.core.model.EffectiveQualityResolver
+import dev.lscythe.app.timbre.core.model.SongPreference
 import dev.lscythe.app.timbre.core.model.StreamFormat
 import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackSource
+import dev.lscythe.app.timbre.core.model.UnsupportedStreamFormat
 import dev.lscythe.app.timbre.core.preferences.TimbreSettings
 import dev.lscythe.app.timbre.core.source.SourceRegistry
 import dev.lscythe.app.timbre.core.source.toAppError
@@ -38,8 +41,17 @@ import dev.lscythe.app.timbre.core.source.toDomainQuality
 import dev.lscythe.app.timbre.core.source.toSourceQuality
 import dev.lscythe.app.timbre.extension.api.SourceAudioQuality
 import dev.lscythe.app.timbre.extension.api.StreamCandidate
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withTimeoutOrNull
+
+private typealias Resolution = Either<AppError, List<StreamCandidate>>
+
+private val RankingTimeout = 3.seconds
 
 /** Resolves playable audio streams across ordered track sources with automatic failover. */
 class StreamResolver(
@@ -57,6 +69,7 @@ class StreamResolver(
             sourceRegistry.orderTrackSources(
                 candidates = track.sources,
                 providerOrder = settings.audioQuality.providerOrder,
+                songPreference = settings.audioQuality.songPreference,
             )
         if (orderedSources.isEmpty()) {
             return AppError.Playback.AllProvidersExhausted(
@@ -82,14 +95,15 @@ class StreamResolver(
                 onBeforeLoad = onBeforeLoad,
                 onLoadFailed = onLoadFailed,
             )
+        val copies = copiesInPlayOrder(orderedSources, settings, context)
         val attemptedSourceIds = mutableListOf<String>()
 
-        for (trackSource in orderedSources) {
-            val sourceIdValue = trackSource.sourceId.value
+        for (copy in copies) {
+            val sourceIdValue = copy.trackSource.sourceId.value
             if (sourceIdValue !in attemptedSourceIds) {
                 attemptedSourceIds += sourceIdValue
             }
-            val resolved = tryTrackSource(trackSource = trackSource, context = context)
+            val resolved = tryCopy(copy = copy, context = context)
             if (resolved != null) {
                 return resolved.right()
             }
@@ -104,25 +118,63 @@ class StreamResolver(
             .left()
     }
 
-    private suspend fun tryTrackSource(
-        trackSource: TrackSource,
+    private suspend fun copiesInPlayOrder(
+        trackSources: List<TrackSource>,
+        settings: TimbreSettings,
         context: AttemptContext,
-    ): ResolvedAudioStream? {
-        val musicSource =
-            sourceRegistry
-                .findById(trackSource.sourceId)
-                .onLeft { notFound -> context.failures += notFound }
-                .getOrNull() ?: return null
+    ): List<Copy> {
+        val isRankedByQuality =
+            settings.audioQuality.songPreference == SongPreference.BEST_QUALITY &&
+                trackSources.size > 1
+        return if (isRankedByQuality) {
+            rankByQuality(trackSources, context)
+        } else {
+            trackSources.map(::Copy)
+        }
+    }
 
-        val candidates =
+    private suspend fun rankByQuality(
+        trackSources: List<TrackSource>,
+        context: AttemptContext,
+    ): List<Copy> = coroutineScope {
+        trackSources
+            .map { trackSource ->
+                async {
+                    val resolution =
+                        withTimeoutOrNull(RankingTimeout) { resolve(trackSource, context) }
+                    Copy(trackSource, resolution, bestQuality(resolution, context.engine))
+                }
+            }
+            .awaitAll()
+    }
+        .sortedWith(
+            compareBy<Copy> { it.resolution == null }
+                .thenBy(nullsLast(reverseOrder())) { it.quality },
+        )
+
+    private fun bestQuality(resolution: Resolution?, engine: PlatformAudioEngine): CopyQuality? =
+        resolution
+            ?.getOrNull()
+            ?.firstOrNull { candidate ->
+                !candidate.isDrmProtected && selectDecoder(candidate, engine).isRight()
+            }
+            ?.toCopyQuality()
+
+    private suspend fun resolve(trackSource: TrackSource, context: AttemptContext): Resolution =
+        sourceRegistry.findById(trackSource.sourceId).flatMap { musicSource ->
             musicSource
                 .resolveStreams(
                     providerTrackId = trackSource.providerTrackId,
                     requestedQuality = context.requestedQuality,
                 )
-                .onLeft { extError ->
-                    context.failures += extError.toAppError(trackSource.sourceId)
-                }
+                .mapLeft { extError -> extError.toAppError(trackSource.sourceId) }
+        }
+
+    private suspend fun tryCopy(copy: Copy, context: AttemptContext): ResolvedAudioStream? {
+        val trackSource = copy.trackSource
+        val candidates =
+            (copy.resolution ?: resolve(trackSource, context))
+                .onLeft { error -> context.failures += error }
                 .getOrNull() ?: return null
 
         val playableCandidates = candidates.filterNot(StreamCandidate::isDrmProtected)
@@ -144,15 +196,8 @@ class StreamResolver(
         candidate: StreamCandidate,
         context: AttemptContext,
     ): ResolvedAudioStream? {
-        val format =
-            StreamFormat(
-                codec = candidate.codec,
-                mimeType = candidate.mimeType,
-                sampleRateHz = candidate.sampleRateHz,
-                isDolbyAtmos = candidate.quality == SourceAudioQuality.DOLBY_ATMOS,
-            )
         val decoderKind =
-            DecoderSelectionResolver.selectDecoder(format, context.engine.capabilities)
+            selectDecoder(candidate, context.engine)
                 .onLeft { unsupported -> context.failures += unsupported.toAppError() }
                 .getOrNull() ?: return null
 
@@ -177,6 +222,21 @@ class StreamResolver(
                 ifRight = { resolvedStream },
             )
     }
+
+    private fun selectDecoder(
+        candidate: StreamCandidate,
+        engine: PlatformAudioEngine,
+    ): Either<UnsupportedStreamFormat, DecoderKind> =
+        DecoderSelectionResolver.selectDecoder(
+            format =
+                StreamFormat(
+                    codec = candidate.codec,
+                    mimeType = candidate.mimeType,
+                    sampleRateHz = candidate.sampleRateHz,
+                    isDolbyAtmos = candidate.quality == SourceAudioQuality.DOLBY_ATMOS,
+                ),
+            capabilities = engine.capabilities,
+        )
 
     private fun StreamCandidate.toAudioStreamInfo(
         decoderKind: DecoderKind,
@@ -203,6 +263,12 @@ class StreamResolver(
             "All providers failed to play track '${track.title}': " +
                 failures.joinToString("; ", transform = AppError::message)
         }
+
+    private class Copy(
+        val trackSource: TrackSource,
+        val resolution: Resolution? = null,
+        val quality: CopyQuality? = null,
+    )
 
     private class AttemptContext(
         val track: Track,

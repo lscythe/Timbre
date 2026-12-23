@@ -17,6 +17,7 @@
 
 package dev.lscythe.app.timbre.feature.settings.sources
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_step_caption
@@ -34,7 +35,11 @@ import dev.lscythe.app.timbre.core.i18n.settings_sources_local_files_name
 import dev.lscythe.app.timbre.core.i18n.settings_sources_sync_failed_count
 import dev.lscythe.app.timbre.core.i18n.settings_sources_tile_title_with_configs
 import dev.lscythe.app.timbre.core.i18n.settings_sources_updates_to_review
+import dev.lscythe.app.timbre.core.model.PlainHttpAvailability
+import dev.lscythe.app.timbre.core.model.PlainHttpPolicy
 import dev.lscythe.app.timbre.core.model.ServerAccountId
+import dev.lscythe.app.timbre.core.model.SourceId
+import dev.lscythe.app.timbre.feature.settings.hub.ConnectionTestState
 import dev.lscythe.app.timbre.feature.settings.hub.ServerAccountUi
 import dev.lscythe.app.timbre.feature.settings.hub.ServerEditorUiState
 import dev.lscythe.app.timbre.feature.settings.hub.SourceBadgeSpec
@@ -50,7 +55,7 @@ class SourcesModelTest :
             val rows =
                 buildSourceRows(
                     servers = listOf(server("a", "Attic"), server("b", "Basement")),
-                    order = listOf(ServerAccountId("b")),
+                    order = listOf(SourceId("source-b")),
                 )
 
             rows
@@ -216,21 +221,31 @@ class SourcesModelTest :
             editing.shouldContainExactly(AddSourceStep.ADDRESS, AddSourceStep.SIGN_IN)
         }
 
-        test("lets plain http through only where the policy allows it") {
-            plainHttpAvailability("https://music.example.com", PlainHttpPolicy.NEVER) shouldBe
-                PlainHttpAvailability.NOT_NEEDED
-            plainHttpAvailability("http://192.168.1.40:4533", PlainHttpPolicy.HOME_NETWORK) shouldBe
-                PlainHttpAvailability.CAN_ALLOW
-            plainHttpAvailability("http://nas.local", PlainHttpPolicy.HOME_NETWORK) shouldBe
-                PlainHttpAvailability.CAN_ALLOW
-            plainHttpAvailability(
-                "http://demo.navidrome.org",
-                PlainHttpPolicy.HOME_NETWORK,
-            ) shouldBe PlainHttpAvailability.BLOCKED_BY_POLICY
-            plainHttpAvailability("http://demo.navidrome.org", PlainHttpPolicy.ANY_SERVER) shouldBe
-                PlainHttpAvailability.CAN_ALLOW
-            plainHttpAvailability("http://10.0.0.2", PlainHttpPolicy.NEVER) shouldBe
-                PlainHttpAvailability.BLOCKED_BY_POLICY
+        test("says a server is refused when the policy or its switch keeps plain http off") {
+            fun detail(plainHttp: PlainHttpAvailability, isAllowed: Boolean) =
+                ServerDetailUiState(
+                    server = server("a"),
+                    connectionTest = ConnectionTestState.Idle,
+                    plainHttp = plainHttp,
+                    isPlainHttpAllowed = isAllowed,
+                )
+
+            detail(PlainHttpAvailability.BLOCKED_BY_POLICY, true).isConnectionRefused shouldBe true
+            detail(PlainHttpAvailability.CAN_ALLOW, false).isConnectionRefused shouldBe true
+            detail(PlainHttpAvailability.CAN_ALLOW, true).isConnectionRefused shouldBe false
+            detail(PlainHttpAvailability.NOT_NEEDED, false).isConnectionRefused shouldBe false
+        }
+
+        test("carries the plain http consent only for a plain http address") {
+            val form = AddSourceForm(ServerEditorUiState())
+            form.baseUrl.setTextAndPlaceCursorAtEnd("HTTP://192.168.1.40")
+            form.toInput().isPlainHttpConfirmed shouldBe false
+
+            form.isPlainHttpAllowed = true
+            form.toInput().isPlainHttpConfirmed shouldBe true
+
+            form.baseUrl.setTextAndPlaceCursorAtEnd("https://music.example.com")
+            form.toInput().isPlainHttpConfirmed shouldBe false
         }
 
         test("suggests a name from the server address") {
@@ -264,6 +279,7 @@ private fun server(
 ): ServerAccountUi =
     ServerAccountUi(
         id = ServerAccountId(id),
+        sourceId = SourceId("source-$id"),
         displayName = name,
         baseUrl = "https://$id.example.com",
         username = "alice",

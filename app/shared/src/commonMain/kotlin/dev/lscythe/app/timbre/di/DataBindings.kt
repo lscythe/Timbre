@@ -46,6 +46,7 @@ import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
 
 @BindingContainer
 object DataBindings {
@@ -57,12 +58,14 @@ object DataBindings {
         sourceRegistry: SourceRegistry,
         dispatchers: AppDispatchers,
         appScope: CoroutineScope,
+        settingsRepository: TimbreSettingsRepository,
     ): LibraryRepository =
         DefaultLibraryRepository(
             database = database,
             sourceRegistry = sourceRegistry,
             dispatchers = dispatchers,
             sharedCatalogScope = appScope,
+            providerOrder = { settingsRepository.settings.first().audioQuality.providerOrder },
         )
 
     @SingleIn(AppScope::class)

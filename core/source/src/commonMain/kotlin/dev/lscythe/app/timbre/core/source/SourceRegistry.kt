@@ -21,6 +21,8 @@ import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
 import dev.lscythe.app.timbre.core.common.AppError
+import dev.lscythe.app.timbre.core.model.LocalSourceId
+import dev.lscythe.app.timbre.core.model.SongPreference
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.TrackSource
 import dev.lscythe.app.timbre.extension.api.MusicSource
@@ -71,11 +73,19 @@ class SourceRegistry(
     fun orderTrackSources(
         candidates: List<TrackSource>,
         providerOrder: List<SourceId>,
+        songPreference: SongPreference,
     ): List<TrackSource> {
         val orderLookup = providerOrder.withIndex().associate { [index, id] -> id to index }
+        fun rank(sourceId: SourceId): Int {
+            val isLocal = sourceId == LocalSourceId
+            return if (isLocal && songPreference == SongPreference.ON_PHONE) {
+                -1
+            } else {
+                orderLookup[sourceId] ?: if (isLocal) Int.MAX_VALUE else Int.MAX_VALUE - 1
+            }
+        }
         return candidates.sortedWith(
-            compareBy<TrackSource> { orderLookup[it.sourceId] ?: Int.MAX_VALUE }
-                .thenBy { it.priority },
+            compareBy<TrackSource> { rank(it.sourceId) }.thenBy { it.priority },
         )
     }
 

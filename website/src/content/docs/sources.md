@@ -29,7 +29,7 @@ If a song cannot play, Timbre says why: the file may have moved, its storage may
 
 Support for OpenSubsonic servers such as Navidrome is being built now. When it lands, you will add a server with its address and your user name and password, and its music will appear in the library next to the songs on your phone.
 
-Some home servers only have a plain `http://` address. Timbre allows those, but sign-in and music travel unencrypted on such a connection, so prefer `https://` whenever your server offers it. The [privacy policy](../../privacy/) has more detail.
+Some home servers only have a plain `http://` address. Timbre allows those on your home network by default. For any other address, you need to change the setting in Settings, Sources. Either way, sign-in and music travel unencrypted on such a connection, so prefer `https://` whenever your server offers it. The [privacy policy](../../privacy/) has more detail.
 
 ## Adding more sources
 

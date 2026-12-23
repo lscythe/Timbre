@@ -19,6 +19,7 @@ package dev.lscythe.app.timbre.data.server
 
 import dev.lscythe.app.timbre.core.database.JvmDatabaseDriverFactory
 import dev.lscythe.app.timbre.core.database.createTimbreDatabase
+import dev.lscythe.app.timbre.core.model.PlainHttpPolicy
 import dev.lscythe.app.timbre.core.network.createTimbreHttpClient
 import dev.lscythe.app.timbre.domain.server.ServerAccount
 import dev.lscythe.app.timbre.domain.server.ServerAccountDraft
@@ -75,6 +76,7 @@ class ServerSourceCoordinatorTest :
                                 serverAccountRepository = repo,
                                 httpClient = httpClient,
                                 scope = backgroundScope,
+                                connectionPolicy = testConnectionPolicy(),
                                 saltGenerator = { "c19b2d" },
                             )
 
@@ -165,6 +167,7 @@ class ServerSourceCoordinatorTest :
                                 serverAccountRepository = repo,
                                 httpClient = httpClient,
                                 scope = backgroundScope,
+                                connectionPolicy = testConnectionPolicy(),
                                 saltGenerator = { "c19b2d" },
                             )
 
@@ -215,6 +218,72 @@ class ServerSourceCoordinatorTest :
             }
         }
 
+        test("publishes a plain HTTP source only while the connection policy allows it") {
+            runTest {
+                val database = createTimbreDatabase(JvmDatabaseDriverFactory.inMemory())
+                var nextId = 1
+                val repo =
+                    DefaultServerAccountRepository(
+                        database = database,
+                        credentialStore = InMemorySecureCredentialStore(),
+                        dispatchers = testDispatchers(),
+                        idGenerator = { "srv-${nextId++}" },
+                    )
+                val plain =
+                    repo
+                        .saveAccount(
+                            ServerAccountDraft(
+                                displayName = "Plain",
+                                baseUrl = "http://music.example.com",
+                                username = "alice",
+                                password = "sesame",
+                            ),
+                        )
+                        .shouldBeRight()
+                repo
+                    .saveAccount(
+                        ServerAccountDraft(
+                            displayName = "Secure",
+                            baseUrl = "https://music.example.com",
+                            username = "alice",
+                            password = "sesame",
+                        ),
+                    )
+                    .shouldBeRight()
+                val settings = InMemorySettingsDataStore()
+
+                createTimbreHttpClient(MockEngine) {
+                        addHandler { respond(content = "", status = HttpStatusCode.OK) }
+                    }
+                    .use { httpClient ->
+                        val coordinator =
+                            ServerSourceCoordinator(
+                                serverAccountRepository = repo,
+                                httpClient = httpClient,
+                                scope = backgroundScope,
+                                connectionPolicy = testConnectionPolicy(settings),
+                            )
+                        fun names() = coordinator.sources.value.map { it.manifest.name }.toSet()
+
+                        coordinator.resolveCoverArtUrl(plain.id.value, "al-1", 0) shouldBe null
+                        runCurrent()
+                        names() shouldBe setOf("Secure")
+
+                        settings.updateData {
+                            it.copy(plainHttpPolicy = PlainHttpPolicy.ANY_SERVER)
+                        }
+                        runCurrent()
+                        names() shouldBe setOf("Plain", "Secure")
+                        coordinator.resolveCoverArtUrl(plain.id.value, "al-1", 0).shouldNotBeNull()
+
+                        settings.updateData { it.copy(plainHttpBlockedServerIds = setOf(plain.id)) }
+                        runCurrent()
+                        names() shouldBe setOf("Secure")
+                        coordinator.resolveCoverArtUrl(plain.id.value, "al-1", 0) shouldBe null
+                    }
+            }
+        }
+
         test("keeps observing accounts after the account stream fails") {
             runTest {
                 val database = createTimbreDatabase(JvmDatabaseDriverFactory.inMemory())
@@ -234,6 +303,7 @@ class ServerSourceCoordinatorTest :
                         val coordinator =
                             ServerSourceCoordinator(
                                 serverAccountRepository = FailingOnceAccountRepository(repo),
+                                connectionPolicy = testConnectionPolicy(),
                                 httpClient = httpClient,
                                 scope = backgroundScope,
                             )

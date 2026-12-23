@@ -69,6 +69,7 @@ class CoroutineRemoteSyncSchedulerTest :
                 val syncOne =
                     SyncServerAccountUseCase(
                         serverAccountRepository = repo,
+                        connectionPolicy = testConnectionPolicy(),
                         libraryRepository = stubLibraryRepository { SyncSummary(0, 0, 0).right() },
                         serverSourceSynchronizer =
                             object : ServerSourceSynchronizer {
@@ -146,6 +147,7 @@ class CoroutineRemoteSyncSchedulerTest :
                 val syncOne =
                     SyncServerAccountUseCase(
                         serverAccountRepository = repo,
+                        connectionPolicy = testConnectionPolicy(),
                         libraryRepository = fakeLibrary,
                         serverSourceSynchronizer =
                             object : ServerSourceSynchronizer {

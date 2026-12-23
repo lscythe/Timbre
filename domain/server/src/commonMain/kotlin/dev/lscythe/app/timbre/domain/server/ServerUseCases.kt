@@ -71,6 +71,7 @@ class SyncServerAccountUseCase(
     private val serverAccountRepository: ServerAccountRepository,
     private val libraryRepository: LibraryRepository,
     private val serverSourceSynchronizer: ServerSourceSynchronizer,
+    private val connectionPolicy: ServerConnectionPolicy,
     private val syncCoordinator: ServerSyncCoordinator = ServerSyncCoordinator(),
     private val clockEpochMs: () -> Long = { Clock.System.now().toEpochMilliseconds() },
 ) {
@@ -95,6 +96,10 @@ class SyncServerAccountUseCase(
                     ),
                 )
             }
+            connectionPolicy
+                .check(account.id, account.baseUrl)
+                .onLeft { error -> recordFailureIfEnabled(account.id, error) }
+                .bind()
             serverSourceSynchronizer.refreshSources()
             when (val syncResult = libraryRepository.syncSource(account.sourceId)) {
                 is Either.Right -> {
@@ -112,17 +117,20 @@ class SyncServerAccountUseCase(
                     summary
                 }
                 is Either.Left -> {
-                    val latest = serverAccountRepository.getAccount(account.id).getOrNull()
-                    if (latest?.isEnabled == true) {
-                        serverAccountRepository.recordSyncFailure(
-                            id = account.id,
-                            errorMessage = syncResult.value.message,
-                        )
-                    }
+                    recordFailureIfEnabled(account.id, syncResult.value)
                     raise(syncResult.value)
                 }
             }
         }
+
+    private suspend fun recordFailureIfEnabled(accountId: ServerAccountId, error: AppError) {
+        if (serverAccountRepository.getAccount(accountId).getOrNull()?.isEnabled == true) {
+            serverAccountRepository.recordSyncFailure(
+                id = accountId,
+                errorMessage = error.message,
+            )
+        }
+    }
 }
 
 class SyncAllEnabledServersUseCase(

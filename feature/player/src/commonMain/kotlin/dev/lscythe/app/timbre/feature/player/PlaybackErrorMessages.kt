@@ -53,6 +53,8 @@ private fun AppError.reason(): UiText =
                     UiText.Resource(I18nRes.string.player_error_reason_no_access)
                 else -> UiText.Resource(I18nRes.string.player_error_reason_source_unreachable)
             }
+        is AppError.Source.ConnectionBlocked ->
+            UiText.Resource(I18nRes.string.player_error_reason_no_access)
         is AppError.Source.NotFound ->
             UiText.Resource(I18nRes.string.player_error_reason_source_not_installed)
         is AppError.Playback.UnsupportedCodec ->

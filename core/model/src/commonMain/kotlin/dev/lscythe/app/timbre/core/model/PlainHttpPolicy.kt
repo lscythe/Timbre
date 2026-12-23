@@ -15,18 +15,13 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package dev.lscythe.app.timbre.feature.settings.sources
+package dev.lscythe.app.timbre.core.model
 
-import dev.lscythe.app.timbre.core.i18n.I18nRes
-import dev.lscythe.app.timbre.core.i18n.settings_plain_http_any_desc
-import dev.lscythe.app.timbre.core.i18n.settings_plain_http_any_label
-import dev.lscythe.app.timbre.core.i18n.settings_plain_http_home_desc
-import dev.lscythe.app.timbre.core.i18n.settings_plain_http_home_label
-import dev.lscythe.app.timbre.core.i18n.settings_plain_http_never_desc
-import dev.lscythe.app.timbre.core.i18n.settings_plain_http_never_label
-import org.jetbrains.compose.resources.StringResource
+import kotlinx.serialization.Serializable
 
 private const val IPV4_OCTET_COUNT = 4
+private const val OCTET_MAX_DIGITS = 3
+private const val OCTET_MAX_VALUE = 255
 private const val PRIVATE_CLASS_A = 10
 private const val LOOPBACK = 127
 private const val PRIVATE_CLASS_B = 172
@@ -34,20 +29,13 @@ private val PrivateClassBSecondOctets = 16..31
 private const val PRIVATE_CLASS_C = 192
 private const val PRIVATE_CLASS_C_SECOND_OCTET = 168
 private val HomeNetworkSuffixes = listOf(".local", ".lan")
+private const val AUTHORITY_TERMINATORS = "/?#\\"
 
-enum class PlainHttpPolicy(val labelRes: StringResource, val descriptionRes: StringResource) {
-    NEVER(
-        I18nRes.string.settings_plain_http_never_label,
-        I18nRes.string.settings_plain_http_never_desc,
-    ),
-    HOME_NETWORK(
-        I18nRes.string.settings_plain_http_home_label,
-        I18nRes.string.settings_plain_http_home_desc,
-    ),
-    ANY_SERVER(
-        I18nRes.string.settings_plain_http_any_label,
-        I18nRes.string.settings_plain_http_any_desc,
-    ),
+@Serializable
+enum class PlainHttpPolicy {
+    NEVER,
+    HOME_NETWORK,
+    ANY_SERVER,
 }
 
 enum class PlainHttpAvailability {
@@ -63,7 +51,7 @@ fun plainHttpAvailability(baseUrl: String, policy: PlainHttpPolicy): PlainHttpAv
     val isAllowed =
         when (policy) {
             PlainHttpPolicy.NEVER -> false
-            PlainHttpPolicy.HOME_NETWORK -> isHomeNetworkHost(hostOf(baseUrl))
+            PlainHttpPolicy.HOME_NETWORK -> isHomeNetworkHost(hostOfUrl(baseUrl))
             PlainHttpPolicy.ANY_SERVER -> true
         }
     return if (isAllowed) {
@@ -73,12 +61,12 @@ fun plainHttpAvailability(baseUrl: String, policy: PlainHttpPolicy): PlainHttpAv
     }
 }
 
-fun suggestedSourceName(baseUrl: String): String =
-    if (baseUrl.contains("://")) hostOf(baseUrl) else ""
-
-private fun hostOf(baseUrl: String): String {
+fun hostOfUrl(url: String): String {
     val authority =
-        baseUrl.trim().substringAfter("://").substringBefore('/').substringAfterLast('@')
+        url.trim()
+            .substringAfter("://")
+            .takeWhile { it !in AUTHORITY_TERMINATORS }
+            .substringAfterLast('@')
     val host =
         if (authority.startsWith("[")) {
             authority.substringAfter('[').substringBefore(']')
@@ -92,9 +80,9 @@ private fun isHomeNetworkHost(host: String): Boolean =
     host == "localhost" || HomeNetworkSuffixes.any(host::endsWith) || isPrivateIpv4(host)
 
 private fun isPrivateIpv4(host: String): Boolean {
-    val octets = host.split('.').mapNotNull(String::toIntOrNull)
-    if (octets.size != IPV4_OCTET_COUNT) return false
-    val (first, second) = octets
+    val parts = host.split('.')
+    if (parts.size != IPV4_OCTET_COUNT || !parts.all(::isOctet)) return false
+    val (first, second) = parts.map(String::toInt)
     return when (first) {
         PRIVATE_CLASS_A,
         LOOPBACK -> true
@@ -103,3 +91,9 @@ private fun isPrivateIpv4(host: String): Boolean {
         else -> false
     }
 }
+
+private fun isOctet(part: String): Boolean =
+    part.length in 1..OCTET_MAX_DIGITS &&
+        part.all { it in '0'..'9' } &&
+        (part == "0" || !part.startsWith('0')) &&
+        part.toInt() <= OCTET_MAX_VALUE

@@ -21,11 +21,15 @@ import androidx.compose.runtime.Immutable
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.model.ArtworkDisplayStyle
 import dev.lscythe.app.timbre.core.model.AudioQuality
+import dev.lscythe.app.timbre.core.model.PlainHttpPolicy
 import dev.lscythe.app.timbre.core.model.ServerAccountId
+import dev.lscythe.app.timbre.core.model.SongPreference
+import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.preferences.AppLanguage
 import dev.lscythe.app.timbre.core.preferences.ThemeMode
 import dev.lscythe.app.timbre.feature.settings.localfiles.LastLocalScanUi
 import dev.lscythe.app.timbre.feature.settings.sources.AddSourceStep
+import dev.lscythe.app.timbre.feature.settings.sources.SourcePreferencesUi
 import dev.lscythe.app.timbre.feature.settings.sources.UpcomingSourcesUiState
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
@@ -51,6 +55,7 @@ data class SettingsUiState(
     val editorState: ServerEditorUiState? = null,
     val pendingRemovalServer: ServerAccountUi? = null,
     val upcomingSources: UpcomingSourcesUiState = UpcomingSourcesUiState(),
+    val sourcePreferences: SourcePreferencesUi = SourcePreferencesUi(),
     val savedServerTests: ImmutableMap<ServerAccountId, ConnectionTestState> = persistentMapOf(),
     val possibleDuplicateCount: Int = 0,
     val lastLocalScan: LastLocalScanUi? = null,
@@ -59,6 +64,7 @@ data class SettingsUiState(
 @Immutable
 data class ServerAccountUi(
     val id: ServerAccountId,
+    val sourceId: SourceId,
     val displayName: String,
     val baseUrl: String,
     val username: String,
@@ -107,6 +113,7 @@ data class ServerEditorFormInput(
     val username: String,
     val password: String,
     val isLegacyAuthEnabled: Boolean,
+    val isPlainHttpConfirmed: Boolean = false,
 )
 
 @Immutable
@@ -139,6 +146,19 @@ sealed interface SettingsPreferenceAction {
     data class SetAppLanguage(val language: AppLanguage) : SettingsPreferenceAction
 
     data class SetArtworkDisplayStyle(val style: ArtworkDisplayStyle) : SettingsPreferenceAction
+
+    data class MoveSource(
+        val sourceId: SourceId,
+        val offset: Int,
+        val serverSourceIds: List<SourceId>,
+    ) : SettingsPreferenceAction
+
+    data class SelectSongPreference(val preference: SongPreference) : SettingsPreferenceAction
+
+    data class SelectPlainHttpPolicy(val policy: PlainHttpPolicy) : SettingsPreferenceAction
+
+    data class SetPlainHttpAllowed(val serverId: ServerAccountId, val isAllowed: Boolean) :
+        SettingsPreferenceAction
 }
 
 sealed interface SettingsEffect {

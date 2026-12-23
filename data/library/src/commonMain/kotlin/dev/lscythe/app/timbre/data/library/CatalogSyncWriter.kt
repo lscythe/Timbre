@@ -17,7 +17,9 @@
 
 package dev.lscythe.app.timbre.data.library
 
+import dev.lscythe.app.timbre.core.database.Album as DbAlbum
 import dev.lscythe.app.timbre.core.database.TimbreDatabaseQueries
+import dev.lscythe.app.timbre.core.database.Track as DbTrack
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.domain.library.SyncSummary
 import dev.lscythe.app.timbre.domain.library.identity.TrackFingerprint
@@ -36,6 +38,7 @@ internal object CatalogSyncWriter {
         sourceId: SourceId,
         scan: CatalogScan,
         nowEpochMs: Long,
+        providerOrder: List<SourceId> = emptyList(),
     ): SyncSummary? {
         val isErasingKnownCatalog =
             scan.tracks.isEmpty() &&
@@ -44,7 +47,7 @@ internal object CatalogSyncWriter {
         return if (isErasingKnownCatalog) {
             null
         } else {
-            persistCatalogSync(queries, sourceId, scan, nowEpochMs)
+            persistCatalogSync(queries, sourceId, scan, nowEpochMs, providerOrder)
         }
     }
 
@@ -53,15 +56,16 @@ internal object CatalogSyncWriter {
         sourceId: SourceId,
         scan: CatalogScan,
         nowEpochMs: Long,
+        providerOrder: List<SourceId> = emptyList(),
     ): SyncSummary = queries.transactionWithResult {
         backfillMatchKeys(queries)
         GlobalCatalogIdMigrator.migrate(queries)
-        val resolver = CanonicalTrackResolver(queries)
+        val session = SyncSession(queries, providerOrder, nowEpochMs)
         val addedCount =
             scan.tracks.count { sourceTrack ->
-                upsertScannedTrack(queries, resolver, sourceId, sourceTrack, nowEpochMs)
+                upsertScannedTrack(session, sourceId, sourceTrack)
             }
-        val removedCount = pruneStaleSourceEntries(queries, sourceId, scan)
+        val removedCount = pruneStaleSourceEntries(session, sourceId, scan)
         syncScannedPlaylists(queries, sourceId, scan, nowEpochMs)
         DuplicateTrackReconciler.reconcile(queries)
         queries.clearTrackFts()
@@ -91,25 +95,17 @@ internal object CatalogSyncWriter {
     }
 
     private fun upsertScannedTrack(
-        queries: TimbreDatabaseQueries,
-        resolver: CanonicalTrackResolver,
+        session: SyncSession,
         sourceId: SourceId,
         sourceTrack: SourceTrack,
-        nowEpochMs: Long,
     ): Boolean {
-        val placement = resolver.resolve(sourceId, sourceTrack)
-        val isOwner =
-            when (placement) {
-                is TrackPlacement.Create -> true
-                is TrackPlacement.Join -> false
-                is TrackPlacement.Resync -> placement.isOwner
-            }
-        if (isOwner) {
-            writeOwnedTrack(queries, sourceTrack, placement.trackId, nowEpochMs)
+        val placement = session.resolver.resolve(sourceId, sourceTrack)
+        if (placement.isOwner) {
+            writeOwnedTrack(session, sourceTrack, placement)
         } else {
-            fillJoinedTrack(queries, sourceTrack, placement.trackId)
+            fillJoinedTrack(session.queries, sourceTrack, placement.trackId)
         }
-        queries.upsertTrackSource(
+        session.queries.upsertTrackSource(
             "${sourceId.value}:${sourceTrack.providerTrackId}",
             placement.trackId,
             sourceId.value,
@@ -123,39 +119,43 @@ internal object CatalogSyncWriter {
     }
 
     private fun writeOwnedTrack(
-        queries: TimbreDatabaseQueries,
+        session: SyncSession,
         sourceTrack: SourceTrack,
-        trackId: String,
-        nowEpochMs: Long,
+        placement: TrackPlacement,
     ) {
-        val artistName = sourceTrack.artistName.trim().ifEmpty { UNKNOWN_ARTIST_NAME }
-        val artistId = upsertArtist(queries, artistName, nowEpochMs)
-        val albumId = upsertAlbum(queries, sourceTrack, artistName, nowEpochMs)
-
+        val queries = session.queries
+        val trackId = placement.trackId
         val existing = queries.selectTrackById(trackId).executeAsOneOrNull()
+        val kept = existing?.takeIf { placement.hasDetailsToKeep }
+        val details = kept?.let { sourceTrack.filledFrom(it, UNKNOWN_ARTIST_NAME) } ?: sourceTrack
+        val artistName = details.artistName.trim().ifEmpty { UNKNOWN_ARTIST_NAME }
+        val artistId = upsertArtist(queries, artistName, session.nowEpochMs)
+        val albumId = upsertAlbum(session, sourceTrack, artistName, kept) ?: kept?.album_id
+
         queries.upsertTrack(
             trackId,
-            sourceTrack.title,
+            details.title,
             albumId,
             artistName,
-            sourceTrack.trackNumber?.toLong(),
-            sourceTrack.discNumber?.toLong(),
-            sourceTrack.durationMs,
-            sourceTrack.releaseYear?.toLong(),
-            sourceTrack.artworkUri,
+            details.trackNumber?.toLong(),
+            details.discNumber?.toLong(),
+            details.durationMs,
+            details.releaseYear?.toLong(),
+            details.artworkUri,
             existing?.is_favorite ?: 0L,
-            existing?.added_at ?: nowEpochMs,
+            existing?.added_at ?: session.nowEpochMs,
         )
         queries.updateTrackIdentity(
-            recording_mbid =
-                TrackIdentityMatcher.normalizedRecordingMbid(sourceTrack.recordingMbid),
-            isrc = TrackIdentityMatcher.normalizedIsrc(sourceTrack.isrc),
-            match_key = TrackIdentityMatcher.matchKey(sourceTrack.fingerprint()).orEmpty(),
+            recording_mbid = TrackIdentityMatcher.normalizedRecordingMbid(details.recordingMbid),
+            isrc = TrackIdentityMatcher.normalizedIsrc(details.isrc),
+            match_key = TrackIdentityMatcher.matchKey(details.fingerprint()).orEmpty(),
             id = trackId,
         )
         queries.deleteTrackArtistsByTrackId(trackId)
         queries.upsertTrackArtist(trackId, artistId, 0L)
-        replaceTrackGenres(queries, trackId, sourceTrack.genres)
+        if (kept == null || sourceTrack.genres.any(String::isNotBlank)) {
+            replaceTrackGenres(queries, trackId, sourceTrack.genres)
+        }
     }
 
     private fun fillJoinedTrack(
@@ -177,24 +177,29 @@ internal object CatalogSyncWriter {
     }
 
     private fun upsertAlbum(
-        queries: TimbreDatabaseQueries,
+        session: SyncSession,
         sourceTrack: SourceTrack,
         trackArtistName: String,
-        nowEpochMs: Long,
+        kept: DbTrack?,
     ): String? {
         val title = sourceTrack.albumTitle?.trim()?.ifEmpty { null } ?: return null
         val albumArtistName =
-            sourceTrack.albumArtistName?.trim()?.ifEmpty { null } ?: trackArtistName
-        val albumArtistId = upsertArtist(queries, albumArtistName, nowEpochMs)
+            sourceTrack.albumArtistName?.trim()?.ifEmpty { null }
+                ?: session.albums.artistNameOf(kept?.album_id, title)
+                ?: trackArtistName
+        val albumArtistId = upsertArtist(session.queries, albumArtistName, session.nowEpochMs)
         val albumId = "album:${slugify(albumArtistName)}:${slugify(title)}"
-        queries.upsertAlbum(
-            albumId,
-            title,
-            albumArtistId,
-            albumArtistName,
-            sourceTrack.releaseYear?.toLong(),
-            sourceTrack.artworkUri,
-            nowEpochMs,
+        session.albums.upsert(
+            DbAlbum(
+                id = albumId,
+                title = title,
+                artist_id = albumArtistId,
+                artist_name = albumArtistName,
+                release_year = sourceTrack.releaseYear?.toLong(),
+                artwork_uri = sourceTrack.artworkUri?.ifBlank { null },
+                updated_at = session.nowEpochMs,
+            ),
+            fallback = kept,
         )
         return albumId
     }
@@ -232,10 +237,11 @@ internal object CatalogSyncWriter {
     }
 
     private fun pruneStaleSourceEntries(
-        queries: TimbreDatabaseQueries,
+        session: SyncSession,
         sourceId: SourceId,
         scan: CatalogScan,
     ): Int {
+        val queries = session.queries
         val scannedProviderTrackIds = scan.tracks.mapTo(HashSet(), SourceTrack::providerTrackId)
         queries
             .selectTrackSourcesBySourceId(sourceId.value)
@@ -246,8 +252,7 @@ internal object CatalogSyncWriter {
             }
             .forEach { staleSource -> queries.deleteTrackSourceById(staleSource.id) }
         val removedTrackCount = queries.deleteOrphanTracks().value.toInt()
-        queries.deleteOrphanAlbums()
-        queries.deleteOrphanArtists()
+        session.orphans.prune()
         return removedTrackCount
     }
 

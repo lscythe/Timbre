@@ -36,6 +36,7 @@ internal object DuplicateTrackReconciler {
                     source.source_id
                 }
         }
+        val orphans = OrphanPruner(queries)
         val absorbed = mutableSetOf<String>()
         candidates.forEachIndexed { index, winner ->
             if (winner.id in absorbed) return@forEachIndexed
@@ -55,8 +56,7 @@ internal object DuplicateTrackReconciler {
             }
         }
         if (absorbed.isNotEmpty()) {
-            queries.deleteOrphanAlbums()
-            queries.deleteOrphanArtists()
+            orphans.prune()
         }
         return absorbed.size
     }

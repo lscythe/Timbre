@@ -219,6 +219,7 @@ class ServerSyncCoordinatorTest :
                 val syncUseCase =
                     SyncServerAccountUseCase(
                         serverAccountRepository = repo,
+                        connectionPolicy = FakeServerConnectionPolicy(),
                         libraryRepository = library,
                         serverSourceSynchronizer = synchronizer,
                         syncCoordinator = syncCoordinator,
@@ -275,6 +276,7 @@ class ServerSyncCoordinatorTest :
                 val syncUseCase =
                     SyncServerAccountUseCase(
                         serverAccountRepository = repo,
+                        connectionPolicy = FakeServerConnectionPolicy(),
                         libraryRepository = library,
                         serverSourceSynchronizer =
                             object : ServerSourceSynchronizer {
@@ -348,6 +350,7 @@ class ServerSyncCoordinatorTest :
                 val syncUseCase =
                     SyncServerAccountUseCase(
                         serverAccountRepository = repo,
+                        connectionPolicy = FakeServerConnectionPolicy(),
                         libraryRepository = library,
                         serverSourceSynchronizer = synchronizer,
                         syncCoordinator = syncCoordinator,
@@ -431,6 +434,7 @@ class ServerSyncCoordinatorTest :
                 val syncUseCase =
                     SyncServerAccountUseCase(
                         serverAccountRepository = repo,
+                        connectionPolicy = FakeServerConnectionPolicy(),
                         libraryRepository = library,
                         serverSourceSynchronizer = synchronizer,
                         syncCoordinator = syncCoordinator,

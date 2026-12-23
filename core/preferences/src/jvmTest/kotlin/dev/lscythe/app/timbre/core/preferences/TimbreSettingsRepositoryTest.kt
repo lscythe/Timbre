@@ -22,6 +22,9 @@ import dev.lscythe.app.timbre.core.common.CrashReporter
 import dev.lscythe.app.timbre.core.common.NoOpCrashReporter
 import dev.lscythe.app.timbre.core.model.ArtworkDisplayStyle
 import dev.lscythe.app.timbre.core.model.AudioQuality
+import dev.lscythe.app.timbre.core.model.PlainHttpPolicy
+import dev.lscythe.app.timbre.core.model.ServerAccountId
+import dev.lscythe.app.timbre.core.model.SongPreference
 import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -29,6 +32,7 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import java.nio.file.Files
+import java.nio.file.Path
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import okio.FileSystem
@@ -376,4 +380,71 @@ class TimbreSettingsRepositoryTest :
                 recordedErrors.shouldHaveSize(1)
             }
         }
+
+        test("persists the plain HTTP and song preference settings") {
+            runTest {
+                val tempDir = Files.createTempDirectory("timbre-prefs-http")
+                val path = tempDir.resolve("settings.json")
+                val reloadedPath = tempDir.resolve("settings-reloaded.json")
+                val updated =
+                    repositoryAt(path)
+                        .update { current ->
+                            current.copy(
+                                plainHttpPolicy = PlainHttpPolicy.NEVER,
+                                plainHttpBlockedServerIds = setOf(ServerAccountId("srv-1")),
+                                audioQuality =
+                                    current.audioQuality.copy(
+                                        songPreference = SongPreference.BEST_QUALITY,
+                                    ),
+                            )
+                        }
+                        .shouldBeRight()
+
+                Files.copy(path, reloadedPath)
+
+                repositoryAt(reloadedPath).settings.first() shouldBe updated
+            }
+        }
+
+        test("defaults the plain HTTP and song preference settings when not saved") {
+            runTest {
+                val file = Files.createTempDirectory("timbre-prefs-http-old").resolve("s.json")
+                Files.writeString(file, """{"themeMode":"DARK","audioQuality":{}}""")
+
+                val loaded = repositoryAt(file).settings.first()
+
+                loaded.plainHttpPolicy shouldBe PlainHttpPolicy.HOME_NETWORK
+                loaded.plainHttpBlockedServerIds.shouldBeEmpty()
+                loaded.audioQuality.songPreference shouldBe SongPreference.ON_PHONE
+            }
+        }
+
+        test("falls back to the default for unknown plain HTTP and song preference values") {
+            runTest {
+                val file = Files.createTempDirectory("timbre-prefs-http-new").resolve("s.json")
+                Files.writeString(
+                    file,
+                    """
+                    {"themeMode":"DARK","plainHttpPolicy":"SOMETIMES",
+                    "audioQuality":{"songPreference":"LOUDEST"}}
+                    """
+                        .trimIndent(),
+                )
+
+                val loaded = repositoryAt(file).settings.first()
+
+                loaded.themeMode shouldBe ThemeMode.DARK
+                loaded.plainHttpPolicy shouldBe PlainHttpPolicy.HOME_NETWORK
+                loaded.audioQuality.songPreference shouldBe SongPreference.ON_PHONE
+            }
+        }
     })
+
+private fun repositoryAt(path: Path): TimbreSettingsRepository =
+    TimbreSettingsRepository(
+        createTimbreSettingsDataStore(
+            fileSystem = FileSystem.SYSTEM,
+            producePath = { path.toOkioPath() },
+            crashReporter = NoOpCrashReporter,
+        ),
+    )

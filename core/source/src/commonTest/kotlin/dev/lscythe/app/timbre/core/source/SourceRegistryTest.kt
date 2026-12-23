@@ -20,6 +20,8 @@ package dev.lscythe.app.timbre.core.source
 import arrow.core.Either
 import arrow.core.right
 import dev.lscythe.app.timbre.core.model.AudioQuality
+import dev.lscythe.app.timbre.core.model.LocalSourceId
+import dev.lscythe.app.timbre.core.model.SongPreference
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.TrackSource
 import dev.lscythe.app.timbre.extension.api.ExtensionCapability
@@ -250,6 +252,7 @@ class SourceRegistryTest :
                     registry.orderTrackSources(
                         candidates = candidates,
                         providerOrder = listOf(SourceId("local"), SourceId("subsonic")),
+                        songPreference = SongPreference.LIST_ORDER,
                     )
 
                 ordered
@@ -260,6 +263,55 @@ class SourceRegistryTest :
                         SourceId("other"),
                         SourceId("radio"),
                     )
+            }
+        }
+
+        fun orderedIds(
+            registry: SourceRegistry,
+            providerOrder: List<SourceId>,
+            songPreference: SongPreference,
+        ): List<String> =
+            registry
+                .orderTrackSources(
+                    candidates =
+                        listOf(
+                            TrackSource(LocalSourceId, "1", "file://a", priority = 0),
+                            TrackSource(SourceId("unlisted"), "2", "http://b", priority = 1),
+                            TrackSource(SourceId("listed"), "3", "http://c", priority = 2),
+                        ),
+                    providerOrder = providerOrder,
+                    songPreference = songPreference,
+                )
+                .map { it.sourceId.value }
+
+        test("list order and best quality keep local files last unless they are listed") {
+            runTest {
+                val registry =
+                    SourceRegistry(emptySet(), NoOpExternalExtensionLoader, backgroundScope)
+
+                listOf(SongPreference.LIST_ORDER, SongPreference.BEST_QUALITY).forEach { preference
+                    ->
+                    orderedIds(registry, emptyList(), preference)
+                        .shouldContainExactly("unlisted", "listed", "builtin.local")
+                    orderedIds(registry, listOf(SourceId("listed")), preference)
+                        .shouldContainExactly("listed", "unlisted", "builtin.local")
+                    orderedIds(registry, listOf(LocalSourceId, SourceId("listed")), preference)
+                        .shouldContainExactly("builtin.local", "listed", "unlisted")
+                }
+            }
+        }
+
+        test("on phone puts local files first and keeps list order for the rest") {
+            runTest {
+                val registry =
+                    SourceRegistry(emptySet(), NoOpExternalExtensionLoader, backgroundScope)
+
+                orderedIds(
+                        registry,
+                        listOf(SourceId("listed"), LocalSourceId),
+                        SongPreference.ON_PHONE,
+                    )
+                    .shouldContainExactly("builtin.local", "listed", "unlisted")
             }
         }
 

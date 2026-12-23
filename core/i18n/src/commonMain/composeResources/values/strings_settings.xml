@@ -96,7 +96,7 @@
 
     <string name="settings_sources_eyebrow">SETTINGS ›</string>
     <string name="settings_sources_sub_eyebrow">SETTINGS › SOURCES ›</string>
-    <string name="settings_sources_intro">Timbre plays from all of these at once. When a song is in more than one place, the higher source wins.</string>
+    <string name="settings_sources_intro">Timbre plays from all of these at once. When a song is in more than one place, your choice for repeated songs below decides which one plays.</string>
     <string name="settings_sources_playing_from_header">PLAYING FROM · %1$d</string>
     <string name="settings_sources_action_done">DONE</string>
     <string name="settings_sources_action_edit_order">EDIT ORDER</string>
@@ -177,9 +177,9 @@
     <string name="settings_plain_http_never_label">NEVER</string>
     <string name="settings_plain_http_never_desc">Every server must use https. The per-server switch is hidden.</string>
     <string name="settings_plain_http_home_label">HOME NETWORK</string>
-    <string name="settings_plain_http_home_desc">Servers at a home network address can turn it on, one by one.</string>
+    <string name="settings_plain_http_home_desc">Servers at a home network address can use it. Turn it off for any one of them.</string>
     <string name="settings_plain_http_any_label">ANY SERVER</string>
-    <string name="settings_plain_http_any_desc">Any server can turn it on, one by one. What you send is not encrypted.</string>
+    <string name="settings_plain_http_any_desc">Any server can use it. Turn it off for any one of them. What you send is not encrypted.</string>
 
     <string name="settings_sources_link_config_unsupported">Configs from a link aren't supported yet.</string>
 
@@ -233,7 +233,7 @@
     <string name="settings_add_source_demo_subtitle">demo.navidrome.org · public sample library</string>
     <string name="settings_add_source_demo_action">USE DEMO</string>
     <string name="settings_plain_http_allow_title">Allow plain HTTP</string>
-    <string name="settings_plain_http_allow_subtitle">For a server on your home network only. What you send is not encrypted.</string>
+    <string name="settings_plain_http_allow_subtitle">Only for a server you trust. What you send is not encrypted.</string>
     <string name="settings_add_source_plain_http_required_notice">Allow plain HTTP or use an https address to continue.</string>
 
     <string name="settings_sign_in_display_name_label">NAME IN TIMBRE</string>
