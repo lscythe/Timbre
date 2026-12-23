@@ -141,6 +141,9 @@ private fun TestScope.collectionFixture(): CollectionFixture {
 private inline fun <reified T : CollectionEntry> List<CollectionEntry>.only(): List<T> =
     filterIsInstance<T>()
 
+private fun CollectionEntry.sourceValues(): Set<String> =
+    sourceIds.mapTo(mutableSetOf()) { sourceId -> sourceId.value }
+
 class LibraryCollectionRepositoryTest :
     FunSpec({
         context("saved collection") {
@@ -209,6 +212,35 @@ class LibraryCollectionRepositoryTest :
                     val empty = entries.single { it.playlist.id.value == "empty" }
                     empty.trackCount shouldBe 0
                     empty.lastPlayedAtEpochMs shouldBe null
+                }
+            }
+
+            test("entries carry every source that holds one of their tracks") {
+                runTest {
+                    val fixture = collectionFixture()
+                    fixture.album("al1")
+                    fixture.artist("ar1")
+                    fixture.track("a", favoritedAt = 1L, albumId = "al1")
+                    fixture.track("b", sourceId = REMOTE, favoritedAt = 2L, artistId = "ar1")
+                    fixture.queries.insertSavedItem(ALBUM_KIND, "al1", 1L)
+                    fixture.queries.insertSavedItem(ARTIST_KIND, "ar1", 1L)
+                    fixture.playlist("mixed", createdAt = 1L, trackIds = listOf("a", "b"))
+                    fixture.playlist("empty", createdAt = 1L, trackIds = emptyList())
+
+                    val saved = fixture.saved()
+
+                    saved.only<CollectionEntry.LikedSongs>().single().sourceValues() shouldBe
+                        setOf(LOCAL, REMOTE)
+                    saved.only<CollectionEntry.AlbumEntry>().single().sourceValues() shouldBe
+                        setOf(LOCAL)
+                    saved.only<CollectionEntry.ArtistEntry>().single().sourceValues() shouldBe
+                        setOf(REMOTE)
+                    saved.only<CollectionEntry.PlaylistEntry>().associate { entry ->
+                        entry.playlist.id.value to entry.sourceValues()
+                    } shouldBe mapOf("mixed" to setOf(LOCAL, REMOTE), "empty" to emptySet())
+                    saved.only<CollectionEntry.TrackEntry>().associate { entry ->
+                        entry.track.id.value to entry.sourceValues()
+                    } shouldBe mapOf("a" to setOf(LOCAL), "b" to setOf(REMOTE))
                 }
             }
 
