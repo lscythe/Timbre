@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import arrow.core.flatMap
 import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.common.AppError
 import dev.lscythe.app.timbre.core.i18n.I18nRes
@@ -215,8 +216,9 @@ internal constructor(
             )
         }
         serverDependencies.appScope.launch(dispatchers.default) {
-            serverDependencies.useCases
-                .saveServerAccount(draft)
+            settingsRepository
+                .unblockConfirmedPlainHttp(draft)
+                .flatMap { serverDependencies.useCases.saveServerAccount(draft) }
                 .fold(
                     ifLeft = { error ->
                         updateEditorSession(editorState, sessionId) { state ->

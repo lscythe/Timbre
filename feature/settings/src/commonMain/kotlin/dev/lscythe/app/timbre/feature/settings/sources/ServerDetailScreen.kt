@@ -65,6 +65,7 @@ import dev.lscythe.app.timbre.core.i18n.settings_server_detail_this_source_secti
 import dev.lscythe.app.timbre.core.i18n.settings_sign_in_password_label
 import dev.lscythe.app.timbre.core.i18n.settings_source_status_syncing
 import dev.lscythe.app.timbre.core.i18n.settings_sources_sub_eyebrow
+import dev.lscythe.app.timbre.core.model.PlainHttpAvailability
 import dev.lscythe.app.timbre.core.resources.icons.Key
 import dev.lscythe.app.timbre.core.resources.icons.Link
 import dev.lscythe.app.timbre.core.resources.icons.Lock
@@ -111,7 +112,15 @@ data class ServerDetailUiState(
     val connectionTest: ConnectionTestState,
     val plainHttp: PlainHttpAvailability,
     val isPlainHttpAllowed: Boolean,
-)
+) {
+    val isConnectionRefused: Boolean
+        get() =
+            when (plainHttp) {
+                PlainHttpAvailability.NOT_NEEDED -> false
+                PlainHttpAvailability.CAN_ALLOW -> !isPlainHttpAllowed
+                PlainHttpAvailability.BLOCKED_BY_POLICY -> true
+            }
+}
 
 @Composable
 internal fun ServerDetailScreen(
@@ -203,7 +212,7 @@ private fun LazyListScope.connectionSection(
             shape = groupedShape(count - 1, count),
         )
     }
-    if (isPlainHttpAddress && !uiState.isPlainHttpAllowed) {
+    if (uiState.isConnectionRefused) {
         item(key = "plain_http_warning", contentType = "notice") {
             SourcesNotice(
                 text =

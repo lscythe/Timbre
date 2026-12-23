@@ -69,6 +69,9 @@ import dev.lscythe.app.timbre.core.i18n.settings_add_source_title_address
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_title_review
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_title_service
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_title_sign_in
+import dev.lscythe.app.timbre.core.model.PlainHttpAvailability
+import dev.lscythe.app.timbre.core.model.PlainHttpPolicy
+import dev.lscythe.app.timbre.core.model.plainHttpAvailability
 import dev.lscythe.app.timbre.feature.settings.hub.ServerEditorFormInput
 import dev.lscythe.app.timbre.feature.settings.hub.ServerEditorUiState
 import org.jetbrains.compose.resources.StringResource
@@ -159,6 +162,9 @@ internal class AddSourceForm(editorState: ServerEditorUiState) {
             username = username.text.toString(),
             password = password.text.toString(),
             isLegacyAuthEnabled = isLegacyAuth,
+            isPlainHttpConfirmed =
+                isPlainHttpAllowed &&
+                    plainHttp(PlainHttpPolicy.ANY_SERVER) != PlainHttpAvailability.NOT_NEEDED,
         )
 }
 
@@ -174,6 +180,7 @@ internal val AddSourceTarget.signInKind: SignInKind
 internal fun AddSourceSheet(
     editorState: ServerEditorUiState,
     upcoming: UpcomingSourcesUiState,
+    plainHttpPolicy: PlainHttpPolicy,
     actions: AddSourceSheetActions,
     modifier: Modifier = Modifier,
 ) {
@@ -190,6 +197,7 @@ internal fun AddSourceSheet(
                     AddSourceSheetContent(
                         editorState = editorState,
                         upcoming = upcoming,
+                        plainHttpPolicy = plainHttpPolicy,
                         actions = actions,
                     )
                 }
@@ -202,6 +210,7 @@ internal fun AddSourceSheet(
 private fun AddSourceSheetContent(
     editorState: ServerEditorUiState,
     upcoming: UpcomingSourcesUiState,
+    plainHttpPolicy: PlainHttpPolicy,
     actions: AddSourceSheetActions,
 ) {
     val form = remember { AddSourceForm(editorState) }
@@ -250,7 +259,7 @@ private fun AddSourceSheetContent(
                 AddSourceStep.ADDRESS ->
                     AddressStep(
                         form = form,
-                        policy = upcoming.plainHttpPolicy,
+                        policy = plainHttpPolicy,
                         onUseOpenSubsonicDemo =
                             if (
                                 !editorState.isEditMode &&
@@ -279,7 +288,7 @@ private fun AddSourceSheetContent(
                 step = step,
                 kind = kind,
                 editorState = editorState,
-                policy = upcoming.plainHttpPolicy,
+                policy = plainHttpPolicy,
                 callbacks =
                     StepCallbacks(
                         onAdvance = { next -> step = next },

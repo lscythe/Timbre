@@ -53,6 +53,7 @@ import dev.lscythe.app.timbre.domain.server.ServerAccount
 import dev.lscythe.app.timbre.domain.server.ServerAccountDraft
 import dev.lscythe.app.timbre.domain.server.ServerAccountRepository
 import dev.lscythe.app.timbre.domain.server.ServerConnectionInfo
+import dev.lscythe.app.timbre.domain.server.ServerConnectionPolicy
 import dev.lscythe.app.timbre.domain.server.ServerConnectionTester
 import dev.lscythe.app.timbre.domain.server.ServerSourceSynchronizer
 import dev.lscythe.app.timbre.domain.server.ServerSyncCoordinator
@@ -168,10 +169,11 @@ internal fun TestScope.createSettingsHarness(
     onRemoveSource: suspend (SourceId) -> Unit = {},
     possibleDuplicates: List<PossibleDuplicate> = emptyList(),
     localTimeProvider: LocalTimeProvider = FakeLocalTimeProvider(),
+    settingsStore: DataStore<TimbreSettings> = InMemorySettingsDataStore(initialSettings),
 ): SettingsTestHarness {
     val trackMergeRepository = FakeTrackMergeRepository(possibleDuplicates)
     val dispatchers = createTestDispatchers()
-    val settingsRepository = TimbreSettingsRepository(InMemorySettingsDataStore(initialSettings))
+    val settingsRepository = TimbreSettingsRepository(settingsStore)
     val accountRepository = FakeSettingsServerAccountRepository()
     val libraryRepository =
         FakeSettingsLibraryRepository(onSyncSource = onSyncSource, onRemoveSource = onRemoveSource)
@@ -245,6 +247,26 @@ internal class WriteFailingSettingsDataStore(
     override suspend fun updateData(
         transform: suspend (t: TimbreSettings) -> TimbreSettings,
     ): TimbreSettings = error("disk full")
+}
+
+internal class FailOnDemandSettingsDataStore(
+    private val delegate: DataStore<TimbreSettings> = InMemorySettingsDataStore(),
+) : DataStore<TimbreSettings> by delegate {
+    var isFailing = false
+
+    override suspend fun updateData(
+        transform: suspend (t: TimbreSettings) -> TimbreSettings,
+    ): TimbreSettings = if (isFailing) error("disk full") else delegate.updateData(transform)
+}
+
+private object AllowAllConnectionPolicy : ServerConnectionPolicy {
+    override val changes: Flow<Unit> = emptyFlow()
+
+    override suspend fun check(
+        serverId: ServerAccountId?,
+        baseUrl: String,
+        isPlainHttpConfirmed: Boolean,
+    ): Either<AppError.Source.ConnectionBlocked, Unit> = Unit.right()
 }
 
 private data class SettingsServerFakes(
@@ -324,6 +346,7 @@ private fun createServerUseCases(
                 serverAccountRepository = accountRepository,
                 libraryRepository = libraryRepository,
                 serverSourceSynchronizer = synchronizer,
+                connectionPolicy = AllowAllConnectionPolicy,
                 syncCoordinator = syncCoordinator,
                 clockEpochMs = { 5_000L },
             ),
@@ -383,6 +406,7 @@ internal class FakeSettingsServerAccountRepository : ServerAccountRepository {
     private var nextId = 1
     var nextSaveError: AppError? = null
     val savedDrafts = mutableListOf<ServerAccountDraft>()
+    var onSaveAccount: suspend () -> Unit = {}
 
     override fun observeAccounts(): Flow<List<ServerAccount>> = accountsFlow
 
@@ -394,6 +418,7 @@ internal class FakeSettingsServerAccountRepository : ServerAccountRepository {
 
     override suspend fun saveAccount(draft: ServerAccountDraft): Either<AppError, ServerAccount> {
         savedDrafts += draft
+        onSaveAccount()
         nextSaveError?.let { error ->
             nextSaveError = null
             return error.left()

@@ -69,7 +69,9 @@ import dev.lscythe.app.timbre.core.i18n.settings_sources_service_configs_empty_n
 import dev.lscythe.app.timbre.core.i18n.settings_sources_service_configs_header
 import dev.lscythe.app.timbre.core.i18n.settings_sources_service_configs_note
 import dev.lscythe.app.timbre.core.i18n.settings_sources_sync_section
-import dev.lscythe.app.timbre.core.model.ServerAccountId
+import dev.lscythe.app.timbre.core.model.PlainHttpPolicy
+import dev.lscythe.app.timbre.core.model.SongPreference
+import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.resources.icons.Blocks
 import dev.lscythe.app.timbre.core.resources.icons.Radio
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
@@ -88,7 +90,7 @@ import org.jetbrains.compose.resources.stringResource
 data class SourcesScreenActions(
     val onOpenSource: (SourceRowUi) -> Unit,
     val onAddSource: () -> Unit,
-    val onMoveSource: (ServerAccountId, Int, List<ServerAccountId>) -> Unit,
+    val onMoveSource: (SourceId, Int, List<SourceId>) -> Unit,
     val onToggleRemoteAutoSync: (Boolean) -> Unit,
     val onReviewConfigUpdate: () -> Unit,
     val onOpenServiceConfig: (String) -> Unit,
@@ -119,9 +121,10 @@ internal fun SettingsSourcesScreen(
     TrackScrollJank(scrollableState = listState, stateName = "settings:sources")
     var isEditingOrder by rememberSaveable { mutableStateOf(false) }
     val upcoming = uiState.upcomingSources
+    val preferences = uiState.sourcePreferences
     val rows =
-        remember(uiState.servers, upcoming.sourceOrder, uiState.lastLocalScan) {
-            buildSourceRows(uiState.servers, upcoming.sourceOrder, uiState.lastLocalScan)
+        remember(uiState.servers, preferences.sourceOrder, uiState.lastLocalScan) {
+            buildSourceRows(uiState.servers, preferences.sourceOrder, uiState.lastLocalScan)
                 .toImmutableList()
         }
 
@@ -150,7 +153,7 @@ internal fun SettingsSourcesScreen(
             )
             syncSection(uiState = uiState, actions = actions)
             serviceConfigsSection(configs = upcoming.serviceConfigs, actions = actions)
-            preferenceSections(upcoming = upcoming, actions = actions)
+            preferenceSections(preferences = preferences, actions = actions)
             alwaysOnSection(
                 isExtensionsSupported = uiState.isExternalExtensionsSupported,
                 actions = actions,
@@ -191,7 +194,7 @@ private fun LazyListScope.playingFromSection(
     onToggleEditOrder: () -> Unit,
     actions: SourcesScreenActions,
 ) {
-    val serverOrder = rows.mapNotNull(SourceRowUi::serverId)
+    val serverOrder = rows.mapNotNull(SourceRowUi::sourceId)
     item(key = "playing_from_header", contentType = "section_header") {
         PlayingFromHeader(
             count = rows.size,
@@ -210,9 +213,9 @@ private fun LazyListScope.playingFromSection(
             position = index + 1,
             shape = groupedShape(index, rows.size),
             moveControls =
-                row.serverId
+                row.sourceId
                     ?.takeIf { isEditingOrder }
-                    ?.let { serverId -> moveControlsFor(serverId, serverOrder, actions) },
+                    ?.let { sourceId -> moveControlsFor(sourceId, serverOrder, actions) },
             onClick = { actions.onOpenSource(row) },
         )
     }
@@ -226,16 +229,16 @@ private fun LazyListScope.playingFromSection(
 }
 
 private fun moveControlsFor(
-    serverId: ServerAccountId,
-    serverOrder: List<ServerAccountId>,
+    sourceId: SourceId,
+    serverOrder: List<SourceId>,
     actions: SourcesScreenActions,
 ): SourceMoveControls {
-    val position = serverOrder.indexOf(serverId)
+    val position = serverOrder.indexOf(sourceId)
     return SourceMoveControls(
         isUpEnabled = position > 0,
         isDownEnabled = position in 0 until serverOrder.lastIndex,
-        onMoveUp = { actions.onMoveSource(serverId, -1, serverOrder) },
-        onMoveDown = { actions.onMoveSource(serverId, 1, serverOrder) },
+        onMoveUp = { actions.onMoveSource(sourceId, -1, serverOrder) },
+        onMoveDown = { actions.onMoveSource(sourceId, 1, serverOrder) },
     )
 }
 
@@ -337,18 +340,18 @@ private fun LazyListScope.serviceConfigsSection(
 }
 
 private fun LazyListScope.preferenceSections(
-    upcoming: UpcomingSourcesUiState,
+    preferences: SourcePreferencesUi,
     actions: SourcesScreenActions,
 ) {
     item(key = "prefer", contentType = "choice_section") {
         ChoiceSection(
             label = stringResource(I18nRes.string.settings_sources_duplicate_section),
             title = stringResource(I18nRes.string.settings_sources_duplicate_title),
-            description = stringResource(upcoming.songPreference.descriptionRes),
+            description = stringResource(preferences.songPreference.descriptionRes),
         ) {
             SourcesSegmentedChoice(
                 options = SongPreference.entries.toImmutableList(),
-                selected = upcoming.songPreference,
+                selected = preferences.songPreference,
                 label = { preference -> stringResource(preference.labelRes) },
                 onSelect = actions.onSelectSongPreference,
             )
@@ -358,11 +361,11 @@ private fun LazyListScope.preferenceSections(
         ChoiceSection(
             label = stringResource(I18nRes.string.settings_sources_plain_http_section),
             title = stringResource(I18nRes.string.settings_sources_plain_http_title),
-            description = stringResource(upcoming.plainHttpPolicy.descriptionRes),
+            description = stringResource(preferences.plainHttpPolicy.descriptionRes),
         ) {
             SourcesSegmentedChoice(
                 options = PlainHttpPolicy.entries.toImmutableList(),
-                selected = upcoming.plainHttpPolicy,
+                selected = preferences.plainHttpPolicy,
                 label = { policy -> stringResource(policy.labelRes) },
                 onSelect = actions.onSelectPlainHttpPolicy,
             )

@@ -17,6 +17,9 @@
 
 package dev.lscythe.app.timbre.feature.settings.hub
 
+import arrow.core.Either
+import arrow.core.right
+import dev.lscythe.app.timbre.core.common.AppError
 import dev.lscythe.app.timbre.core.common.BuildCapabilities
 import dev.lscythe.app.timbre.core.common.LocalTimeProvider
 import dev.lscythe.app.timbre.core.i18n.I18nRes
@@ -35,6 +38,7 @@ import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.StreamInfoTokenFormatter
 import dev.lscythe.app.timbre.core.preferences.AppLanguage
 import dev.lscythe.app.timbre.core.preferences.TimbreSettings
+import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
 import dev.lscythe.app.timbre.domain.library.SyncSummary
 import dev.lscythe.app.timbre.domain.server.RemoteSyncScheduler
 import dev.lscythe.app.timbre.domain.server.RemoveServerAccountUseCase
@@ -50,6 +54,8 @@ import dev.lscythe.app.timbre.domain.server.SyncServerAccountUseCase
 import dev.lscythe.app.timbre.domain.server.ToggleServerAccountUseCase
 import dev.lscythe.app.timbre.feature.settings.localfiles.toUi
 import dev.lscythe.app.timbre.feature.settings.sources.UpcomingSourcesUiState
+import dev.lscythe.app.timbre.feature.settings.sources.toSourcePreferencesUi
+import dev.lscythe.app.timbre.feature.settings.sources.withSourceMoved
 import dev.zacsweers.metro.Inject
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
@@ -152,6 +158,7 @@ internal fun buildSettingsUiState(snapshot: SettingsUiSnapshot): SettingsUiState
         editorState = snapshot.editorState,
         pendingRemovalServer = pendingRemoval,
         upcomingSources = snapshot.upcomingSources,
+        sourcePreferences = snapshot.settings.toSourcePreferencesUi(),
         savedServerTests = snapshot.savedServerTests.toImmutableMap(),
         possibleDuplicateCount = snapshot.possibleDuplicateCount,
         lastLocalScan = snapshot.settings.lastLocalScan?.toUi(snapshot.localTimeProvider),
@@ -173,6 +180,7 @@ internal fun ServerAccount.toConnectionDraft(): ServerAccountDraft =
 internal fun ServerAccount.toUi(isSyncing: Boolean): ServerAccountUi =
     ServerAccountUi(
         id = id,
+        sourceId = sourceId,
         displayName = displayName,
         baseUrl = baseUrl,
         username = username,
@@ -203,6 +211,7 @@ internal fun buildServerAccountDraft(
         password = input.password.ifBlank { null },
         isLegacyAuthEnabled = input.isLegacyAuthEnabled,
         isEnabled = editor.isEnabled,
+        isPlainHttpConfirmed = input.isPlainHttpConfirmed,
     )
 
 internal fun formatConnectionSuccess(info: ServerConnectionInfo): UiText {
@@ -272,7 +281,33 @@ internal fun applyPreferenceAction(
         is SettingsPreferenceAction.SetAppLanguage -> current.copy(appLanguage = action.language)
         is SettingsPreferenceAction.SetArtworkDisplayStyle ->
             current.copy(artworkDisplayStyle = action.style)
+        is SettingsPreferenceAction.MoveSource ->
+            current.withSourceMoved(action.sourceId, action.offset, action.serverSourceIds)
+        is SettingsPreferenceAction.SelectSongPreference ->
+            current.copy(
+                audioQuality = current.audioQuality.copy(songPreference = action.preference),
+            )
+        is SettingsPreferenceAction.SelectPlainHttpPolicy ->
+            current.copy(plainHttpPolicy = action.policy)
+        is SettingsPreferenceAction.SetPlainHttpAllowed ->
+            current.copy(
+                plainHttpBlockedServerIds =
+                    if (action.isAllowed) {
+                        current.plainHttpBlockedServerIds - action.serverId
+                    } else {
+                        current.plainHttpBlockedServerIds + action.serverId
+                    },
+            )
     }
+
+internal suspend fun TimbreSettingsRepository.unblockConfirmedPlainHttp(
+    draft: ServerAccountDraft,
+): Either<AppError, Unit> {
+    val serverId = draft.id
+    if (serverId == null || !draft.isPlainHttpConfirmed) return Unit.right()
+    val action = SettingsPreferenceAction.SetPlainHttpAllowed(serverId, isAllowed = true)
+    return update { current -> applyPreferenceAction(current, action) }.map {}
+}
 
 internal fun updateEditorSession(
     editorState: MutableStateFlow<ServerEditorUiState?>,

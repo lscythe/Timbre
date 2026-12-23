@@ -65,6 +65,8 @@ import dev.lscythe.app.timbre.core.i18n.settings_add_source_server_address_label
 import dev.lscythe.app.timbre.core.i18n.settings_plain_http_allow_subtitle
 import dev.lscythe.app.timbre.core.i18n.settings_plain_http_allow_title
 import dev.lscythe.app.timbre.core.i18n.settings_source_trust_built_in
+import dev.lscythe.app.timbre.core.model.PlainHttpAvailability
+import dev.lscythe.app.timbre.core.model.PlainHttpPolicy
 import dev.lscythe.app.timbre.core.resources.icons.Link
 import dev.lscythe.app.timbre.core.resources.icons.Lock
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons

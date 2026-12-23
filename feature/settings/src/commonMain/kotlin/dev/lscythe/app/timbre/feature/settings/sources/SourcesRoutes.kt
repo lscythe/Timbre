@@ -39,6 +39,7 @@ import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.settings_message_coming_soon
 import dev.lscythe.app.timbre.core.model.ServerAccountId
+import dev.lscythe.app.timbre.core.model.plainHttpAvailability
 import dev.lscythe.app.timbre.core.ui.i18n.rememberUiTextMessageShower
 import dev.lscythe.app.timbre.core.ui.layout.LocalSnackbarBottomPadding
 import dev.lscythe.app.timbre.core.ui.state.CollectEffects
@@ -75,7 +76,6 @@ fun SettingsSourcesRoute(
     val currentOnOpenLocalFiles by rememberUpdatedState(onOpenLocalFiles)
     val actions =
         remember(viewModel, showMessage) {
-            val upcoming = viewModel.upcomingSources
             SourcesScreenActions(
                 onOpenSource = { row ->
                     val serverId = row.serverId
@@ -86,7 +86,11 @@ fun SettingsSourcesRoute(
                     }
                 },
                 onAddSource = viewModel::onOpenAddServer,
-                onMoveSource = upcoming::moveSource,
+                onMoveSource = { sourceId, offset, serverSourceIds ->
+                    viewModel.onPreferenceAction(
+                        SettingsPreferenceAction.MoveSource(sourceId, offset, serverSourceIds),
+                    )
+                },
                 onToggleRemoteAutoSync = { enabled ->
                     viewModel.onPreferenceAction(
                         SettingsPreferenceAction.SetRemoteAutoSync(enabled),
@@ -94,8 +98,16 @@ fun SettingsSourcesRoute(
                 },
                 onReviewConfigUpdate = { isUpdateSheetOpen = true },
                 onOpenServiceConfig = { showMessage(ComingSoonMessage) },
-                onSelectSongPreference = upcoming::selectSongPreference,
-                onSelectPlainHttpPolicy = upcoming::selectPlainHttpPolicy,
+                onSelectSongPreference = { preference ->
+                    viewModel.onPreferenceAction(
+                        SettingsPreferenceAction.SelectSongPreference(preference),
+                    )
+                },
+                onSelectPlainHttpPolicy = { policy ->
+                    viewModel.onPreferenceAction(
+                        SettingsPreferenceAction.SelectPlainHttpPolicy(policy),
+                    )
+                },
                 onOpenLiveRadio = { showMessage(ComingSoonMessage) },
                 onOpenExtensions = { currentOnOpenExtensions() },
                 onOpenDuplicates = { currentOnOpenDuplicates() },
@@ -148,15 +160,16 @@ fun SettingsServerDetailRoute(
 
     Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         if (server != null) {
-            val upcoming = uiState.upcomingSources
+            val preferences = uiState.sourcePreferences
             ServerDetailScreen(
                 uiState =
                     ServerDetailUiState(
                         server = server,
                         connectionTest =
                             uiState.savedServerTests[serverId] ?: ConnectionTestState.Idle,
-                        plainHttp = plainHttpAvailability(server.baseUrl, upcoming.plainHttpPolicy),
-                        isPlainHttpAllowed = upcoming.isPlainHttpAllowed(serverId),
+                        plainHttp =
+                            plainHttpAvailability(server.baseUrl, preferences.plainHttpPolicy),
+                        isPlainHttpAllowed = preferences.isPlainHttpAllowed(serverId),
                     ),
                 snackbarHostState = snackbarHostState,
                 actions = actions,
@@ -199,7 +212,9 @@ private fun serverDetailActions(
         onTest = { viewModel.onTestSavedServer(serverId) },
         onEditAddress = { viewModel.onOpenEditServer(serverId, AddSourceStep.ADDRESS) },
         onSetPlainHttpAllowed = { isAllowed ->
-            viewModel.upcomingSources.setPlainHttpAllowed(serverId, isAllowed)
+            viewModel.onPreferenceAction(
+                SettingsPreferenceAction.SetPlainHttpAllowed(serverId, isAllowed),
+            )
         },
         onSignInAgain = { viewModel.onOpenEditServer(serverId, AddSourceStep.SIGN_IN) },
         onSignOut = { showMessage(ComingSoonMessage) },
@@ -242,6 +257,7 @@ private fun SourcesOverlays(uiState: SettingsUiState, actions: SourcesOverlayAct
         AddSourceSheet(
             editorState = editorState,
             upcoming = uiState.upcomingSources,
+            plainHttpPolicy = uiState.sourcePreferences.plainHttpPolicy,
             actions = actions.sheet,
         )
     }
