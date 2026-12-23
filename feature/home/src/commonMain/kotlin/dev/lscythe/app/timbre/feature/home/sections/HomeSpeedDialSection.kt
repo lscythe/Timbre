@@ -47,7 +47,7 @@ import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.glyph.GlyphCanvas
 import dev.lscythe.app.timbre.core.designsystem.glyph.GlyphFamily
 import dev.lscythe.app.timbre.core.designsystem.glyph.NameGlyphGenerator
-import dev.lscythe.app.timbre.core.designsystem.shape.expressiveGlyphTileColorsFor
+import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveGlyphTileColors
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
 import dev.lscythe.app.timbre.core.designsystem.theme.timbreAccentFill
 import dev.lscythe.app.timbre.core.i18n.I18nRes
@@ -359,10 +359,7 @@ private fun SpeedDialArtworkBox(
     modifier: Modifier = Modifier,
 ) {
     val isDarkTheme = LocalTimbreDarkTheme.current
-    val tileColors =
-        remember(glyphSeed, isDarkTheme) {
-            expressiveGlyphTileColorsFor(seed = glyphSeed, isDarkTheme = isDarkTheme)
-        }
+    val tileColors = rememberExpressiveGlyphTileColors(glyphSeed)
     val isContrastSwapNeeded = !isDarkTheme && tileColors.containerColor == Color.White
     val containerColor =
         if (isContrastSwapNeeded) SpeedDialFallbackInkSurface else tileColors.containerColor

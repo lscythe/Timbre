@@ -58,8 +58,7 @@ import dev.lscythe.app.timbre.core.designsystem.glyph.DEFAULT_HALFTONE_GRID_SIZE
 import dev.lscythe.app.timbre.core.designsystem.glyph.GlyphCanvas
 import dev.lscythe.app.timbre.core.designsystem.glyph.GlyphPainter
 import dev.lscythe.app.timbre.core.designsystem.glyph.NameGlyphGenerator
-import dev.lscythe.app.timbre.core.designsystem.shape.expressiveGlyphTileColorsFor
-import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
+import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveGlyphTileColors
 import dev.lscythe.app.timbre.core.model.ArtworkDisplayStyle
 import dev.lscythe.app.timbre.core.resources.icons.Album
 import dev.lscythe.app.timbre.core.resources.icons.Artist
@@ -281,13 +280,7 @@ private fun rememberArtworkColors(
     glyphPaletteOverride: GlyphPalette?,
     defaults: TimbreArtworkDefaults,
 ): Pair<Color, GlyphPalette> {
-    val isDarkTheme = LocalTimbreDarkTheme.current
-    val seeded =
-        remember(cleanSeed, isDarkTheme) {
-            cleanSeed?.let { seed ->
-                expressiveGlyphTileColorsFor(seed = seed, isDarkTheme = isDarkTheme)
-            }
-        }
+    val seeded = cleanSeed?.let { rememberExpressiveGlyphTileColors(it) }
     val containerColor = containerColorOverride ?: seeded?.containerColor ?: defaults.containerColor
     val glyphPalette =
         glyphPaletteOverride

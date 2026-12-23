@@ -59,6 +59,7 @@ import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
 import dev.lscythe.app.timbre.core.designsystem.shape.PlaylistCoverColor
 import dev.lscythe.app.timbre.core.designsystem.shape.PlaylistCoverPattern
 import dev.lscythe.app.timbre.core.designsystem.shape.PlaylistCoverShape
+import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreBrandAccent
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.common_character_counter
@@ -368,7 +369,7 @@ private fun PlaylistColorSwatchItem(
     val outerShape = if (isSelected) RoundedCornerShape(SwatchSelectedOuterCorner) else CircleShape
     val outerBorder =
         if (isSelected) Modifier.border(2.dp, colorScheme.onSurface, outerShape) else Modifier
-    val swatchLabel = stringResource(swatch.labelRes())
+    val swatchLabel = stringResource(swatch.labelRes(LocalTimbreBrandAccent.current))
 
     Box(
         modifier =
@@ -404,7 +405,7 @@ private fun PlaylistColorSwatchFill(
         modifier =
             Modifier.size(innerSize)
                 .clip(innerShape)
-                .background(swatch.containerColor)
+                .background(swatch.containerColor(LocalTimbreBrandAccent.current))
                 .then(strokeModifier),
         contentAlignment = Alignment.Center,
     ) {

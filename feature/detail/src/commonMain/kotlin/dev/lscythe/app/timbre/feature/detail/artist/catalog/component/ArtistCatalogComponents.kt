@@ -32,7 +32,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -41,9 +40,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
 import dev.lscythe.app.timbre.core.designsystem.shape.ExpressiveShapeRole
-import dev.lscythe.app.timbre.core.designsystem.shape.expressiveGlyphTileColorsFor
+import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveGlyphTileColors
 import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveShape
-import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.asString
@@ -109,12 +107,8 @@ internal fun ArtistCatalogIdentityBanner(
     modifier: Modifier = Modifier,
     horizontalPadding: Dp = 20.dp,
 ) {
-    val isDark = LocalTimbreDarkTheme.current
     val shape = rememberExpressiveShape(seed = artistName, role = ExpressiveShapeRole.ARTIST)
-    val tileColors =
-        remember(artistName, isDark) {
-            expressiveGlyphTileColorsFor(seed = artistName, isDarkTheme = isDark)
-        }
+    val tileColors = rememberExpressiveGlyphTileColors(artistName)
     val resolvedMetaLine = metaLine.asString()
 
     Row(

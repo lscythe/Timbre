@@ -22,9 +22,13 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.graphics.shapes.RoundedPolygon
+import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreBrandAccent
+import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
+import dev.lscythe.app.timbre.core.designsystem.theme.TimbreBrandAccent
 
 private const val FNV_OFFSET_BASIS = 0x811c9dc5u
 private const val FNV_PRIME = 0x01000193u
@@ -43,6 +47,11 @@ private val DarkCrimsonSurface = Color(0xFFE03E38)
 private val DarkStoneSurface = Color(0xFF2B2A28)
 private val DarkIvorySurface = Color(0xFFECEAE4)
 private val DarkBlushSurface = Color(0xFF362220)
+
+private val LightVioletSurface = Color(0xFF8B3CE0)
+private val LightLilacSurface = Color(0xFFEADFF8)
+private val DarkVioletSurface = Color(0xFFA855F7)
+private val DarkLilacSurface = Color(0xFF2A2036)
 
 enum class ExpressiveShapeRole {
     ARTIST,
@@ -71,63 +80,72 @@ internal val CuratedExpressivePolygons: List<RoundedPolygon> by lazy {
     )
 }
 
-private val LightArtistTones: List<ExpressiveGlyphTileColors> =
+private fun lightTones(accent: Color, blush: Color): List<ExpressiveGlyphTileColors> =
     listOf(
         ExpressiveGlyphTileColors(
             containerColor = LightInkSurface,
             dotColor = Color.White,
-            accentColor = LightCrimsonSurface,
+            accentColor = accent,
         ),
         ExpressiveGlyphTileColors(
-            containerColor = LightCrimsonSurface,
+            containerColor = accent,
             dotColor = Color.White,
             accentColor = LightInkSurface,
         ),
         ExpressiveGlyphTileColors(
             containerColor = LightStoneSurface,
             dotColor = LightInkSurface,
-            accentColor = LightCrimsonSurface,
+            accentColor = accent,
         ),
         ExpressiveGlyphTileColors(
             containerColor = LightWhiteSurface,
             dotColor = LightInkSurface,
-            accentColor = LightCrimsonSurface,
+            accentColor = accent,
         ),
         ExpressiveGlyphTileColors(
-            containerColor = LightBlushSurface,
+            containerColor = blush,
             dotColor = LightInkSurface,
-            accentColor = LightCrimsonSurface,
+            accentColor = accent,
         ),
     )
 
-private val DarkArtistTones: List<ExpressiveGlyphTileColors> =
+private fun darkTones(
+    accent: Color,
+    onIvoryAccent: Color,
+    blush: Color,
+): List<ExpressiveGlyphTileColors> =
     listOf(
         ExpressiveGlyphTileColors(
             containerColor = DarkInkSurface,
             dotColor = Color.White,
-            accentColor = DarkCrimsonSurface,
+            accentColor = accent,
         ),
         ExpressiveGlyphTileColors(
-            containerColor = DarkCrimsonSurface,
+            containerColor = accent,
             dotColor = Color.White,
             accentColor = LightInkSurface,
         ),
         ExpressiveGlyphTileColors(
             containerColor = DarkStoneSurface,
             dotColor = Color.White,
-            accentColor = DarkCrimsonSurface,
+            accentColor = accent,
         ),
         ExpressiveGlyphTileColors(
             containerColor = DarkIvorySurface,
             dotColor = LightInkSurface,
-            accentColor = LightCrimsonSurface,
+            accentColor = onIvoryAccent,
         ),
         ExpressiveGlyphTileColors(
-            containerColor = DarkBlushSurface,
+            containerColor = blush,
             dotColor = Color.White,
-            accentColor = DarkCrimsonSurface,
+            accentColor = accent,
         ),
     )
+
+private val LightCrimsonTones = lightTones(LightCrimsonSurface, LightBlushSurface)
+private val DarkCrimsonTones = darkTones(DarkCrimsonSurface, LightCrimsonSurface, DarkBlushSurface)
+private val LightVioletTones = lightTones(LightVioletSurface, LightLilacSurface)
+private val DarkVioletTones = darkTones(DarkVioletSurface, LightVioletSurface, DarkLilacSurface)
 
 fun expressivePolygonFor(seed: String, role: ExpressiveShapeRole): RoundedPolygon {
     val saltedSeed = "${role.name}:${seed.trim().lowercase()}"
@@ -141,11 +159,25 @@ fun expressivePolygonFor(seed: String, role: ExpressiveShapeRole): RoundedPolygo
 fun rememberExpressiveShape(seed: String, role: ExpressiveShapeRole): Shape =
     expressivePolygonFor(seed = seed, role = role).toShape()
 
-fun expressiveGlyphTileColorsFor(
+@Composable
+fun rememberExpressiveGlyphTileColors(seed: String): ExpressiveGlyphTileColors {
+    val isDarkTheme = LocalTimbreDarkTheme.current
+    val brandAccent = LocalTimbreBrandAccent.current
+    return remember(seed, isDarkTheme, brandAccent) {
+        expressiveGlyphTileColorsFor(seed, isDarkTheme, brandAccent)
+    }
+}
+
+internal fun expressiveGlyphTileColorsFor(
     seed: String,
     isDarkTheme: Boolean,
+    brandAccent: TimbreBrandAccent,
 ): ExpressiveGlyphTileColors {
-    val pool = if (isDarkTheme) DarkArtistTones else LightArtistTones
+    val pool =
+        when (brandAccent) {
+            TimbreBrandAccent.RED -> if (isDarkTheme) DarkCrimsonTones else LightCrimsonTones
+            TimbreBrandAccent.PURPLE -> if (isDarkTheme) DarkVioletTones else LightVioletTones
+        }
     val index = fnv1aHash("${seed.trim().lowercase()}$TONE_SALT").mod(pool.size)
     return pool[index]
 }

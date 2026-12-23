@@ -50,7 +50,6 @@ import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -65,8 +64,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
-import dev.lscythe.app.timbre.core.designsystem.shape.expressiveGlyphTileColorsFor
-import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
+import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveGlyphTileColors
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.asString
@@ -436,12 +434,8 @@ private fun LikedSongRow(
     onMoreClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isDark = LocalTimbreDarkTheme.current
     val artSeed = item.track.glyphSeed
-    val tileColors =
-        remember(artSeed, isDark) {
-            expressiveGlyphTileColorsFor(seed = artSeed, isDarkTheme = isDark)
-        }
+    val tileColors = rememberExpressiveGlyphTileColors(artSeed)
 
     val rankColor =
         if (isCurrent) {

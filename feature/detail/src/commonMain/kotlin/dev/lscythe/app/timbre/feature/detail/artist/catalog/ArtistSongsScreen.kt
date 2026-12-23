@@ -47,7 +47,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,8 +61,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
-import dev.lscythe.app.timbre.core.designsystem.shape.expressiveGlyphTileColorsFor
-import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
+import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveGlyphTileColors
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.asString
 import dev.lscythe.app.timbre.core.i18n.detail_action_play_all
@@ -423,11 +421,7 @@ private fun ArtistCatalogSongRow(
     onClick: () -> Unit,
     onMoreClick: () -> Unit,
 ) {
-    val isDark = LocalTimbreDarkTheme.current
-    val tileColors =
-        remember(item.track.glyphSeed, isDark) {
-            expressiveGlyphTileColorsFor(seed = item.track.glyphSeed, isDarkTheme = isDark)
-        }
+    val tileColors = rememberExpressiveGlyphTileColors(item.track.glyphSeed)
     val activeColor = MaterialTheme.colorScheme.primary
 
     Row(

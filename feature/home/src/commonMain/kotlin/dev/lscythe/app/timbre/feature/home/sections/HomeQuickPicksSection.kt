@@ -48,8 +48,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
-import dev.lscythe.app.timbre.core.designsystem.shape.expressiveGlyphTileColorsFor
-import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
+import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveGlyphTileColors
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.asString
 import dev.lscythe.app.timbre.core.i18n.home_quick_picks_eyebrow
@@ -211,11 +210,7 @@ private fun QuickPickTrackRow(
     onLongClick: () -> Unit,
 ) {
     val track = entry.track
-    val isDarkTheme = LocalTimbreDarkTheme.current
-    val tileColors =
-        remember(track.glyphSeed, isDarkTheme) {
-            expressiveGlyphTileColorsFor(seed = track.glyphSeed, isDarkTheme = isDarkTheme)
-        }
+    val tileColors = rememberExpressiveGlyphTileColors(track.glyphSeed)
     val colorScheme = MaterialTheme.colorScheme
     val titleColor =
         if (playbackState == TrackPlaybackState.INACTIVE) {

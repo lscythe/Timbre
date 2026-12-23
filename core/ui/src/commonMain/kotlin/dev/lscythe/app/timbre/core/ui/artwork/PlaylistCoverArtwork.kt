@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import dev.lscythe.app.timbre.core.designsystem.shape.PlaylistArtworkSpec
 import dev.lscythe.app.timbre.core.designsystem.shape.PlaylistArtworkUriCodec
 import dev.lscythe.app.timbre.core.designsystem.shape.PlaylistCoverTile
+import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreBrandAccent
 
 private const val DEFAULT_PLAYLIST_DECODE_PX = 256
 
@@ -47,17 +48,18 @@ fun PlaylistCoverArtwork(
         return
     }
 
+    val brandAccent = LocalTimbreBrandAccent.current
     TimbreArtwork(
         artworkUri = artworkUri,
         contentDescription = playlistName,
         decodeSizePx = decodeSizePx,
         glyphSeed = playlistName,
         shapeOverride = resolvedSpec.shape.toComposeShape(),
-        containerColorOverride = resolvedSpec.color.containerColor,
+        containerColorOverride = resolvedSpec.color.containerColor(brandAccent),
         glyphPaletteOverride =
             GlyphPalette(
                 dotColor = resolvedSpec.color.dotColor,
-                accentColor = resolvedSpec.color.accentColor,
+                accentColor = resolvedSpec.color.accentColor(brandAccent),
             ),
         modifier = modifier,
     )

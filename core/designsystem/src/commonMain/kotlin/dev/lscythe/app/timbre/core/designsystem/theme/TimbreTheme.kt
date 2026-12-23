@@ -200,6 +200,11 @@ val TimbreFossAmoledColorScheme: ColorScheme =
 /** Exposes whether the enclosing [TimbreTheme] is currently rendering in dark mode. */
 val LocalTimbreDarkTheme: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }
 
+val LocalTimbreBrandAccent: ProvidableCompositionLocal<TimbreBrandAccent> =
+    staticCompositionLocalOf {
+        TimbreBrandAccent.RED
+    }
+
 internal fun ColorScheme.accentFill(isDarkTheme: Boolean): Color =
     if (isDarkTheme) inversePrimary else primary
 
@@ -211,7 +216,7 @@ fun timbreAccentFill(): Color =
 @Composable
 fun TimbreTheme(
     isDarkTheme: Boolean = isSystemInDarkTheme(),
-    brandAccent: TimbreBrandAccent = TimbreBrandAccent.RED,
+    brandAccent: TimbreBrandAccent = LocalTimbreBrandAccent.current,
     seedColor: Color? = null,
     isAmoled: Boolean = false,
     style: PaletteStyle = PaletteStyle.Content,
@@ -233,7 +238,11 @@ fun TimbreTheme(
             shapes = TimbreShapes,
             typography = typography,
         ) {
-            CompositionLocalProvider(LocalTimbreDarkTheme provides isDarkTheme, content = content)
+            CompositionLocalProvider(
+                LocalTimbreDarkTheme provides isDarkTheme,
+                LocalTimbreBrandAccent provides brandAccent,
+                content = content,
+            )
         }
     } else {
         val colorScheme =
@@ -258,7 +267,11 @@ fun TimbreTheme(
             shapes = TimbreShapes,
             typography = typography,
         ) {
-            CompositionLocalProvider(LocalTimbreDarkTheme provides isDarkTheme, content = content)
+            CompositionLocalProvider(
+                LocalTimbreDarkTheme provides isDarkTheme,
+                LocalTimbreBrandAccent provides brandAccent,
+                content = content,
+            )
         }
     }
 }

@@ -19,13 +19,11 @@ package dev.lscythe.app.timbre.feature.detail.common.component
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.lscythe.app.timbre.core.designsystem.shape.ExpressiveShapeRole
-import dev.lscythe.app.timbre.core.designsystem.shape.expressiveGlyphTileColorsFor
+import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveGlyphTileColors
 import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveShape
-import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
 import dev.lscythe.app.timbre.core.ui.artwork.GlyphPalette
 import dev.lscythe.app.timbre.core.ui.artwork.TimbreArtwork
 
@@ -40,9 +38,7 @@ internal fun ExpressiveSummaryArtwork(
     modifier: Modifier = Modifier,
 ) {
     val shape = rememberExpressiveShape(seed = seed, role = role)
-    val isDark = LocalTimbreDarkTheme.current
-    val tileColors =
-        remember(seed, isDark) { expressiveGlyphTileColorsFor(seed = seed, isDarkTheme = isDark) }
+    val tileColors = rememberExpressiveGlyphTileColors(seed)
     TimbreArtwork(
         artworkUri = artworkUri,
         contentDescription = seed,

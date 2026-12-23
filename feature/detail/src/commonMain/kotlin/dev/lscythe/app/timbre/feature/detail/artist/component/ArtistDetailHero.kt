@@ -40,7 +40,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,7 +56,7 @@ import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
 import dev.lscythe.app.timbre.core.designsystem.shape.ExpressiveGlyphTileColors
 import dev.lscythe.app.timbre.core.designsystem.shape.ExpressiveShapeRole
-import dev.lscythe.app.timbre.core.designsystem.shape.expressiveGlyphTileColorsFor
+import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveGlyphTileColors
 import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveShape
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
 import dev.lscythe.app.timbre.core.i18n.I18nRes
@@ -129,10 +128,7 @@ internal fun ArtistCollapsingToolbar(
     val contentHeight = lerp(ExpandedToolbarHeight, CollapsedToolbarHeight, fraction)
     val avatarShape =
         rememberExpressiveShape(seed = uiState.artistName, role = ExpressiveShapeRole.ARTIST)
-    val tileColors =
-        remember(uiState.artistName, isDark) {
-            expressiveGlyphTileColorsFor(seed = uiState.artistName, isDarkTheme = isDark)
-        }
+    val tileColors = rememberExpressiveGlyphTileColors(uiState.artistName)
     val expandedAlpha = (1f - fraction * EXPANDED_FADE_RATE).coerceIn(0f, 1f)
     val collapsedAlpha = ((fraction - COLLAPSED_FADE_START) / COLLAPSED_FADE_SPAN).coerceIn(0f, 1f)
     val isUsingCollapsedAvatarForShared = fraction >= COLLAPSED_FADE_START

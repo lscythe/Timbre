@@ -61,7 +61,7 @@ import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
 import dev.lscythe.app.timbre.core.designsystem.glyph.GlyphCanvas
 import dev.lscythe.app.timbre.core.designsystem.glyph.GlyphDot
 import dev.lscythe.app.timbre.core.designsystem.glyph.GlyphPattern
-import dev.lscythe.app.timbre.core.designsystem.shape.expressiveGlyphTileColorsFor
+import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveGlyphTileColors
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
 import dev.lscythe.app.timbre.core.designsystem.theme.timbreAccentFill
 import dev.lscythe.app.timbre.core.i18n.I18nRes
@@ -479,10 +479,7 @@ private fun SuggestedRecommendationArtwork(
     sharedTransitionHost: SharedTransitionHost?,
 ) {
     val isDarkTheme = LocalTimbreDarkTheme.current
-    val tileColors =
-        remember(album.title, isDarkTheme) {
-            expressiveGlyphTileColorsFor(seed = album.title, isDarkTheme = isDarkTheme)
-        }
+    val tileColors = rememberExpressiveGlyphTileColors(album.title)
     val isContrastSwapNeeded = !isDarkTheme && tileColors.containerColor == Color.White
     val containerColor =
         if (isContrastSwapNeeded) RecommendationFallbackInkSurface else tileColors.containerColor

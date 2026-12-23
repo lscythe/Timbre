@@ -39,7 +39,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,7 +56,7 @@ import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
 import dev.lscythe.app.timbre.core.designsystem.shape.ExpressiveGlyphTileColors
 import dev.lscythe.app.timbre.core.designsystem.shape.ExpressiveShapeRole
-import dev.lscythe.app.timbre.core.designsystem.shape.expressiveGlyphTileColorsFor
+import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveGlyphTileColors
 import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveShape
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
 import dev.lscythe.app.timbre.core.i18n.I18nRes
@@ -132,10 +131,7 @@ internal fun AlbumCollapsingToolbar(
     val cornerRadius = lerp(AlbumExpandedCorner, AlbumCollapsedCorner, fraction)
     val contentHeight = lerp(AlbumExpandedHeight, AlbumCollapsedHeight, fraction)
     val coverShape = rememberExpressiveShape(seed = uiState.title, role = ExpressiveShapeRole.ALBUM)
-    val coverColors =
-        remember(uiState.title, isDark) {
-            expressiveGlyphTileColorsFor(seed = uiState.title, isDarkTheme = isDark)
-        }
+    val coverColors = rememberExpressiveGlyphTileColors(uiState.title)
     val expandedAlpha = (1f - fraction * ALBUM_EXPANDED_FADE_RATE).coerceIn(0f, 1f)
     val collapsedAlpha =
         ((fraction - ALBUM_COLLAPSED_FADE_START) / ALBUM_COLLAPSED_FADE_SPAN).coerceIn(0f, 1f)
@@ -319,12 +315,8 @@ private fun AlbumArtistChip(
     sharedTransitionHost: SharedTransitionHost?,
     onClick: (() -> Unit)?,
 ) {
-    val isDark = LocalTimbreDarkTheme.current
     val shape = rememberExpressiveShape(seed = artistName, role = ExpressiveShapeRole.ARTIST)
-    val colors =
-        remember(artistName, isDark) {
-            expressiveGlyphTileColorsFor(seed = artistName, isDarkTheme = isDark)
-        }
+    val colors = rememberExpressiveGlyphTileColors(artistName)
 
     Surface(
         onClick = { onClick?.invoke() },

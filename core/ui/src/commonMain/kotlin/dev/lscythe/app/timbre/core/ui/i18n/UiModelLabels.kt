@@ -25,6 +25,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import dev.lscythe.app.timbre.core.designsystem.shape.PlaylistCoverColor
 import dev.lscythe.app.timbre.core.designsystem.shape.PlaylistCoverPattern
 import dev.lscythe.app.timbre.core.designsystem.shape.PlaylistCoverShape
+import dev.lscythe.app.timbre.core.designsystem.theme.TimbreBrandAccent
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.common_artwork_style_cover
@@ -35,6 +36,7 @@ import dev.lscythe.app.timbre.core.i18n.common_playlist_color_navy
 import dev.lscythe.app.timbre.core.i18n.common_playlist_color_obsidian
 import dev.lscythe.app.timbre.core.i18n.common_playlist_color_paper
 import dev.lscythe.app.timbre.core.i18n.common_playlist_color_stone
+import dev.lscythe.app.timbre.core.i18n.common_playlist_color_violet
 import dev.lscythe.app.timbre.core.i18n.common_playlist_pattern_eq
 import dev.lscythe.app.timbre.core.i18n.common_playlist_pattern_grid
 import dev.lscythe.app.timbre.core.i18n.common_playlist_pattern_halftone
@@ -100,10 +102,14 @@ fun PlaylistCoverPattern.labelRes(): StringResource =
         PlaylistCoverPattern.EQ -> I18nRes.string.common_playlist_pattern_eq
     }
 
-fun PlaylistCoverColor.labelRes(): StringResource =
+fun PlaylistCoverColor.labelRes(brandAccent: TimbreBrandAccent): StringResource =
     when (this) {
         PlaylistCoverColor.OBSIDIAN -> I18nRes.string.common_playlist_color_obsidian
-        PlaylistCoverColor.CRIMSON -> I18nRes.string.common_playlist_color_crimson
+        PlaylistCoverColor.CRIMSON ->
+            when (brandAccent) {
+                TimbreBrandAccent.RED -> I18nRes.string.common_playlist_color_crimson
+                TimbreBrandAccent.PURPLE -> I18nRes.string.common_playlist_color_violet
+            }
         PlaylistCoverColor.NAVY -> I18nRes.string.common_playlist_color_navy
         PlaylistCoverColor.STONE -> I18nRes.string.common_playlist_color_stone
         PlaylistCoverColor.BLUSH -> I18nRes.string.common_playlist_color_blush

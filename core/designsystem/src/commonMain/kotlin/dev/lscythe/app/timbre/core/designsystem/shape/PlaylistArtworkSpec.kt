@@ -33,6 +33,8 @@ import androidx.graphics.shapes.RoundedPolygon
 import dev.lscythe.app.timbre.core.designsystem.glyph.GlyphCanvas
 import dev.lscythe.app.timbre.core.designsystem.glyph.GlyphFamily
 import dev.lscythe.app.timbre.core.designsystem.glyph.NameGlyphGenerator
+import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreBrandAccent
+import dev.lscythe.app.timbre.core.designsystem.theme.TimbreBrandAccent
 
 private const val PLAYLIST_ART_SCHEME = "timbre://playlist-art?"
 private const val PLAYLIST_PATTERN_SEED = "timbre_playlist_cover"
@@ -46,6 +48,7 @@ private const val MIX_MULTIPLIER = 0x45d9f3b
 
 private val SwatchObsidian = Color(0xFF16161A)
 private val SwatchCrimson = Color(0xFFD62828)
+private val SwatchViolet = Color(0xFF8B3CE0)
 private val SwatchNavy = Color(0xFF14213D)
 private val SwatchStone = Color(0xFFDBD8D0)
 private val SwatchBlush = Color(0xFFFAD4C4)
@@ -103,53 +106,60 @@ enum class PlaylistCoverPattern(
 
 enum class PlaylistCoverColor(
     val token: String,
-    val containerColor: Color,
+    private val container: Color,
     val dotColor: Color,
-    val accentColor: Color,
+    private val accent: Color,
     val isDarkSwatch: Boolean,
 ) {
     OBSIDIAN(
         token = "obsidian",
-        containerColor = SwatchObsidian,
+        container = SwatchObsidian,
         dotColor = Color.White,
-        accentColor = SwatchCrimson,
+        accent = SwatchCrimson,
         isDarkSwatch = true,
     ),
     CRIMSON(
         token = "crimson",
-        containerColor = SwatchCrimson,
+        container = SwatchCrimson,
         dotColor = Color.White,
-        accentColor = SwatchObsidian,
+        accent = SwatchObsidian,
         isDarkSwatch = true,
     ),
     NAVY(
         token = "navy",
-        containerColor = SwatchNavy,
+        container = SwatchNavy,
         dotColor = Color.White,
-        accentColor = SwatchCrimson,
+        accent = SwatchCrimson,
         isDarkSwatch = true,
     ),
     STONE(
         token = "stone",
-        containerColor = SwatchStone,
+        container = SwatchStone,
         dotColor = SwatchObsidian,
-        accentColor = SwatchCrimson,
+        accent = SwatchCrimson,
         isDarkSwatch = false,
     ),
     BLUSH(
         token = "blush",
-        containerColor = SwatchBlush,
+        container = SwatchBlush,
         dotColor = SwatchObsidian,
-        accentColor = SwatchCrimson,
+        accent = SwatchCrimson,
         isDarkSwatch = false,
     ),
     PAPER(
         token = "paper",
-        containerColor = SwatchPaper,
+        container = SwatchPaper,
         dotColor = SwatchObsidian,
-        accentColor = SwatchCrimson,
+        accent = SwatchCrimson,
         isDarkSwatch = false,
     );
+
+    fun containerColor(brandAccent: TimbreBrandAccent): Color = container.following(brandAccent)
+
+    fun accentColor(brandAccent: TimbreBrandAccent): Color = accent.following(brandAccent)
+
+    private fun Color.following(brandAccent: TimbreBrandAccent): Color =
+        if (this == SwatchCrimson && brandAccent == TimbreBrandAccent.PURPLE) SwatchViolet else this
 
     companion object {
         fun fromToken(token: String?): PlaylistCoverColor =
@@ -239,6 +249,7 @@ fun PlaylistCoverTile(
 ) {
     val shape = spec.shape.toComposeShape()
     val effectiveSeed = seed.trim().ifEmpty { PLAYLIST_PATTERN_SEED }
+    val brandAccent = LocalTimbreBrandAccent.current
     val glyph =
         remember(effectiveSeed, spec.pattern) {
             NameGlyphGenerator.generate(
@@ -251,8 +262,8 @@ fun PlaylistCoverTile(
         GlyphCanvas(
             pattern = glyph,
             dotColor = spec.color.dotColor,
-            accentColor = spec.color.accentColor,
-            containerColor = spec.color.containerColor,
+            accentColor = spec.color.accentColor(brandAccent),
+            containerColor = spec.color.containerColor(brandAccent),
             modifier = Modifier.fillMaxSize(),
         )
     }

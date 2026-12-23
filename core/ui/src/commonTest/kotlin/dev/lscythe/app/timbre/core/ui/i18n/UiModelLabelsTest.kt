@@ -20,10 +20,13 @@ package dev.lscythe.app.timbre.core.ui.i18n
 import dev.lscythe.app.timbre.core.designsystem.shape.PlaylistCoverColor
 import dev.lscythe.app.timbre.core.designsystem.shape.PlaylistCoverPattern
 import dev.lscythe.app.timbre.core.designsystem.shape.PlaylistCoverShape
+import dev.lscythe.app.timbre.core.designsystem.theme.TimbreBrandAccent
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.common_artwork_style_cover
 import dev.lscythe.app.timbre.core.i18n.common_artwork_style_dots
+import dev.lscythe.app.timbre.core.i18n.common_playlist_color_crimson
 import dev.lscythe.app.timbre.core.i18n.common_playlist_color_navy
+import dev.lscythe.app.timbre.core.i18n.common_playlist_color_violet
 import dev.lscythe.app.timbre.core.i18n.common_playlist_pattern_rings
 import dev.lscythe.app.timbre.core.i18n.common_playlist_shape_cookie_6
 import dev.lscythe.app.timbre.core.i18n.common_quality_lossless
@@ -51,13 +54,23 @@ class UiModelLabelsTest :
                 PlaylistCoverShape.entries.size
             PlaylistCoverPattern.entries.map { it.labelRes() }.distinct() shouldHaveSize
                 PlaylistCoverPattern.entries.size
-            PlaylistCoverColor.entries.map { it.labelRes() }.distinct() shouldHaveSize
-                PlaylistCoverColor.entries.size
+            TimbreBrandAccent.entries.forEach { brand ->
+                PlaylistCoverColor.entries.map { it.labelRes(brand) }.distinct() shouldHaveSize
+                    PlaylistCoverColor.entries.size
+            }
 
             PlaylistCoverShape.COOKIE_6.labelRes() shouldBe
                 I18nRes.string.common_playlist_shape_cookie_6
             PlaylistCoverPattern.RINGS.labelRes() shouldBe
                 I18nRes.string.common_playlist_pattern_rings
-            PlaylistCoverColor.NAVY.labelRes() shouldBe I18nRes.string.common_playlist_color_navy
+            PlaylistCoverColor.NAVY.labelRes(TimbreBrandAccent.RED) shouldBe
+                I18nRes.string.common_playlist_color_navy
+        }
+
+        test("names the CRIMSON swatch after the colour the brand paints it") {
+            PlaylistCoverColor.CRIMSON.labelRes(TimbreBrandAccent.RED) shouldBe
+                I18nRes.string.common_playlist_color_crimson
+            PlaylistCoverColor.CRIMSON.labelRes(TimbreBrandAccent.PURPLE) shouldBe
+                I18nRes.string.common_playlist_color_violet
         }
     })

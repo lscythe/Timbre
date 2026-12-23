@@ -36,7 +36,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
@@ -46,8 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
-import dev.lscythe.app.timbre.core.designsystem.shape.expressiveGlyphTileColorsFor
-import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
+import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveGlyphTileColors
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.common_song_count
 import dev.lscythe.app.timbre.core.i18n.library_cd_more_options_for_track
@@ -232,11 +230,7 @@ private fun SeededArtwork(
     artworkDefaults: TimbreArtworkDefaults,
     modifier: Modifier = Modifier,
 ) {
-    val isDarkTheme = LocalTimbreDarkTheme.current
-    val tileColors =
-        remember(seed, isDarkTheme) {
-            expressiveGlyphTileColorsFor(seed = seed, isDarkTheme = isDarkTheme)
-        }
+    val tileColors = rememberExpressiveGlyphTileColors(seed)
     TimbreArtwork(
         artworkUri = artworkUri,
         contentDescription = null,
@@ -294,11 +288,7 @@ internal fun LibrarySongRow(
     modifier: Modifier = Modifier,
     onMoreClick: (() -> Unit)? = null,
 ) {
-    val isDarkTheme = LocalTimbreDarkTheme.current
-    val tileColors =
-        remember(track.glyphSeed, isDarkTheme) {
-            expressiveGlyphTileColorsFor(seed = track.glyphSeed, isDarkTheme = isDarkTheme)
-        }
+    val tileColors = rememberExpressiveGlyphTileColors(track.glyphSeed)
     val shape = RoundedCornerShape(RowArtworkCorner)
     val titleColor =
         if (playbackState == TrackPlaybackState.INACTIVE) {
