@@ -103,9 +103,9 @@ class DefaultTrackMergeRepository(
         (sources.first + sources.second).forEach { source ->
             queries.upsertTrackLink(source.source_id, source.provider_track_id, survivor.id)
         }
+        val orphans = OrphanPruner(queries)
         TrackMerger.merge(queries, winnerId = survivor.id, loserId = loser.id)
-        queries.deleteOrphanAlbums()
-        queries.deleteOrphanArtists()
+        orphans.prune()
         rebuildSearchIndex()
         return TrackMergeResult.Merged(TrackId(survivor.id))
     }

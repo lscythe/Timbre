@@ -19,6 +19,7 @@ package dev.lscythe.app.timbre.data.library
 
 import app.cash.sqldelight.db.SqlDriver
 import arrow.core.right
+import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.database.JvmDatabaseDriverFactory
 import dev.lscythe.app.timbre.core.database.TimbreDatabase
 import dev.lscythe.app.timbre.core.model.SourceId
@@ -65,9 +66,15 @@ internal class TwoSourceLibrary(
     val driver: SqlDriver,
     var local: List<SourceTrack>,
     var server: List<SourceTrack>,
+    val dispatchers: AppDispatchers,
     var nowEpochMs: Long = 1_000L,
 ) {
     val queries = TimbreDatabase(driver).timbreDatabaseQueries
+    var readProviderOrder: suspend () -> List<SourceId> = { emptyList() }
+
+    fun rank(order: List<SourceId>) {
+        readProviderOrder = { order }
+    }
 
     suspend fun syncLocal() = repository.syncSource(localId).shouldBeRight()
 
@@ -94,8 +101,9 @@ internal fun TestScope.twoSourceLibrary(
                 ),
             dispatchers = testDispatchers(),
             clockEpochMs = { library.nowEpochMs },
+            providerOrder = { library.readProviderOrder() },
         )
-    library = TwoSourceLibrary(repository, driver, local, server)
+    library = TwoSourceLibrary(repository, driver, local, server, testDispatchers())
     return library
 }
 

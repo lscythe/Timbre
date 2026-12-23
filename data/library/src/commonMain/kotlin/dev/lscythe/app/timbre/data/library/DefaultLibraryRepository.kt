@@ -21,6 +21,7 @@ import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import arrow.core.Either
 import arrow.core.flatMap
+import arrow.core.getOrElse
 import arrow.core.left
 import arrow.core.raise.either
 import arrow.core.right
@@ -68,6 +69,7 @@ class DefaultLibraryRepository(
     private val dispatchers: AppDispatchers,
     private val clockEpochMs: () -> Long = { Clock.System.now().toEpochMilliseconds() },
     sharedCatalogScope: CoroutineScope? = null,
+    private val providerOrder: suspend () -> List<SourceId> = { emptyList() },
 ) :
     LibraryRepository,
     TrackLookup by DefaultTrackLookup(database.timbreDatabaseQueries, dispatchers),
@@ -230,6 +232,7 @@ class DefaultLibraryRepository(
         val scan = catalogSource.scanCatalog().mapLeft { it.toAppError(sourceId) }.bind()
         sourceRegistry.findById(sourceId).map {}.bind()
         val nowEpochMs = clockEpochMs()
+        val order = Either.catch { providerOrder() }.getOrElse { emptyList() }
         val summary =
             withContext(dispatchers.io) {
                     Either.catch {
@@ -238,6 +241,7 @@ class DefaultLibraryRepository(
                                 sourceId = sourceId,
                                 scan = scan,
                                 nowEpochMs = nowEpochMs,
+                                providerOrder = order,
                             )
                         }
                         .mapLeft { throwable ->

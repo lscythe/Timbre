@@ -19,6 +19,7 @@ package dev.lscythe.app.timbre.data.library
 
 import dev.lscythe.app.timbre.core.database.SelectMergeCandidates
 import dev.lscythe.app.timbre.core.database.TimbreDatabaseQueries
+import dev.lscythe.app.timbre.core.database.Track_source
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.domain.library.identity.TrackFingerprint
 import dev.lscythe.app.timbre.domain.library.identity.TrackIdentityMatcher
@@ -28,39 +29,81 @@ import dev.lscythe.app.timbre.extension.api.SourceTrack
 internal sealed interface TrackPlacement {
     val trackId: String
     val sourcePriority: Long
+    val isOwner: Boolean
+    val hasDetailsToKeep: Boolean
 
     data class Create(override val trackId: String) : TrackPlacement {
         override val sourcePriority: Long = 0L
+        override val isOwner: Boolean = true
+        override val hasDetailsToKeep: Boolean = false
     }
 
-    data class Join(override val trackId: String, override val sourcePriority: Long) :
-        TrackPlacement
+    data class Join(
+        override val trackId: String,
+        override val sourcePriority: Long,
+        override val isOwner: Boolean,
+    ) : TrackPlacement {
+        override val hasDetailsToKeep: Boolean = true
+    }
 
     data class Resync(
         override val trackId: String,
         override val sourcePriority: Long,
-        val isOwner: Boolean,
+        override val isOwner: Boolean,
+        override val hasDetailsToKeep: Boolean,
     ) : TrackPlacement
 }
 
-internal class CanonicalTrackResolver(private val queries: TimbreDatabaseQueries) {
+internal class CanonicalTrackResolver(
+    private val queries: TimbreDatabaseQueries,
+    providerOrder: List<SourceId>,
+) {
+    private val ranks = providerOrder.withIndex().associate { (index, id) -> id.value to index }
+    private val ownerFirst =
+        compareBy<Track_source> { rankOf(it.source_id) }.thenBy { it.priority }.thenBy { it.id }
+
     fun resolve(sourceId: SourceId, sourceTrack: SourceTrack): TrackPlacement {
         val known =
             queries
                 .selectTrackSourceByProvider(sourceId.value, sourceTrack.providerTrackId)
                 .executeAsOneOrNull()
         if (known != null) {
-            val owner = queries.selectLowestPriorityTrackSource(known.track_id).executeAsOne()
-            return TrackPlacement.Resync(known.track_id, known.priority, owner.id == known.id)
+            return resync(known)
         }
         val targetTrackId =
             linkedTrackId(sourceId, sourceTrack) ?: matchingTrackId(sourceId, sourceTrack)
         return if (targetTrackId != null) {
-            TrackPlacement.Join(targetTrackId, nextPriority(targetTrackId))
+            join(targetTrackId, sourceId)
         } else {
             placeNew(sourceId, sourceTrack)
         }
     }
+
+    private fun resync(known: Track_source): TrackPlacement {
+        val sources = queries.selectTrackSourcesByTrackId(known.track_id).executeAsList()
+        return TrackPlacement.Resync(
+            trackId = known.track_id,
+            sourcePriority = known.priority,
+            isOwner = sources.minWith(ownerFirst).id == known.id,
+            hasDetailsToKeep = ranks.isNotEmpty() && sources.size > 1,
+        )
+    }
+
+    private fun join(trackId: String, sourceId: SourceId): TrackPlacement =
+        TrackPlacement.Join(
+            trackId = trackId,
+            sourcePriority = nextPriority(trackId),
+            isOwner = outranksAll(sourceId, trackId),
+        )
+
+    private fun outranksAll(sourceId: SourceId, trackId: String): Boolean {
+        val rank = ranks[sourceId.value] ?: return false
+        return queries.selectTrackSourcesByTrackId(trackId).executeAsList().all {
+            rank < rankOf(it.source_id)
+        }
+    }
+
+    private fun rankOf(sourceId: String): Int = ranks[sourceId] ?: Int.MAX_VALUE
 
     private fun linkedTrackId(sourceId: SourceId, sourceTrack: SourceTrack): String? =
         queries
@@ -117,7 +160,7 @@ internal class CanonicalTrackResolver(private val queries: TimbreDatabaseQueries
                 baseId
             }
         return if (SourceTrackIds.isTaken(queries, trackId)) {
-            TrackPlacement.Join(trackId, nextPriority(trackId))
+            join(trackId, sourceId)
         } else {
             TrackPlacement.Create(trackId)
         }
