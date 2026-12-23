@@ -81,6 +81,7 @@ fun LibraryRoute(
             onSubChipSelected = viewModel::onSubChipSelected,
             onSortSelected = viewModel::onSortSelected,
             onLayoutSelected = viewModel::onLayoutSelected,
+            onSourceSelected = viewModel::onSourceSelected,
             onTrackClick = viewModel::onTrackClicked,
             onTrackMoreClick = { track -> selectedTrack = track },
             onLikedSongsClick = onOpenLikedSongs,

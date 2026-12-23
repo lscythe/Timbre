@@ -37,6 +37,7 @@ import dev.lscythe.app.timbre.core.i18n.library_empty_no_device_files
 import dev.lscythe.app.timbre.core.i18n.library_empty_no_device_playlists
 import dev.lscythe.app.timbre.core.i18n.library_empty_no_downloads
 import dev.lscythe.app.timbre.core.i18n.library_empty_no_matches
+import dev.lscythe.app.timbre.core.i18n.library_empty_nothing_from_source
 import dev.lscythe.app.timbre.core.i18n.library_empty_nothing_saved_body
 import dev.lscythe.app.timbre.core.i18n.library_empty_nothing_saved_title
 import dev.lscythe.app.timbre.core.i18n.library_empty_podcasts
@@ -105,6 +106,7 @@ private fun LibraryEmptyState.titleRes(): StringResource =
     when (this) {
         LibraryEmptyState.NOTHING_SAVED -> I18nRes.string.library_empty_nothing_saved_title
         LibraryEmptyState.NO_MATCHES -> I18nRes.string.library_empty_no_matches
+        LibraryEmptyState.NOTHING_FROM_SOURCE -> I18nRes.string.library_empty_nothing_from_source
         LibraryEmptyState.PODCASTS -> I18nRes.string.library_empty_podcasts
         LibraryEmptyState.NO_DOWNLOADS -> I18nRes.string.library_empty_no_downloads
         LibraryEmptyState.NO_DEVICE_FILES -> I18nRes.string.library_empty_no_device_files

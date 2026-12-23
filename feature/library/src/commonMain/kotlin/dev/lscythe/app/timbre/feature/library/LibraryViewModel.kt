@@ -27,6 +27,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.model.PlaybackStatus
+import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.ui.playlist.PlaylistFormDraft
@@ -36,6 +37,7 @@ import dev.lscythe.app.timbre.core.ui.state.launchUiStateTransform
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
 import dev.lscythe.app.timbre.domain.library.LocalScanController
 import dev.lscythe.app.timbre.domain.library.LocalScanTrigger
+import dev.lscythe.app.timbre.domain.library.ScopableSource
 import dev.lscythe.app.timbre.domain.library.collection.CollectionSort
 import dev.lscythe.app.timbre.domain.library.collection.LibraryCollectionRepository
 import dev.lscythe.app.timbre.domain.playback.PlaybackController
@@ -81,6 +83,7 @@ internal constructor(
                 stateStore[LibrarySortsKey]
                 stateStore[LibraryLayoutKey]
                 stateStore[LibrarySearchQueryKey]
+                stateStore[LibrarySourceKey]
                 stateStore[LibraryOriginJumpKey]
             },
         ) {
@@ -89,6 +92,7 @@ internal constructor(
             val sorts by stateStore[LibrarySortsKey]
             val layoutName by stateStore[LibraryLayoutKey]
             val searchQuery by stateStore[LibrarySearchQueryKey]
+            val sourceName by stateStore[LibrarySourceKey]
             val pendingOriginJump = stateStore[LibraryOriginJumpKey].value
             if (pendingOriginJump != null) {
                 SideEffect { applyLibraryOriginJump(pendingOriginJump, stateStore, effectChannel) }
@@ -96,6 +100,9 @@ internal constructor(
             val chip = libraryChipOrNull(chipName)
             val snapshot: CollectionSnapshot? by
                 remember(chip) { observeCollectionSnapshot(collectionRepository, chip) }
+                    .collectAsState(initial = null)
+            val scopableSources: List<ScopableSource>? by
+                remember(libraryRepository) { libraryRepository.observeScopableSources() }
                     .collectAsState(initial = null)
             val hasTracks by
                 remember(libraryRepository) {
@@ -138,6 +145,8 @@ internal constructor(
                     playingTrackId = playingTrackId,
                     isPlaybackActive = isPlaybackActive,
                     isRefreshing = isRefreshing,
+                    scopableSources = scopableSources,
+                    sourceName = sourceName,
                 )
             remember(inputs) {
                     buildLibraryContent(inputs).also { content ->
@@ -198,11 +207,19 @@ internal constructor(
         stateStore[LibraryLayoutKey] = layout.name
     }
 
+    fun onSourceSelected(sourceId: SourceId?) {
+        stateStore[LibrarySourceKey] = sourceId?.value.orEmpty()
+    }
+
     fun onTrackClicked(trackId: TrackId) {
         val tracks = displayedTracks.value
         val index = tracks.indexOfFirst { track -> track.id == trackId }
         if (index < 0) return
-        playbackController.playQueue(tracks = tracks, startIndex = index, origin = playbackOrigin())
+        playbackController.playQueue(
+            tracks = tracks,
+            startIndex = index,
+            origin = resolvePlaybackOrigin(stateStore),
+        )
     }
 
     fun onShuffleAll() {
@@ -211,7 +228,7 @@ internal constructor(
         playbackController.playQueue(
             tracks = tracks.shuffled(random),
             startIndex = 0,
-            origin = playbackOrigin(),
+            origin = resolvePlaybackOrigin(stateStore),
         )
     }
 
@@ -230,12 +247,6 @@ internal constructor(
     }
 
     private fun selectedChip(): LibraryChip? = libraryChipOrNull(stateStore[LibraryChipKey].value)
-
-    private fun playbackOrigin() =
-        resolvePlaybackOrigin(
-            searchQuery = stateStore[LibrarySearchQueryKey].value,
-            chip = selectedChip(),
-        )
 }
 
 private fun observeCollectionSnapshot(

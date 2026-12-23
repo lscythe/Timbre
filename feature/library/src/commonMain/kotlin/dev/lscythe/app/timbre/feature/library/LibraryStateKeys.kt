@@ -46,6 +46,11 @@ object LibraryLayoutKey :
     override val serializer: KSerializer<String> = String.serializer()
 }
 
+object LibrarySourceKey : StateStoreKey<String>(""), PersistToDataStore<String> {
+    override val name: String = "library.selected_source"
+    override val serializer: KSerializer<String> = String.serializer()
+}
+
 object LibrarySearchQueryKey : StateStoreKey<String>(""), PersistToDataStore<String> {
     override val name: String = "library.search_query"
     override val serializer: KSerializer<String> = String.serializer()

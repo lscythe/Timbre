@@ -33,25 +33,34 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
 import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.asString
+import dev.lscythe.app.timbre.core.i18n.library_cd_filter_by_source
 import dev.lscythe.app.timbre.core.i18n.library_cd_switch_to_grid
 import dev.lscythe.app.timbre.core.i18n.library_cd_switch_to_list
+import dev.lscythe.app.timbre.core.i18n.library_source_all
 import dev.lscythe.app.timbre.core.resources.icons.ChevronDown
+import dev.lscythe.app.timbre.core.resources.icons.Filter
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import dev.lscythe.app.timbre.core.resources.icons.ViewGrid
 import dev.lscythe.app.timbre.core.resources.icons.ViewList
 import dev.lscythe.app.timbre.domain.library.collection.CollectionSort
 import dev.lscythe.app.timbre.feature.library.LibraryLayout
+import dev.lscythe.app.timbre.feature.library.LibrarySourceUi
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun LibrarySortRow(
     sort: CollectionSort,
     layout: LibraryLayout,
+    hasSourceFilter: Boolean,
+    selectedSource: LibrarySourceUi?,
     onOpenSort: () -> Unit,
+    onOpenSources: () -> Unit,
     onLayoutSelect: (LibraryLayout) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -85,7 +94,56 @@ internal fun LibrarySortRow(
                     )
                 }
             }
-            LibraryLayoutToggle(layout = layout, onLayoutSelect = onLayoutSelect)
+            Row(
+                modifier = Modifier.weight(1f).padding(start = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            ) {
+                if (hasSourceFilter) {
+                    LibrarySourceButton(
+                        selected = selectedSource,
+                        onClick = onOpenSources,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                }
+                LibraryLayoutToggle(layout = layout, onLayoutSelect = onLayoutSelect)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LibrarySourceButton(
+    selected: LibrarySourceUi?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = if (selected == null) colors.surfaceContainerHigh else colors.primaryContainer,
+        contentColor = if (selected == null) colors.onSurface else colors.onPrimaryContainer,
+        modifier = modifier,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            PixelIcon(
+                imageVector = TimbreIcons.Filter,
+                contentDescription = stringResource(I18nRes.string.library_cd_filter_by_source),
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                text =
+                    selected?.label?.asString()
+                        ?: stringResource(I18nRes.string.library_source_all),
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

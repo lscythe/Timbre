@@ -87,7 +87,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LibraryBottomSheet(
+internal fun LibraryBottomSheet(
     onDismiss: () -> Unit,
     content: @Composable () -> Unit,
 ) {
@@ -129,8 +129,10 @@ internal fun LibrarySortSheet(
             title = stringResource(I18nRes.string.library_sort_sheet_title),
         )
         options.forEach { option ->
-            SortOptionRow(
-                option = option,
+            SheetOptionRow(
+                icon = option.icon(),
+                title = stringResource(option.labelRes()),
+                description = stringResource(option.descriptionRes()),
                 isSelected = option == selected,
                 onClick = {
                     onSelect(option)
@@ -215,7 +217,7 @@ private fun CollectionSort.descriptionRes(): StringResource =
     }
 
 @Composable
-private fun SheetHeader(eyebrow: String, title: String) {
+internal fun SheetHeader(eyebrow: String, title: String) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -293,9 +295,16 @@ private fun sortRowColors(isSelected: Boolean): SortRowColors {
 }
 
 @Composable
-private fun SortOptionRow(option: CollectionSort, isSelected: Boolean, onClick: () -> Unit) {
+internal fun SheetOptionRow(
+    icon: ImageVector,
+    title: String,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    description: String? = null,
+) {
     val rowColors = sortRowColors(isSelected)
     Surface(
+        selected = isSelected,
         onClick = onClick,
         shape = TimbreShapeTokens.Medium,
         color = rowColors.container,
@@ -308,7 +317,7 @@ private fun SortOptionRow(option: CollectionSort, isSelected: Boolean, onClick: 
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             IconTile(
-                icon = option.icon(),
+                icon = icon,
                 containerColor = rowColors.tile,
                 contentColor = rowColors.tileContent,
             )
@@ -317,20 +326,22 @@ private fun SortOptionRow(option: CollectionSort, isSelected: Boolean, onClick: 
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
-                    text = stringResource(option.labelRes()),
+                    text = title,
                     style =
                         MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                     color = rowColors.content,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    text = stringResource(option.descriptionRes()),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = rowColors.description,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                if (description != null) {
+                    Text(
+                        text = description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = rowColors.description,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             if (isSelected) {
                 PixelIcon(

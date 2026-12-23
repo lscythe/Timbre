@@ -73,6 +73,7 @@ import dev.lscythe.app.timbre.feature.library.components.labelRes
 import dev.lscythe.app.timbre.feature.library.components.rememberLibraryTopBarState
 import dev.lscythe.app.timbre.feature.library.sheets.LibraryNewSheet
 import dev.lscythe.app.timbre.feature.library.sheets.LibrarySortSheet
+import dev.lscythe.app.timbre.feature.library.sheets.LibrarySourceSheet
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 
@@ -93,6 +94,7 @@ fun LibraryScreen(
     var isSearchExpanded by rememberSaveable { mutableStateOf(uiState.searchQuery.isNotEmpty()) }
     var isSearchFocusRequested by remember { mutableStateOf(false) }
     var isSortSheetOpen by rememberSaveable { mutableStateOf(false) }
+    var isSourceSheetOpen by rememberSaveable { mutableStateOf(false) }
     var isNewSheetOpen by rememberSaveable { mutableStateOf(false) }
     val isSearchFieldVisible = isSearchExpanded || uiState.searchQuery.isNotEmpty()
 
@@ -100,7 +102,13 @@ fun LibraryScreen(
     val density = LocalDensity.current
     val topInset = with(density) { topBarState.heightPx.toDp() } + ContentTopGap
     val isScrollable = !uiState.isLoading && uiState.emptyState == null
-    DisposableEffect(uiState.chip, uiState.subChip, uiState.sort, isScrollable) {
+    DisposableEffect(
+        uiState.chip,
+        uiState.subChip,
+        uiState.sort,
+        uiState.selectedSource,
+        isScrollable,
+    ) {
         topBarState.reveal()
         onDispose {}
     }
@@ -164,7 +172,10 @@ fun LibraryScreen(
                 LibrarySortRow(
                     sort = uiState.sort,
                     layout = uiState.layout,
+                    hasSourceFilter = uiState.sources.isNotEmpty(),
+                    selectedSource = uiState.selectedSource,
                     onOpenSort = { isSortSheetOpen = true },
+                    onOpenSources = { isSourceSheetOpen = true },
                     onLayoutSelect = actions.onLayoutSelected,
                 )
             }
@@ -197,6 +208,14 @@ fun LibraryScreen(
             selected = uiState.sort,
             onSelect = actions.onSortSelected,
             onDismiss = { isSortSheetOpen = false },
+        )
+    }
+    if (isSourceSheetOpen) {
+        LibrarySourceSheet(
+            sources = uiState.sources,
+            selected = uiState.selectedSource,
+            onSelect = actions.onSourceSelected,
+            onDismiss = { isSourceSheetOpen = false },
         )
     }
     if (isNewSheetOpen) {

@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
 import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveGlyphTileColors
 import dev.lscythe.app.timbre.core.i18n.I18nRes
+import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.common_song_count
 import dev.lscythe.app.timbre.core.i18n.library_cd_more_options_for_track
 import dev.lscythe.app.timbre.core.i18n.library_liked_songs_title
@@ -66,6 +67,8 @@ import dev.lscythe.app.timbre.core.ui.track.PlayingArtworkOverlay
 import dev.lscythe.app.timbre.core.ui.track.TrackPlaybackState
 import dev.lscythe.app.timbre.core.ui.trackoptions.TrackMoreVertButton
 import dev.lscythe.app.timbre.feature.library.LibraryItemUi
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -92,6 +95,7 @@ internal fun LibraryEntryRow(
             onClick = onClick,
             modifier = modifier,
             onMoreClick = { onTrackMoreClick(item.track) },
+            sourceBadges = item.sourceBadges,
         )
         return
     }
@@ -130,6 +134,7 @@ internal fun LibraryEntryRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            LibrarySourceBadges(badges = item.sourceBadges)
         }
     }
 }
@@ -163,6 +168,7 @@ internal fun LibraryEntryCard(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        LibrarySourceBadges(badges = item.sourceBadges)
     }
 }
 
@@ -287,6 +293,7 @@ internal fun LibrarySongRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     onMoreClick: (() -> Unit)? = null,
+    sourceBadges: ImmutableList<UiText> = persistentListOf(),
 ) {
     val tileColors = rememberExpressiveGlyphTileColors(track.glyphSeed)
     val shape = RoundedCornerShape(RowArtworkCorner)
@@ -350,6 +357,7 @@ internal fun LibrarySongRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            LibrarySourceBadges(badges = sourceBadges)
         }
         BasicText(
             text = track.formattedDuration,

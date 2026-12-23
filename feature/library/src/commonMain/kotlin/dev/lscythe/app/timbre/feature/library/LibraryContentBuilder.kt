@@ -17,12 +17,15 @@
 
 package dev.lscythe.app.timbre.feature.library
 
+import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.ui.model.PlaylistUi
 import dev.lscythe.app.timbre.core.ui.model.toUi
+import dev.lscythe.app.timbre.domain.library.ScopableSource
 import dev.lscythe.app.timbre.domain.library.collection.CollectionEntry
 import dev.lscythe.app.timbre.domain.library.collection.sortedFor
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
 internal data class CollectionSnapshot(
@@ -41,6 +44,8 @@ internal data class LibraryInputs(
     val playingTrackId: TrackId?,
     val isPlaybackActive: Boolean,
     val isRefreshing: Boolean = false,
+    val scopableSources: List<ScopableSource>? = emptyList(),
+    val sourceName: String = "",
 )
 
 internal class LibraryContent(
@@ -55,11 +60,12 @@ internal fun buildLibraryContent(inputs: LibraryInputs): LibraryContent {
     val sortOptions = chip.sortOptions()
     val sort = resolveSort(sortOptions, inputs.sorts[chip.sortKey()])
     val query = inputs.searchQuery.trim()
-    val entries = inputs.snapshot?.takeIf { snapshot -> snapshot.chip == chip }?.entries
+    val sourceFilter = resolveSourceFilter(chip, inputs.scopableSources, inputs.sourceName)
+    val entries = inputs.snapshot?.takeIf { it.chip == chip && sourceFilter.isResolved }?.entries
     val visibleEntries =
         entries
             ?.let { selectEntries(chip, subChip, it) }
-            ?.filter { entry -> entry.matches(query) }
+            ?.filter { entry -> sourceFilter.includes(entry) && entry.matches(query) }
             ?.sortedFor(sort)
             .orEmpty()
     val uiState =
@@ -70,17 +76,19 @@ internal fun buildLibraryContent(inputs: LibraryInputs): LibraryContent {
             searchQuery = inputs.searchQuery,
             sort = sort,
             sortOptions = sortOptions.toImmutableList(),
+            sources = sourceFilter.offered.toImmutableList(),
+            selectedSource = sourceFilter.selected,
             layout = libraryLayoutOrDefault(inputs.layoutName),
-            items = visibleEntries.map(CollectionEntry::toItem).toImmutableList(),
+            items = visibleEntries.map { it.toItem(sourceFilter.badgesFor(it)) }.toImmutableList(),
             isLoading = entries == null,
             isRefreshing = inputs.isRefreshing,
             emptyState =
                 resolveEmptyState(
                     chip = chip,
                     subChip = subChip,
-                    isLoading = entries == null,
+                    isEmpty = entries != null && visibleEntries.isEmpty(),
                     hasQuery = query.isNotEmpty(),
-                    isEmpty = visibleEntries.isEmpty(),
+                    hasSourceFilter = sourceFilter.selected != null,
                 ),
             fab = resolveFab(chip, subChip),
             hasTracksInAnySource = inputs.hasTracksInAnySource,
@@ -145,14 +153,16 @@ private fun CollectionEntry.artistName(): String? =
         is CollectionEntry.ArtistEntry -> null
     }
 
-private fun CollectionEntry.toItem(): LibraryItemUi =
+private fun CollectionEntry.toItem(badges: ImmutableList<UiText>): LibraryItemUi =
     when (this) {
-        is CollectionEntry.LikedSongs -> LibraryItemUi.LikedSongs(trackCount)
+        is CollectionEntry.LikedSongs -> LibraryItemUi.LikedSongs(trackCount, badges)
         is CollectionEntry.PlaylistEntry ->
-            LibraryItemUi.Playlist(playlist.toUi().withSongCount(trackCount))
-        is CollectionEntry.AlbumEntry -> LibraryItemUi.Album(album.toUi(trackCount = trackCount))
-        is CollectionEntry.ArtistEntry -> LibraryItemUi.Artist(artist.toUi(trackCount = trackCount))
-        is CollectionEntry.TrackEntry -> LibraryItemUi.Track(track.toUi())
+            LibraryItemUi.Playlist(playlist.toUi().withSongCount(trackCount), badges)
+        is CollectionEntry.AlbumEntry ->
+            LibraryItemUi.Album(album.toUi(trackCount = trackCount), badges)
+        is CollectionEntry.ArtistEntry ->
+            LibraryItemUi.Artist(artist.toUi(trackCount = trackCount), badges)
+        is CollectionEntry.TrackEntry -> LibraryItemUi.Track(track.toUi(), badges)
     }
 
 private fun PlaylistUi.withSongCount(count: Int): PlaylistUi = copy(songCount = count)
@@ -160,16 +170,17 @@ private fun PlaylistUi.withSongCount(count: Int): PlaylistUi = copy(songCount = 
 private fun resolveEmptyState(
     chip: LibraryChip?,
     subChip: LibrarySubChip?,
-    isLoading: Boolean,
-    hasQuery: Boolean,
     isEmpty: Boolean,
+    hasQuery: Boolean,
+    hasSourceFilter: Boolean,
 ): LibraryEmptyState? =
     when {
         chip == LibraryChip.PODCASTS -> LibraryEmptyState.PODCASTS
-        isLoading || !isEmpty -> null
+        !isEmpty -> null
         chip == LibraryChip.DEVICE_FILES && subChip == LibrarySubChip.PLAYLISTS ->
             LibraryEmptyState.NO_DEVICE_PLAYLISTS
         hasQuery -> LibraryEmptyState.NO_MATCHES
+        hasSourceFilter -> LibraryEmptyState.NOTHING_FROM_SOURCE
         chip == LibraryChip.DOWNLOADS -> LibraryEmptyState.NO_DOWNLOADS
         chip == LibraryChip.DEVICE_FILES -> LibraryEmptyState.NO_DEVICE_FILES
         else -> LibraryEmptyState.NOTHING_SAVED

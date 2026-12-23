@@ -18,6 +18,7 @@
 package dev.lscythe.app.timbre.feature.library
 
 import androidx.compose.runtime.Immutable
+import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.ui.model.AlbumUi
 import dev.lscythe.app.timbre.core.ui.model.ArtistUi
@@ -34,6 +35,7 @@ data class LibraryScreenActions(
     val onSubChipSelected: (LibrarySubChip) -> Unit,
     val onSortSelected: (CollectionSort) -> Unit,
     val onLayoutSelected: (LibraryLayout) -> Unit,
+    val onSourceSelected: (SourceId?) -> Unit,
     val onTrackClick: (TrackId) -> Unit,
     val onTrackMoreClick: (TrackUi) -> Unit,
     val onLikedSongsClick: () -> Unit,
