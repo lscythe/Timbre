@@ -61,8 +61,9 @@ import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
 import dev.lscythe.app.timbre.core.designsystem.glyph.GlyphCanvas
 import dev.lscythe.app.timbre.core.designsystem.glyph.GlyphDot
 import dev.lscythe.app.timbre.core.designsystem.glyph.GlyphPattern
-import dev.lscythe.app.timbre.core.designsystem.shape.expressiveGlyphTileColorsFor
+import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveGlyphTileColors
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
+import dev.lscythe.app.timbre.core.designsystem.theme.timbreAccentFill
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.asString
@@ -257,7 +258,7 @@ private fun SuggestedHeroEyebrow(eyebrow: String) {
     ) {
         Box(
             modifier =
-                Modifier.size(EyebrowDotSize).clip(CircleShape).background(HomeCrimsonAccent),
+                Modifier.size(EyebrowDotSize).clip(CircleShape).background(timbreAccentFill()),
         )
         Text(
             text = eyebrow,
@@ -297,14 +298,14 @@ private fun SuggestedHeroConcentricGlyph(
         GlyphCanvas(
             pattern = outerGlyph,
             dotColor = Color.White,
-            accentColor = HomeCrimsonAccent,
+            accentColor = timbreAccentFill(),
             containerColor = Color.Transparent,
             modifier = Modifier.matchParentSize(),
         )
         GlyphCanvas(
             pattern = innerGlyph,
             dotColor = InnerRingMutedColor,
-            accentColor = HomeCrimsonAccent,
+            accentColor = timbreAccentFill(),
             containerColor = Color.Transparent,
             modifier = Modifier.matchParentSize(),
         )
@@ -323,7 +324,7 @@ private fun SuggestedHeroActionsRow(
         Surface(
             onClick = onPlay,
             shape = CircleShape,
-            color = HomeCrimsonAccent,
+            color = timbreAccentFill(),
             contentColor = Color.White,
         ) {
             Row(
@@ -478,10 +479,7 @@ private fun SuggestedRecommendationArtwork(
     sharedTransitionHost: SharedTransitionHost?,
 ) {
     val isDarkTheme = LocalTimbreDarkTheme.current
-    val tileColors =
-        remember(album.title, isDarkTheme) {
-            expressiveGlyphTileColorsFor(seed = album.title, isDarkTheme = isDarkTheme)
-        }
+    val tileColors = rememberExpressiveGlyphTileColors(album.title)
     val isContrastSwapNeeded = !isDarkTheme && tileColors.containerColor == Color.White
     val containerColor =
         if (isContrastSwapNeeded) RecommendationFallbackInkSurface else tileColors.containerColor

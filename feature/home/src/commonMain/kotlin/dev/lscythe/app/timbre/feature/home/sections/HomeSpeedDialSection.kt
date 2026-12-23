@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -46,8 +47,9 @@ import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.glyph.GlyphCanvas
 import dev.lscythe.app.timbre.core.designsystem.glyph.GlyphFamily
 import dev.lscythe.app.timbre.core.designsystem.glyph.NameGlyphGenerator
-import dev.lscythe.app.timbre.core.designsystem.shape.expressiveGlyphTileColorsFor
+import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveGlyphTileColors
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
+import dev.lscythe.app.timbre.core.designsystem.theme.timbreAccentFill
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.common_song_count
 import dev.lscythe.app.timbre.core.i18n.home_speed_dial_liked_songs
@@ -81,6 +83,7 @@ private val SpeedDialTileCorner = 18.dp
 private val SpeedDialTileShape = RoundedCornerShape(SpeedDialTileCorner)
 private val SpeedDialGridGap = 10.dp
 private val SpeedDialFallbackInkSurface = Color(0xFF1C1B1F)
+private val LikedSongsArtworkShade = Color.Black.copy(alpha = 0.12f)
 
 /** 2-column grid of compact 64dp Speed Dial quick-access tiles. */
 @Composable
@@ -255,10 +258,11 @@ private fun LikedSongsSpeedDialTile(
             family = GlyphFamily.CONCENTRIC_RINGS,
         )
     }
+    val accentColor = timbreAccentFill()
     Surface(
         onClick = onClick,
         shape = SpeedDialTileShape,
-        color = HomeCrimsonAccent,
+        color = accentColor,
         contentColor = Color.White,
         modifier = modifier.heightIn(min = SpeedDialTileHeight),
     ) {
@@ -267,7 +271,7 @@ private fun LikedSongsSpeedDialTile(
                 pattern = glyph,
                 dotColor = Color.White,
                 accentColor = Color.White,
-                containerColor = HomeCrimsonLeadingBox,
+                containerColor = LikedSongsArtworkShade.compositeOver(accentColor),
                 modifier = Modifier.size(SpeedDialTileHeight),
             )
             Column(
@@ -355,10 +359,7 @@ private fun SpeedDialArtworkBox(
     modifier: Modifier = Modifier,
 ) {
     val isDarkTheme = LocalTimbreDarkTheme.current
-    val tileColors =
-        remember(glyphSeed, isDarkTheme) {
-            expressiveGlyphTileColorsFor(seed = glyphSeed, isDarkTheme = isDarkTheme)
-        }
+    val tileColors = rememberExpressiveGlyphTileColors(glyphSeed)
     val isContrastSwapNeeded = !isDarkTheme && tileColors.containerColor == Color.White
     val containerColor =
         if (isContrastSwapNeeded) SpeedDialFallbackInkSurface else tileColors.containerColor

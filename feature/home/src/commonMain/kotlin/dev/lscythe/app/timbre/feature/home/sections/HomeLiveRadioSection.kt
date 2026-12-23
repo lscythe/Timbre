@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.designsystem.theme.timbreAccentFill
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.home_live_radio_live_badge
 import dev.lscythe.app.timbre.core.i18n.home_live_radio_open_map
@@ -193,7 +194,7 @@ private fun FeaturedRadioCopyColumn() {
 private fun LiveRadioPillBadge() {
     Surface(
         shape = CircleShape,
-        color = HomeCrimsonAccent,
+        color = timbreAccentFill(),
         contentColor = Color.White,
     ) {
         Row(

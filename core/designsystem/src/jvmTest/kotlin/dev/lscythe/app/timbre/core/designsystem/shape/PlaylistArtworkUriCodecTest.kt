@@ -17,7 +17,10 @@
 
 package dev.lscythe.app.timbre.core.designsystem.shape
 
+import androidx.compose.ui.graphics.Color
+import dev.lscythe.app.timbre.core.designsystem.theme.TimbreBrandAccent
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 
@@ -57,6 +60,22 @@ class PlaylistArtworkUriCodecTest :
                     color = PlaylistCoverColor.NAVY,
                     isPinnedToHome = false,
                 )
+        }
+
+        test("swatches follow the brand accent and never paint red on PURPLE") {
+            val red = Color(0xFFD62828)
+            val violet = Color(0xFF8B3CE0)
+
+            PlaylistCoverColor.entries.flatMap { swatch ->
+                listOf(
+                    swatch.containerColor(TimbreBrandAccent.PURPLE),
+                    swatch.accentColor(TimbreBrandAccent.PURPLE),
+                )
+            } shouldNotContain red
+            PlaylistCoverColor.CRIMSON.containerColor(TimbreBrandAccent.RED) shouldBe red
+            PlaylistCoverColor.CRIMSON.containerColor(TimbreBrandAccent.PURPLE) shouldBe violet
+            PlaylistCoverColor.NAVY.accentColor(TimbreBrandAccent.RED) shouldBe red
+            PlaylistCoverColor.NAVY.accentColor(TimbreBrandAccent.PURPLE) shouldBe violet
         }
 
         test("defaultFor returns identical spec for normalized playlist names") {

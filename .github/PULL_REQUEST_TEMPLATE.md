@@ -46,7 +46,7 @@
 
 - [ ] Database schema change ships a `.sqm` migration for existing installs
 - [ ] Foreground service or manifest change documented in `docs/foreground-services.md`
-- [ ] New or changed architecture rules covered in `:architecture-tests` and `AGENTS.md`
+- [ ] New or changed architecture rules covered in `:architecture-tests`
 
 ## Screenshots / Recordings
 

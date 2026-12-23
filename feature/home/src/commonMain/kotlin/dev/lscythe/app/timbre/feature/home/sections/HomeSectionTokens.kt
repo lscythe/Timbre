@@ -43,8 +43,6 @@ import dev.lscythe.app.timbre.core.designsystem.theme.TimbreSpacing
 
 internal val HomeHorizontalPadding = TimbreSpacing.Medium
 internal val HomeSectionSpacing = 28.dp
-internal val HomeCrimsonAccent = Color(0xFFC81A22)
-internal val HomeCrimsonLeadingBox = Color(0xFFB0141C)
 internal val HomeDarkCardSurface = Color(0xFF171719)
 internal val HomeDarkElevatedCardSurface = Color(0xFF1D1D20)
 internal val HomeDarkTileSurface = Color(0xFF1A1A1D)

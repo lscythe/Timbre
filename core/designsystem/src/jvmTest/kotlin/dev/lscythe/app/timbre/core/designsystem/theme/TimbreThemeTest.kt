@@ -18,6 +18,7 @@
 package dev.lscythe.app.timbre.core.designsystem.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.floats.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
@@ -51,4 +52,27 @@ class TimbreThemeTest :
             TimbreAmoledColorScheme.background shouldBe Color.Black
             TimbreAmoledColorScheme.surface shouldBe Color.Black
         }
+
+        test("accent fill follows the brand and keeps white text readable in every theme") {
+            val fossFills =
+                listOf(
+                    TimbreFossLightColorScheme.accentFill(isDarkTheme = false),
+                    TimbreFossDarkColorScheme.accentFill(isDarkTheme = true),
+                    TimbreFossAmoledColorScheme.accentFill(isDarkTheme = true),
+                )
+            val playFills =
+                listOf(
+                    TimbreLightColorScheme.accentFill(isDarkTheme = false),
+                    TimbreDarkColorScheme.accentFill(isDarkTheme = true),
+                    TimbreAmoledColorScheme.accentFill(isDarkTheme = true),
+                )
+
+            fossFills.forEach { fill -> fill.blue shouldBeGreaterThan fill.red }
+            playFills.forEach { fill -> fill.red shouldBeGreaterThan fill.blue * 2f }
+            (fossFills + playFills).forEach { fill ->
+                contrastWithWhite(fill) shouldBeGreaterThan 4.5f
+            }
+        }
     })
+
+private fun contrastWithWhite(color: Color): Float = 1.05f / (color.luminance() + 0.05f)

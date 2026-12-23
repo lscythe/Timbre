@@ -64,7 +64,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.shape.ExpressiveShapeRole
-import dev.lscythe.app.timbre.core.designsystem.shape.expressiveGlyphTileColorsFor
+import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveGlyphTileColors
 import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveShape
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
 import dev.lscythe.app.timbre.core.i18n.I18nRes
@@ -301,11 +301,7 @@ private fun RelatedArtistTile(
     onClick: () -> Unit,
 ) {
     val shape = rememberExpressiveShape(seed = artist.name, role = ExpressiveShapeRole.ARTIST)
-    val isDark = LocalTimbreDarkTheme.current
-    val tileColors =
-        remember(artist.name, isDark) {
-            expressiveGlyphTileColorsFor(seed = artist.name, isDarkTheme = isDark)
-        }
+    val tileColors = rememberExpressiveGlyphTileColors(artist.name)
 
     val interactionSource = remember { MutableInteractionSource() }
 

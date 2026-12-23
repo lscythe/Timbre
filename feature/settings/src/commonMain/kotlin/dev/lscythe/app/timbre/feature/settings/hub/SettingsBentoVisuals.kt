@@ -52,9 +52,13 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
+import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreBrandAccent
+import dev.lscythe.app.timbre.core.designsystem.theme.TimbreBrandAccent
+import dev.lscythe.app.timbre.core.designsystem.theme.timbreAccentFill
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.app_name
 import dev.lscythe.app.timbre.core.resources.icons.App
+import dev.lscythe.app.timbre.core.resources.icons.AppFoss
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import dev.lscythe.app.timbre.feature.settings.sources.SourceMark
 import dev.lscythe.app.timbre.feature.settings.sources.icon
@@ -64,7 +68,6 @@ import kotlin.math.sin
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
 
-private val BentoCrimson = Color(0xFFCC1F28)
 private val BentoDarkInk = Color(0xFF141416)
 private val BentoSoftStone = Color(0xFFE7E4DC)
 private val BentoAppIconCanvas = Color(0xFFF5F4F0)
@@ -127,6 +130,11 @@ internal fun TimbreAppIconBadge(
     cornerRadius: Dp = 12.dp,
 ) {
     val borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+    val appIcon =
+        when (LocalTimbreBrandAccent.current) {
+            TimbreBrandAccent.RED -> TimbreIcons.App
+            TimbreBrandAccent.PURPLE -> TimbreIcons.AppFoss
+        }
     Surface(
         shape = RoundedCornerShape(cornerRadius),
         color = BentoAppIconCanvas,
@@ -134,7 +142,7 @@ internal fun TimbreAppIconBadge(
         modifier = modifier,
     ) {
         Image(
-            imageVector = TimbreIcons.App,
+            imageVector = appIcon,
             contentDescription = stringResource(I18nRes.string.app_name),
             modifier = Modifier.fillMaxSize(),
         )
@@ -235,7 +243,8 @@ internal fun SourcesBadgeStack(
     borderColor: Color,
     modifier: Modifier = Modifier,
 ) {
-    val badges = remember(servers) { buildSourceBadges(servers) }
+    val accentColor = timbreAccentFill()
+    val badges = remember(servers, accentColor) { buildSourceBadges(servers, accentColor) }
     val shapes = remember {
         listOf<Shape>(
             RoundedCornerShape(10.dp),
@@ -294,18 +303,21 @@ private fun SourceBadgeContent(badge: SourceBadgeSpec) {
     }
 }
 
-internal fun buildSourceBadges(servers: List<ServerAccountUi>): List<SourceBadgeSpec> {
+internal fun buildSourceBadges(
+    servers: List<ServerAccountUi>,
+    accentColor: Color,
+): List<SourceBadgeSpec> {
     val enabledServers = servers.filter(ServerAccountUi::isEnabled)
     val badges = mutableListOf<SourceBadgeSpec>()
     val localFiles = SourceBadgeSpec(SourceMark.LOCAL_FILES, BentoSoftStone, BentoDarkInk)
     if (enabledServers.size <= 2) {
         enabledServers.forEachIndexed { index, _ ->
-            val fill = if (index == 0) BentoCrimson else BentoGreenBadge
+            val fill = if (index == 0) accentColor else BentoGreenBadge
             badges += SourceBadgeSpec(SourceMark.OPENSUBSONIC, fill, Color.White)
         }
         badges += localFiles
     } else {
-        badges += SourceBadgeSpec(SourceMark.OPENSUBSONIC, BentoCrimson, Color.White)
+        badges += SourceBadgeSpec(SourceMark.OPENSUBSONIC, accentColor, Color.White)
         badges += SourceBadgeSpec(SourceMark.OPENSUBSONIC, BentoGreenBadge, Color.White)
         val remaining = enabledServers.size - 1
         badges +=

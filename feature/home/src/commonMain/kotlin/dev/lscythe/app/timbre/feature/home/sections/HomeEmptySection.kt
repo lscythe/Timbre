@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.glyph.GlyphCanvas
 import dev.lscythe.app.timbre.core.designsystem.glyph.GlyphFamily
 import dev.lscythe.app.timbre.core.designsystem.glyph.NameGlyphGenerator
+import dev.lscythe.app.timbre.core.designsystem.theme.timbreAccentFill
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.home_empty_open_library
 import dev.lscythe.app.timbre.core.i18n.home_empty_open_settings
@@ -120,7 +121,7 @@ private fun HomeEmptyActionsRow(
         Surface(
             onClick = onOpenLibrary,
             shape = CircleShape,
-            color = HomeCrimsonAccent,
+            color = timbreAccentFill(),
             contentColor = Color.White,
         ) {
             Text(

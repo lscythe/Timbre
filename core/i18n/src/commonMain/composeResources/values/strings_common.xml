@@ -116,6 +116,7 @@
 
     <string name="common_playlist_color_obsidian">Obsidian</string>
     <string name="common_playlist_color_crimson">Crimson</string>
+    <string name="common_playlist_color_violet">Violet</string>
     <string name="common_playlist_color_navy">Midnight navy</string>
     <string name="common_playlist_color_stone">Warm stone</string>
     <string name="common_playlist_color_blush">Blush</string>

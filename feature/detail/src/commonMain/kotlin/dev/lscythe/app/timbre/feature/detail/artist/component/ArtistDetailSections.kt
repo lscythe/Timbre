@@ -56,7 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.shape.ExpressiveShapeRole
-import dev.lscythe.app.timbre.core.designsystem.shape.expressiveGlyphTileColorsFor
+import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveGlyphTileColors
 import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveShape
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
 import dev.lscythe.app.timbre.core.i18n.I18nRes
@@ -450,11 +450,7 @@ private fun DiscographyReleaseCard(
     onQuickPlay: () -> Unit,
 ) {
     val shape = rememberExpressiveShape(seed = release.title, role = ExpressiveShapeRole.ALBUM)
-    val isDark = LocalTimbreDarkTheme.current
-    val tileColors =
-        remember(release.title, isDark) {
-            expressiveGlyphTileColorsFor(seed = release.title, isDarkTheme = isDark)
-        }
+    val tileColors = rememberExpressiveGlyphTileColors(release.title)
 
     val interactionSource = remember { MutableInteractionSource() }
 
