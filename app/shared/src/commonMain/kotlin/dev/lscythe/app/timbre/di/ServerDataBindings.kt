@@ -26,12 +26,14 @@ import dev.lscythe.app.timbre.data.server.DefaultServerAccountRepository
 import dev.lscythe.app.timbre.data.server.OpenSubsonicConnectionTester
 import dev.lscythe.app.timbre.data.server.ServerSourceCoordinator
 import dev.lscythe.app.timbre.data.server.SettingsRemoteSyncPreferences
+import dev.lscythe.app.timbre.data.server.SettingsServerConnectionPolicy
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
 import dev.lscythe.app.timbre.domain.server.RemoteSyncPreferences
 import dev.lscythe.app.timbre.domain.server.RemoteSyncScheduler
 import dev.lscythe.app.timbre.domain.server.RemoveServerAccountUseCase
 import dev.lscythe.app.timbre.domain.server.SaveServerAccountUseCase
 import dev.lscythe.app.timbre.domain.server.ServerAccountRepository
+import dev.lscythe.app.timbre.domain.server.ServerConnectionPolicy
 import dev.lscythe.app.timbre.domain.server.ServerConnectionTester
 import dev.lscythe.app.timbre.domain.server.ServerSourceSynchronizer
 import dev.lscythe.app.timbre.domain.server.ServerSyncCoordinator
@@ -51,6 +53,16 @@ class RemoteSyncControls(
     val preferences: RemoteSyncPreferences,
     val scheduler: RemoteSyncScheduler,
 )
+
+@BindingContainer
+object ServerConnectionBindings {
+
+    @SingleIn(AppScope::class)
+    @Provides
+    fun provideServerConnectionPolicy(
+        settingsRepository: TimbreSettingsRepository,
+    ): ServerConnectionPolicy = SettingsServerConnectionPolicy(settingsRepository)
+}
 
 @BindingContainer
 object ServerDataBindings {
@@ -73,10 +85,12 @@ object ServerDataBindings {
     fun provideServerConnectionTester(
         httpClient: HttpClient,
         serverAccountRepository: ServerAccountRepository,
+        connectionPolicy: ServerConnectionPolicy,
     ): ServerConnectionTester =
         OpenSubsonicConnectionTester(
             httpClient = httpClient,
             serverAccountRepository = serverAccountRepository,
+            connectionPolicy = connectionPolicy,
         )
 
     @SingleIn(AppScope::class)
@@ -85,11 +99,13 @@ object ServerDataBindings {
         serverAccountRepository: ServerAccountRepository,
         httpClient: HttpClient,
         appScope: CoroutineScope,
+        connectionPolicy: ServerConnectionPolicy,
     ): ServerSourceCoordinator =
         ServerSourceCoordinator(
             serverAccountRepository = serverAccountRepository,
             httpClient = httpClient,
             scope = appScope,
+            connectionPolicy = connectionPolicy,
         )
 
     @Provides
@@ -113,11 +129,13 @@ object ServerDataBindings {
         libraryRepository: LibraryRepository,
         serverSourceSynchronizer: ServerSourceSynchronizer,
         serverSyncCoordinator: ServerSyncCoordinator,
+        connectionPolicy: ServerConnectionPolicy,
     ): SyncServerAccountUseCase =
         SyncServerAccountUseCase(
             serverAccountRepository = serverAccountRepository,
             libraryRepository = libraryRepository,
             serverSourceSynchronizer = serverSourceSynchronizer,
+            connectionPolicy = connectionPolicy,
             syncCoordinator = serverSyncCoordinator,
         )
 

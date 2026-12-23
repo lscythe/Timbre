@@ -18,15 +18,12 @@
 package dev.lscythe.app.timbre.architecture
 
 import io.kotest.core.spec.style.FunSpec
-import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
 
 private const val CLEARTEXT_ATTRIBUTE = "cleartextTrafficPermitted"
-
-private val LocalNetworkCleartextDomains = setOf("localhost", "10.0.2.2", "local", "lan")
 
 private fun networkSecurityConfig(relativePath: String): Element {
     val file = File(ArchitectureScopes.rootDir, relativePath)
@@ -43,23 +40,11 @@ class NetworkSecurityArchitectureTest :
     FunSpec({
         val releaseConfig = "app/android/src/main/res/xml/network_security_config.xml"
 
-        test("release network security config blocks cleartext traffic by default") {
-            val baseConfig = networkSecurityConfig(releaseConfig).children("base-config").single()
-            baseConfig.getAttribute(CLEARTEXT_ATTRIBUTE) shouldBe "false"
-        }
-
-        test("release network security config allows cleartext only for local network hosts") {
-            val cleartextDomains =
-                networkSecurityConfig(releaseConfig)
-                    .children("domain-config")
-                    .asSequence()
-                    .filter { config -> config.getAttribute(CLEARTEXT_ATTRIBUTE) == "true" }
-                    .flatMap { config -> config.children("domain").asSequence() }
-                    .map { domain -> domain.textContent.trim() }
-                    .toList()
-            cleartextDomains.shouldNotBeEmpty()
-            val unexpected = cleartextDomains.filterNot(LocalNetworkCleartextDomains::contains)
-            unexpected shouldBe emptyList()
+        test("release network security config leaves cleartext blocking to the app policy") {
+            val config = networkSecurityConfig(releaseConfig)
+            val baseConfig = config.children("base-config").single()
+            baseConfig.getAttribute(CLEARTEXT_ATTRIBUTE) shouldBe "true"
+            config.children("domain-config") shouldBe emptyList()
         }
 
         test("release network security config never trusts user-installed certificates") {
@@ -68,13 +53,5 @@ class NetworkSecurityArchitectureTest :
                     anchor.getAttribute("src") == "user"
                 }
             userTrustAnchors shouldBe emptyList()
-        }
-
-        test("debug builds override the config so development servers can use cleartext") {
-            val baseConfig =
-                networkSecurityConfig("app/android/src/debug/res/xml/network_security_config.xml")
-                    .children("base-config")
-                    .single()
-            baseConfig.getAttribute(CLEARTEXT_ATTRIBUTE) shouldBe "true"
         }
     })

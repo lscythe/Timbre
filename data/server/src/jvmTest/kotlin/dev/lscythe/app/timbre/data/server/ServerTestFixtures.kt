@@ -17,6 +17,7 @@
 
 package dev.lscythe.app.timbre.data.server
 
+import androidx.datastore.core.DataStore
 import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
@@ -25,6 +26,8 @@ import dev.lscythe.app.timbre.core.common.AppError
 import dev.lscythe.app.timbre.core.model.CredentialId
 import dev.lscythe.app.timbre.core.model.ServerAccountId
 import dev.lscythe.app.timbre.core.preferences.SecureCredentialStore
+import dev.lscythe.app.timbre.core.preferences.TimbreSettings
+import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
 import dev.lscythe.app.timbre.domain.server.RemoteSyncPreferences
 import dev.lscythe.app.timbre.domain.server.RemoteSyncScheduler
 import dev.lscythe.app.timbre.extension.api.CatalogMusicSource
@@ -41,7 +44,12 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 
@@ -53,6 +61,29 @@ internal fun TestScope.testDispatchers(): AppDispatchers {
         override val default: CoroutineDispatcher = dispatcher
     }
 }
+
+internal class InMemorySettingsDataStore(initial: TimbreSettings = TimbreSettings()) :
+    DataStore<TimbreSettings> {
+    private val state = MutableStateFlow(initial)
+    var isReadFailing: Boolean = false
+    var readFailuresLeft: Int = 0
+
+    override val data: Flow<TimbreSettings> = flow {
+        if (isReadFailing || readFailuresLeft > 0) {
+            readFailuresLeft -= 1
+            throw IOException("Simulated settings read error")
+        }
+        emitAll(state)
+    }
+
+    override suspend fun updateData(
+        transform: suspend (t: TimbreSettings) -> TimbreSettings,
+    ): TimbreSettings = transform(state.value).also { state.value = it }
+}
+
+internal fun testConnectionPolicy(
+    store: InMemorySettingsDataStore = InMemorySettingsDataStore(),
+): SettingsServerConnectionPolicy = SettingsServerConnectionPolicy(TimbreSettingsRepository(store))
 
 internal class InMemorySecureCredentialStore : SecureCredentialStore {
     private val secrets = LinkedHashMap<CredentialId, String>()

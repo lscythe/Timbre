@@ -50,13 +50,14 @@ data class ServerAccountDraft(
     val password: String? = null,
     val isLegacyAuthEnabled: Boolean = false,
     val isEnabled: Boolean = true,
+    val isPlainHttpConfirmed: Boolean = false,
 ) {
     override fun toString(): String {
         val redactedPassword = if (password.isNullOrEmpty()) "<empty>" else "<redacted>"
         return "ServerAccountDraft(id=${id ?: "null"}, serverType=$serverType, " +
             "displayName=$displayName, baseUrl=$baseUrl, username=$username, " +
             "password=$redactedPassword, useLegacyAuth=$isLegacyAuthEnabled, " +
-            "isEnabled=$isEnabled)"
+            "isEnabled=$isEnabled, isPlainHttpConfirmed=$isPlainHttpConfirmed)"
     }
 }
 

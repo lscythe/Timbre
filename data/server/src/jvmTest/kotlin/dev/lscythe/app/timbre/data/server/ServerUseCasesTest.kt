@@ -425,6 +425,7 @@ private suspend fun withServerUseCaseHarness(
                     serverAccountRepository = serverRepo,
                     httpClient = client,
                     scope = testScope.backgroundScope,
+                    connectionPolicy = testConnectionPolicy(),
                     saltGenerator = { "abc123" },
                 )
             val registry =
@@ -477,6 +478,7 @@ private class ServerUseCaseHarness(
             serverAccountRepository = serverRepo,
             libraryRepository = libraryRepo,
             serverSourceSynchronizer = coordinator,
+            connectionPolicy = testConnectionPolicy(),
             syncCoordinator = syncCoordinator,
             clockEpochMs = { 5_000L },
         )

@@ -82,6 +82,7 @@ data class PlatformDependencies(
             CoreBindings::class,
             DataBindings::class,
             LocalScanBindings::class,
+            ServerConnectionBindings::class,
             ServerDataBindings::class,
             FeatureBindings::class,
         ],

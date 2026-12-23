@@ -36,6 +36,7 @@ import dev.lscythe.app.timbre.data.server.ServerSourceCoordinator
 import dev.lscythe.app.timbre.domain.server.ServerAccount
 import dev.lscythe.app.timbre.domain.server.ServerAccountDraft
 import dev.lscythe.app.timbre.domain.server.ServerAccountRepository
+import dev.lscythe.app.timbre.domain.server.ServerConnectionPolicy
 import dev.lscythe.app.timbre.domain.server.ServerType
 import dev.lscythe.app.timbre.source.opensubsonic.OpenSubsonicEndpoints
 import io.kotest.assertions.throwables.shouldThrow
@@ -60,6 +61,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import okio.FileSystem
 import okio.IOException
@@ -94,6 +96,7 @@ class OpenSubsonicCoverArtFetcherTest :
                             ),
                         httpClient = httpClient,
                         scope = scope,
+                        connectionPolicy = AllowAllConnectionPolicy,
                         saltGenerator = { "fixedsalt" },
                     )
                 val imageLoader =
@@ -149,6 +152,7 @@ class OpenSubsonicCoverArtFetcherTest :
                             ),
                         httpClient = httpClient,
                         scope = scope,
+                        connectionPolicy = AllowAllConnectionPolicy,
                     )
                 val imageLoader =
                     ImageLoader.Builder(PlatformContext.INSTANCE).diskCache(null).build()
@@ -224,6 +228,7 @@ class OpenSubsonicCoverArtFetcherTest :
                             ),
                         httpClient = httpClient,
                         scope = scope,
+                        connectionPolicy = AllowAllConnectionPolicy,
                         saltGenerator = { "fixedsalt" },
                     )
                 val imageLoader =
@@ -272,6 +277,7 @@ class OpenSubsonicCoverArtFetcherTest :
                             ),
                         httpClient = httpClient,
                         scope = scope,
+                        connectionPolicy = AllowAllConnectionPolicy,
                         saltGenerator = { "fixedsalt" },
                     )
                 val imageLoader =
@@ -329,6 +335,7 @@ class OpenSubsonicCoverArtFetcherTest :
                             ),
                         httpClient = httpClient,
                         scope = scope,
+                        connectionPolicy = AllowAllConnectionPolicy,
                     )
                 val imageLoader =
                     ImageLoader.Builder(PlatformContext.INSTANCE).diskCache(null).build()
@@ -384,6 +391,7 @@ class OpenSubsonicCoverArtFetcherTest :
                             ),
                         httpClient = httpClient,
                         scope = scope,
+                        connectionPolicy = AllowAllConnectionPolicy,
                         saltGenerator = { "fixedsalt" },
                     )
                 val tempDir = createTempDirectory("timbre-cover-disk-cache")
@@ -438,6 +446,7 @@ class OpenSubsonicCoverArtFetcherTest :
                             ),
                         httpClient = httpClient,
                         scope = scope,
+                        connectionPolicy = AllowAllConnectionPolicy,
                         saltGenerator = { "fixedsalt" },
                     )
 
@@ -485,6 +494,16 @@ private fun testServerAccount(id: String, isEnabled: Boolean): ServerAccount =
         lastSyncError = null,
         trackCount = 0,
     )
+
+private object AllowAllConnectionPolicy : ServerConnectionPolicy {
+    override val changes: Flow<Unit> = emptyFlow()
+
+    override suspend fun check(
+        serverId: ServerAccountId?,
+        baseUrl: String,
+        isPlainHttpConfirmed: Boolean,
+    ): Either<AppError.Source.ConnectionBlocked, Unit> = Unit.right()
+}
 
 private class FakeServerAccountRepository(
     accounts: List<ServerAccount>,

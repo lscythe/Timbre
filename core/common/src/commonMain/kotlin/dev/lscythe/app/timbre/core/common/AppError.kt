@@ -71,6 +71,11 @@ sealed interface AppError {
             val isAuthorizationRequired: Boolean = false,
             val isContentMissing: Boolean = false,
         ) : Source
+
+        data class ConnectionBlocked(
+            val sourceId: String,
+            override val message: String,
+        ) : Source
     }
 
     data class Unexpected(
