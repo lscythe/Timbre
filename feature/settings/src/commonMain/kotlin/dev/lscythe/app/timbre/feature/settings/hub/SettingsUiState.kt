@@ -75,6 +75,7 @@ data class ServerAccountUi(
     val lastSyncedAtEpochMs: Long?,
     val lastSyncError: String?,
     val isSyncing: Boolean,
+    val isPlainHttpBlocked: Boolean,
 )
 
 @Immutable

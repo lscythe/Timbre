@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -48,15 +47,12 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
-import dev.lscythe.app.timbre.core.designsystem.component.loading.DotProgressIndicator
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.settings_local_files_access_all_subtitle
@@ -92,6 +88,7 @@ import dev.lscythe.app.timbre.feature.settings.sources.SourceStatusTone
 import dev.lscythe.app.timbre.feature.settings.sources.SourceTrust
 import dev.lscythe.app.timbre.feature.settings.sources.SourcesBodyNote
 import dev.lscythe.app.timbre.feature.settings.sources.SourcesChevron
+import dev.lscythe.app.timbre.feature.settings.sources.SourcesIconButton
 import dev.lscythe.app.timbre.feature.settings.sources.SourcesOutlinedButton
 import dev.lscythe.app.timbre.feature.settings.sources.SourcesSectionLabel
 import dev.lscythe.app.timbre.feature.settings.sources.SourcesSegmentedChoice
@@ -113,11 +110,9 @@ private const val FOLDERS_FADE_OUT_MS = 140
 private val FolderItemRadius = 16.dp
 private val DashedButtonRadius = 18.dp
 private val DashedButtonMinHeight = 52.dp
-private val CircleActionSize = 48.dp
 private val FolderRemoveTouchSize = 48.dp
 private val FolderRemoveVisualSize = 40.dp
 private val FolderRemoveIconSize = 18.dp
-private val ScanIconSize = 20.dp
 private val DashedBorderWidth = 1.dp
 private val AccessModeOptions: ImmutableList<LocalAccessMode> =
     LocalAccessMode.entries.toImmutableList()
@@ -392,14 +387,7 @@ private fun LocalScanNowRow(
         color = colorScheme.surfaceContainerLowest,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column {
-            LocalScanNowHeader(uiState = uiState, status = status, onScan = onScan)
-            AnimatedVisibility(visible = uiState.isScanning) {
-                DotProgressIndicator(
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                )
-            }
-        }
+        LocalScanNowHeader(uiState = uiState, status = status, onScan = onScan)
     }
 }
 
@@ -429,30 +417,12 @@ private fun LocalScanNowHeader(
             )
             SourceStatusLine(status = status)
         }
-        LocalScanActionButton(isScanning = uiState.isScanning, onScan = onScan)
-    }
-}
-
-@Composable
-private fun LocalScanActionButton(isScanning: Boolean, onScan: () -> Unit) {
-    val colorScheme = MaterialTheme.colorScheme
-    val scanCd = stringResource(I18nRes.string.settings_local_files_cd_scan_now)
-    Surface(
-        onClick = onScan,
-        enabled = !isScanning,
-        shape = CircleShape,
-        color = colorScheme.surfaceContainerHigh,
-        contentColor = colorScheme.onSurface,
-        modifier = Modifier.size(CircleActionSize).semantics { contentDescription = scanCd },
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            PixelIcon(
-                imageVector = TimbreIcons.Refresh,
-                contentDescription = null,
-                tint = if (isScanning) colorScheme.onSurfaceVariant else colorScheme.onSurface,
-                modifier = Modifier.size(ScanIconSize),
-            )
-        }
+        SourcesIconButton(
+            icon = TimbreIcons.Refresh,
+            contentDescription = stringResource(I18nRes.string.settings_local_files_cd_scan_now),
+            onClick = onScan,
+            isLoading = uiState.isScanning,
+        )
     }
 }
 

@@ -24,6 +24,7 @@ import dev.lscythe.app.timbre.core.i18n.settings_add_source_step_caption
 import dev.lscythe.app.timbre.core.i18n.settings_configs_count
 import dev.lscythe.app.timbre.core.i18n.settings_source_service_jellyfin_signin
 import dev.lscythe.app.timbre.core.i18n.settings_source_service_plex_signin
+import dev.lscythe.app.timbre.core.i18n.settings_source_status_blocked
 import dev.lscythe.app.timbre.core.i18n.settings_source_status_local_not_scanned
 import dev.lscythe.app.timbre.core.i18n.settings_source_status_local_scanned
 import dev.lscythe.app.timbre.core.i18n.settings_source_status_not_synced
@@ -35,6 +36,7 @@ import dev.lscythe.app.timbre.core.i18n.settings_source_trust_built_in
 import dev.lscythe.app.timbre.core.i18n.settings_source_trust_official
 import dev.lscythe.app.timbre.core.i18n.settings_source_trust_unofficial
 import dev.lscythe.app.timbre.core.i18n.settings_sources_all_online
+import dev.lscythe.app.timbre.core.i18n.settings_sources_blocked_count
 import dev.lscythe.app.timbre.core.i18n.settings_sources_count
 import dev.lscythe.app.timbre.core.i18n.settings_sources_local_files_kind
 import dev.lscythe.app.timbre.core.i18n.settings_sources_local_files_name
@@ -144,6 +146,11 @@ fun sourceStatus(server: ServerAccountUi): SourceStatus =
                 UiText.Resource(I18nRes.string.settings_source_status_paused),
                 SourceStatusTone.PAUSED,
             )
+        server.isPlainHttpBlocked ->
+            SourceStatus(
+                UiText.Resource(I18nRes.string.settings_source_status_blocked),
+                SourceStatusTone.WARNING,
+            )
         server.lastSyncError != null ->
             SourceStatus(
                 UiText.Resource(I18nRes.string.settings_source_status_sync_failed),
@@ -223,7 +230,9 @@ fun sourcesTileSummary(
 ): SourcesTileSummary {
     val activeServers = servers.filter(ServerAccountUi::isEnabled)
     val sourceCount = activeServers.size + 1
-    val failedCount = activeServers.count { server -> server.lastSyncError != null }
+    val (blockedServers, reachableServers) =
+        activeServers.partition(ServerAccountUi::isPlainHttpBlocked)
+    val failedCount = reachableServers.count { server -> server.lastSyncError != null }
     val sourceCountText =
         UiText.Plural(I18nRes.plurals.settings_sources_count, sourceCount, sourceCount)
     val title =
@@ -236,32 +245,26 @@ fun sourcesTileSummary(
         } else {
             sourceCountText
         }
-    return when {
-        pendingUpdateCount > 0 ->
-            SourcesTileSummary(
-                title = title,
-                status =
-                    UiText.Plural(
-                        I18nRes.plurals.settings_sources_updates_to_review,
-                        pendingUpdateCount,
-                        pendingUpdateCount,
-                    ),
-                tone = SourcesTileTone.UPDATE,
-            )
-        failedCount > 0 ->
-            SourcesTileSummary(
-                title = title,
-                status =
-                    UiText.Resource(I18nRes.string.settings_sources_sync_failed_count, failedCount),
-                tone = SourcesTileTone.ATTENTION,
-            )
-        else ->
-            SourcesTileSummary(
-                title = title,
-                status = UiText.Resource(I18nRes.string.settings_sources_all_online),
-                tone = SourcesTileTone.CALM,
-            )
-    }
+    val (status, tone) =
+        when {
+            pendingUpdateCount > 0 ->
+                UiText.Plural(
+                    I18nRes.plurals.settings_sources_updates_to_review,
+                    pendingUpdateCount,
+                    pendingUpdateCount,
+                ) to SourcesTileTone.UPDATE
+            failedCount > 0 ->
+                UiText.Resource(I18nRes.string.settings_sources_sync_failed_count, failedCount) to
+                    SourcesTileTone.ATTENTION
+            blockedServers.isNotEmpty() ->
+                UiText.Resource(
+                    I18nRes.string.settings_sources_blocked_count,
+                    blockedServers.size,
+                ) to SourcesTileTone.ATTENTION
+            else ->
+                UiText.Resource(I18nRes.string.settings_sources_all_online) to SourcesTileTone.CALM
+        }
+    return SourcesTileSummary(title = title, status = status, tone = tone)
 }
 
 enum class AddSourceStep {

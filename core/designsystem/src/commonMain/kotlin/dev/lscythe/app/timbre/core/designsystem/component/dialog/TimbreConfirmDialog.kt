@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.component.sheet.SheetCloseButton
@@ -107,11 +108,13 @@ fun TimbreConfirmDialog(
             Surface(
                 onClick = onConfirm,
                 shape = DialogButtonShape,
-                color = colorScheme.onSurface,
-                contentColor = colorScheme.surface,
+                color = colorScheme.error,
+                contentColor = colorScheme.onError,
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
                     text = confirmLabel.uppercase(),
+                    textAlign = TextAlign.Center,
                     style =
                         MaterialTheme.typography.labelLarge.copy(
                             fontWeight = FontWeight.Bold,

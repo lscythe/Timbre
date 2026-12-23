@@ -23,6 +23,7 @@ import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_step_caption
 import dev.lscythe.app.timbre.core.i18n.settings_configs_count
+import dev.lscythe.app.timbre.core.i18n.settings_source_status_blocked
 import dev.lscythe.app.timbre.core.i18n.settings_source_status_local_not_scanned
 import dev.lscythe.app.timbre.core.i18n.settings_source_status_local_scanned
 import dev.lscythe.app.timbre.core.i18n.settings_source_status_not_synced
@@ -31,16 +32,15 @@ import dev.lscythe.app.timbre.core.i18n.settings_source_status_songs_synced
 import dev.lscythe.app.timbre.core.i18n.settings_source_status_sync_failed
 import dev.lscythe.app.timbre.core.i18n.settings_source_status_syncing
 import dev.lscythe.app.timbre.core.i18n.settings_sources_all_online
+import dev.lscythe.app.timbre.core.i18n.settings_sources_blocked_count
 import dev.lscythe.app.timbre.core.i18n.settings_sources_count
 import dev.lscythe.app.timbre.core.i18n.settings_sources_local_files_name
 import dev.lscythe.app.timbre.core.i18n.settings_sources_sync_failed_count
 import dev.lscythe.app.timbre.core.i18n.settings_sources_tile_title_with_configs
 import dev.lscythe.app.timbre.core.i18n.settings_sources_updates_to_review
-import dev.lscythe.app.timbre.core.model.PlainHttpAvailability
 import dev.lscythe.app.timbre.core.model.PlainHttpPolicy
 import dev.lscythe.app.timbre.core.model.ServerAccountId
 import dev.lscythe.app.timbre.core.model.SourceId
-import dev.lscythe.app.timbre.feature.settings.hub.ConnectionTestState
 import dev.lscythe.app.timbre.feature.settings.hub.ServerAccountUi
 import dev.lscythe.app.timbre.feature.settings.hub.ServerEditorUiState
 import dev.lscythe.app.timbre.feature.settings.hub.SourceBadgeSpec
@@ -49,6 +49,7 @@ import dev.lscythe.app.timbre.feature.settings.localfiles.LastLocalScanUi
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
+import kotlinx.collections.immutable.persistentSetOf
 
 class SourcesModelTest :
     FunSpec({
@@ -148,6 +149,31 @@ class SourcesModelTest :
                 )
         }
 
+        test("shows a synced server as blocked while plain http is off for it") {
+            val blocked =
+                SourceStatus(
+                    UiText.Resource(I18nRes.string.settings_source_status_blocked),
+                    SourceStatusTone.WARNING,
+                )
+            sourceStatus(server("a", lastSyncedAtEpochMs = 1L, isPlainHttpBlocked = true)) shouldBe
+                blocked
+            sourceStatus(server("a", lastSyncError = "boom", isPlainHttpBlocked = true)) shouldBe
+                blocked
+            sourceStatus(server("a", isEnabled = false, isPlainHttpBlocked = true)).tone shouldBe
+                SourceStatusTone.PAUSED
+        }
+
+        test("does not call the settings tile online while a server is blocked") {
+            val blocked = server("a", lastSyncedAtEpochMs = 1L, isPlainHttpBlocked = true)
+
+            sourcesTileSummary(listOf(blocked), configCount = 0, pendingUpdateCount = 0) shouldBe
+                SourcesTileSummary(
+                    UiText.Plural(I18nRes.plurals.settings_sources_count, 2, 2),
+                    UiText.Resource(I18nRes.string.settings_sources_blocked_count, 1),
+                    SourcesTileTone.ATTENTION,
+                )
+        }
+
         test("local files status says not scanned until a scan has finished") {
             localFilesStatus(lastLocalScan = null) shouldBe
                 SourceStatus(
@@ -234,19 +260,20 @@ class SourcesModelTest :
             editing.shouldContainExactly(AddSourceStep.ADDRESS, AddSourceStep.SIGN_IN)
         }
 
-        test("says a server is refused when the policy or its switch keeps plain http off") {
-            fun detail(plainHttp: PlainHttpAvailability, isAllowed: Boolean) =
-                ServerDetailUiState(
-                    server = server("a"),
-                    connectionTest = ConnectionTestState.Idle,
-                    plainHttp = plainHttp,
-                    isPlainHttpAllowed = isAllowed,
-                )
+        test("blocks a server when the policy or its switch keeps plain http off") {
+            val id = ServerAccountId("a")
+            fun isBlocked(baseUrl: String, policy: PlainHttpPolicy, isSwitchedOff: Boolean) =
+                SourcePreferencesUi(
+                        plainHttpPolicy = policy,
+                        plainHttpBlockedServerIds =
+                            if (isSwitchedOff) persistentSetOf(id) else persistentSetOf(),
+                    )
+                    .isPlainHttpBlocked(id, baseUrl)
 
-            detail(PlainHttpAvailability.BLOCKED_BY_POLICY, true).isConnectionRefused shouldBe true
-            detail(PlainHttpAvailability.CAN_ALLOW, false).isConnectionRefused shouldBe true
-            detail(PlainHttpAvailability.CAN_ALLOW, true).isConnectionRefused shouldBe false
-            detail(PlainHttpAvailability.NOT_NEEDED, false).isConnectionRefused shouldBe false
+            isBlocked("http://a.example.com", PlainHttpPolicy.HOME_NETWORK, false) shouldBe true
+            isBlocked("http://a.example.com", PlainHttpPolicy.ANY_SERVER, true) shouldBe true
+            isBlocked("http://a.example.com", PlainHttpPolicy.ANY_SERVER, false) shouldBe false
+            isBlocked("https://a.example.com", PlainHttpPolicy.NEVER, true) shouldBe false
         }
 
         test("carries the plain http consent only for a plain http address") {
@@ -289,6 +316,7 @@ private fun server(
     trackCount: Int = 0,
     lastSyncedAtEpochMs: Long? = null,
     lastSyncError: String? = null,
+    isPlainHttpBlocked: Boolean = false,
 ): ServerAccountUi =
     ServerAccountUi(
         id = ServerAccountId(id),
@@ -303,4 +331,5 @@ private fun server(
         lastSyncedAtEpochMs = lastSyncedAtEpochMs,
         lastSyncError = lastSyncError,
         isSyncing = isSyncing,
+        isPlainHttpBlocked = isPlainHttpBlocked,
     )
