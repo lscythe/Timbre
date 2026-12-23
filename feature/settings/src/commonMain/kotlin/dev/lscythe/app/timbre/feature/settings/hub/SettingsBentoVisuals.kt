@@ -52,10 +52,13 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
+import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreBrandAccent
+import dev.lscythe.app.timbre.core.designsystem.theme.TimbreBrandAccent
 import dev.lscythe.app.timbre.core.designsystem.theme.timbreAccentFill
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.app_name
 import dev.lscythe.app.timbre.core.resources.icons.App
+import dev.lscythe.app.timbre.core.resources.icons.AppFoss
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import dev.lscythe.app.timbre.feature.settings.sources.SourceMark
 import dev.lscythe.app.timbre.feature.settings.sources.icon
@@ -127,6 +130,11 @@ internal fun TimbreAppIconBadge(
     cornerRadius: Dp = 12.dp,
 ) {
     val borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+    val appIcon =
+        when (LocalTimbreBrandAccent.current) {
+            TimbreBrandAccent.RED -> TimbreIcons.App
+            TimbreBrandAccent.PURPLE -> TimbreIcons.AppFoss
+        }
     Surface(
         shape = RoundedCornerShape(cornerRadius),
         color = BentoAppIconCanvas,
@@ -134,7 +142,7 @@ internal fun TimbreAppIconBadge(
         modifier = modifier,
     ) {
         Image(
-            imageVector = TimbreIcons.App,
+            imageVector = appIcon,
             contentDescription = stringResource(I18nRes.string.app_name),
             modifier = Modifier.fillMaxSize(),
         )
