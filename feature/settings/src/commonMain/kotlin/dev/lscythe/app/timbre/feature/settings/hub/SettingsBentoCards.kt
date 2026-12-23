@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
+import dev.lscythe.app.timbre.core.designsystem.theme.timbreAccentFill
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.asString
 import dev.lscythe.app.timbre.core.i18n.settings_bento_about_eyebrow
@@ -87,7 +88,6 @@ private val BentoCardCorner = 28.dp
 private val BentoHeroCorner = 30.dp
 private val BentoDarkCard = Color(0xFF171719)
 private val BentoPureBlackCard = Color(0xFF0B0B0D)
-private val BentoCrimsonCard = Color(0xFFC81A22)
 private val BentoDarkSubtleText = Color(0xFFA09E9A)
 private val BentoDarkMutedDot = Color(0xFF3E3E42)
 private val BentoLightMutedDot = Color(0xFFD9D6CE)
@@ -147,7 +147,7 @@ private fun SettingsRewindPill(onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         shape = CircleShape,
-        color = BentoCrimsonCard,
+        color = timbreAccentFill(),
         contentColor = Color.White,
     ) {
         Row(
@@ -196,7 +196,7 @@ internal fun SettingsAudioLabsCard(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(BentoCardCorner),
-        color = BentoCrimsonCard,
+        color = timbreAccentFill(),
         contentColor = Color.White,
         modifier = modifier,
     ) {

@@ -18,6 +18,7 @@
 package dev.lscythe.app.timbre.feature.settings.sources
 
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.ui.graphics.Color
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_step_caption
@@ -89,14 +90,26 @@ class SourcesModelTest :
         }
 
         test("the sources tile shows each server's icon, then local files") {
-            buildSourceBadges(listOf(server("a"), server("b", isEnabled = false)))
+            val badges =
+                buildSourceBadges(
+                    servers = listOf(server("a"), server("b", isEnabled = false)),
+                    accentColor = Color.Magenta,
+                )
+
+            badges
                 .map(SourceBadgeSpec::mark)
                 .shouldContainExactly(SourceMark.OPENSUBSONIC, SourceMark.LOCAL_FILES)
+            badges.first().containerColor shouldBe Color.Magenta
         }
 
         test("the sources tile folds extra servers into a count") {
-            val badges = buildSourceBadges(listOf(server("a"), server("b"), server("c")))
+            val badges =
+                buildSourceBadges(
+                    servers = listOf(server("a"), server("b"), server("c")),
+                    accentColor = Color.Magenta,
+                )
 
+            badges.first().containerColor shouldBe Color.Magenta
             badges
                 .map(SourceBadgeSpec::mark)
                 .shouldContainExactly(SourceMark.OPENSUBSONIC, SourceMark.OPENSUBSONIC, null)
