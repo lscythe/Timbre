@@ -37,6 +37,7 @@ import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.ui.state.EffectChannel
 import dev.lscythe.app.timbre.core.ui.state.launchUiStateTransform
+import dev.lscythe.app.timbre.core.ui.state.rememberBuiltOn
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
 import dev.lscythe.app.timbre.domain.library.PlayHistoryRepository
 import dev.lscythe.app.timbre.domain.playback.PlaybackController
@@ -87,7 +88,7 @@ internal constructor(
     val uiState: State<LibraryCatalogUiState> =
         launchUiStateTransform(
             scope = activeScope,
-            dispatcher = dispatchers.default,
+            dispatchers = dispatchers,
             initialValue = LibraryCatalogUiState(),
         ) {
             val tracks by
@@ -122,12 +123,7 @@ internal constructor(
             val artistSort by artistSortState.collectAsState()
             val artistSearch by artistSearchState.collectAsState()
 
-            allTracksCache.value = tracks
-            allAlbumsCache.value = albums
-            visibleSongs.value =
-                filterAndSortLibrarySongs(tracks, songSort, isLikedOnly, songSearch)
-
-            buildLibraryCatalogUiState(
+            val catalogSnapshot =
                 LibraryCatalogSnapshot(
                     allTracks = tracks,
                     allAlbums = albums,
@@ -143,8 +139,19 @@ internal constructor(
                     artistSearchQuery = artistSearch,
                     currentlyPlayingTrackId = currentlyPlayingTrackId,
                     localSourceId = localSourceId,
-                ),
-            )
+                )
+            rememberBuiltOn(dispatchers.default, input = catalogSnapshot) { snapshot ->
+                allTracksCache.value = snapshot.allTracks
+                allAlbumsCache.value = snapshot.allAlbums
+                visibleSongs.value =
+                    filterAndSortLibrarySongs(
+                        snapshot.allTracks,
+                        snapshot.songSort,
+                        snapshot.isLikedOnly,
+                        snapshot.songSearchQuery,
+                    )
+                buildLibraryCatalogUiState(snapshot)
+            } ?: LibraryCatalogUiState()
         }
 
     @Inject

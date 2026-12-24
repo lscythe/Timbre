@@ -17,12 +17,11 @@
 
 package dev.lscythe.app.timbre.core.ui.state
 
-import androidx.appstate.datastore.StateStoreSerializer
-import androidx.appstate.datastore.syncToDataStore
 import androidx.appstate.statestore.StateStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.core.okio.OkioStorage
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import okio.FileSystem
@@ -33,26 +32,30 @@ import okio.Path
  * [androidx.appstate.datastore.PersistToDataStore] survive process death without
  * `SavedStateHandle`.
  *
- * Synchronization runs in [scope] and terminates cleanly when [scope] is cancelled.
+ * Synchronization runs in [scope] and terminates cleanly when [scope] is cancelled. Snapshot state
+ * is only touched on [mainDispatcher]: AppState's own `syncToDataStore` composes on a worker
+ * thread, which can deadlock with the UI over Compose's snapshot observer locks.
  */
 fun createTimbreStateStore(
     fileSystem: FileSystem,
     producePath: () -> Path,
     scope: CoroutineScope,
+    mainDispatcher: CoroutineDispatcher,
 ): StateStore {
     val dataStore =
         DataStoreFactory.create(
             storage =
                 OkioStorage(
                     fileSystem = fileSystem,
-                    serializer = StateStoreSerializer,
+                    serializer = PersistedValuesSerializer,
                     producePath = producePath,
                 ),
-            corruptionHandler = ReplaceFileCorruptionHandler { StateStoreSerializer.defaultValue },
+            corruptionHandler =
+                ReplaceFileCorruptionHandler { PersistedValuesSerializer.defaultValue },
             scope = scope,
         )
     val stateStore = StateStore()
-    scope.launch { stateStore.syncToDataStore(dataStore) }
+    scope.launch(mainDispatcher) { stateStore.syncPersistedKeys(dataStore) }
     return stateStore
 }
 

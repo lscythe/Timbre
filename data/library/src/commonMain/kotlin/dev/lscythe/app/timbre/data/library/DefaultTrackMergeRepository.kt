@@ -32,6 +32,7 @@ import dev.lscythe.app.timbre.domain.library.TrackMergeRepository
 import dev.lscythe.app.timbre.domain.library.TrackMergeResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 
 class DefaultTrackMergeRepository(
@@ -42,15 +43,16 @@ class DefaultTrackMergeRepository(
 
     override fun observePossibleDuplicates(): Flow<List<PossibleDuplicate>> =
         combine(
-            observeHydratedTracks(
-                queries = queries,
-                dispatchers = dispatchers,
-                trackRowsFlow = queries.selectAllTracks().asFlow().mapToList(dispatchers.io),
-            ),
-            queries.selectDuplicateCandidates().asFlow().mapToList(dispatchers.io),
-            queries.selectAllTrackDistinctPairs().asFlow().mapToList(dispatchers.io),
-            PossibleDuplicateFinder::find,
-        )
+                observeHydratedTracks(
+                    queries = queries,
+                    dispatchers = dispatchers,
+                    trackRowsFlow = queries.selectAllTracks().asFlow().mapToList(dispatchers.io),
+                ),
+                queries.selectDuplicateCandidates().asFlow().mapToList(dispatchers.io),
+                queries.selectAllTrackDistinctPairs().asFlow().mapToList(dispatchers.io),
+                PossibleDuplicateFinder::find,
+            )
+            .flowOn(dispatchers.default)
 
     override suspend fun mergeTracks(
         first: TrackId,

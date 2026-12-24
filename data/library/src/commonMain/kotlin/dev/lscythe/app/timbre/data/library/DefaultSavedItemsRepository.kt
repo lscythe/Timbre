@@ -29,6 +29,7 @@ import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.domain.library.SavedItemsRepository
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
@@ -59,9 +60,12 @@ class DefaultSavedItemsRepository(
         toggle(SavedItemKind.PINNED_TRACK, trackId.value)
 
     private fun <T> observeIds(kind: SavedItemKind, toId: (String) -> T): Flow<Set<T>> =
-        queries.selectSavedItemIds(kind.name).asFlow().mapToList(dispatchers.io).map { ids ->
-            ids.mapTo(LinkedHashSet(), toId)
-        }
+        queries
+            .selectSavedItemIds(kind.name)
+            .asFlow()
+            .mapToList(dispatchers.io)
+            .map<List<String>, Set<T>> { ids -> ids.mapTo(LinkedHashSet(), toId) }
+            .flowOn(dispatchers.default)
 
     private suspend fun toggle(
         kind: SavedItemKind,

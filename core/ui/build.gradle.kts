@@ -32,6 +32,7 @@ kotlin {
             api(libs.okio)
             implementation(project(":core:resources"))
             implementation(libs.androidx.datastore.core.okio)
+            implementation(libs.kotlinx.serialization.json)
         }
 
         androidMain.dependencies {

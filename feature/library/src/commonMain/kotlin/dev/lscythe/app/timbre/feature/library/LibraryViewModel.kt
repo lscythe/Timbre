@@ -34,6 +34,7 @@ import dev.lscythe.app.timbre.core.ui.playlist.PlaylistFormDraft
 import dev.lscythe.app.timbre.core.ui.state.EffectChannel
 import dev.lscythe.app.timbre.core.ui.state.LibraryOriginJumpKey
 import dev.lscythe.app.timbre.core.ui.state.launchUiStateTransform
+import dev.lscythe.app.timbre.core.ui.state.rememberBuiltOn
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
 import dev.lscythe.app.timbre.domain.library.LocalScanController
 import dev.lscythe.app.timbre.domain.library.LocalScanTrigger
@@ -76,7 +77,7 @@ internal constructor(
         launchUiStateTransform(
             initialValue = LibraryUiState(),
             scope = activeScope,
-            dispatcher = dispatchers.default,
+            dispatchers = dispatchers,
             beforeRun = {
                 stateStore[LibraryChipKey]
                 stateStore[LibrarySubChipKey]
@@ -148,12 +149,12 @@ internal constructor(
                     scopableSources = scopableSources,
                     sourceName = sourceName,
                 )
-            remember(inputs) {
-                    buildLibraryContent(inputs).also { content ->
+            rememberBuiltOn(dispatchers.default, input = inputs) { current ->
+                    buildLibraryContent(current).also { content ->
                         displayedTracks.value = content.visibleTracks
                     }
                 }
-                .uiState
+                ?.uiState ?: LibraryUiState()
         }
 
     @Inject

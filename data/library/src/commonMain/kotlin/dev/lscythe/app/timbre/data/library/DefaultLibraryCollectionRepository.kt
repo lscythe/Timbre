@@ -28,6 +28,7 @@ import dev.lscythe.app.timbre.domain.library.collection.CollectionEntry
 import dev.lscythe.app.timbre.domain.library.collection.LibraryCollectionRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
 class DefaultLibraryCollectionRepository(
@@ -71,28 +72,31 @@ class DefaultLibraryCollectionRepository(
 
     override fun observeSavedCollection(): Flow<List<CollectionEntry>> =
         combine(
-            trackFacts,
-            catalogRecords,
-            observeSavedTimes(ALBUM_KIND),
-            observeSavedTimes(ARTIST_KIND),
-        ) { facts, catalog, savedAlbums, followedArtists ->
-            CollectionEntryBuilder(facts, catalog).savedCollection(savedAlbums, followedArtists)
-        }
+                trackFacts,
+                catalogRecords,
+                observeSavedTimes(ALBUM_KIND),
+                observeSavedTimes(ARTIST_KIND),
+            ) { facts, catalog, savedAlbums, followedArtists ->
+                CollectionEntryBuilder(facts, catalog).savedCollection(savedAlbums, followedArtists)
+            }
+            .flowOn(dispatchers.default)
 
     override fun observeDownloads(): Flow<List<CollectionEntry>> =
         combine(
-            trackFacts,
-            catalogRecords,
-            queries.selectCompletedDownloadTimes().asFlow().mapToList(dispatchers.io),
-        ) { facts, catalog, completed ->
-            CollectionEntryBuilder(facts, catalog)
-                .downloads(completed.associate { TrackId(it.track_id) to it.completed_at })
-        }
+                trackFacts,
+                catalogRecords,
+                queries.selectCompletedDownloadTimes().asFlow().mapToList(dispatchers.io),
+            ) { facts, catalog, completed ->
+                CollectionEntryBuilder(facts, catalog)
+                    .downloads(completed.associate { TrackId(it.track_id) to it.completed_at })
+            }
+            .flowOn(dispatchers.default)
 
     override fun observeDeviceFiles(): Flow<List<CollectionEntry>> =
         combine(trackFacts, catalogRecords) { facts, catalog ->
-            CollectionEntryBuilder(facts, catalog).deviceFiles(localSourceId)
-        }
+                CollectionEntryBuilder(facts, catalog).deviceFiles(localSourceId)
+            }
+            .flowOn(dispatchers.default)
 
     private fun observeSavedTimes(kind: String): Flow<Map<String, Long>> =
         queries.selectSavedItemTimes(kind).asFlow().mapToList(dispatchers.io).map { rows ->

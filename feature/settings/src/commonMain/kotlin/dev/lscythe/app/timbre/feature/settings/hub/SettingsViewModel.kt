@@ -81,7 +81,7 @@ internal constructor(
         launchUiStateTransform(
             initialValue = SettingsUiState(),
             scope = activeScope,
-            dispatcher = dispatchers.default,
+            dispatchers = dispatchers,
         ) {
             val accountRepository = serverDependencies.accountRepository
             val accounts by

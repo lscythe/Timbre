@@ -48,6 +48,7 @@ import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.ui.state.EffectChannel
 import dev.lscythe.app.timbre.core.ui.state.launchUiStateTransform
+import dev.lscythe.app.timbre.core.ui.state.rememberBuiltOn
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
 import dev.lscythe.app.timbre.domain.library.PlayHistoryRepository
 import dev.lscythe.app.timbre.domain.library.PlaylistRepository
@@ -106,7 +107,7 @@ internal constructor(
     val uiState: State<PlaylistDetailUiState> =
         launchUiStateTransform(
             scope = activeScope,
-            dispatcher = dispatchers.default,
+            dispatchers = dispatchers,
             initialValue = PlaylistDetailUiState(),
         ) {
             val playlistId by selectedPlaylistIdState.collectAsState()
@@ -145,50 +146,59 @@ internal constructor(
             if (playlists == null || tracks == null || playAggregates == null) {
                 return@launchUiStateTransform PlaylistDetailUiState()
             }
-            allDomainTracks.value = tracks
             val targetId = playlistId ?: return@launchUiStateTransform PlaylistDetailUiState()
-            val resolvedPlaylists =
-                if (isDailyMixPlaylistId(targetId)) {
-                    listOfNotNull(
-                        resolveDailyMixPlaylist(
-                                playlistId = targetId,
-                                tracks = tracks,
-                                playAggregates = playAggregates,
-                                localTimeProvider = localTimeProvider,
-                                nowEpochMs = nowEpochMs,
-                            )
-                            ?.copy(id = targetId),
-                    )
-                } else {
-                    playlists
-                }
-            val playlist = resolvedPlaylists.firstOrNull { candidate -> candidate.id == targetId }
-            visibleDomainTracks.value =
-                if (playlist == null) {
-                    emptyList()
-                } else {
-                    val playlistTracks = resolvePlaylistTracks(playlist, tracks)
-                    filterAndSortPlaylistTracks(
-                        playlistTracks = playlistTracks,
-                        selectedSubgenre =
-                            effectivePlaylistSubgenre(selectedSubgenre, playlistTracks),
-                        searchQuery = searchQuery,
-                        sortOrder = sortOrder,
-                    )
-                }
-
-            buildPlaylistDetailUiState(
+            val catalogSnapshot =
                 PlaylistCatalogSnapshot(
                     playlistId = targetId,
-                    allPlaylists = resolvedPlaylists,
+                    allPlaylists = playlists,
                     allTracks = tracks,
                     selectedSubgenre = selectedSubgenre,
                     sortOrder = sortOrder,
                     searchQuery = searchQuery,
                     currentlyPlayingTrackId = currentlyPlayingTrackId,
                     localSourceId = localSourceId,
-                ),
-            )
+                )
+            rememberBuiltOn(
+                dispatchers.default,
+                input = Triple(catalogSnapshot, playAggregates, nowEpochMs),
+            ) { [snapshot, aggregates, builtAtEpochMs] ->
+                allDomainTracks.value = snapshot.allTracks
+                val resolvedPlaylists =
+                    if (isDailyMixPlaylistId(snapshot.playlistId)) {
+                        listOfNotNull(
+                            resolveDailyMixPlaylist(
+                                    playlistId = snapshot.playlistId,
+                                    tracks = snapshot.allTracks,
+                                    playAggregates = aggregates,
+                                    localTimeProvider = localTimeProvider,
+                                    nowEpochMs = builtAtEpochMs,
+                                )
+                                ?.copy(id = snapshot.playlistId),
+                        )
+                    } else {
+                        snapshot.allPlaylists
+                    }
+                val playlist = resolvedPlaylists.firstOrNull { candidate ->
+                    candidate.id == snapshot.playlistId
+                }
+                visibleDomainTracks.value =
+                    if (playlist == null) {
+                        emptyList()
+                    } else {
+                        val playlistTracks = resolvePlaylistTracks(playlist, snapshot.allTracks)
+                        filterAndSortPlaylistTracks(
+                            playlistTracks = playlistTracks,
+                            selectedSubgenre =
+                                effectivePlaylistSubgenre(
+                                    snapshot.selectedSubgenre,
+                                    playlistTracks,
+                                ),
+                            searchQuery = snapshot.searchQuery,
+                            sortOrder = snapshot.sortOrder,
+                        )
+                    }
+                buildPlaylistDetailUiState(snapshot.copy(allPlaylists = resolvedPlaylists))
+            } ?: PlaylistDetailUiState()
         }
 
     @Inject

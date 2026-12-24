@@ -35,6 +35,7 @@ import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.ui.state.EffectChannel
 import dev.lscythe.app.timbre.core.ui.state.launchUiStateTransform
+import dev.lscythe.app.timbre.core.ui.state.rememberBuiltOn
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
 import dev.lscythe.app.timbre.domain.library.PlayHistoryRepository
 import dev.lscythe.app.timbre.domain.playback.PlaybackController
@@ -76,7 +77,7 @@ internal constructor(
     val uiState: State<LikedSongsUiState> =
         launchUiStateTransform(
             scope = coroutineScope,
-            dispatcher = dispatchers.default,
+            dispatchers = dispatchers,
             initialValue = LikedSongsUiState(),
         ) {
             val allTracks by
@@ -97,32 +98,24 @@ internal constructor(
             val sortOrder by sortOrderState.collectAsState()
             val searchQuery by searchQueryState.collectAsState()
 
-            visibleLikedTracks.value =
-                filterAndSortLikedSongs(
-                    tracks = allTracks.filter(Track::isFavorite),
+            val likedSnapshot =
+                LikedSongsSnapshot(
+                    allTracks = allTracks,
+                    playEvents = playEvents,
                     sortOrder = sortOrder,
                     searchQuery = searchQuery,
+                    currentlyPlayingTrackId = currentlyPlayingTrackId,
+                    localSourceId = localSourceId,
                 )
-
-            remember(
-                allTracks,
-                playEvents,
-                sortOrder,
-                searchQuery,
-                currentlyPlayingTrackId,
-                localSourceId,
-            ) {
-                buildLikedSongsUiState(
-                    LikedSongsSnapshot(
-                        allTracks = allTracks,
-                        playEvents = playEvents,
-                        sortOrder = sortOrder,
-                        searchQuery = searchQuery,
-                        currentlyPlayingTrackId = currentlyPlayingTrackId,
-                        localSourceId = localSourceId,
-                    ),
-                )
-            }
+            rememberBuiltOn(dispatchers.default, input = likedSnapshot) { snapshot ->
+                visibleLikedTracks.value =
+                    filterAndSortLikedSongs(
+                        tracks = snapshot.allTracks.filter(Track::isFavorite),
+                        sortOrder = snapshot.sortOrder,
+                        searchQuery = snapshot.searchQuery,
+                    )
+                buildLikedSongsUiState(snapshot)
+            } ?: LikedSongsUiState()
         }
 
     @Inject

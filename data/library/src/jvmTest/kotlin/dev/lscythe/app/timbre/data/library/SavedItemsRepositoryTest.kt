@@ -27,8 +27,11 @@ import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -75,6 +78,32 @@ class SavedItemsRepositoryTest :
                     .observeFollowedArtistIds()
                     .first()
                     .shouldContainExactly(ArtistId("artist-1"))
+            }
+        }
+
+        test("maps saved ids on the default dispatcher instead of the collector's") {
+            runTest {
+                val database = createTimbreDatabase(JvmDatabaseDriverFactory.inMemory())
+                val collector = testDispatchers()
+                var mappingDispatches = 0
+                val mapping =
+                    object : CoroutineDispatcher() {
+                        override fun dispatch(context: CoroutineContext, block: Runnable) {
+                            mappingDispatches++
+                            collector.default.dispatch(context, block)
+                        }
+                    }
+                val repo =
+                    DefaultSavedItemsRepository(
+                        database,
+                        object : AppDispatchers by collector {
+                            override val default: CoroutineDispatcher = mapping
+                        },
+                    )
+
+                repo.observeSavedAlbumIds().first().shouldBeEmpty()
+
+                mappingDispatches shouldBeGreaterThan 0
             }
         }
     })

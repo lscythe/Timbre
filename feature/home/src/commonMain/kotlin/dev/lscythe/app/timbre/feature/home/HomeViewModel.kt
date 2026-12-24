@@ -40,6 +40,7 @@ import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.ui.model.AlbumUi
 import dev.lscythe.app.timbre.core.ui.state.EffectChannel
 import dev.lscythe.app.timbre.core.ui.state.launchUiStateTransform
+import dev.lscythe.app.timbre.core.ui.state.rememberBuiltOn
 import dev.lscythe.app.timbre.domain.library.curation.HomeAlbumFilter
 import dev.lscythe.app.timbre.domain.library.curation.HomeCurationEngine
 import dev.lscythe.app.timbre.domain.library.curation.HomeCurationInput
@@ -71,7 +72,7 @@ internal constructor(
     private val stateStore: StateStore,
     repositories: HomeRepositories,
     private val playbackController: PlaybackController,
-    dispatchers: AppDispatchers,
+    private val dispatchers: AppDispatchers,
     localTimeProvider: LocalTimeProvider,
     localSourceId: SourceId = DefaultLocalSourceId,
     clockTicks: Flow<Long> = hourlyClockTicks(localTimeProvider),
@@ -88,7 +89,7 @@ internal constructor(
         launchUiStateTransform(
             initialValue = HomeUiState(),
             scope = activeScope,
-            dispatcher = dispatchers.default,
+            dispatchers = dispatchers,
             beforeRun = {
                 stateStore[HomeAlbumFilterKey]
                 stateStore[HomeMoodOffsetKey]
@@ -194,35 +195,33 @@ internal constructor(
                             albumFilter = albumFilter,
                         )
                     }
-                val feed =
-                    remember(curationInput) {
-                        val built = HomeCurationEngine.buildHomeFeed(curationInput)
-                        allDomainTracks.value = tracks
-                        latestFeed.value = built
-                        built
+                val builtFeed =
+                    rememberBuiltOn(dispatchers.default, input = curationInput) { input ->
+                        val feed = HomeCurationEngine.buildHomeFeed(input)
+                        allDomainTracks.value = input.tracks
+                        latestFeed.value = feed
+                        input to feed
                     }
-                val isCatalogEmpty =
-                    tracks.isEmpty() && albums.isEmpty() && artists.isEmpty() && playlists.isEmpty()
-                remember(
-                    feed,
-                    tracks,
-                    albumFilter,
-                    currentlyPlayingTrackId,
-                    isPlaybackActive,
-                    isCatalogEmpty,
-                    localSourceId,
-                ) {
-                    feed.toHomeUiState(
+                val mapped = builtFeed?.let { [input, feed] ->
+                    val context =
                         HomeMappingContext(
-                            tracks = tracks,
-                            selectedAlbumFilter = albumFilter,
+                            tracks = input.tracks,
+                            selectedAlbumFilter = input.albumFilter,
                             currentlyPlayingTrackId = currentlyPlayingTrackId,
                             isPlaybackActive = isPlaybackActive,
-                            isCatalogEmpty = isCatalogEmpty,
+                            isCatalogEmpty =
+                                input.tracks.isEmpty() &&
+                                    input.albums.isEmpty() &&
+                                    input.artists.isEmpty() &&
+                                    input.playlists.isEmpty(),
                             localSourceId = localSourceId,
-                        ),
-                    )
+                        )
+                    rememberBuiltOn(dispatchers.default, input = feed to context) {
+                        [builtFrom, mappingContext] ->
+                        builtFrom.toHomeUiState(mappingContext)
+                    }
                 }
+                mapped ?: HomeUiState(isLoading = true)
             }
         }
 

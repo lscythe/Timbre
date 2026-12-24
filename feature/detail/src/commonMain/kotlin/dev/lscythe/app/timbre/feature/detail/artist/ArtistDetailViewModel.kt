@@ -46,6 +46,7 @@ import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.ui.state.EffectChannel
 import dev.lscythe.app.timbre.core.ui.state.launchUiStateTransform
+import dev.lscythe.app.timbre.core.ui.state.rememberBuiltOn
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
 import dev.lscythe.app.timbre.domain.library.PlayHistoryRepository
 import dev.lscythe.app.timbre.domain.library.SavedItemsRepository
@@ -91,7 +92,7 @@ internal constructor(
     val uiState: State<ArtistDetailUiState> =
         launchUiStateTransform(
             scope = activeScope,
-            dispatcher = dispatchers.default,
+            dispatchers = dispatchers,
             initialValue = ArtistDetailUiState(),
         ) {
             val artistId by selectedArtistIdState.collectAsState()
@@ -139,21 +140,7 @@ internal constructor(
                 return@launchUiStateTransform ArtistDetailUiState()
             }
             val [artists, tracks, albums] = catalog
-            allDomainTracks.value = tracks
-            val playCountByTrack = playEvents.groupingBy { event -> event.trackId }.eachCount()
-            val artist = artists.firstOrNull { item -> item.id == targetId }
-            val artistTracks =
-                if (artist == null) {
-                    emptyList()
-                } else {
-                    tracks.filter { track ->
-                        targetId in track.artistIds ||
-                            track.artistDisplayName.equals(artist.name, ignoreCase = true)
-                    }
-                }
-            popularDomainTracks.value = sortPopularArtistTracks(artistTracks, playCountByTrack)
-
-            buildArtistDetailUiState(
+            val artistSnapshot =
                 ArtistCatalogSnapshot(
                     artistId = targetId,
                     artists = artists,
@@ -164,8 +151,24 @@ internal constructor(
                     isFollowing = targetId in followedIds,
                     currentlyPlayingTrackId = currentlyPlayingTrackId,
                     isPlaybackActive = isPlaybackActive,
-                ),
-            )
+                )
+            rememberBuiltOn(dispatchers.default, input = artistSnapshot) { snapshot ->
+                allDomainTracks.value = snapshot.allTracks
+                val playCountByTrack =
+                    snapshot.playEvents.groupingBy { event -> event.trackId }.eachCount()
+                val artist = snapshot.artists.firstOrNull { item -> item.id == snapshot.artistId }
+                val artistTracks =
+                    if (artist == null) {
+                        emptyList()
+                    } else {
+                        snapshot.allTracks.filter { track ->
+                            snapshot.artistId in track.artistIds ||
+                                track.artistDisplayName.equals(artist.name, ignoreCase = true)
+                        }
+                    }
+                popularDomainTracks.value = sortPopularArtistTracks(artistTracks, playCountByTrack)
+                buildArtistDetailUiState(snapshot)
+            } ?: ArtistDetailUiState()
         }
 
     @Inject

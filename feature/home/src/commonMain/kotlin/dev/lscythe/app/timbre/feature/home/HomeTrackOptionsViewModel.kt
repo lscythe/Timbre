@@ -66,10 +66,13 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** ViewModel backing track options sheets opened from Home Quick Picks rows. */
@@ -91,7 +94,7 @@ internal constructor(
     val uiState: State<TrackOptionsUiState> =
         launchUiStateTransform(
             scope = activeScope,
-            dispatcher = dispatchers.default,
+            dispatchers = dispatchers,
             initialValue = TrackOptionsUiState(),
         ) {
             val playlists by
@@ -106,9 +109,12 @@ internal constructor(
             val mergeQuery by mergeQueryState.collectAsState()
             val mergeResults by
                 remember(libraryRepository, mergeQuery) {
-                        libraryRepository.searchMergeCandidates(mergeQuery)
+                        libraryRepository
+                            .searchMergeCandidates(mergeQuery)
+                            .map { tracks -> tracks.map(Track::toUi).toImmutableList() }
+                            .flowOn(dispatchers.default)
                     }
-                    .collectAsState(initial = emptyList())
+                    .collectAsState(initial = persistentListOf())
 
             remember(playlists, pinnedIds, sources, mergeQuery, mergeResults) {
                 TrackOptionsUiState(
@@ -117,7 +123,7 @@ internal constructor(
                     sourceLabels =
                         sourceLabels(sources.associate { it.sourceId to it.displayName }),
                     mergeQuery = mergeQuery,
-                    mergeResults = mergeResults.map(Track::toUi).toImmutableList(),
+                    mergeResults = mergeResults,
                 )
             }
         }
