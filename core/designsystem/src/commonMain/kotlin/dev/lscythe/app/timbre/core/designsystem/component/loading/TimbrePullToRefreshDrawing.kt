@@ -25,8 +25,9 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 internal const val PULL_DOT_COUNT = 8
-private const val DOT_RADIUS_FRACTION = 0.058f
-private const val CENTER_DOT_RADIUS_FRACTION = 0.088f
+private const val DOT_RADIUS_FRACTION = 0.046f
+private const val LEAD_DOT_RADIUS_FRACTION = 0.06f
+private const val CENTER_DOT_RADIUS_FRACTION = 0.1f
 private const val RING_RADIUS_FRACTION = 0.25f
 private const val FULL_TURN_RADIANS = 2.0 * PI
 private const val TWELVE_OCLOCK_RADIANS = -PI / 2.0
@@ -37,63 +38,36 @@ internal data class PullPalette(
     val accent: Color,
 )
 
-internal fun DrawScope.drawPullDots(litCount: Int, palette: PullPalette) {
-    val radius = size.minDimension * DOT_RADIUS_FRACTION
-    val ringRadius = size.minDimension * RING_RADIUS_FRACTION
-    val center = Offset(size.width / 2f, size.height / 2f)
+internal data class PullRing(
+    val litCount: Int,
+    val turn: Float,
+    val fold: Float,
+    val armed: Float,
+    val isLeadAccent: Boolean,
+)
+
+internal fun DrawScope.drawPullRing(ring: PullRing, palette: PullPalette) {
+    val openness = pullRingDotOffsetFactor(ring.fold)
+    val ringRadius = size.minDimension * RING_RADIUS_FRACTION * openness
     for (index in 0 until PULL_DOT_COUNT) {
-        val color = if (index < litCount) palette.lit else palette.unlit
+        val isLead = index == 0
+        val radiusFraction = if (isLead) LEAD_DOT_RADIUS_FRACTION else DOT_RADIUS_FRACTION
         drawCircle(
-            color = color,
-            radius = radius,
-            center = pullDotCenter(index, ringRadius, center),
+            color =
+                when {
+                    isLead && ring.isLeadAccent -> palette.accent
+                    isLead || index < ring.litCount -> palette.lit
+                    else -> palette.unlit
+                },
+            radius = size.minDimension * radiusFraction * openness,
+            center = pullDotCenter(index, ringRadius, center, ring.turn * FULL_TURN_RADIANS),
         )
     }
-}
-
-internal fun DrawScope.drawReleaseDots(palette: PullPalette) {
-    val radius = size.minDimension * DOT_RADIUS_FRACTION
-    val ringRadius = size.minDimension * RING_RADIUS_FRACTION
-    val center = Offset(size.width / 2f, size.height / 2f)
-    for (index in 0 until PULL_DOT_COUNT) {
+    if (ring.armed > 0f) {
         drawCircle(
-            color = palette.lit,
-            radius = radius,
-            center = pullDotCenter(index, ringRadius, center),
-        )
-    }
-    drawCircle(
-        color = palette.accent,
-        radius = size.minDimension * CENTER_DOT_RADIUS_FRACTION,
-        center = center,
-    )
-}
-
-internal fun DrawScope.drawRefreshingDots(spinProgress: Float, palette: PullPalette) {
-    val radius = size.minDimension * DOT_RADIUS_FRACTION
-    val ringRadius = size.minDimension * RING_RADIUS_FRACTION
-    val center = Offset(size.width / 2f, size.height / 2f)
-    val rotationRadians = spinProgress * FULL_TURN_RADIANS
-    for (index in 0 until PULL_DOT_COUNT) {
-        val color = if (index == 0) palette.accent else palette.lit
-        drawCircle(
-            color = color,
-            radius = radius,
-            center = pullDotCenter(index, ringRadius, center, rotationRadians),
-        )
-    }
-}
-
-internal fun DrawScope.drawDoneDots(foldProgress: Float, palette: PullPalette) {
-    val radius = size.minDimension * DOT_RADIUS_FRACTION
-    val ringRadius =
-        size.minDimension * RING_RADIUS_FRACTION * pullRingDotOffsetFactor(foldProgress)
-    val center = Offset(size.width / 2f, size.height / 2f)
-    for (index in 0 until PULL_DOT_COUNT) {
-        drawCircle(
-            color = palette.lit,
-            radius = radius,
-            center = pullDotCenter(index, ringRadius, center),
+            color = palette.accent,
+            radius = size.minDimension * CENTER_DOT_RADIUS_FRACTION * ring.armed,
+            center = center,
         )
     }
 }
@@ -102,7 +76,7 @@ private fun pullDotCenter(
     index: Int,
     ringRadius: Float,
     center: Offset,
-    rotationRadians: Double = 0.0,
+    rotationRadians: Double,
 ): Offset {
     val angle = TWELVE_OCLOCK_RADIANS + rotationRadians + index * FULL_TURN_RADIANS / PULL_DOT_COUNT
     return Offset(

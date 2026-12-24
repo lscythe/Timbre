@@ -63,7 +63,6 @@ import dev.lscythe.app.timbre.core.i18n.settings_server_detail_sync_now_subtitle
 import dev.lscythe.app.timbre.core.i18n.settings_server_detail_sync_now_title
 import dev.lscythe.app.timbre.core.i18n.settings_server_detail_this_source_section
 import dev.lscythe.app.timbre.core.i18n.settings_sign_in_password_label
-import dev.lscythe.app.timbre.core.i18n.settings_source_status_syncing
 import dev.lscythe.app.timbre.core.i18n.settings_sources_sub_eyebrow
 import dev.lscythe.app.timbre.core.model.PlainHttpAvailability
 import dev.lscythe.app.timbre.core.resources.icons.Key
@@ -112,15 +111,7 @@ data class ServerDetailUiState(
     val connectionTest: ConnectionTestState,
     val plainHttp: PlainHttpAvailability,
     val isPlainHttpAllowed: Boolean,
-) {
-    val isConnectionRefused: Boolean
-        get() =
-            when (plainHttp) {
-                PlainHttpAvailability.NOT_NEEDED -> false
-                PlainHttpAvailability.CAN_ALLOW -> !isPlainHttpAllowed
-                PlainHttpAvailability.BLOCKED_BY_POLICY -> true
-            }
-}
+)
 
 @Composable
 internal fun ServerDetailScreen(
@@ -212,7 +203,7 @@ private fun LazyListScope.connectionSection(
             shape = groupedShape(count - 1, count),
         )
     }
-    if (uiState.isConnectionRefused) {
+    if (uiState.server.isPlainHttpBlocked) {
         item(key = "plain_http_warning", contentType = "notice") {
             SourcesNotice(
                 text =
@@ -277,12 +268,14 @@ private fun LazyListScope.signInSection(server: ServerAccountUi, actions: Server
                                 I18nRes.string.settings_server_detail_action_sign_in_again,
                             ),
                         onClick = actions.onSignInAgain,
+                        modifier = Modifier.weight(1f),
                         isProminent = true,
                     )
                     SourcesPillButton(
                         text =
                             stringResource(I18nRes.string.settings_server_detail_action_sign_out),
                         onClick = actions.onSignOut,
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
@@ -361,20 +354,13 @@ private fun SyncNowRow(server: ServerAccountUi, shape: Shape, onSync: () -> Unit
         subtitle =
             server.lastSyncError
                 ?: stringResource(I18nRes.string.settings_server_detail_sync_now_subtitle),
-        isLoading = server.isSyncing,
         shape = shape,
     ) {
         SourcesPillButton(
-            text =
-                stringResource(
-                    if (server.isSyncing) {
-                        I18nRes.string.settings_source_status_syncing
-                    } else {
-                        I18nRes.string.settings_server_detail_action_sync
-                    },
-                ),
+            text = stringResource(I18nRes.string.settings_server_detail_action_sync),
             onClick = onSync,
-            isEnabled = server.isEnabled && !server.isSyncing,
+            isEnabled = server.isEnabled,
+            isLoading = server.isSyncing,
         )
     }
 }

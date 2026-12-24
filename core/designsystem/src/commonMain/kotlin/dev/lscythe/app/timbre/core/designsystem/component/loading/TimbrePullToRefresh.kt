@@ -20,10 +20,10 @@ package dev.lscythe.app.timbre.core.designsystem.component.loading
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
@@ -41,28 +41,34 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
 import dev.lscythe.app.timbre.core.designsystem.theme.timbreFloatShadow
 import kotlin.math.floor
+import kotlinx.coroutines.flow.first
 
-private const val REFRESH_SPIN_DURATION_MS = 960
+private const val REFRESH_SPIN_DURATION_MS = 1200
 private const val FOLD_OUT_DURATION_MS = 260
 private const val MAX_PULL_DISTANCE_FRACTION = 1.2f
 private const val MIN_VISIBLE_FRACTION = 0.01f
-private const val UNLIT_DOT_ALPHA = 0.25f
+private const val FADE_IN_DISTANCE_FRACTION = 0.3f
+private const val MIN_PILL_SCALE = 0.6f
+private const val ARMED_PILL_SCALE = 1.13f
+private const val UNLIT_DOT_ALPHA = 0.45f
 
 private val PullRefreshThreshold = 72.dp
 private val PullPillSize = 44.dp
@@ -120,30 +126,85 @@ fun TimbrePullToRefreshIndicator(
     isRefreshing: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    var isPreviouslyRefreshing by remember { mutableStateOf(false) }
-    var isFoldingOut by remember { mutableStateOf(false) }
-    val foldProgress = remember { Animatable(0f) }
-
+    val motion = remember { PullRefreshMotion() }
     LaunchedEffect(isRefreshing) {
-        if (isPreviouslyRefreshing && !isRefreshing) {
-            isFoldingOut = true
-            foldProgress.snapTo(0f)
-            foldProgress.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(FOLD_OUT_DURATION_MS, easing = FastOutSlowInEasing),
-            )
-            isFoldingOut = false
+        if (isRefreshing) {
+            motion.spin()
+        } else {
+            motion.settle { state.distanceFraction }
         }
-        isPreviouslyRefreshing = isRefreshing
     }
 
     val distanceFraction = state.distanceFraction
-    val isReadyToRelease = !isRefreshing && !isFoldingOut && distanceFraction >= 1f
+    val phase = resolvePullPhase(isRefreshing, motion.isSettling, distanceFraction)
+    val isReadyToRelease = phase == PullRefreshPhase.RELEASE
     ReleaseHapticEffect(isReadyToRelease = isReadyToRelease)
-
-    val phase = resolvePullPhase(isRefreshing, isFoldingOut, distanceFraction)
+    val armed =
+        animateFloatAsState(
+            targetValue = if (isReadyToRelease) 1f else 0f,
+            animationSpec =
+                spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMedium,
+                ),
+            label = "pull_refresh_armed",
+        )
     if (phase == PullRefreshPhase.PULL && distanceFraction <= MIN_VISIBLE_FRACTION) return
+    PullRefreshPill(
+        distanceFraction = distanceFraction,
+        ringProvider = {
+            val isSpun = phase == PullRefreshPhase.REFRESHING || phase == PullRefreshPhase.DONE
+            PullRing(
+                litCount = if (isSpun) PULL_DOT_COUNT else pullLitDotCount(distanceFraction),
+                turn = motion.turn.value,
+                fold = motion.fold.value,
+                armed = armed.value,
+                isLeadAccent = isSpun,
+            )
+        },
+        modifier = modifier,
+    )
+}
 
+private class PullRefreshMotion {
+    val turn = Animatable(0f)
+    val fold = Animatable(0f)
+    var isSettling by mutableStateOf(false)
+        private set
+
+    suspend fun spin() {
+        isSettling = true
+        reset()
+        turn.animateTo(
+            targetValue = 1f,
+            animationSpec =
+                infiniteRepeatable(tween(REFRESH_SPIN_DURATION_MS, easing = LinearEasing)),
+        )
+    }
+
+    suspend fun settle(distanceFraction: () -> Float) {
+        if (!isSettling) return
+        fold.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(FOLD_OUT_DURATION_MS, easing = FastOutSlowInEasing),
+        )
+        snapshotFlow(distanceFraction).first { it <= MIN_VISIBLE_FRACTION }
+        reset()
+        isSettling = false
+    }
+
+    private suspend fun reset() {
+        turn.snapTo(0f)
+        fold.snapTo(0f)
+    }
+}
+
+@Composable
+private fun PullRefreshPill(
+    distanceFraction: Float,
+    ringProvider: () -> PullRing,
+    modifier: Modifier = Modifier,
+) {
     val density = LocalDensity.current
     val thresholdPx = with(density) { PullRefreshThreshold.toPx() }
     val pillSizePx = with(density) { PullPillSize.toPx() }
@@ -164,24 +225,21 @@ fun TimbrePullToRefreshIndicator(
         modifier =
             modifier
                 .graphicsLayer {
+                    val ring = ringProvider()
+                    val scale = pullPillScale(distanceFraction, ring.armed, ring.fold)
+                    scaleX = scale
+                    scaleY = scale
+                    alpha = pullPillAlpha(distanceFraction, ring.fold)
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
                     translationY =
-                        computePillTranslationY(
-                            phase = phase,
-                            distanceFraction = distanceFraction,
-                            foldValue = foldProgress.value,
-                            thresholdPx = thresholdPx,
-                            pillSizePx = pillSizePx,
-                        )
+                        computePillTranslationY(distanceFraction, thresholdPx, pillSizePx)
                 }
                 .size(PullPillSize)
                 .timbreFloatShadow(CircleShape, isDark),
     ) {
-        PullRefreshRingContent(
-            phase = phase,
-            distanceFraction = distanceFraction,
-            foldProgressProvider = { foldProgress.value },
-            palette = palette,
-        )
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawPullRing(ring = ringProvider(), palette = palette)
+        }
     }
 }
 
@@ -199,63 +257,19 @@ private fun ReleaseHapticEffect(isReadyToRelease: Boolean) {
     }
 }
 
-@Composable
-private fun PullRefreshRingContent(
-    phase: PullRefreshPhase,
+internal fun computePillTranslationY(
     distanceFraction: Float,
-    foldProgressProvider: () -> Float,
-    palette: PullPalette,
-) {
-    val spinState: State<Float>? =
-        if (phase == PullRefreshPhase.REFRESHING) {
-            rememberInfiniteTransition(label = "pull_refresh_spin")
-                .animateFloat(
-                    initialValue = 0f,
-                    targetValue = 1f,
-                    animationSpec =
-                        infiniteRepeatable(
-                            animation = tween(REFRESH_SPIN_DURATION_MS, easing = LinearEasing),
-                            repeatMode = RepeatMode.Restart,
-                        ),
-                    label = "pull_refresh_angle",
-                )
-        } else {
-            null
-        }
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            when (phase) {
-                PullRefreshPhase.PULL ->
-                    drawPullDots(
-                        litCount = pullLitDotCount(distanceFraction, PULL_DOT_COUNT),
-                        palette = palette,
-                    )
-                PullRefreshPhase.RELEASE -> drawReleaseDots(palette = palette)
-                PullRefreshPhase.REFRESHING ->
-                    drawRefreshingDots(spinProgress = spinState?.value ?: 0f, palette = palette)
-                PullRefreshPhase.DONE ->
-                    drawDoneDots(foldProgress = foldProgressProvider(), palette = palette)
-            }
-        }
-    }
-}
-
-private fun computePillTranslationY(
-    phase: PullRefreshPhase,
-    distanceFraction: Float,
-    foldValue: Float,
     thresholdPx: Float,
     pillSizePx: Float,
-): Float =
-    when (phase) {
-        PullRefreshPhase.REFRESHING -> thresholdPx
-        PullRefreshPhase.DONE -> (thresholdPx + pillSizePx) * (1f - foldValue) - pillSizePx
-        PullRefreshPhase.PULL,
-        PullRefreshPhase.RELEASE ->
-            distanceFraction.coerceIn(0f, MAX_PULL_DISTANCE_FRACTION) * thresholdPx -
-                pillSizePx * (1f - distanceFraction.coerceIn(0f, 1f))
-    }
+): Float = (computePullContentTranslationY(distanceFraction, thresholdPx) - pillSizePx) / 2f
+
+internal fun pullPillScale(distanceFraction: Float, armed: Float, fold: Float): Float =
+    lerp(MIN_PILL_SCALE, 1f, distanceFraction.coerceIn(0f, 1f)) *
+        lerp(1f, ARMED_PILL_SCALE, armed) *
+        lerp(1f, MIN_PILL_SCALE, fold)
+
+internal fun pullPillAlpha(distanceFraction: Float, fold: Float): Float =
+    (distanceFraction / FADE_IN_DISTANCE_FRACTION).coerceIn(0f, 1f) * (1f - fold)
 
 internal fun pullLitDotCount(distanceFraction: Float, dotCount: Int = PULL_DOT_COUNT): Int =
     floor(distanceFraction.coerceIn(0f, 1f) * dotCount).toInt().coerceIn(0, dotCount)

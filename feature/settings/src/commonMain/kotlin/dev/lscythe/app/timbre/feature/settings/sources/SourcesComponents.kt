@@ -17,7 +17,6 @@
 
 package dev.lscythe.app.timbre.feature.settings.sources
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -51,7 +50,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
-import dev.lscythe.app.timbre.core.designsystem.component.loading.DotProgressIndicator
 import dev.lscythe.app.timbre.core.i18n.asString
 import dev.lscythe.app.timbre.core.resources.icons.Cloud
 import dev.lscythe.app.timbre.core.resources.icons.Jellyfin
@@ -331,52 +329,44 @@ internal fun SourcesSettingRow(
     icon: ImageVector? = null,
     subtitle: String? = null,
     isSubtitleMonospace: Boolean = false,
-    isLoading: Boolean = false,
     onClick: (() -> Unit)? = null,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val content: @Composable () -> Unit = {
-        Column {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            icon?.let { SourcesLeadingIcon(icon = it) }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                icon?.let { SourcesLeadingIcon(icon = it) }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
-                    Text(
-                        text = title,
-                        style =
-                            MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.SemiBold,
-                            ),
-                        color = colorScheme.onSurface,
-                    )
-                    if (subtitle != null) {
-                        Text(
-                            text = subtitle,
-                            style =
-                                MaterialTheme.typography.bodySmall.copy(
-                                    fontSize = 13.sp,
-                                    lineHeight = 18.sp,
-                                    fontFamily =
-                                        if (isSubtitleMonospace) FontFamily.Monospace else null,
-                                ),
-                            color = colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                trailing()
-            }
-            AnimatedVisibility(visible = isLoading) {
-                DotProgressIndicator(
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                Text(
+                    text = title,
+                    style =
+                        MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                    color = colorScheme.onSurface,
                 )
+                if (subtitle != null) {
+                    Text(
+                        text = subtitle,
+                        style =
+                            MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp,
+                                fontFamily =
+                                    if (isSubtitleMonospace) FontFamily.Monospace else null,
+                            ),
+                        color = colorScheme.onSurfaceVariant,
+                    )
+                }
             }
+            trailing()
         }
     }
     if (onClick != null) {

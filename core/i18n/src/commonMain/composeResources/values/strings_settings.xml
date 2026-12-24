@@ -92,7 +92,7 @@
     <string name="settings_connection_protocol_with_api">%1$s API %2$s</string>
     <string name="settings_connection_not_tested">NOT TESTED YET</string>
     <string name="settings_connection_testing">TESTING…</string>
-    <string name="settings_connection_action_test">TEST</string>
+    <string name="settings_cd_test_connection">Test connection</string>
 
     <string name="settings_sources_eyebrow">SETTINGS ›</string>
     <string name="settings_sources_sub_eyebrow">SETTINGS › SOURCES ›</string>
@@ -138,6 +138,7 @@
     <string name="settings_source_status_syncing">SYNCING…</string>
     <string name="settings_source_status_paused">PAUSED</string>
     <string name="settings_source_status_sync_failed">SYNC FAILED</string>
+    <string name="settings_source_status_blocked">BLOCKED · PLAIN HTTP</string>
     <plurals name="settings_source_status_songs_synced">
         <item quantity="one">%1$d SONG · SYNCED</item>
         <item quantity="other">%1$d SONGS · SYNCED</item>
@@ -158,6 +159,7 @@
         <item quantity="other">%1$d UPDATES TO REVIEW</item>
     </plurals>
     <string name="settings_sources_sync_failed_count">%1$d SYNC FAILED</string>
+    <string name="settings_sources_blocked_count">%1$d BLOCKED</string>
     <string name="settings_sources_all_online">ALL ONLINE</string>
 
     <string name="settings_source_service_jellyfin_signin">QUICK CONNECT</string>

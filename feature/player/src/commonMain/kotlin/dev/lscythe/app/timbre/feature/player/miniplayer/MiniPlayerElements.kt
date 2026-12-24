@@ -23,9 +23,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -69,6 +67,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
+import dev.lscythe.app.timbre.core.designsystem.component.loading.TimbreLoadingDots
 import dev.lscythe.app.timbre.core.designsystem.component.motion.timbrePressScale
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.player_cd_buffering
@@ -98,14 +97,7 @@ private const val DISC_ROTATION_DURATION_MS = 18_000
 private const val MINI_ICON_ENTER_MS = 140
 private const val MINI_ICON_EXIT_MS = 110
 private const val MINI_ICON_SCALE = 0.8f
-private const val BUFFERING_DOT_COUNT = 3
-private const val BUFFERING_CYCLE_MS = 900
-private const val BUFFERING_MIN_ALPHA = 0.45f
-private const val BUFFERING_ALPHA_SPAN = 0.55f
-private const val BUFFERING_MIN_SCALE = 0.85f
-private const val BUFFERING_SCALE_SPAN = 0.2f
 private const val SUBTITLE_FADE_MS = 180
-private const val FULL_TURN_RADIANS = 2.0 * PI
 
 private val LightCapsuleBg = Color(0xFF1C1B1F)
 private val CapsuleSubtitleColor = Color(0xFFA3A3A3)
@@ -124,11 +116,6 @@ private val MiniDotBarHeight = 8.dp
 private val MiniLivePillHorizontalPadding = 8.dp
 private val MiniLivePillVerticalPadding = 2.dp
 private val MiniLiveDotSize = 5.dp
-private val BufferingDotsWidth = 24.dp
-private val BufferingDotsHeight = 14.dp
-private val BufferingDotRadius = 2.5.dp
-private val BufferingDotSpacing = 7.dp
-private val BufferingBounceAmplitude = 2.5.dp
 
 private enum class MiniTransportIconState {
     PLAY,
@@ -510,7 +497,7 @@ internal fun MiniPlayPauseSquircle(
             ) { state ->
                 when (state) {
                     MiniTransportIconState.BUFFERING -> {
-                        MiniBufferingDots(color = palette.onAccent)
+                        TimbreLoadingDots(color = palette.onAccent)
                     }
                     MiniTransportIconState.PAUSE -> {
                         PixelIcon(
@@ -528,40 +515,6 @@ internal fun MiniPlayPauseSquircle(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun MiniBufferingDots(color: Color, modifier: Modifier = Modifier) {
-    val phase by
-        rememberInfiniteTransition(label = "mini_buffering_dots")
-            .animateFloat(
-                initialValue = 0f,
-                targetValue = 1f,
-                animationSpec =
-                    infiniteRepeatable(
-                        animation = tween(BUFFERING_CYCLE_MS, easing = LinearEasing),
-                        repeatMode = RepeatMode.Restart,
-                    ),
-                label = "mini_buffering_phase",
-            )
-    Canvas(modifier = modifier.size(width = BufferingDotsWidth, height = BufferingDotsHeight)) {
-        val baseRadius = BufferingDotRadius.toPx()
-        val spacing = BufferingDotSpacing.toPx()
-        val amplitude = BufferingBounceAmplitude.toPx()
-        val startX = (size.width - spacing * (BUFFERING_DOT_COUNT - 1)) / 2f
-        val baseY = size.height / 2f
-        for (index in 0 until BUFFERING_DOT_COUNT) {
-            val offsetPhase = (phase - index.toFloat() / BUFFERING_DOT_COUNT) * FULL_TURN_RADIANS
-            val wave = ((sin(offsetPhase) + 1.0) / 2.0).toFloat()
-            val dotAlpha = BUFFERING_MIN_ALPHA + BUFFERING_ALPHA_SPAN * wave
-            val dotRadius = baseRadius * (BUFFERING_MIN_SCALE + BUFFERING_SCALE_SPAN * wave)
-            drawCircle(
-                color = color.copy(alpha = dotAlpha),
-                radius = dotRadius,
-                center = Offset(x = startX + index * spacing, y = baseY - amplitude * wave),
-            )
         }
     }
 }

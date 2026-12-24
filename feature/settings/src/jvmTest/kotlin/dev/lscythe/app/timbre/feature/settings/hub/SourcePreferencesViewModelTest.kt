@@ -18,6 +18,7 @@
 package dev.lscythe.app.timbre.feature.settings.hub
 
 import arrow.core.right
+import dev.lscythe.app.timbre.core.common.AppError
 import dev.lscythe.app.timbre.core.model.PlainHttpPolicy
 import dev.lscythe.app.timbre.core.model.ServerAccountId
 import dev.lscythe.app.timbre.core.model.SongPreference
@@ -59,10 +60,27 @@ class SourcePreferencesViewModelTest :
                     runTest { verifyTestCarriesConsent(this) }
                 }
             }
+            When("the confirmed save fails") {
+                Then("the server is blocked again") {
+                    runTest { verifyFailedSaveRestoresBlock(this) }
+                }
+            }
             When("unblocking it cannot be written") {
                 Then("the editor shows the error and nothing is saved") {
                     runTest { verifyFailedUnblockSkipsSave(this) }
                 }
+            }
+        }
+
+        Given("a server that was already allowed to use plain http") {
+            When("a confirmed save fails") {
+                Then("it stays allowed") { runTest { verifyFailedSaveKeepsAllowed(this) } }
+            }
+        }
+
+        Given("a synced plain http server") {
+            When("its switch is turned off or the policy forbids it") {
+                Then("it is shown as blocked") { runTest { verifyBlockedServerIsShown(this) } }
             }
         }
     })
@@ -197,6 +215,59 @@ private suspend fun verifyTestCarriesConsent(testScope: TestScope) {
 
     testedDrafts.single().isPlainHttpConfirmed shouldBe true
     harness.blockedIds() shouldBe setOf(id)
+}
+
+private suspend fun verifyFailedSaveRestoresBlock(testScope: TestScope) {
+    val harness = testScope.createSettingsHarness()
+    val id = harness.openBlockedServer()
+    harness.accountRepository.nextSaveError = AppError.Storage.PreferencesCorrupted("disk full")
+
+    harness.viewModel.onSaveServer(formInput(isPlainHttpConfirmed = true))
+    harness.settleUiState { state -> state.editorState?.saveError != null }
+
+    harness.blockedIds() shouldBe setOf(id)
+}
+
+private suspend fun verifyFailedSaveKeepsAllowed(testScope: TestScope) {
+    val harness = testScope.createSettingsHarness()
+    val account = harness.seedServer(baseUrl = HOME_URL)
+    harness.settleUiState { state -> state.servers.size == 1 }
+    harness.viewModel.onOpenEditServer(account.id)
+    harness.settleUiState { state -> state.editorState != null }
+    harness.accountRepository.nextSaveError = AppError.Storage.PreferencesCorrupted("disk full")
+
+    harness.viewModel.onSaveServer(formInput(isPlainHttpConfirmed = true))
+    harness.settleUiState { state -> state.editorState?.saveError != null }
+
+    harness.blockedIds() shouldBe emptySet()
+}
+
+private suspend fun verifyBlockedServerIsShown(testScope: TestScope) {
+    val harness = testScope.createSettingsHarness()
+    val account = harness.seedServer(baseUrl = HOME_URL)
+    harness.settleUiState { state -> state.servers.size == 1 }
+    fun isShownBlocked() = harness.viewModel.uiState.value.servers.single().isPlainHttpBlocked
+    isShownBlocked() shouldBe false
+
+    harness.viewModel.onPreferenceAction(
+        SettingsPreferenceAction.SetPlainHttpAllowed(account.id, isAllowed = false),
+    )
+    harness.settleUiState { state -> !state.sourcePreferences.isPlainHttpAllowed(account.id) }
+    isShownBlocked() shouldBe true
+
+    harness.viewModel.onPreferenceAction(
+        SettingsPreferenceAction.SetPlainHttpAllowed(account.id, isAllowed = true),
+    )
+    harness.settleUiState { state -> state.sourcePreferences.isPlainHttpAllowed(account.id) }
+    isShownBlocked() shouldBe false
+
+    harness.viewModel.onPreferenceAction(
+        SettingsPreferenceAction.SelectPlainHttpPolicy(PlainHttpPolicy.NEVER),
+    )
+    harness.settleUiState { state ->
+        state.sourcePreferences.plainHttpPolicy == PlainHttpPolicy.NEVER
+    }
+    isShownBlocked() shouldBe true
 }
 
 private suspend fun verifyFailedUnblockSkipsSave(testScope: TestScope) {

@@ -42,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -51,7 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.lscythe.app.timbre.core.designsystem.component.loading.DotProgressIndicator
+import dev.lscythe.app.timbre.core.designsystem.component.loading.TimbreLoadingDots
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.settings_about_action_changelog
@@ -141,19 +142,52 @@ internal fun AboutHeroCard(
                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp),
                 color = HeroMutedText,
             )
-            if (isChecking) {
-                DotProgressIndicator(
-                    litColor = Color.White,
-                    unlitColor = Color.White.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-            }
             AboutHeroButtonsRow(
                 isUpdateCheckVisible = uiState.isUpdateCheckVisible,
                 isChecking = isChecking,
                 onCheckForUpdates = onCheckForUpdates,
                 onOpenChangelog = onOpenChangelog,
             )
+        }
+    }
+}
+
+@Composable
+private fun CheckForUpdatesButton(
+    isChecking: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        enabled = !isChecking,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        modifier = modifier,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text =
+                    stringResource(
+                        if (isChecking) {
+                            I18nRes.string.settings_about_action_checking
+                        } else {
+                            I18nRes.string.settings_about_action_check_updates
+                        },
+                    ),
+                style =
+                    MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.1.sp,
+                    ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.alpha(if (isChecking) 0f else 1f),
+            )
+            if (isChecking) {
+                TimbreLoadingDots()
+            }
         }
     }
 }
@@ -170,34 +204,11 @@ private fun AboutHeroButtonsRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (isUpdateCheckVisible) {
-            Surface(
+            CheckForUpdatesButton(
+                isChecking = isChecking,
                 onClick = onCheckForUpdates,
-                enabled = !isChecking,
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.weight(1.3f).height(HeroButtonHeight),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text =
-                            stringResource(
-                                if (isChecking) {
-                                    I18nRes.string.settings_about_action_checking
-                                } else {
-                                    I18nRes.string.settings_about_action_check_updates
-                                },
-                            ),
-                        style =
-                            MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.1.sp,
-                            ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
+            )
         }
         Surface(
             onClick = onOpenChangelog,

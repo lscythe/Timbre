@@ -42,7 +42,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.lscythe.app.timbre.core.designsystem.component.loading.DotProgressIndicator
+import dev.lscythe.app.timbre.core.designsystem.component.loading.TimbreLoadingIndicator
 import dev.lscythe.app.timbre.core.designsystem.component.sheet.TimbreBottomSheet
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.asString
@@ -90,7 +90,11 @@ internal fun AboutChangelogSheet(
                 style = MaterialTheme.typography.headlineSmall,
             )
             when {
-                isLoading -> DotProgressIndicator(modifier = Modifier.padding(vertical = 24.dp))
+                isLoading ->
+                    TimbreLoadingIndicator(
+                        modifier =
+                            Modifier.align(Alignment.CenterHorizontally).padding(vertical = 24.dp),
+                    )
                 hasError -> ChangelogErrorContent(onRetry = onRetry)
                 releases.isEmpty() ->
                     Text(

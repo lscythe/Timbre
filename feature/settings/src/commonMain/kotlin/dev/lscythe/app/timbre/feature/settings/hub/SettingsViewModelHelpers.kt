@@ -18,7 +18,7 @@
 package dev.lscythe.app.timbre.feature.settings.hub
 
 import arrow.core.Either
-import arrow.core.right
+import arrow.core.flatMap
 import dev.lscythe.app.timbre.core.common.AppError
 import dev.lscythe.app.timbre.core.common.BuildCapabilities
 import dev.lscythe.app.timbre.core.common.LocalTimeProvider
@@ -122,10 +122,15 @@ internal data class SettingsUiSnapshot(
 )
 
 internal fun buildSettingsUiState(snapshot: SettingsUiSnapshot): SettingsUiState {
+    val sourcePreferences = snapshot.settings.toSourcePreferencesUi()
     val serverItems =
         snapshot.accounts
             .map { account ->
-                account.toUi(isSyncing = account.id in snapshot.syncingAccountIds)
+                account.toUi(
+                    isSyncing = account.id in snapshot.syncingAccountIds,
+                    isPlainHttpBlocked =
+                        sourcePreferences.isPlainHttpBlocked(account.id, account.baseUrl),
+                )
             }
             .toImmutableList()
     val pendingRemoval =
@@ -158,7 +163,7 @@ internal fun buildSettingsUiState(snapshot: SettingsUiSnapshot): SettingsUiState
         editorState = snapshot.editorState,
         pendingRemovalServer = pendingRemoval,
         upcomingSources = snapshot.upcomingSources,
-        sourcePreferences = snapshot.settings.toSourcePreferencesUi(),
+        sourcePreferences = sourcePreferences,
         savedServerTests = snapshot.savedServerTests.toImmutableMap(),
         possibleDuplicateCount = snapshot.possibleDuplicateCount,
         lastLocalScan = snapshot.settings.lastLocalScan?.toUi(snapshot.localTimeProvider),
@@ -177,7 +182,10 @@ internal fun ServerAccount.toConnectionDraft(): ServerAccountDraft =
         isEnabled = isEnabled,
     )
 
-internal fun ServerAccount.toUi(isSyncing: Boolean): ServerAccountUi =
+internal fun ServerAccount.toUi(
+    isSyncing: Boolean,
+    isPlainHttpBlocked: Boolean,
+): ServerAccountUi =
     ServerAccountUi(
         id = id,
         sourceId = sourceId,
@@ -191,6 +199,7 @@ internal fun ServerAccount.toUi(isSyncing: Boolean): ServerAccountUi =
         lastSyncedAtEpochMs = lastSyncedAtEpochMs,
         lastSyncError = lastSyncError,
         isSyncing = isSyncing,
+        isPlainHttpBlocked = isPlainHttpBlocked,
     )
 
 internal fun ServerType.toDisplayLabel(): String =
@@ -300,13 +309,23 @@ internal fun applyPreferenceAction(
             )
     }
 
-internal suspend fun TimbreSettingsRepository.unblockConfirmedPlainHttp(
+internal suspend fun TimbreSettingsRepository.saveWithConfirmedPlainHttp(
     draft: ServerAccountDraft,
-): Either<AppError, Unit> {
+    save: suspend (ServerAccountDraft) -> Either<AppError, ServerAccount>,
+): Either<AppError, ServerAccount> {
     val serverId = draft.id
-    if (serverId == null || !draft.isPlainHttpConfirmed) return Unit.right()
-    val action = SettingsPreferenceAction.SetPlainHttpAllowed(serverId, isAllowed = true)
-    return update { current -> applyPreferenceAction(current, action) }.map {}
+    if (serverId == null || !draft.isPlainHttpConfirmed) return save(draft)
+    val allow = SettingsPreferenceAction.SetPlainHttpAllowed(serverId, isAllowed = true)
+    val block = SettingsPreferenceAction.SetPlainHttpAllowed(serverId, isAllowed = false)
+    var isInitiallyBlocked = false
+    return update { current ->
+        isInitiallyBlocked = serverId in current.plainHttpBlockedServerIds
+        applyPreferenceAction(current, allow)
+    }
+        .flatMap { save(draft) }
+        .onLeft {
+            if (isInitiallyBlocked) update { current -> applyPreferenceAction(current, block) }
+        }
 }
 
 internal fun updateEditorSession(

@@ -31,11 +31,13 @@ import dev.lscythe.app.timbre.core.i18n.settings_song_preference_list_order_desc
 import dev.lscythe.app.timbre.core.i18n.settings_song_preference_list_order_label
 import dev.lscythe.app.timbre.core.i18n.settings_song_preference_on_phone_desc
 import dev.lscythe.app.timbre.core.i18n.settings_song_preference_on_phone_label
+import dev.lscythe.app.timbre.core.model.PlainHttpAvailability
 import dev.lscythe.app.timbre.core.model.PlainHttpPolicy
 import dev.lscythe.app.timbre.core.model.ServerAccountId
 import dev.lscythe.app.timbre.core.model.SongPreference
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.hostOfUrl
+import dev.lscythe.app.timbre.core.model.plainHttpAvailability
 import dev.lscythe.app.timbre.core.preferences.TimbreSettings
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
@@ -54,6 +56,13 @@ data class SourcePreferencesUi(
 ) {
     fun isPlainHttpAllowed(serverId: ServerAccountId): Boolean =
         serverId !in plainHttpBlockedServerIds
+
+    fun isPlainHttpBlocked(serverId: ServerAccountId, baseUrl: String): Boolean =
+        when (plainHttpAvailability(baseUrl, plainHttpPolicy)) {
+            PlainHttpAvailability.NOT_NEEDED -> false
+            PlainHttpAvailability.CAN_ALLOW -> !isPlainHttpAllowed(serverId)
+            PlainHttpAvailability.BLOCKED_BY_POLICY -> true
+        }
 }
 
 internal fun TimbreSettings.toSourcePreferencesUi(): SourcePreferencesUi =

@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -41,8 +42,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -51,6 +55,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
+import dev.lscythe.app.timbre.core.designsystem.component.loading.TimbreLoadingDots
 import dev.lscythe.app.timbre.core.designsystem.component.motion.timbrePressScale
 import kotlinx.collections.immutable.ImmutableList
 
@@ -93,11 +99,12 @@ internal fun SourcesPillButton(
     modifier: Modifier = Modifier,
     isProminent: Boolean = false,
     isEnabled: Boolean = true,
+    isLoading: Boolean = false,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
-        enabled = isEnabled,
+        enabled = isEnabled && !isLoading,
         shape = CircleShape,
         color =
             if (isProminent && isEnabled) {
@@ -118,7 +125,48 @@ internal fun SourcesPillButton(
                 text = text,
                 style = buttonLabelStyle(MaterialTheme.typography.labelSmall),
                 maxLines = 1,
+                modifier = Modifier.alpha(if (isLoading) 0f else 1f),
             )
+            if (isLoading) {
+                TimbreLoadingDots()
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SourcesIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    isEnabled: Boolean = true,
+    isLoading: Boolean = false,
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        enabled = isEnabled && !isLoading,
+        shape = CircleShape,
+        color = colorScheme.surfaceContainerHigh,
+        modifier = modifier.size(48.dp).semantics { this.contentDescription = contentDescription },
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            if (isLoading) {
+                TimbreLoadingDots(color = colorScheme.onSurface)
+            } else {
+                PixelIcon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint =
+                        if (isEnabled) {
+                            colorScheme.onSurface
+                        } else {
+                            colorScheme.onSurface.copy(alpha = DISABLED_ALPHA)
+                        },
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
     }
 }

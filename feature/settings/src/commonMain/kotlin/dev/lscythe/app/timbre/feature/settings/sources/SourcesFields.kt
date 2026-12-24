@@ -54,17 +54,17 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
-import dev.lscythe.app.timbre.core.designsystem.component.loading.DotProgressIndicator
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.asString
 import dev.lscythe.app.timbre.core.i18n.settings_cd_hide_field
 import dev.lscythe.app.timbre.core.i18n.settings_cd_show_field
-import dev.lscythe.app.timbre.core.i18n.settings_connection_action_test
+import dev.lscythe.app.timbre.core.i18n.settings_cd_test_connection
 import dev.lscythe.app.timbre.core.i18n.settings_connection_not_tested
 import dev.lscythe.app.timbre.core.i18n.settings_connection_testing
 import dev.lscythe.app.timbre.core.resources.icons.Eye
 import dev.lscythe.app.timbre.core.resources.icons.EyeOff
+import dev.lscythe.app.timbre.core.resources.icons.Plug
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import dev.lscythe.app.timbre.core.resources.icons.WarningDiamond
 import dev.lscythe.app.timbre.feature.settings.hub.ConnectionTestState
@@ -254,32 +254,19 @@ internal fun ConnectionTestRow(
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
         modifier = modifier.fillMaxWidth(),
     ) {
-        Column {
-            Row(
-                modifier =
-                    Modifier.padding(start = 16.dp, top = 12.dp, end = 12.dp, bottom = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                SourceStatusLine(status = status, maxLines = 3, modifier = Modifier.weight(1f))
-                SourcesPillButton(
-                    text =
-                        stringResource(
-                            if (state is ConnectionTestState.Testing) {
-                                I18nRes.string.settings_connection_testing
-                            } else {
-                                I18nRes.string.settings_connection_action_test
-                            },
-                        ),
-                    onClick = onTest,
-                    isEnabled = isEnabled && state !is ConnectionTestState.Testing,
-                )
-            }
-            if (state is ConnectionTestState.Testing) {
-                DotProgressIndicator(
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                )
-            }
+        Row(
+            modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            SourceStatusLine(status = status, maxLines = 3, modifier = Modifier.weight(1f))
+            SourcesIconButton(
+                icon = TimbreIcons.Plug,
+                contentDescription = stringResource(I18nRes.string.settings_cd_test_connection),
+                onClick = onTest,
+                isEnabled = isEnabled,
+                isLoading = state is ConnectionTestState.Testing,
+            )
         }
     }
 }
