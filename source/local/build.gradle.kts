@@ -25,5 +25,11 @@ kotlin {
             implementation(project(":core:model"))
             implementation(project(":core:preferences"))
         }
+        val jvmAndAndroidMain by creating {
+            dependsOn(commonMain.get())
+            dependencies { implementation(libs.kotlinx.serialization.json) }
+        }
+        jvmMain { dependsOn(jvmAndAndroidMain) }
+        androidMain { dependsOn(jvmAndAndroidMain) }
     }
 }

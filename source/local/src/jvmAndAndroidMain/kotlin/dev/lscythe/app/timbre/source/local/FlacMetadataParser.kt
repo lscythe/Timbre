@@ -18,10 +18,17 @@
 package dev.lscythe.app.timbre.source.local
 
 import java.io.File
-import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.nio.channels.FileChannel
 import java.security.MessageDigest
+
+internal data class TechnicalAudioInfo(
+    val durationMs: Long = 0L,
+    val sampleRateHz: Int? = null,
+    val bitDepth: Int? = null,
+    val bitrateKbps: Int? = null,
+)
 
 internal data class ParsedFlacMetadata(
     val tags: MutableAudioTags,
@@ -30,7 +37,6 @@ internal data class ParsedFlacMetadata(
 )
 
 internal object FlacMetadataParser {
-    private const val READ_ONLY_MODE = "r"
     private const val SHA_256_ALGORITHM = "SHA-256"
     private const val ARTWORK_FILE_EXTENSION = ".img"
     private const val ARTWORK_HASH_BYTES = 16
@@ -58,20 +64,24 @@ internal object FlacMetadataParser {
     private const val PICTURE_DIMENSIONS_BYTES = 16
     private const val MAX_METADATA_BLOCK_BYTES = 16 * 1_024 * 1_024
 
-    fun parse(file: File, artworkCacheDir: File): ParsedFlacMetadata {
+    fun isFlac(channel: FileChannel): Boolean = runCatching {
+        channel.position(0L)
+        channel.readFully(FlacMagic.size).contentEquals(FlacMagic)
+    }
+        .getOrDefault(false)
+
+    fun parse(channel: FileChannel, artworkCacheDir: File? = null): ParsedFlacMetadata {
         val state = ParseState()
-        runCatching {
-                RandomAccessFile(file, READ_ONLY_MODE).use { raf ->
-                    if (hasFlacMagic(raf)) {
-                        readBlocks(raf = raf, artworkCacheDir = artworkCacheDir, state = state)
-                    }
+        if (isFlac(channel)) {
+            runCatching {
+                    readBlocks(channel = channel, artworkCacheDir = artworkCacheDir, state = state)
                 }
-            }
-            .getOrDefault(Unit)
+                .getOrDefault(Unit)
+        }
         val durationMs = state.streamInfo?.durationMs ?: 0L
         val bitrateKbps =
             if (durationMs > 0L) {
-                (file.length() * BITS_PER_BYTE / durationMs).toInt().takeIf { kbps -> kbps > 0 }
+                (channel.size() * BITS_PER_BYTE / durationMs).toInt().takeIf { kbps -> kbps > 0 }
             } else {
                 null
             }
@@ -88,29 +98,19 @@ internal object FlacMetadataParser {
         )
     }
 
-    private fun hasFlacMagic(raf: RandomAccessFile): Boolean {
-        if (raf.length() < FlacMagic.size) {
-            return false
-        }
-        val magic = ByteArray(FlacMagic.size)
-        raf.readFully(magic)
-        return magic.contentEquals(FlacMagic)
-    }
-
-    private fun readBlocks(raf: RandomAccessFile, artworkCacheDir: File, state: ParseState) {
-        val header = ByteArray(BLOCK_HEADER_BYTES)
+    private fun readBlocks(channel: FileChannel, artworkCacheDir: File?, state: ParseState) {
         var hasMoreBlocks = true
-        while (hasMoreBlocks && raf.filePointer <= raf.length() - BLOCK_HEADER_BYTES) {
-            raf.readFully(header)
+        while (hasMoreBlocks && channel.position() <= channel.size() - BLOCK_HEADER_BYTES) {
+            val header = channel.readFully(BLOCK_HEADER_BYTES)
             val isLastBlock = header[0].toInt() and LAST_BLOCK_MASK != 0
             val blockType = header[0].toInt() and BLOCK_TYPE_MASK
             val blockLength = decodeBlockLength(header)
-            val remainingBytes = raf.length() - raf.filePointer
+            val remainingBytes = channel.size() - channel.position()
             if (blockLength < 0 || blockLength > remainingBytes) {
                 break
             }
             handleBlock(
-                raf = raf,
+                channel = channel,
                 blockType = blockType,
                 blockLength = blockLength,
                 artworkCacheDir = artworkCacheDir,
@@ -128,27 +128,33 @@ internal object FlacMetadataParser {
     }
 
     private fun handleBlock(
-        raf: RandomAccessFile,
+        channel: FileChannel,
         blockType: Int,
         blockLength: Int,
-        artworkCacheDir: File,
+        artworkCacheDir: File?,
         state: ParseState,
     ) {
+        val pictureDir = artworkCacheDir.takeIf { state.artworkUri == null }
         val isSupportedBlock =
             blockType == BLOCK_STREAMINFO ||
                 blockType == BLOCK_VORBIS_COMMENT ||
-                blockType == BLOCK_PICTURE && state.artworkUri == null
+                blockType == BLOCK_PICTURE && pictureDir != null
         if (!isSupportedBlock || blockLength > MAX_METADATA_BLOCK_BYTES) {
-            raf.seek(raf.filePointer + blockLength)
+            channel.position(channel.position() + blockLength)
             return
         }
-        val payload = ByteArray(blockLength)
-        raf.readFully(payload)
+        val payload = channel.readFully(blockLength)
         when (blockType) {
             BLOCK_STREAMINFO -> state.streamInfo = parseStreamInfo(payload)
             BLOCK_VORBIS_COMMENT -> parseVorbisComments(payload, state.tags)
-            BLOCK_PICTURE -> state.artworkUri = parsePicture(payload, artworkCacheDir)
+            BLOCK_PICTURE -> state.artworkUri = pictureDir?.let { dir ->
+                    parsePicture(payload, dir)
+                }
         }
+    }
+
+    private fun ByteBuffer.skip(byteCount: Int) {
+        get(ByteArray(byteCount))
     }
 
     private fun parseStreamInfo(payload: ByteArray): FlacStreamInfo? {
@@ -185,7 +191,7 @@ internal object FlacMetadataParser {
         ) {
             return
         }
-        buffer.position(buffer.position() + vendorLength)
+        buffer.skip(vendorLength)
         val commentCount = buffer.int
         var index = 0
         while (index < commentCount && buffer.remaining() >= INT_BYTES) {
@@ -213,11 +219,11 @@ internal object FlacMetadataParser {
                 buffer.int
                 val mimeLength = buffer.int
                 require(mimeLength >= 0 && mimeLength <= buffer.remaining())
-                buffer.position(buffer.position() + mimeLength)
+                buffer.skip(mimeLength)
                 val descriptionLength = buffer.int
                 require(descriptionLength >= 0 && buffer.remaining() >= PICTURE_DIMENSIONS_BYTES)
                 require(descriptionLength <= buffer.remaining() - PICTURE_DIMENSIONS_BYTES)
-                buffer.position(buffer.position() + descriptionLength + PICTURE_DIMENSIONS_BYTES)
+                buffer.skip(descriptionLength + PICTURE_DIMENSIONS_BYTES)
                 val imageLength = buffer.int
                 require(imageLength > 0 && imageLength <= buffer.remaining())
                 ByteArray(imageLength).also(buffer::get)

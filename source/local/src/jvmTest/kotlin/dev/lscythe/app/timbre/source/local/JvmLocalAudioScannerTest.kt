@@ -184,11 +184,7 @@ class JvmLocalAudioScannerTest :
                             ),
                         rawFrames =
                             listOf(
-                                "UFID" to
-                                    "http://musicbrainz.org".toByteArray(Charsets.ISO_8859_1) +
-                                        byteArrayOf(0) +
-                                        "5e5a4d5f-1a2b-4c3d-8e9f-0a1b2c3d4e5f"
-                                            .toByteArray(Charsets.ISO_8859_1),
+                                "UFID" to musicBrainzUfid("5e5a4d5f-1a2b-4c3d-8e9f-0a1b2c3d4e5f"),
                                 "UFID" to
                                     "http://other.example".toByteArray(Charsets.ISO_8859_1) +
                                         byteArrayOf(0) +
@@ -503,7 +499,7 @@ private fun buildSyntheticPcmWav(
     return buffer.array()
 }
 
-private fun buildSyntheticFlac(
+internal fun buildSyntheticFlac(
     sampleRateHz: Int,
     bitDepth: Int,
     channels: Int,
@@ -605,7 +601,10 @@ private fun writeFlacBlock(
     output.write(payload)
 }
 
-private fun buildSyntheticId3v23Mp3(
+internal fun musicBrainzUfid(recordingMbid: String): ByteArray =
+    "http://musicbrainz.org\u0000$recordingMbid".toByteArray(Charsets.ISO_8859_1)
+
+internal fun buildSyntheticId3v23Mp3(
     frames: List<Pair<String, String>>,
     rawFrames: List<Pair<String, ByteArray>> = emptyList(),
 ): ByteArray {

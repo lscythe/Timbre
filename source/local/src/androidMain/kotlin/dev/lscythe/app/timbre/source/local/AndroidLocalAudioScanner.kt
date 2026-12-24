@@ -34,6 +34,7 @@ import dev.lscythe.app.timbre.extension.api.ExtensionError
 import dev.lscythe.app.timbre.extension.api.ScanCoverage
 import dev.lscythe.app.timbre.extension.api.SourceTrack
 import dev.lscythe.app.timbre.extension.api.StreamCandidate
+import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive
@@ -145,7 +146,7 @@ class AndroidLocalAudioScanner(
         return context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
     }
 
-    private fun queryAudioCatalog(
+    private fun CoroutineScope.queryAudioCatalog(
         configuredFolders: List<String>,
         skippedMatcher: SkippedFolderMatcher,
     ): Either<ExtensionError, MediaStoreCatalog> =
@@ -156,6 +157,7 @@ class AndroidLocalAudioScanner(
                 val tracks = mutableListOf<SourceTrack>()
                 val knownFiles = HashSet<FileFingerprint>()
                 val trackRefs = mutableListOf<MediaStoreTrackRef>()
+                val recordingIds = RecordingIdCache(File(context.cacheDir, RECORDING_IDS_FILE))
                 context.contentResolver
                     .query(
                         MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
@@ -175,17 +177,19 @@ class AndroidLocalAudioScanner(
                                     skippedMatcher,
                                 )
                             if (!isKept) continue
-                            val track = readTrack(cursor, columns)
+                            ensureActive()
+                            val track =
+                                readTrack(cursor, columns).withRecordingIds { uri ->
+                                    recordingIds.idsOf(uri, columns.revision(cursor)) {
+                                        context.contentResolver.readRecordingIds(uri)
+                                    }
+                                }
                             tracks += track
                             columns.fingerprint(cursor)?.let(knownFiles::add)
-                            trackRefs +=
-                                MediaStoreTrackRef(
-                                    providerTrackId = track.providerTrackId,
-                                    displayName = readString(cursor, columns.displayName),
-                                    relativePath = readString(cursor, columns.relativePath),
-                                )
+                            trackRefs += columns.trackRef(cursor, track.providerTrackId)
                         }
                     }
+                recordingIds.save()
                 MediaStoreCatalog(
                     tracks = tracks.toList(),
                     coverage = coverage,
@@ -321,6 +325,7 @@ class AndroidLocalAudioScanner(
                 add(MediaStore.Audio.Media.YEAR)
                 add(MediaStore.Audio.Media.MIME_TYPE)
                 add(MediaStore.Audio.Media.SIZE)
+                add(MediaStore.Audio.Media.DATE_MODIFIED)
                 add(MediaStore.Audio.Media.DISPLAY_NAME)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     add(MediaStore.Audio.Media.VOLUME_NAME)
@@ -364,6 +369,7 @@ class AndroidLocalAudioScanner(
         val year: Int,
         val mimeType: Int,
         val size: Int,
+        val dateModified: Int,
         val displayName: Int,
         val bitrate: Int,
         val genre: Int,
@@ -388,6 +394,23 @@ class AndroidLocalAudioScanner(
             return if (name != null && sizeBytes != null) FileFingerprint(name, sizeBytes) else null
         }
 
+        fun trackRef(cursor: Cursor, providerTrackId: String): MediaStoreTrackRef =
+            MediaStoreTrackRef(
+                providerTrackId = providerTrackId,
+                displayName = readString(cursor, displayName),
+                relativePath = readString(cursor, relativePath),
+            )
+
+        fun revision(cursor: Cursor): FileRevision? {
+            val sizeBytes = readLong(cursor, size)
+            val modifiedAt = readLong(cursor, dateModified)
+            return if (sizeBytes != null && modifiedAt != null) {
+                FileRevision(sizeBytes, modifiedAt)
+            } else {
+                null
+            }
+        }
+
         companion object {
             fun from(cursor: Cursor): ScanColumns =
                 ScanColumns(
@@ -401,6 +424,7 @@ class AndroidLocalAudioScanner(
                     year = cursor.getColumnIndex(MediaStore.Audio.Media.YEAR),
                     mimeType = cursor.getColumnIndex(MediaStore.Audio.Media.MIME_TYPE),
                     size = cursor.getColumnIndex(MediaStore.Audio.Media.SIZE),
+                    dateModified = cursor.getColumnIndex(MediaStore.Audio.Media.DATE_MODIFIED),
                     displayName = cursor.getColumnIndex(MediaStore.Audio.Media.DISPLAY_NAME),
                     bitrate =
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -457,6 +481,7 @@ class AndroidLocalAudioScanner(
         const val BITS_PER_KILOBIT = 1_000
         const val MISSING_COLUMN_INDEX = -1
         const val LEGACY_DATA_COLUMN = "_data"
+        const val RECORDING_IDS_FILE = "recording-ids.json"
 
         fun readString(cursor: Cursor, columnIndex: Int): String? =
             if (columnIndex >= 0 && !cursor.isNull(columnIndex)) {
