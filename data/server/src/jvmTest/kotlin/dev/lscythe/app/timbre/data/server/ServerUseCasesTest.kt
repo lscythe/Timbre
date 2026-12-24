@@ -56,6 +56,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -264,8 +265,7 @@ class ServerUseCasesTest :
         test("cancels in-flight sync on remove and leaves zero ghost tracks") {
             runTest {
                 val scanStarted = CompletableDeferred<Unit>()
-                val releaseScan = CompletableDeferred<Unit>()
-                var isScanCancelled = false
+                val scanCancelled = CompletableDeferred<Unit>()
                 withServerUseCaseHarness(
                     testScope = this,
                     accountId = "nav-remove",
@@ -274,12 +274,10 @@ class ServerUseCasesTest :
                             request.url.encodedPath == OpenSubsonicEndpoints.GET_ALBUM_LIST_2_PATH
                         ) {
                             scanStarted.complete(Unit)
-                            var isScanFinished = false
                             try {
-                                releaseScan.await()
-                                isScanFinished = true
+                                awaitCancellation()
                             } finally {
-                                isScanCancelled = !isScanFinished
+                                scanCancelled.complete(Unit)
                             }
                         }
                         standardSubsonicResponse(request)
@@ -291,13 +289,9 @@ class ServerUseCasesTest :
                     val syncResult = async { syncUseCase(account.id) }
 
                     scanStarted.await()
-                    val removeResult = async { removeUseCase(account.id) }
-                    advanceUntilIdle()
-                    releaseScan.complete(Unit)
-
-                    removeResult.await().shouldBeRight()
+                    removeUseCase(account.id).shouldBeRight()
                     syncResult.await().shouldBeLeft().shouldBeInstanceOf<AppError.Source.NotFound>()
-                    isScanCancelled shouldBe true
+                    scanCancelled.await()
                     serverRepo.getAccount(account.id).shouldBeRight() shouldBe null
                     trackTitles().shouldContainExactly("Local Anthem")
                 }
@@ -307,8 +301,7 @@ class ServerUseCasesTest :
         test("cancels in-flight sync on disable and hides the catalog") {
             runTest {
                 val scanStarted = CompletableDeferred<Unit>()
-                val releaseScan = CompletableDeferred<Unit>()
-                var isScanCancelled = false
+                val scanCancelled = CompletableDeferred<Unit>()
                 withServerUseCaseHarness(
                     testScope = this,
                     accountId = "nav-disable",
@@ -317,12 +310,10 @@ class ServerUseCasesTest :
                             request.url.encodedPath == OpenSubsonicEndpoints.GET_ALBUM_LIST_2_PATH
                         ) {
                             scanStarted.complete(Unit)
-                            var isScanFinished = false
                             try {
-                                releaseScan.await()
-                                isScanFinished = true
+                                awaitCancellation()
                             } finally {
-                                isScanCancelled = !isScanFinished
+                                scanCancelled.complete(Unit)
                             }
                         }
                         standardSubsonicResponse(request)
@@ -334,13 +325,9 @@ class ServerUseCasesTest :
                     val syncResult = async { syncUseCase(account.id) }
 
                     scanStarted.await()
-                    val toggleResult = async { toggleUseCase(account.id, isEnabled = false) }
-                    advanceUntilIdle()
-                    releaseScan.complete(Unit)
-
-                    toggleResult.await().shouldBeRight()
+                    toggleUseCase(account.id, isEnabled = false).shouldBeRight()
                     syncResult.await().shouldBeLeft().shouldBeInstanceOf<AppError.Source.NotFound>()
-                    isScanCancelled shouldBe true
+                    scanCancelled.await()
                     serverRepo.getAccount(account.id).shouldBeRight()?.isEnabled shouldBe false
                     trackTitles().shouldContainExactly("Local Anthem")
                 }
