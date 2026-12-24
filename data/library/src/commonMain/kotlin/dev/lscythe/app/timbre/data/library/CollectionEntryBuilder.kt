@@ -43,6 +43,7 @@ internal class CollectionEntryBuilder(
     private val facts: TrackFacts,
     private val catalog: CatalogRecords,
 ) {
+    private val tracksById = facts.tracks.associateBy(Track::id)
     private val tracksByAlbum = facts.tracks.groupBy { it.albumId }
     private val tracksByArtist =
         facts.tracks
@@ -111,6 +112,7 @@ internal class CollectionEntryBuilder(
             trackCount = liked.size,
             savedAtEpochMs = liked.mapNotNull { facts.favoritedAt[it.id] }.maxOrNull(),
             lastPlayedAtEpochMs = lastPlayedOver(liked.map(Track::id)),
+            sourceIds = liked.sourceIds(),
         )
 
     private fun trackEntry(track: Track) =
@@ -128,6 +130,7 @@ internal class CollectionEntryBuilder(
             savedAtEpochMs = createdAt,
             lastPlayedAtEpochMs = lastPlayedOver(playlist.trackIds),
             addedAtEpochMs = createdAt,
+            sourceIds = playlist.trackIds.mapNotNull(tracksById::get).sourceIds(),
         )
     }
 
@@ -138,6 +141,7 @@ internal class CollectionEntryBuilder(
             savedAtEpochMs = savedAt,
             lastPlayedAtEpochMs = lastPlayedOver(tracks.map(Track::id)),
             addedAtEpochMs = tracks.maxOfOrNull(Track::addedAtEpochMs),
+            sourceIds = tracks.sourceIds(),
         )
 
     private fun artistEntry(artist: Artist, tracks: List<Track>, savedAt: Long?) =
@@ -147,11 +151,15 @@ internal class CollectionEntryBuilder(
             savedAtEpochMs = savedAt,
             lastPlayedAtEpochMs = lastPlayedOver(tracks.map(Track::id)),
             addedAtEpochMs = tracks.maxOfOrNull(Track::addedAtEpochMs),
+            sourceIds = tracks.sourceIds(),
         )
 
     private fun lastPlayedOver(trackIds: Collection<TrackId>): Long? =
         trackIds.mapNotNull { facts.lastPlayedAt[it] }.maxOrNull()
 }
+
+private fun List<Track>.sourceIds(): Set<SourceId> =
+    flatMapTo(mutableSetOf()) { track -> track.sources.map { it.sourceId } }
 
 private fun Map<TrackId, Long>.latestIfAllPresent(trackIds: List<TrackId>): Long? =
     if (trackIds.isEmpty() || trackIds.any { it !in this }) {

@@ -50,6 +50,10 @@
     <string name="library_sort_title_ascending_hint">By title</string>
     <string name="library_sort_title_descending_hint">By title, reversed</string>
 
+    <string name="library_cd_filter_by_source">Filter by source</string>
+    <string name="library_source_sheet_title">Show music from</string>
+    <string name="library_source_all">All sources</string>
+
     <string name="library_liked_songs_title">Liked songs</string>
     <string name="library_subtitle_playlist">Playlist · %1$s</string>
     <string name="library_subtitle_album">Album · %1$s</string>
@@ -73,6 +77,7 @@
     <string name="library_empty_nothing_saved_body">Like songs and save albums to see them here</string>
     <string name="library_empty_add_source">Add a source</string>
     <string name="library_empty_no_matches">Nothing matches your search</string>
+    <string name="library_empty_nothing_from_source">Nothing from this source here</string>
     <string name="library_empty_podcasts">Podcasts are coming</string>
     <string name="library_empty_no_downloads">No downloads yet</string>
     <string name="library_empty_no_device_files">No files on this device</string>

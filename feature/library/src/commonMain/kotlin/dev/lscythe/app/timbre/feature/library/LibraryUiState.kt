@@ -21,6 +21,7 @@ import androidx.compose.runtime.Immutable
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.model.AlbumId
 import dev.lscythe.app.timbre.core.model.ArtistId
+import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.ui.model.AlbumUi
 import dev.lscythe.app.timbre.core.ui.model.ArtistUi
@@ -65,29 +66,48 @@ enum class LibraryEmptyState {
     NO_DOWNLOADS,
     NO_DEVICE_FILES,
     NO_DEVICE_PLAYLISTS,
+    NOTHING_FROM_SOURCE,
 }
+
+@Immutable data class LibrarySourceUi(val id: SourceId, val label: UiText)
 
 @Immutable
 sealed interface LibraryItemUi {
     val key: String
+    val sourceBadges: ImmutableList<UiText>
 
-    data class LikedSongs(val trackCount: Int) : LibraryItemUi {
+    data class LikedSongs(
+        val trackCount: Int,
+        override val sourceBadges: ImmutableList<UiText> = persistentListOf(),
+    ) : LibraryItemUi {
         override val key: String = "liked"
     }
 
-    data class Playlist(val playlist: PlaylistUi) : LibraryItemUi {
+    data class Playlist(
+        val playlist: PlaylistUi,
+        override val sourceBadges: ImmutableList<UiText> = persistentListOf(),
+    ) : LibraryItemUi {
         override val key: String = "playlist:${playlist.id.value}"
     }
 
-    data class Album(val album: AlbumUi) : LibraryItemUi {
+    data class Album(
+        val album: AlbumUi,
+        override val sourceBadges: ImmutableList<UiText> = persistentListOf(),
+    ) : LibraryItemUi {
         override val key: String = "album:${album.id.value}"
     }
 
-    data class Artist(val artist: ArtistUi) : LibraryItemUi {
+    data class Artist(
+        val artist: ArtistUi,
+        override val sourceBadges: ImmutableList<UiText> = persistentListOf(),
+    ) : LibraryItemUi {
         override val key: String = "artist:${artist.id.value}"
     }
 
-    data class Track(val track: TrackUi) : LibraryItemUi {
+    data class Track(
+        val track: TrackUi,
+        override val sourceBadges: ImmutableList<UiText> = persistentListOf(),
+    ) : LibraryItemUi {
         override val key: String = "track:${track.id.value}"
     }
 }
@@ -100,6 +120,8 @@ data class LibraryUiState(
     val searchQuery: String = "",
     val sort: CollectionSort = CollectionSort.RECENT_ACTIVITY,
     val sortOptions: ImmutableList<CollectionSort> = persistentListOf(),
+    val sources: ImmutableList<LibrarySourceUi> = persistentListOf(),
+    val selectedSource: LibrarySourceUi? = null,
     val layout: LibraryLayout = LibraryLayout.LIST,
     val items: ImmutableList<LibraryItemUi> = persistentListOf(),
     val isLoading: Boolean = true,

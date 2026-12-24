@@ -20,6 +20,7 @@ package dev.lscythe.app.timbre.domain.library.collection
 import dev.lscythe.app.timbre.core.model.Album
 import dev.lscythe.app.timbre.core.model.Artist
 import dev.lscythe.app.timbre.core.model.Playlist
+import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.Track
 import kotlinx.coroutines.flow.Flow
 
@@ -37,11 +38,13 @@ sealed interface CollectionEntry {
     val savedAtEpochMs: Long?
     val lastPlayedAtEpochMs: Long?
     val addedAtEpochMs: Long?
+    val sourceIds: Set<SourceId>
 
     data class LikedSongs(
         val trackCount: Int,
         override val savedAtEpochMs: Long?,
         override val lastPlayedAtEpochMs: Long?,
+        override val sourceIds: Set<SourceId> = emptySet(),
     ) : CollectionEntry {
         override val title: String = ""
         override val addedAtEpochMs: Long? = null
@@ -53,6 +56,7 @@ sealed interface CollectionEntry {
         override val savedAtEpochMs: Long?,
         override val lastPlayedAtEpochMs: Long?,
         override val addedAtEpochMs: Long?,
+        override val sourceIds: Set<SourceId> = emptySet(),
     ) : CollectionEntry {
         override val title: String
             get() = playlist.name
@@ -64,6 +68,7 @@ sealed interface CollectionEntry {
         override val savedAtEpochMs: Long?,
         override val lastPlayedAtEpochMs: Long?,
         override val addedAtEpochMs: Long?,
+        override val sourceIds: Set<SourceId> = emptySet(),
     ) : CollectionEntry {
         override val title: String
             get() = album.title
@@ -75,6 +80,7 @@ sealed interface CollectionEntry {
         override val savedAtEpochMs: Long?,
         override val lastPlayedAtEpochMs: Long?,
         override val addedAtEpochMs: Long?,
+        override val sourceIds: Set<SourceId> = emptySet(),
     ) : CollectionEntry {
         override val title: String
             get() = artist.name
@@ -90,6 +96,9 @@ sealed interface CollectionEntry {
 
         override val addedAtEpochMs: Long
             get() = track.addedAtEpochMs
+
+        override val sourceIds: Set<SourceId>
+            get() = track.sources.mapTo(mutableSetOf()) { source -> source.sourceId }
     }
 }
 

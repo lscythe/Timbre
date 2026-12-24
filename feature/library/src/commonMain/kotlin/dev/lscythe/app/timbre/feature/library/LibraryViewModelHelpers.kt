@@ -65,8 +65,9 @@ internal fun launchPlaylistCreation(
     }
 }
 
-internal fun resolvePlaybackOrigin(searchQuery: String, chip: LibraryChip?): PlaybackOrigin {
-    val cleanQuery = searchQuery.trim()
+internal fun resolvePlaybackOrigin(stateStore: StateStore): PlaybackOrigin {
+    val chip = libraryChipOrNull(stateStore[LibraryChipKey].value)
+    val cleanQuery = stateStore[LibrarySearchQueryKey].value.trim()
     return when {
         cleanQuery.isNotEmpty() -> PlaybackOrigin.Search(query = cleanQuery)
         chip == LibraryChip.SONGS -> PlaybackOrigin.LikedSongs
@@ -95,10 +96,12 @@ private fun showSearch(stateStore: StateStore, query: String) {
     stateStore[LibraryChipKey] = ""
     stateStore[LibrarySubChipKey] = ""
     stateStore[LibrarySearchQueryKey] = query
+    stateStore[LibrarySourceKey] = ""
 }
 
 private fun showSongsChip(stateStore: StateStore) {
     stateStore[LibraryChipKey] = LibraryChip.SONGS.name
     stateStore[LibrarySubChipKey] = ""
     stateStore[LibrarySearchQueryKey] = ""
+    stateStore[LibrarySourceKey] = ""
 }
