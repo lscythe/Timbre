@@ -22,9 +22,12 @@ import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.core.okio.OkioStorage
 import arrow.core.Either
+import arrow.core.getOrElse
 import dev.lscythe.app.timbre.core.common.AppError
 import dev.lscythe.app.timbre.core.common.CrashReporter
+import dev.lscythe.app.timbre.core.model.PlainHttpPolicy
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import okio.FileSystem
 import okio.Path
 
@@ -32,6 +35,9 @@ class TimbreSettingsRepository(
     private val dataStore: DataStore<TimbreSettings>,
 ) {
     val settings: Flow<TimbreSettings> = dataStore.data
+
+    suspend fun currentPlainHttpPolicy(): PlainHttpPolicy =
+        Either.catch { settings.first().plainHttpPolicy }.getOrElse { PlainHttpPolicy.NEVER }
 
     suspend fun update(
         transform: (TimbreSettings) -> TimbreSettings,

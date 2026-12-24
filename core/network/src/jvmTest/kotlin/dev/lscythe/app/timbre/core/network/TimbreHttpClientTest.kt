@@ -17,7 +17,11 @@
 
 package dev.lscythe.app.timbre.core.network
 
+import dev.lscythe.app.timbre.core.model.PlainHttpPolicy
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.ktor.client.call.body
 import io.ktor.client.engine.mock.MockEngine
@@ -35,6 +39,66 @@ import kotlinx.serialization.Serializable
 
 class TimbreHttpClientTest :
     FunSpec({
+        test("blocks a plain HTTP request the policy does not allow") {
+            val requestedUrls = mutableListOf<String>()
+            createTimbreHttpClient(
+                    MockEngine,
+                    plainHttpPolicy = { PlainHttpPolicy.HOME_NETWORK },
+                ) {
+                    addHandler { request ->
+                        requestedUrls += request.url.toString()
+                        respond("ok")
+                    }
+                }
+                .use { client ->
+                    shouldThrow<PlainHttpBlockedException> {
+                        client.get("http://images.example.com/a.jpg")
+                    }
+                }
+
+            requestedUrls.shouldBeEmpty()
+        }
+
+        test("blocks a redirect to a plain HTTP address the policy does not allow") {
+            val requestedUrls = mutableListOf<String>()
+            createTimbreHttpClient(
+                    MockEngine,
+                    plainHttpPolicy = { PlainHttpPolicy.HOME_NETWORK },
+                ) {
+                    addHandler { request ->
+                        requestedUrls += request.url.toString()
+                        respond(
+                            content = "",
+                            status = HttpStatusCode.Found,
+                            headers =
+                                headersOf(HttpHeaders.Location, "http://images.example.com/a.jpg"),
+                        )
+                    }
+                }
+                .use { client ->
+                    shouldThrow<PlainHttpBlockedException> {
+                        client.get("http://192.168.1.10/a.jpg")
+                    }
+                }
+
+            requestedUrls.shouldContainExactly("http://192.168.1.10/a.jpg")
+        }
+
+        test("reads the policy for every request") {
+            var policy = PlainHttpPolicy.ANY_SERVER
+            createTimbreHttpClient(MockEngine, plainHttpPolicy = { policy }) {
+                    addHandler { respond("ok") }
+                }
+                .use { client ->
+                    client.get("http://images.example.com/a.jpg").status shouldBe HttpStatusCode.OK
+                    policy = PlainHttpPolicy.NEVER
+                    shouldThrow<PlainHttpBlockedException> {
+                        client.get("http://images.example.com/a.jpg")
+                    }
+                    client.get("https://images.example.com/a.jpg").status shouldBe HttpStatusCode.OK
+                }
+        }
+
         test("decodes JSON responses with unknown keys safely") {
             val handler: MockRequestHandler = {
                 respond(

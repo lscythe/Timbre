@@ -24,7 +24,7 @@ import dev.lscythe.app.timbre.domain.library.identity.TrackIdentityMatcher
 import dev.lscythe.app.timbre.domain.library.identity.TrackMatch
 
 internal object DuplicateTrackReconciler {
-    fun reconcile(queries: TimbreDatabaseQueries): Int {
+    fun reconcile(queries: TimbreDatabaseQueries, ranking: SourceRanking): Int {
         val standalone = queries.selectTracksWithStandaloneSource().executeAsList().toSet()
         val candidates =
             queries.selectReconcileCandidates().executeAsList().filter { it.id !in standalone }
@@ -49,7 +49,7 @@ internal object DuplicateTrackReconciler {
                         TrackIdentityMatcher.match(winner.fingerprint(), loser.fingerprint()) ==
                             TrackMatch.Same
                 if (isMergeable) {
-                    TrackMerger.merge(queries, winnerId = winner.id, loserId = loser.id)
+                    TrackMerger.merge(queries, ranking, winnerId = winner.id, loserId = loser.id)
                     sourceIdsByTrack.getValue(winner.id).addAll(sourceIdsByTrack.getValue(loser.id))
                     absorbed += loser.id
                 }

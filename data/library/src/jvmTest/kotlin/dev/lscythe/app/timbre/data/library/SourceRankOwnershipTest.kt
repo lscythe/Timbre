@@ -223,6 +223,47 @@ class SourceRankOwnershipTest :
             }
         }
 
+        test("a paused source at the top of the order gives up the details") {
+            runTest {
+                val library = rankedLibrary()
+                library.rank(serverId, localId)
+                library.syncLocal()
+                library.syncServer()
+
+                library.pauseServer()
+                library.syncLocal()
+
+                library.title() shouldBe "Harbour Lights"
+            }
+        }
+
+        test("a paused source gives up the details when no order is set") {
+            runTest {
+                val library = rankedLibrary()
+                library.syncServer()
+                library.syncLocal()
+                library.title() shouldBe "Harbour Lights (Remaster)"
+
+                library.pauseServer()
+                library.syncLocal()
+
+                library.title() shouldBe "Harbour Lights"
+            }
+        }
+
+        test("a source joining a paused one takes the details even when it is not in the order") {
+            runTest {
+                val library = rankedLibrary()
+                library.rank(listOf(serverId))
+                library.syncServer()
+
+                library.pauseServer()
+                library.syncLocal()
+
+                library.title() shouldBe "Harbour Lights"
+            }
+        }
+
         test("a sync still works when the order cannot be read") {
             runTest {
                 val library = rankedLibrary()

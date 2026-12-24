@@ -51,13 +51,19 @@ import dev.lscythe.app.timbre.extension.api.CatalogScan
 import dev.lscythe.app.timbre.extension.api.ScanCoverage
 import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
 
 private const val CATALOG_SHARE_STOP_TIMEOUT_MS = 5_000L
@@ -235,7 +241,7 @@ class DefaultLibraryRepository(
                         message = "Music source '${sourceId.value}' does not support catalog sync",
                     ),
                 )
-        val scan = catalogSource.scanCatalog().mapLeft { it.toAppError(sourceId) }.bind()
+        val scan = sourceRegistry.scanWhileAvailable(catalogSource, sourceId).bind()
         sourceRegistry.findById(sourceId).map {}.bind()
         val nowEpochMs = clockEpochMs()
         val order = Either.catch { providerOrder() }.getOrElse { emptyList() }
@@ -269,8 +275,9 @@ class DefaultLibraryRepository(
             )
     }
 
-    override suspend fun removeSourceCatalog(sourceId: SourceId): Either<AppError.Storage, Int> =
-        withContext(dispatchers.io) {
+    override suspend fun removeSourceCatalog(sourceId: SourceId): Either<AppError.Storage, Int> {
+        val order = Either.catch { providerOrder() }.getOrElse { emptyList() }
+        return withContext(dispatchers.io) {
             Either.catch {
                     CatalogSyncWriter.persistCatalogSync(
                             queries = queries,
@@ -278,6 +285,7 @@ class DefaultLibraryRepository(
                             scan =
                                 CatalogScan(tracks = emptyList(), coverage = ScanCoverage.Complete),
                             nowEpochMs = clockEpochMs(),
+                            providerOrder = order,
                         )
                         .removedCount
                 }
@@ -288,6 +296,7 @@ class DefaultLibraryRepository(
                     )
                 }
         }
+    }
 
     override suspend fun toggleFavorite(trackId: TrackId): Either<AppError.Storage, Unit> =
         withContext(dispatchers.io) {
@@ -313,6 +322,19 @@ class DefaultLibraryRepository(
                     }
                 }
         }
+}
+
+private suspend fun SourceRegistry.scanWhileAvailable(
+    source: CatalogMusicSource,
+    sourceId: SourceId,
+): Either<AppError, CatalogScan> = coroutineScope {
+    val scan = async { source.scanCatalog().mapLeft { it.toAppError(sourceId) } }
+    val removal = async { sources.mapNotNull { findById(sourceId).leftOrNull() }.first().left() }
+    select {
+        scan.onAwait { it }
+        removal.onAwait { it }
+    }
+        .also { coroutineContext.cancelChildren() }
 }
 
 private fun TimbreDatabaseQueries.flipFavorite(track: DbTrack, nowEpochMs: Long) {

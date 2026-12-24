@@ -17,6 +17,7 @@
 
 package dev.lscythe.app.timbre.core.preferences
 
+import androidx.datastore.core.DataStore
 import dev.lscythe.app.timbre.core.common.AppError
 import dev.lscythe.app.timbre.core.common.CrashReporter
 import dev.lscythe.app.timbre.core.common.NoOpCrashReporter
@@ -31,15 +32,40 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 
+private class FakeSettingsDataStore(override val data: Flow<TimbreSettings>) :
+    DataStore<TimbreSettings> {
+    override suspend fun updateData(
+        transform: suspend (t: TimbreSettings) -> TimbreSettings,
+    ): TimbreSettings = error("Not used")
+}
+
 class TimbreSettingsRepositoryTest :
     FunSpec({
+        test("plain HTTP policy follows the saved setting") {
+            val settings = TimbreSettings(plainHttpPolicy = PlainHttpPolicy.ANY_SERVER)
+
+            TimbreSettingsRepository(FakeSettingsDataStore(flowOf(settings)))
+                .currentPlainHttpPolicy() shouldBe PlainHttpPolicy.ANY_SERVER
+        }
+
+        test("plain HTTP is never allowed when settings can't be read") {
+            val unreadable = flow<TimbreSettings> { throw IOException("unreadable") }
+
+            TimbreSettingsRepository(FakeSettingsDataStore(unreadable))
+                .currentPlainHttpPolicy() shouldBe PlainHttpPolicy.NEVER
+        }
+
         test("emits default settings with LOSSLESS quality and persists updates") {
             runTest {
                 val tempDir = Files.createTempDirectory("timbre-prefs-test")

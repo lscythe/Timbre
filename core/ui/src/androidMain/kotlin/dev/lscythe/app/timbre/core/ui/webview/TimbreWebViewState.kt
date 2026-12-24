@@ -25,7 +25,7 @@ import androidx.compose.runtime.setValue
 
 private const val MAX_PROGRESS = 100
 private const val HTTPS_PREFIX = "https://"
-private const val HTTP_PREFIX = "http://"
+internal const val HTTP_PREFIX = "http://"
 private const val WWW_PREFIX = "www."
 private const val SMALL_ZOOM_PERCENT = 85
 private const val MEDIUM_ZOOM_PERCENT = 100
@@ -192,8 +192,5 @@ internal fun extractWebHost(url: String): String {
     }
 }
 
-internal fun isAllowedWebUrl(url: String): Boolean {
-    val trimmed = url.trim()
-    return trimmed.startsWith(HTTPS_PREFIX, ignoreCase = true) ||
-        trimmed.startsWith(HTTP_PREFIX, ignoreCase = true)
-}
+internal fun isAllowedWebUrl(url: String): Boolean =
+    url.trim().startsWith(HTTPS_PREFIX, ignoreCase = true)

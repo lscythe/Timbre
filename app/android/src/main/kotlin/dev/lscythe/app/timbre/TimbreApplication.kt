@@ -23,9 +23,11 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.request.allowRgb565
 import dev.lscythe.app.timbre.core.audio.Media3AudioEngine
+import dev.lscythe.app.timbre.core.audio.PlainHttpPolicyProvider
 import dev.lscythe.app.timbre.core.audio.PlaybackArtworkResolver
 import dev.lscythe.app.timbre.core.common.DefaultAppDispatchers
 import dev.lscythe.app.timbre.core.database.AndroidDatabaseDriverFactory
+import dev.lscythe.app.timbre.core.model.PlainHttpPolicy
 import dev.lscythe.app.timbre.core.preferences.AndroidSecureCredentialStore
 import dev.lscythe.app.timbre.di.PlatformDependencies
 import dev.lscythe.app.timbre.di.TimbreAppGraph
@@ -46,7 +48,10 @@ import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 
 class TimbreApplication :
-    Application(), SingletonImageLoader.Factory, PlaybackArtworkResolver.Provider {
+    Application(),
+    SingletonImageLoader.Factory,
+    PlaybackArtworkResolver.Provider,
+    PlainHttpPolicyProvider {
     private val engineScope: CoroutineScope =
         CoroutineScope(SupervisorJob() + DefaultAppDispatchers.default)
 
@@ -86,6 +91,9 @@ class TimbreApplication :
     override val playbackArtworkResolver = PlaybackArtworkResolver { artworkUri ->
         appGraph.serverSourceCoordinator.resolvePlaybackArtworkUrl(artworkUri)
     }
+
+    override suspend fun currentPlainHttpPolicy(): PlainHttpPolicy =
+        appGraph.settingsRepository.currentPlainHttpPolicy()
 
     override fun onCreate() {
         super.onCreate()

@@ -73,8 +73,13 @@ object DataBindings {
     fun provideTrackMergeRepository(
         database: TimbreDatabase,
         dispatchers: AppDispatchers,
+        settingsRepository: TimbreSettingsRepository,
     ): TrackMergeRepository =
-        DefaultTrackMergeRepository(database = database, dispatchers = dispatchers)
+        DefaultTrackMergeRepository(
+            database = database,
+            dispatchers = dispatchers,
+            providerOrder = { settingsRepository.settings.first().audioQuality.providerOrder },
+        )
 
     @SingleIn(AppScope::class)
     @Provides

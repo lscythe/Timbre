@@ -103,7 +103,8 @@ object CoreBindings {
 
     @SingleIn(AppScope::class)
     @Provides
-    fun provideHttpClient(): HttpClient = createTimbreHttpClient()
+    fun provideHttpClient(settingsRepository: TimbreSettingsRepository): HttpClient =
+        createTimbreHttpClient(plainHttpPolicy = settingsRepository::currentPlainHttpPolicy)
 
     @SingleIn(AppScope::class)
     @Provides

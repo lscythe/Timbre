@@ -30,8 +30,8 @@ import dev.lscythe.app.timbre.extension.api.SourceTrack
 
 internal object CatalogSyncWriter {
     private const val DEFAULT_SLUG = "unknown"
-    private const val UNKNOWN_ARTIST_NAME = "Unknown Artist"
     private const val EMPTY_JSON_ARRAY = "[]"
+    const val UNKNOWN_ARTIST_NAME = "Unknown Artist"
 
     fun persistCatalogSyncUnlessEmptied(
         queries: TimbreDatabaseQueries,
@@ -67,7 +67,7 @@ internal object CatalogSyncWriter {
             }
         val removedCount = pruneStaleSourceEntries(session, sourceId, scan)
         syncScannedPlaylists(queries, sourceId, scan, nowEpochMs)
-        DuplicateTrackReconciler.reconcile(queries)
+        DuplicateTrackReconciler.reconcile(queries, session.ranking)
         queries.clearTrackFts()
         queries.rebuildTrackFts()
 
