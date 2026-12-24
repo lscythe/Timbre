@@ -80,6 +80,20 @@ class RecordingIdCacheTest :
             RecordingIdCache(file).idsOf(SONG, Revision) { NewIds } shouldBe NewIds
         }
 
+        test("files an older version found no ids in are read again, files with ids are not") {
+            val file = cacheFile()
+            val revision = """"revision":{"sizeBytes":1000,"modifiedAt":50}"""
+            file.parentFile.mkdirs()
+            file.writeText(
+                """{"$SONG":{$revision,"ids":{}},"$SONG-1":{$revision,"ids":{"isrc":"I"}}}""",
+            )
+            val cache = RecordingIdCache(file)
+
+            cache.idsOf(SONG, Revision) { NewIds } shouldBe NewIds
+            cache.idsOf("$SONG-1", Revision) { error("read again") } shouldBe
+                RecordingIds(isrc = "I")
+        }
+
         test("a damaged cache file is ignored") {
             val file = cacheFile()
             file.remember(SONG, Revision, StoredIds)

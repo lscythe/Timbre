@@ -36,9 +36,16 @@ internal class RecordingIdCache(private val file: File) {
     private val current = HashMap<String, CachedRecordingIds>()
 
     fun idsOf(uri: String, revision: FileRevision?, read: () -> RecordingIds?): RecordingIds? {
-        val known = previous[uri]?.takeIf { cached -> cached.revision == revision }
+        val known =
+            previous[uri]?.takeIf { cached ->
+                val hasNoIds = cached.ids == RecordingIds()
+                val isOutdated = hasNoIds && cached.readerVersion != READER_VERSION
+                cached.revision == revision && !isOutdated
+            }
         val ids = known?.ids ?: read()
-        if (revision != null && ids != null) current[uri] = CachedRecordingIds(revision, ids)
+        if (revision != null && ids != null) {
+            current[uri] = CachedRecordingIds(revision, ids, READER_VERSION)
+        }
         return ids
     }
 
@@ -51,5 +58,11 @@ internal class RecordingIdCache(private val file: File) {
     }
 }
 
+private const val READER_VERSION = 2
+
 @Serializable
-private data class CachedRecordingIds(val revision: FileRevision, val ids: RecordingIds)
+private data class CachedRecordingIds(
+    val revision: FileRevision,
+    val ids: RecordingIds,
+    val readerVersion: Int = 1,
+)

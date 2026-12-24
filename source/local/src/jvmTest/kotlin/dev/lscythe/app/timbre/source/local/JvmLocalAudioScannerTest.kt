@@ -552,7 +552,7 @@ private fun buildFlacStreamInfoPayload(
     return streamInfo.array()
 }
 
-private fun buildVorbisCommentPayload(comments: List<String>): ByteArray {
+internal fun buildVorbisCommentPayload(comments: List<String>): ByteArray {
     val vorbisStream = ByteArrayOutputStream()
     val vendor = "TimbreTest".toByteArray(Charsets.UTF_8)
     vorbisStream.write(int32Le(vendor.size))

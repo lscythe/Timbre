@@ -22,10 +22,11 @@ import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 
 internal fun readAudioTags(channel: FileChannel): MutableAudioTags =
-    if (FlacMetadataParser.isFlac(channel)) {
-        FlacMetadataParser.parse(channel).tags
-    } else {
-        Id3v2MetadataParser.parse(channel)
+    when {
+        FlacMetadataParser.isFlac(channel) -> FlacMetadataParser.parse(channel).tags
+        OggMetadataParser.isOgg(channel) -> OggMetadataParser.parse(channel)
+        Mp4MetadataParser.isMp4(channel) -> Mp4MetadataParser.parse(channel)
+        else -> Id3v2MetadataParser.parse(channel)
     }
 
 internal fun FileChannel.readFully(byteCount: Int): ByteArray {
