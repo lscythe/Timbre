@@ -51,6 +51,7 @@ import kotlinx.coroutines.withContext
 class DefaultPlaybackController
 private constructor(
     private val coordinator: PlaybackSessionCoordinator,
+    sourceRegistry: SourceRegistry,
     private val transport: DefaultPlaybackTransport = DefaultPlaybackTransport(coordinator),
 ) : PlaybackController, PlaybackTransport by transport {
     override val state: StateFlow<PlaybackState>
@@ -74,6 +75,11 @@ private constructor(
                     SkipDirection.NEXT -> skipNext()
                     SkipDirection.PREVIOUS -> skipPrevious()
                 }
+            }
+        }
+        coordinator.scope.launch {
+            sourceRegistry.sources.collect {
+                coordinator.enqueue { coordinator.leaveRemovedSource(sourceRegistry) }
             }
         }
     }
@@ -100,6 +106,7 @@ private constructor(
             clockEpochMs = clockEpochMs,
             random = random,
         ),
+        sourceRegistry,
     )
 
     override fun playQueue(
@@ -333,6 +340,23 @@ private constructor(
                 )
             }
         }
+    }
+}
+
+private fun PlaybackSessionCoordinator.leaveRemovedSource(sourceRegistry: SourceRegistry) {
+    val playback = mutableState.value
+    val sourceId = playback.activeStreamInfo?.sourceId ?: return
+    if (sourceRegistry.findById(sourceId).isRight()) {
+        return
+    }
+    when (playback.status) {
+        PlaybackStatus.PLAYING,
+        PlaybackStatus.BUFFERING ->
+            loadTrackAt(queueState.currentIndex, shouldRecordPreviousSkip = false)
+        PlaybackStatus.IDLE,
+        PlaybackStatus.PAUSED,
+        PlaybackStatus.ENDED,
+        PlaybackStatus.ERROR -> resetToIdle(nextTrack = queueState.currentTrack)
     }
 }
 

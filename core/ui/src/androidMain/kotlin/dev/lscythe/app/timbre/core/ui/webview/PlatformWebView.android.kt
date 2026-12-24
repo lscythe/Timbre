@@ -235,12 +235,13 @@ private fun createAndroidWebViewController(
         }
     }
 
-private fun handleUrlNavigation(targetUrl: String, onOpenExternal: (String) -> Unit): Boolean =
+internal fun handleUrlNavigation(targetUrl: String, onOpenExternal: (String) -> Unit): Boolean =
     when {
         isAllowedWebUrl(targetUrl) -> {
             false
         }
-        targetUrl.startsWith(MAILTO_SCHEME, ignoreCase = true) ||
+        targetUrl.startsWith(HTTP_PREFIX, ignoreCase = true) ||
+            targetUrl.startsWith(MAILTO_SCHEME, ignoreCase = true) ||
             targetUrl.startsWith(TEL_SCHEME, ignoreCase = true) -> {
             onOpenExternal(targetUrl)
             true

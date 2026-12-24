@@ -76,6 +76,24 @@ internal class TwoSourceLibrary(
         readProviderOrder = { order }
     }
 
+    fun pauseServer() {
+        queries.upsertServerAccount(
+            id = "alpha",
+            source_id = serverId.value,
+            display_name = "Alpha",
+            base_url = "https://example.test",
+            username = "user",
+            credential_id = "credential",
+            is_enabled = 0L,
+            created_at = 1L,
+            server_type = "OPENSUBSONIC",
+            use_legacy_auth = 0L,
+            last_synced_at = null,
+            last_sync_error = null,
+            track_count = 0L,
+        )
+    }
+
     suspend fun syncLocal() = repository.syncSource(localId).shouldBeRight()
 
     suspend fun syncServer() = repository.syncSource(serverId).shouldBeRight()

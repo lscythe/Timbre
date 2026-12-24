@@ -101,6 +101,7 @@ ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "kto
 ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
 material-kolor = { module = "com.materialkolor:material-kolor", version.ref = "material-kolor" }
 media3-common = { module = "androidx.media3:media3-common", version.ref = "media3" }
+media3-datasource-okhttp = { module = "androidx.media3:media3-datasource-okhttp", version.ref = "media3" }
 media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }
 media3-session = { module = "androidx.media3:media3-session", version.ref = "media3" }
 metro-runtime = { module = "dev.zacsweers.metro:runtime", version.ref = "metro" }
@@ -172,6 +173,7 @@ lifecycle-compose = [
 ]
 media3 = [
     "media3-common",
+    "media3-datasource-okhttp",
     "media3-exoplayer",
     "media3-session",
 ]

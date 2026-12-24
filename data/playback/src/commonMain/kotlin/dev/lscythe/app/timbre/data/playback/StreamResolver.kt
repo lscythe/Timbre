@@ -210,6 +210,10 @@ class StreamResolver(
             )
 
         currentCoroutineContext().ensureActive()
+        sourceRegistry.findById(trackSource.sourceId).onLeft { removed ->
+            context.failures += removed
+            return null
+        }
         context.onBeforeLoad(resolvedStream)
         return context.engine
             .loadAndPlay(resolvedStream)

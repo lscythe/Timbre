@@ -40,7 +40,7 @@ private const val OTHER_ALBUM = "Other Album"
 private const val LOOSE_DURATION_MS = 218_000L
 private const val PINNED_TRACK_KIND = "PINNED_TRACK"
 
-private class MergeFixture(val library: TwoSourceLibrary, val merges: TrackMergeRepository) {
+internal class MergeFixture(val library: TwoSourceLibrary, val merges: TrackMergeRepository) {
     val queries = library.queries
 
     suspend fun possibleDuplicates(): List<PossibleDuplicate> =
@@ -53,10 +53,14 @@ private class MergeFixture(val library: TwoSourceLibrary, val merges: TrackMerge
         merges.unmergeSource(trackId = TrackId(trackId), sourceId = sourceId)
 }
 
-private fun TestScope.fixtureFor(library: TwoSourceLibrary) =
+internal fun TestScope.fixtureFor(library: TwoSourceLibrary) =
     MergeFixture(
         library,
-        DefaultTrackMergeRepository(TimbreDatabase(library.driver), testDispatchers()),
+        DefaultTrackMergeRepository(
+            TimbreDatabase(library.driver),
+            testDispatchers(),
+            providerOrder = { library.readProviderOrder() },
+        ),
     )
 
 private suspend fun separateTracks(

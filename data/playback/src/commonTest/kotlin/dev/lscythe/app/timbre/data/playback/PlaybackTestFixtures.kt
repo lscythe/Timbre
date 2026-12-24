@@ -54,6 +54,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -141,6 +142,7 @@ internal fun TestScope.createPlaybackFixture(
     isMeteredNetwork: () -> Boolean = { false },
     clockEpochMs: () -> Long = { 1_000L },
     random: Random = Random(seed = 0),
+    dynamicSources: StateFlow<List<MusicSource>> = MutableStateFlow(emptyList()),
 ): PlaybackTestFixture {
     val dispatcher = StandardTestDispatcher(testScheduler)
     val dispatchers =
@@ -155,6 +157,7 @@ internal fun TestScope.createPlaybackFixture(
             builtInSources = sources,
             externalExtensionLoader = NoOpExternalExtensionLoader,
             scope = backgroundScope,
+            dynamicSources = dynamicSources,
         )
     val settingsRepository = TimbreSettingsRepository(InMemorySettingsDataStore(initialSettings))
     val trackLookup = InMemoryTrackLookup(tracks)

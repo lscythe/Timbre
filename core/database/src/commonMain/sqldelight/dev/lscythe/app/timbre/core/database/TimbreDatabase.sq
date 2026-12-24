@@ -215,6 +215,9 @@ upsertAlbum {
 selectAllAlbums:
 SELECT * FROM album ORDER BY title ASC;
 
+selectAlbumById:
+SELECT * FROM album WHERE id = ?;
+
 upsertTrack {
     INSERT OR IGNORE INTO track(
         id, title, album_id, artist_display_name, track_number, disc_number,
@@ -850,6 +853,9 @@ SELECT * FROM server_account ORDER BY created_at ASC, display_name ASC;
 
 selectEnabledServerAccounts:
 SELECT * FROM server_account WHERE is_enabled = 1 ORDER BY display_name ASC;
+
+selectPausedSourceIds:
+SELECT source_id FROM server_account WHERE is_enabled = 0;
 
 selectServerAccountById:
 SELECT * FROM server_account WHERE id = ?;

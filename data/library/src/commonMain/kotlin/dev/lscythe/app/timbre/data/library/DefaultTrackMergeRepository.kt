@@ -20,6 +20,7 @@ package dev.lscythe.app.timbre.data.library
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import arrow.core.Either
+import arrow.core.getOrElse
 import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.common.AppError
 import dev.lscythe.app.timbre.core.database.TimbreDatabase
@@ -38,6 +39,7 @@ import kotlinx.coroutines.withContext
 class DefaultTrackMergeRepository(
     database: TimbreDatabase,
     private val dispatchers: AppDispatchers,
+    private val providerOrder: suspend () -> List<SourceId> = { emptyList() },
 ) : TrackMergeRepository {
     private val queries = database.timbreDatabaseQueries
 
@@ -57,10 +59,12 @@ class DefaultTrackMergeRepository(
     override suspend fun mergeTracks(
         first: TrackId,
         second: TrackId,
-    ): Either<AppError.Storage, TrackMergeResult> =
-        inTransaction("Failed to merge '${first.value}' with '${second.value}'") {
-            mergeTracksInTransaction(first.value, second.value)
+    ): Either<AppError.Storage, TrackMergeResult> {
+        val order = Either.catch { providerOrder() }.getOrElse { emptyList() }
+        return inTransaction("Failed to merge '${first.value}' with '${second.value}'") {
+            mergeTracksInTransaction(first.value, second.value, order)
         }
+    }
 
     override suspend fun unmergeSource(
         trackId: TrackId,
@@ -89,7 +93,11 @@ class DefaultTrackMergeRepository(
                 }
         }
 
-    private fun mergeTracksInTransaction(firstId: String, secondId: String): TrackMergeResult {
+    private fun mergeTracksInTransaction(
+        firstId: String,
+        secondId: String,
+        order: List<SourceId>,
+    ): TrackMergeResult {
         val first = queries.selectTrackById(firstId).executeAsOneOrNull()
         val second = queries.selectTrackById(secondId).executeAsOneOrNull()
         if (firstId == secondId || first == null || second == null) {
@@ -106,7 +114,12 @@ class DefaultTrackMergeRepository(
             queries.upsertTrackLink(source.source_id, source.provider_track_id, survivor.id)
         }
         val orphans = OrphanPruner(queries)
-        TrackMerger.merge(queries, winnerId = survivor.id, loserId = loser.id)
+        TrackMerger.merge(
+            queries,
+            SourceRanking(queries, order),
+            winnerId = survivor.id,
+            loserId = loser.id,
+        )
         orphans.prune()
         rebuildSearchIndex()
         return TrackMergeResult.Merged(TrackId(survivor.id))

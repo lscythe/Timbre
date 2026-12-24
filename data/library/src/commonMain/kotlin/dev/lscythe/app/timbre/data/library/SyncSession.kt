@@ -28,9 +28,10 @@ internal class SyncSession(
     providerOrder: List<SourceId>,
     val nowEpochMs: Long,
 ) {
+    val ranking = SourceRanking(queries, providerOrder)
     val orphans = OrphanPruner(queries)
-    val resolver = CanonicalTrackResolver(queries, providerOrder)
-    val albums = AlbumRows(queries, isPreloaded = providerOrder.isNotEmpty())
+    val resolver = CanonicalTrackResolver(queries, ranking)
+    val albums = AlbumRows(queries, isPreloaded = !ranking.isDefault)
 }
 
 internal class AlbumRows(private val queries: TimbreDatabaseQueries, isPreloaded: Boolean) {

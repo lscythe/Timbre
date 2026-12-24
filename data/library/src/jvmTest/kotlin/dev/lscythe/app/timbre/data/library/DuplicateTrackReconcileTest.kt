@@ -62,6 +62,31 @@ class DuplicateTrackReconcileTest :
             }
         }
 
+        test("merged duplicates show the details of the highest ranked source right away") {
+            runTest {
+                val library =
+                    twoSourceLibrary(
+                        local = listOf(harbourLights("file-1", recordingMbid = "mbid-1")),
+                        server =
+                            listOf(
+                                harbourLights(
+                                    "srv-1",
+                                    title = "Harbour Lights (Remaster)",
+                                    recordingMbid = "mbid-1",
+                                ),
+                            ),
+                    )
+                library.withLegacyDuplicates()
+                library.rank(listOf(serverId, localId))
+
+                library.syncLocal()
+
+                val track = library.tracks().single()
+                track.id.value shouldBe OLDER_TRACK
+                track.title shouldBe "Harbour Lights (Remaster)"
+            }
+        }
+
         test("the older track wins even when it came from the server") {
             runTest {
                 val library = duplicatesLibrary()

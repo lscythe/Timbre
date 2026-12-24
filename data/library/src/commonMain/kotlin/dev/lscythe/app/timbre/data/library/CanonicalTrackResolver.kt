@@ -56,11 +56,12 @@ internal sealed interface TrackPlacement {
 
 internal class CanonicalTrackResolver(
     private val queries: TimbreDatabaseQueries,
-    providerOrder: List<SourceId>,
+    private val ranking: SourceRanking,
 ) {
-    private val ranks = providerOrder.withIndex().associate { (index, id) -> id.value to index }
     private val ownerFirst =
-        compareBy<Track_source> { rankOf(it.source_id) }.thenBy { it.priority }.thenBy { it.id }
+        compareBy<Track_source> { ranking.rankOf(it.source_id) }
+            .thenBy { it.priority }
+            .thenBy { it.id }
 
     fun resolve(sourceId: SourceId, sourceTrack: SourceTrack): TrackPlacement {
         val known =
@@ -85,7 +86,7 @@ internal class CanonicalTrackResolver(
             trackId = known.track_id,
             sourcePriority = known.priority,
             isOwner = sources.minWith(ownerFirst).id == known.id,
-            hasDetailsToKeep = ranks.isNotEmpty() && sources.size > 1,
+            hasDetailsToKeep = !ranking.isDefault && sources.size > 1,
         )
     }
 
@@ -97,13 +98,11 @@ internal class CanonicalTrackResolver(
         )
 
     private fun outranksAll(sourceId: SourceId, trackId: String): Boolean {
-        val rank = ranks[sourceId.value] ?: return false
+        val rank = ranking.rankOf(sourceId.value)
         return queries.selectTrackSourcesByTrackId(trackId).executeAsList().all {
-            rank < rankOf(it.source_id)
+            rank < ranking.rankOf(it.source_id)
         }
     }
-
-    private fun rankOf(sourceId: String): Int = ranks[sourceId] ?: Int.MAX_VALUE
 
     private fun linkedTrackId(sourceId: SourceId, sourceTrack: SourceTrack): String? =
         queries

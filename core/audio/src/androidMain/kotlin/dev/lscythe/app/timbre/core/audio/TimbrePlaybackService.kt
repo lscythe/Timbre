@@ -25,12 +25,17 @@ import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSourceBitmapLoader
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.CacheBitmapLoader
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import dev.lscythe.app.timbre.core.common.DefaultAppDispatchers
+import dev.lscythe.app.timbre.core.model.PlainHttpPolicy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -56,25 +61,41 @@ class TimbrePlaybackService : MediaSessionService() {
                 .setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
                 .build()
+        val dataSourceFactory = createDataSourceFactory()
         val player =
             ExoPlayer.Builder(this)
+                .setMediaSourceFactory(
+                    DefaultMediaSourceFactory(this).setDataSourceFactory(dataSourceFactory),
+                )
                 .setAudioAttributes(audioAttributes, true)
                 .setHandleAudioBecomingNoisy(true)
                 .build()
         val sessionBuilder = MediaSession.Builder(this, QueueForwardingPlayer(player))
         createSessionActivityPendingIntent()?.let(sessionBuilder::setSessionActivity)
-        createArtworkBitmapLoader()?.let(sessionBuilder::setBitmapLoader)
+        createArtworkBitmapLoader(dataSourceFactory)?.let(sessionBuilder::setBitmapLoader)
         mediaSession = sessionBuilder.build()
     }
 
     @AndroidxOptIn(UnstableApi::class)
-    private fun createArtworkBitmapLoader(): BitmapLoader? {
+    private fun createDataSourceFactory(): DataSource.Factory {
+        val policyProvider =
+            application as? PlainHttpPolicyProvider
+                ?: PlainHttpPolicyProvider { PlainHttpPolicy.NEVER }
+        val httpClient = createPlaybackHttpClient(policyProvider)
+        return DefaultDataSource.Factory(this, OkHttpDataSource.Factory(httpClient))
+    }
+
+    @AndroidxOptIn(UnstableApi::class)
+    private fun createArtworkBitmapLoader(dataSourceFactory: DataSource.Factory): BitmapLoader? {
         val resolver =
             (application as? PlaybackArtworkResolver.Provider)?.playbackArtworkResolver
                 ?: return null
         return CacheBitmapLoader(
             PlaybackArtworkBitmapLoader(
-                delegate = DataSourceBitmapLoader.Builder(this).build(),
+                delegate =
+                    DataSourceBitmapLoader.Builder(this)
+                        .setDataSourceFactory(dataSourceFactory)
+                        .build(),
                 resolver = resolver,
                 scope = serviceScope,
             ),

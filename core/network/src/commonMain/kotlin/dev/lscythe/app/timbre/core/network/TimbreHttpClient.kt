@@ -17,6 +17,7 @@
 
 package dev.lscythe.app.timbre.core.network
 
+import dev.lscythe.app.timbre.core.model.PlainHttpPolicy
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.HttpClientEngineConfig
@@ -36,22 +37,28 @@ val TimbreNetworkJson: Json = Json {
     explicitNulls = false
 }
 
-fun createTimbreHttpClient(json: Json = TimbreNetworkJson): HttpClient = createPlatformHttpClient {
-    applyTimbreDefaults(json)
-}
+fun createTimbreHttpClient(
+    json: Json = TimbreNetworkJson,
+    plainHttpPolicy: suspend () -> PlainHttpPolicy,
+): HttpClient = createPlatformHttpClient { applyTimbreDefaults(json, plainHttpPolicy) }
 
 fun <T : HttpClientEngineConfig> createTimbreHttpClient(
     engineFactory: HttpClientEngineFactory<T>,
     json: Json = TimbreNetworkJson,
+    plainHttpPolicy: suspend () -> PlainHttpPolicy = { PlainHttpPolicy.ANY_SERVER },
     engineConfig: T.() -> Unit = {},
 ): HttpClient =
     HttpClient(engineFactory) {
-        applyTimbreDefaults(json)
+        applyTimbreDefaults(json, plainHttpPolicy)
         engine(engineConfig)
     }
 
-private fun HttpClientConfig<*>.applyTimbreDefaults(json: Json) {
+private fun HttpClientConfig<*>.applyTimbreDefaults(
+    json: Json,
+    plainHttpPolicy: suspend () -> PlainHttpPolicy,
+) {
     expectSuccess = false
+    install(plainHttpGuard(plainHttpPolicy))
     install(ContentNegotiation) { json(json) }
     install(HttpTimeout) {
         connectTimeoutMillis = CONNECT_TIMEOUT_MILLIS

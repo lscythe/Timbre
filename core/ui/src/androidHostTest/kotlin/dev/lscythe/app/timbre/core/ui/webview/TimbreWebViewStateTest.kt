@@ -29,9 +29,18 @@ class TimbreWebViewStateTest :
             extractWebHost("https://timbre.lscythe.dev/privacy/") shouldBe "timbre.lscythe.dev"
         }
 
-        test("isAllowedWebUrl allows only http and https schemes") {
+        test("plain HTTP links leave the in-app browser") {
+            val openedExternally = mutableListOf<String>()
+
+            handleUrlNavigation("http://example.com/page", openedExternally::add) shouldBe true
+            handleUrlNavigation("https://example.com/page", openedExternally::add) shouldBe false
+
+            openedExternally shouldBe listOf("http://example.com/page")
+        }
+
+        test("isAllowedWebUrl allows only the https scheme") {
             isAllowedWebUrl("https://github.com/lscythe/Timbre") shouldBe true
-            isAllowedWebUrl("http://example.com") shouldBe true
+            isAllowedWebUrl("http://example.com") shouldBe false
             isAllowedWebUrl("javascript:alert(1)") shouldBe false
             isAllowedWebUrl("file:///etc/passwd") shouldBe false
             isAllowedWebUrl("mailto:test@example.com") shouldBe false
