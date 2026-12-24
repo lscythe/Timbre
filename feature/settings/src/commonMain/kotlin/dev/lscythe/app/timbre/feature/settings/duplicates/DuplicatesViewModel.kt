@@ -59,7 +59,7 @@ internal constructor(
         launchUiStateTransform(
             initialValue = DuplicatesUiState(),
             scope = activeScope,
-            dispatcher = dispatchers.default,
+            dispatchers = dispatchers,
         ) {
             val duplicates by
                 remember(trackMergeRepository) { trackMergeRepository.observePossibleDuplicates() }

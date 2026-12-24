@@ -98,6 +98,7 @@ object CoreBindings {
             fileSystem = platform.fileSystem,
             producePath = platform.stateStorePath,
             scope = appScope,
+            mainDispatcher = platform.dispatchers.main,
         )
 
     @SingleIn(AppScope::class)

@@ -82,7 +82,7 @@ internal constructor(
     val uiState: State<AboutUiState> =
         launchUiStateTransform(
             scope = activeScope,
-            dispatcher = dispatchers.default,
+            dispatchers = dispatchers,
             initialValue =
                 AboutUiState(
                     appVersion = buildCapabilities.appVersion,

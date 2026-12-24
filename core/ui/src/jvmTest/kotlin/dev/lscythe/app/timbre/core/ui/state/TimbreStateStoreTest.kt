@@ -38,7 +38,7 @@ import okio.Path.Companion.toOkioPath
 
 private object EphemeralFilterKey : StateStoreKey<String>("all")
 
-private object PersistedTabKey : StateStoreKey<String>("home"), PersistToDataStore<String> {
+internal object PersistedTabKey : StateStoreKey<String>("home"), PersistToDataStore<String> {
     override val name: String = "selected_tab"
     override val serializer: KSerializer<String> = String.serializer()
 }
@@ -93,6 +93,7 @@ class TimbreStateStoreTest :
                     fileSystem = FileSystem.SYSTEM,
                     producePath = { storeFile.toOkioPath() },
                     scope = writerScope,
+                    mainDispatcher = DefaultAppDispatchers.default,
                 )
 
             writerStore[PersistedTabKey] = "library"
@@ -117,6 +118,7 @@ class TimbreStateStoreTest :
                     fileSystem = FileSystem.SYSTEM,
                     producePath = { storeFile.toOkioPath() },
                     scope = readerScope,
+                    mainDispatcher = DefaultAppDispatchers.default,
                 )
 
             val restoredState = readerStore[PersistedTabKey]

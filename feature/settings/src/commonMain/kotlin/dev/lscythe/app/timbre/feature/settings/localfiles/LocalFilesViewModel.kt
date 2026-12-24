@@ -67,7 +67,7 @@ internal constructor(
         launchUiStateTransform(
             initialValue = LocalFilesUiState(),
             scope = activeScope,
-            dispatcher = dispatchers.default,
+            dispatchers = dispatchers,
         ) {
             val settings by
                 remember(settingsRepository) { settingsRepository.settings }

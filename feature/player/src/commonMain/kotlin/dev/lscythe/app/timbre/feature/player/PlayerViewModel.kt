@@ -37,6 +37,7 @@ import dev.lscythe.app.timbre.core.ui.model.toUi
 import dev.lscythe.app.timbre.core.ui.state.LibraryOriginJump
 import dev.lscythe.app.timbre.core.ui.state.LibraryOriginJumpKey
 import dev.lscythe.app.timbre.core.ui.state.launchUiStateTransform
+import dev.lscythe.app.timbre.core.ui.state.rememberBuiltOn
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
 import dev.lscythe.app.timbre.domain.library.PlaylistRepository
 import dev.lscythe.app.timbre.domain.playback.AutoplayContinuation
@@ -104,13 +105,13 @@ internal constructor(
         launchUiStateTransform(
             initialValue = PlayerUiState(),
             scope = activeScope,
-            dispatcher = dispatchers.default,
+            dispatchers = dispatchers,
             beforeRun = {
                 stateStore[NowPlayingArtworkModeKey]
                 stateStore[BitPerfectModeKey]
             },
         ) {
-            val playbackState by playbackController.state.collectAsState()
+            val livePlaybackState by playbackController.state.collectAsState()
             val storedArtworkModeName by stateStore[NowPlayingArtworkModeKey]
             val isBitPerfectEnabled by stateStore[BitPerfectModeKey]
             val artworkMode =
@@ -130,19 +131,35 @@ internal constructor(
                 remember(playlists) { playlists.map(Playlist::toUi).toImmutableList() }
             val selectedAutoplayMood by autoplayMoodState.collectAsState()
             val tracksById =
-                remember(tracks) {
-                    tracks.associateBy(Track::id).also { mapped ->
-                        libraryTracksById.value = mapped
+                rememberBuiltOn(dispatchers.default, input = tracks) { allTracks ->
+                        allTracks.associateBy(Track::id).also { mapped ->
+                            libraryTracksById.value = mapped
+                        }
                     }
-                }
-            val queueItems =
-                remember(playbackState.queue, playbackState.currentTrack, tracksById) {
-                    buildQueueTrackUiItems(
-                        queue = playbackState.queue,
-                        currentTrack = playbackState.currentTrack,
-                        tracksById = tracksById,
+                    .orEmpty()
+            val builtQueue =
+                rememberBuiltOn(
+                    dispatchers.default,
+                    input =
+                        Triple(
+                            livePlaybackState.queue,
+                            livePlaybackState.currentTrack,
+                            tracksById,
+                        ),
+                ) { [queue, current, byId] ->
+                    Triple(
+                        queue,
+                        current,
+                        buildQueueTrackUiItems(
+                            queue = queue,
+                            currentTrack = current,
+                            tracksById = byId,
+                        ),
                     )
-                }
+                } ?: return@launchUiStateTransform PlayerUiState()
+            val [shownQueue, shownTrack, queueItems] = builtQueue
+            val playbackState =
+                livePlaybackState.copy(queue = shownQueue, currentTrack = shownTrack)
             val playedQueueItems =
                 remember(queueItems, playbackState.queue.currentIndex) {
                     queueItems
@@ -160,29 +177,32 @@ internal constructor(
                 }
             val currentTrack = playbackState.currentTrack
             val isAutoplayEnabled = settings.isAutoplayEnabled
-            val autoplayDomainTracks =
-                remember(
-                    tracks,
-                    currentTrack,
-                    queueItems,
-                    selectedAutoplayMood,
-                    isAutoplayEnabled,
-                ) {
+            val autoplayTracks =
+                rememberBuiltOn(
+                    dispatchers.default,
+                    input =
+                        Triple(
+                            tracks,
+                            currentTrack to queueItems,
+                            selectedAutoplayMood to isAutoplayEnabled,
+                        ),
+                ) { [allTracks, playing, settingsForAutoplay] ->
+                    val [current, queued] = playing
+                    val [mood, isEnabled] = settingsForAutoplay
                     val ranked =
-                        if (isAutoplayEnabled) {
+                        if (isEnabled) {
                             computeAutoplayDomainTracks(
-                                tracks = tracks,
-                                currentTrack = currentTrack,
-                                queueItems = queueItems,
-                                mood = selectedAutoplayMood,
+                                tracks = allTracks,
+                                currentTrack = current,
+                                queueItems = queued,
+                                mood = mood,
                             )
                         } else {
                             emptyList()
                         }
-                    ranked.also { latestAutoplayDomainTracks.value = it }
-                }
-            val autoplayTracks =
-                remember(autoplayDomainTracks) { autoplayDomainTracks.toAutoplayTrackUiList() }
+                    latestAutoplayDomainTracks.value = ranked
+                    ranked.toAutoplayTrackUiList()
+                } ?: persistentListOf()
             val nextFromHeaderLabel =
                 remember(playbackState.queue.origin, upcomingQueueItems.size) {
                     formatNextFromHeader(
@@ -235,7 +255,7 @@ internal constructor(
                 nextFromHeaderLabel = nextFromHeaderLabel,
                 isAutoplayEnabled = isAutoplayEnabled,
                 selectedAutoplayMood = selectedAutoplayMood,
-                autoplayTracks = autoplayTracks,
+                autoplayTracks = if (isAutoplayEnabled) autoplayTracks else persistentListOf(),
                 artworkMode = artworkMode,
                 isCurrentTrackFavorite = isCurrentTrackFavorite,
                 isBitPerfectEnabled = isBitPerfectEnabled,

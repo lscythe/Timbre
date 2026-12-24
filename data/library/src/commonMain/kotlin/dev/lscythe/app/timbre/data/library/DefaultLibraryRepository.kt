@@ -55,6 +55,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.withContext
@@ -111,20 +112,24 @@ class DefaultLibraryRepository(
         val sourceIds =
             scope.sourceIdValues()
                 ?: return allAlbumsFlow ?: observeAllAlbumsCold(queries, dispatchers)
-        return queries.selectAlbumsInSources(sourceIds).asFlow().mapToList(dispatchers.io).map {
-            rows ->
-            rows.map(LibraryRecordMapper::toAlbum)
-        }
+        return queries
+            .selectAlbumsInSources(sourceIds)
+            .asFlow()
+            .mapToList(dispatchers.io)
+            .map { rows -> rows.map(LibraryRecordMapper::toAlbum) }
+            .flowOn(dispatchers.default)
     }
 
     override fun observeArtists(scope: SourceScope): Flow<List<Artist>> {
         val sourceIds =
             scope.sourceIdValues()
                 ?: return allArtistsFlow ?: observeAllArtistsCold(queries, dispatchers)
-        return queries.selectArtistsInSources(sourceIds).asFlow().mapToList(dispatchers.io).map {
-            rows ->
-            rows.map(LibraryRecordMapper::toArtist)
-        }
+        return queries
+            .selectArtistsInSources(sourceIds)
+            .asFlow()
+            .mapToList(dispatchers.io)
+            .map { rows -> rows.map(LibraryRecordMapper::toArtist) }
+            .flowOn(dispatchers.default)
     }
 
     override fun observePlaylists(): Flow<List<Playlist>> =
@@ -210,13 +215,14 @@ class DefaultLibraryRepository(
         val matchingIdsFlow =
             queries.searchTrackIdsFts(sanitizedQuery).asFlow().mapToList(dispatchers.io)
         return combine(matchingIdsFlow, observeTracks(scope)) { matchingRows, allTracks ->
-            if (matchingRows.isEmpty()) {
-                emptyList()
-            } else {
-                val tracksById = allTracks.associateBy { track -> track.id.value }
-                matchingRows.mapNotNull { row -> row.track_id?.let(tracksById::get) }
+                if (matchingRows.isEmpty()) {
+                    emptyList()
+                } else {
+                    val tracksById = allTracks.associateBy { track -> track.id.value }
+                    matchingRows.mapNotNull { row -> row.track_id?.let(tracksById::get) }
+                }
             }
-        }
+            .flowOn(dispatchers.default)
     }
 
     override suspend fun syncSource(sourceId: SourceId): Either<AppError, SyncSummary> = either {
@@ -329,13 +335,14 @@ internal fun observeHydratedTracks(
     val trackGenresFlow = queries.selectAllTrackGenres().asFlow().mapToList(dispatchers.io)
 
     return combine(
-        trackRowsFlow,
-        sourcesFlow,
-        albumsFlow,
-        trackArtistsFlow,
-        trackGenresFlow,
-        LibraryRecordMapper::hydrateTracks,
-    )
+            trackRowsFlow,
+            sourcesFlow,
+            albumsFlow,
+            trackArtistsFlow,
+            trackGenresFlow,
+            LibraryRecordMapper::hydrateTracks,
+        )
+        .flowOn(dispatchers.default)
 }
 
 private fun observeAllTracksCold(
@@ -352,27 +359,34 @@ private fun observeAllAlbumsCold(
     queries: TimbreDatabaseQueries,
     dispatchers: AppDispatchers,
 ): Flow<List<Album>> =
-    queries.selectActiveAlbums().asFlow().mapToList(dispatchers.io).map { rows ->
-        rows.map(LibraryRecordMapper::toAlbum)
-    }
+    queries
+        .selectActiveAlbums()
+        .asFlow()
+        .mapToList(dispatchers.io)
+        .map { rows -> rows.map(LibraryRecordMapper::toAlbum) }
+        .flowOn(dispatchers.default)
 
 private fun observeAllArtistsCold(
     queries: TimbreDatabaseQueries,
     dispatchers: AppDispatchers,
 ): Flow<List<Artist>> =
-    queries.selectActiveArtists().asFlow().mapToList(dispatchers.io).map { rows ->
-        rows.map(LibraryRecordMapper::toArtist)
-    }
+    queries
+        .selectActiveArtists()
+        .asFlow()
+        .mapToList(dispatchers.io)
+        .map { rows -> rows.map(LibraryRecordMapper::toArtist) }
+        .flowOn(dispatchers.default)
 
 private fun observeAllPlaylistsCold(
     queries: TimbreDatabaseQueries,
     dispatchers: AppDispatchers,
 ): Flow<List<Playlist>> =
     combine(
-        queries.selectPlaylistsGroupedByGenre().asFlow().mapToList(dispatchers.io),
-        queries.selectAllPlaylistTracks().asFlow().mapToList(dispatchers.io),
-        LibraryRecordMapper::hydratePlaylists,
-    )
+            queries.selectPlaylistsGroupedByGenre().asFlow().mapToList(dispatchers.io),
+            queries.selectAllPlaylistTracks().asFlow().mapToList(dispatchers.io),
+            LibraryRecordMapper::hydratePlaylists,
+        )
+        .flowOn(dispatchers.default)
 
 private fun SourceScope.sourceIdValues(): List<String>? =
     when (this) {

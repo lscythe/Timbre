@@ -29,6 +29,7 @@ import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.domain.library.PlayHistoryRepository
 import dev.lscythe.app.timbre.domain.library.TrackPlayAggregate
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
@@ -61,19 +62,24 @@ class DefaultPlayHistoryRepository(
         }
 
     override fun observeRecentPlayEvents(limit: Long): Flow<List<PlayEvent>> =
-        queries.selectRecentPlayEvents(limit).asFlow().mapToList(dispatchers.io).map { rows ->
-            rows.map { row ->
-                PlayEvent(
-                    id = row.id,
-                    trackId = TrackId(row.track_id),
-                    sourceId = SourceId(row.source_id),
-                    startedAtEpochMs = row.started_at,
-                    playedDurationMs = row.played_duration_ms,
-                    isCompleted = row.is_completed != SQLITE_FALSE,
-                    isSkipped = row.is_skipped != SQLITE_FALSE,
-                )
+        queries
+            .selectRecentPlayEvents(limit)
+            .asFlow()
+            .mapToList(dispatchers.io)
+            .map { rows ->
+                rows.map { row ->
+                    PlayEvent(
+                        id = row.id,
+                        trackId = TrackId(row.track_id),
+                        sourceId = SourceId(row.source_id),
+                        startedAtEpochMs = row.started_at,
+                        playedDurationMs = row.played_duration_ms,
+                        isCompleted = row.is_completed != SQLITE_FALSE,
+                        isSkipped = row.is_skipped != SQLITE_FALSE,
+                    )
+                }
             }
-        }
+            .flowOn(dispatchers.default)
 
     override fun observeTrackPlayAggregates(
         recentCutoffEpochMs: Long,
@@ -98,6 +104,7 @@ class DefaultPlayHistoryRepository(
                     )
                 }
             }
+            .flowOn(dispatchers.default)
 
     private companion object {
         const val SQLITE_FALSE = 0L

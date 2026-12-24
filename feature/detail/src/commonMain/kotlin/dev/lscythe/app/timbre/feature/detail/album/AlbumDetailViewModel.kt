@@ -47,6 +47,7 @@ import dev.lscythe.app.timbre.core.model.Track
 import dev.lscythe.app.timbre.core.model.TrackId
 import dev.lscythe.app.timbre.core.ui.state.EffectChannel
 import dev.lscythe.app.timbre.core.ui.state.launchUiStateTransform
+import dev.lscythe.app.timbre.core.ui.state.rememberBuiltOn
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
 import dev.lscythe.app.timbre.domain.library.PlaylistRepository
 import dev.lscythe.app.timbre.domain.library.SavedItemsRepository
@@ -95,7 +96,7 @@ internal constructor(
     val uiState: State<AlbumDetailUiState> =
         launchUiStateTransform(
             scope = activeScope,
-            dispatcher = dispatchers.default,
+            dispatchers = dispatchers,
             initialValue = AlbumDetailUiState(),
         ) {
             val albumId by selectedAlbumIdState.collectAsState()
@@ -126,12 +127,8 @@ internal constructor(
             val artists = loadedArtists ?: return@launchUiStateTransform AlbumDetailUiState()
             val tracks = loadedTracks ?: return@launchUiStateTransform AlbumDetailUiState()
             val playlists = loadedPlaylists ?: return@launchUiStateTransform AlbumDetailUiState()
-            allDomainTracks.value = tracks
             val targetId = albumId ?: return@launchUiStateTransform AlbumDetailUiState()
-            orderedAlbumTracks.value =
-                sortAlbumTracks(tracks.filter { track -> track.albumId == targetId })
-
-            buildAlbumDetailUiState(
+            val albumSnapshot =
                 AlbumCatalogSnapshot(
                     albumId = targetId,
                     allAlbums = albums,
@@ -141,8 +138,15 @@ internal constructor(
                     isBookmarked = targetId in bookmarkedIds,
                     currentlyPlayingTrackId = currentlyPlayingTrackId,
                     localSourceId = localSourceId,
-                ),
-            )
+                )
+            rememberBuiltOn(dispatchers.default, input = albumSnapshot) { snapshot ->
+                allDomainTracks.value = snapshot.allTracks
+                orderedAlbumTracks.value =
+                    sortAlbumTracks(
+                        snapshot.allTracks.filter { track -> track.albumId == snapshot.albumId },
+                    )
+                buildAlbumDetailUiState(snapshot)
+            } ?: AlbumDetailUiState()
         }
 
     @Inject

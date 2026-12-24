@@ -32,6 +32,7 @@ import dev.lscythe.app.timbre.domain.server.ServerAccountDraft
 import dev.lscythe.app.timbre.domain.server.ServerAccountRepository
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
@@ -45,9 +46,12 @@ class DefaultServerAccountRepository(
     private val queries = database.timbreDatabaseQueries
 
     override fun observeAccounts(): Flow<List<ServerAccount>> =
-        queries.selectAllServerAccounts().asFlow().mapToList(dispatchers.io).map { rows ->
-            rows.map(ServerAccountMapper::toDomain)
-        }
+        queries
+            .selectAllServerAccounts()
+            .asFlow()
+            .mapToList(dispatchers.io)
+            .map { rows -> rows.map(ServerAccountMapper::toDomain) }
+            .flowOn(dispatchers.default)
 
     override suspend fun listAccounts(): Either<AppError.Storage, List<ServerAccount>> =
         withContext(dispatchers.io) {

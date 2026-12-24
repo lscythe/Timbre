@@ -25,6 +25,7 @@ import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.domain.library.ScopableSource
 import dev.lscythe.app.timbre.domain.library.ScopableSourceLookup
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
 internal class DefaultScopableSourceLookup(
@@ -32,7 +33,12 @@ internal class DefaultScopableSourceLookup(
     private val dispatchers: AppDispatchers,
 ) : ScopableSourceLookup {
     override fun observeScopableSources(): Flow<List<ScopableSource>> =
-        queries.selectScopableSources().asFlow().mapToList(dispatchers.io).map { rows ->
-            rows.map { row -> ScopableSource(SourceId(row.source_id), row.display_name) }
-        }
+        queries
+            .selectScopableSources()
+            .asFlow()
+            .mapToList(dispatchers.io)
+            .map { rows ->
+                rows.map { row -> ScopableSource(SourceId(row.source_id), row.display_name) }
+            }
+            .flowOn(dispatchers.default)
 }
