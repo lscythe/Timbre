@@ -178,7 +178,7 @@ internal object FlacMetadataParser {
         )
     }
 
-    private fun parseVorbisComments(payload: ByteArray, tags: MutableAudioTags) {
+    fun parseVorbisComments(payload: ByteArray, tags: MutableAudioTags) {
         val buffer = ByteBuffer.wrap(payload).order(ByteOrder.LITTLE_ENDIAN)
         if (buffer.remaining() < INT_BYTES) {
             return

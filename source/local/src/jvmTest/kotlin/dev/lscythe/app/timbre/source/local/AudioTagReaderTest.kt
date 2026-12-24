@@ -19,9 +19,12 @@ package dev.lscythe.app.timbre.source.local
 
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.engine.spec.tempfile
+import io.kotest.matchers.longs.shouldBeLessThan
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import java.io.ByteArrayOutputStream
 import java.io.RandomAccessFile
+import java.nio.ByteBuffer
 
 private const val RECORDING_MBID = "189002e7-3285-4e2e-92a3-7f6c30d407a2"
 private const val ISRC = "GBABC2600001"
@@ -80,12 +83,181 @@ class AudioTagReaderTest :
             tags.isrc shouldBe ISRC
         }
 
-        test("finds no ids in empty, cut off or unknown files") {
-            listOf("", "ID3", "fLaC", "OggS and more bytes").forEach { content ->
-                val tags = tagsOf(content.toByteArray())
+        test("reads the recording ids of Ogg Vorbis and Opus files") {
+            listOf(buildSyntheticVorbis(IdComments), buildSyntheticOpus(IdComments)).forEach { file
+                ->
+                val tags = tagsOf(file)
 
-                tags.recordingMbid.shouldBeNull()
-                tags.isrc.shouldBeNull()
+                tags.recordingMbid shouldBe RECORDING_MBID
+                tags.isrc shouldBe ISRC
+            }
+        }
+
+        test("reads the recording ids stored after an Opus cover that spans many Ogg pages") {
+            val cover = "METADATA_BLOCK_PICTURE=" + "A".repeat(1_024 * 1_024)
+
+            val tags = tagsOf(buildSyntheticOpus(listOf(cover) + IdComments))
+
+            tags.recordingMbid shouldBe RECORDING_MBID
+            tags.isrc shouldBe ISRC
+        }
+
+        test("reads the recording ids of an Ogg file that also holds another stream") {
+            val otherStream =
+                oggPage(serial = 9, flags = 2, listOf(8), "fishead\u0000".toByteArray())
+
+            val tags = tagsOf(otherStream + buildSyntheticVorbis(IdComments))
+
+            tags.recordingMbid shouldBe RECORDING_MBID
+            tags.isrc shouldBe ISRC
+        }
+
+        test("reads the recording ids of an M4A file before or after the audio") {
+            val audio = mp4Atom("mdat", ByteArray(100))
+            val largeAudio =
+                int32(1) + "mdat".toByteArray() + int32(0) + int32(116) + ByteArray(100)
+
+            listOf(
+                    Mp4FileType + mp4Tags(IdAtoms) + audio,
+                    Mp4FileType + audio + mp4Tags(IdAtoms),
+                    Mp4FileType + largeAudio + mp4Tags(IdAtoms),
+                )
+                .forEach { file ->
+                    val tags = tagsOf(file)
+
+                    tags.recordingMbid shouldBe RECORDING_MBID
+                    tags.isrc shouldBe ISRC
+                }
+        }
+
+        test("ignores other M4A fields that share a recording id name or value") {
+            val others =
+                mp4FreeForm("MusicBrainz Release Track Id", RECORDING_MBID) +
+                    mp4FreeForm("ISRC", ISRC, mean = "org.example")
+
+            val tags = tagsOf(Mp4FileType + mp4Tags(others))
+
+            tags.recordingMbid.shouldBeNull()
+            tags.isrc.shouldBeNull()
+        }
+
+        test("finds no ids in empty, cut off or unknown files") {
+            listOf("", "ID3", "fLaC", "OggS and more bytes", "\u0000\u0000\u0000\u0008ftyp")
+                .forEach { content ->
+                    val tags = tagsOf(content.toByteArray())
+
+                    tags.recordingMbid.shouldBeNull()
+                    tags.isrc.shouldBeNull()
+                }
+        }
+
+        test("finds no ids in Ogg, Opus and M4A files cut off before the tags end") {
+            listOf(
+                    buildSyntheticVorbis(IdComments),
+                    buildSyntheticOpus(IdComments),
+                    Mp4FileType + mp4Tags(IdAtoms),
+                )
+                .forEach { file ->
+                    file.indices.forEach { length ->
+                        val tags = tagsOf(file.copyOf(length))
+
+                        tags.recordingMbid.shouldBeNull()
+                        tags.isrc.shouldBeNull()
+                    }
+                }
+        }
+
+        test("survives any damaged byte in Ogg, Opus and M4A files") {
+            listOf(
+                    buildSyntheticVorbis(IdComments),
+                    buildSyntheticOpus(IdComments),
+                    Mp4FileType + mp4Tags(IdAtoms),
+                )
+                .forEach { file ->
+                    file.indices.forEach { index ->
+                        listOf(0, 1, 0x7F, 0xFF).forEach { damage ->
+                            tagsOf(file.copyOf().also { it[index] = damage.toByte() })
+                        }
+                    }
+                }
+        }
+
+        test("gives up on an Ogg comment header that never ends") {
+            val identification = oggPage(serial = 7, flags = 2, listOf(8), "OpusHead".toByteArray())
+            val endless = oggPage(serial = 7, flags = 1, List(255) { 255 }, ByteArray(255 * 255))
+            val file = tempfile()
+            file.outputStream().use { output ->
+                output.write(identification)
+                repeat(1_000) { output.write(endless) }
+            }
+
+            RandomAccessFile(file, "r").use { opened ->
+                readAudioTags(opened.channel).recordingMbid.shouldBeNull()
+                opened.channel.position() shouldBeLessThan 20L * 1_024 * 1_024
             }
         }
     })
+
+private val IdComments = listOf("ISRC=$ISRC", "musicbrainz_trackid=$RECORDING_MBID")
+
+private val Mp4FileType = mp4Atom("ftyp", "M4A ".toByteArray() + int32(0))
+
+private val IdAtoms =
+    mp4Atom("covr", ByteArray(100)) +
+        mp4FreeForm("MusicBrainz Track Id", RECORDING_MBID) +
+        mp4FreeForm("ISRC", ISRC)
+
+private fun buildSyntheticVorbis(comments: List<String>): ByteArray =
+    oggFile(
+        identification = "\u0001vorbis".toByteArray() + ByteArray(23),
+        comments = "\u0003vorbis".toByteArray() + buildVorbisCommentPayload(comments) + 1,
+    )
+
+private fun buildSyntheticOpus(comments: List<String>): ByteArray =
+    oggFile(
+        identification = "OpusHead".toByteArray() + ByteArray(11),
+        comments = "OpusTags".toByteArray() + buildVorbisCommentPayload(comments),
+    )
+
+private fun oggFile(identification: ByteArray, comments: ByteArray): ByteArray {
+    val output = ByteArrayOutputStream()
+    output.write(oggPage(serial = 7, flags = 2, listOf(identification.size), identification))
+    val lacings = List(comments.size / 255) { 255 } + comments.size % 255
+    var offset = 0
+    lacings.chunked(255).forEachIndexed { index, pageLacings ->
+        val end = offset + pageLacings.sum()
+        val flags = if (index == 0) 0 else 1
+        output.write(oggPage(serial = 7, flags, pageLacings, comments.copyOfRange(offset, end)))
+        offset = end
+    }
+    return output.toByteArray()
+}
+
+private fun oggPage(serial: Int, flags: Int, lacings: List<Int>, body: ByteArray): ByteArray =
+    "OggS".toByteArray() +
+        byteArrayOf(0, flags.toByte()) +
+        ByteArray(8) +
+        int32(serial) +
+        ByteArray(8) +
+        lacings.size.toByte() +
+        lacings.map(Int::toByte).toByteArray() +
+        body
+
+private fun mp4Tags(items: ByteArray): ByteArray {
+    val metadata =
+        mp4Atom("meta", int32(0) + mp4Atom("hdlr", ByteArray(25)) + mp4Atom("ilst", items))
+    return mp4Atom("moov", mp4Atom("mvhd", ByteArray(100)) + mp4Atom("udta", metadata))
+}
+
+private fun mp4FreeForm(name: String, value: String, mean: String = "com.apple.iTunes"): ByteArray =
+    mp4Atom(
+        "----",
+        mp4Atom("mean", int32(0) + mean.toByteArray()) +
+            mp4Atom("name", int32(0) + name.toByteArray()) +
+            mp4Atom("data", int32(1) + int32(0) + value.toByteArray()),
+    )
+
+private fun mp4Atom(type: String, content: ByteArray): ByteArray =
+    int32(content.size + 8) + type.toByteArray() + content
+
+private fun int32(value: Int): ByteArray = ByteBuffer.allocate(4).putInt(value).array()
