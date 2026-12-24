@@ -94,7 +94,9 @@ internal class SafDocumentTree(private val context: Context) {
         val tracks =
             outcome.documents.withoutKnownFiles(knownFiles).mapNotNull { document ->
                 checkActive()
-                document.toSourceTrack(readTags(document.documentUri))
+                document
+                    .toSourceTrack(readTags(document.documentUri))
+                    ?.withRecordingIds(context.contentResolver::readRecordingIds)
             }
         return SafTrackScan(tracks, outcome.unreachableTrees)
     }

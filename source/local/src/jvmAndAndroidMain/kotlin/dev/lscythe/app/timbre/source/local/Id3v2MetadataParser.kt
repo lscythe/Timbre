@@ -17,12 +17,10 @@
 
 package dev.lscythe.app.timbre.source.local
 
-import java.io.File
-import java.io.RandomAccessFile
 import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
 
 internal object Id3v2MetadataParser {
-    private const val READ_ONLY_MODE = "r"
     private const val INT_BYTES = 4
     private const val BYTE_MASK = 0xFF
     private val Id3Magic = byteArrayOf(0x49, 0x44, 0x33)
@@ -41,7 +39,7 @@ internal object Id3v2MetadataParser {
     private const val ENCODING_UTF_16 = 1
     private const val ENCODING_UTF_16_BE = 2
     private const val ENCODING_UTF_8 = 3
-    private const val MAX_TAG_BYTES = 4 * 1_024 * 1_024
+    private const val MAX_FRAME_BYTES = 1_024 * 1_024
     private const val SYNCHSAFE_BYTE_MASK = 0x7F
     private const val SYNCHSAFE_BITS_PER_BYTE = 7
 
@@ -59,23 +57,18 @@ internal object Id3v2MetadataParser {
             "TSRC" to MutableAudioTags.TAG_ISRC,
         )
 
-    fun parse(file: File): MutableAudioTags = runCatching {
-        RandomAccessFile(file, READ_ONLY_MODE).use { raf ->
-            val header = readHeader(raf) ?: return@use MutableAudioTags()
-            val tagData = ByteArray(header.tagBytesToRead)
-            raf.readFully(tagData)
-            val startOffset = resolveStartOffset(tagData, header)
-            parseFrames(tagData, header.majorVersion, startOffset)
+    fun parse(channel: FileChannel): MutableAudioTags = runCatching {
+        channel.position(0L)
+        val header = readHeader(channel) ?: return@runCatching MutableAudioTags()
+        if (header.hasExtendedHeader) {
+            skipExtendedHeader(channel, header.majorVersion)
         }
+        parseFrames(channel, header)
     }
         .getOrDefault(MutableAudioTags())
 
-    private fun readHeader(raf: RandomAccessFile): Id3Header? {
-        if (raf.length() < HEADER_BYTES) {
-            return null
-        }
-        val rawHeader = ByteArray(HEADER_BYTES)
-        raf.readFully(rawHeader)
+    private fun readHeader(channel: FileChannel): Id3Header? {
+        val rawHeader = channel.readFully(HEADER_BYTES)
         val hasId3Magic =
             rawHeader[0] == Id3Magic[0] &&
                 rawHeader[1] == Id3Magic[1] &&
@@ -83,79 +76,64 @@ internal object Id3v2MetadataParser {
         val majorVersion = rawHeader[VERSION_OFFSET].toInt() and BYTE_MASK
         val isSupportedVersion = majorVersion == VERSION_2_3 || majorVersion == VERSION_2_4
         val declaredSize = readSynchsafeInt(rawHeader, SIZE_OFFSET)
-        val maxBytes =
-            minOf(
-                    declaredSize.toLong(),
-                    raf.length() - HEADER_BYTES,
-                    MAX_TAG_BYTES.toLong(),
-                )
-                .toInt()
-        return if (hasId3Magic && isSupportedVersion && maxBytes > 0) {
+        return if (hasId3Magic && isSupportedVersion) {
             Id3Header(
                 majorVersion = majorVersion,
                 hasExtendedHeader = rawHeader[FLAGS_OFFSET].toInt() and EXTENDED_HEADER_FLAG != 0,
-                tagBytesToRead = maxBytes,
+                tagEnd = minOf(HEADER_BYTES + declaredSize.toLong(), channel.size()),
             )
         } else {
             null
         }
     }
 
-    private fun resolveStartOffset(tagData: ByteArray, header: Id3Header): Int {
-        if (!header.hasExtendedHeader || tagData.size < INT_BYTES) {
-            return 0
-        }
-        return if (header.majorVersion == VERSION_2_4) {
-            val extSize = readSynchsafeInt(tagData, 0)
-            if (extSize < 0 || extSize > tagData.size) {
-                tagData.size
+    private fun skipExtendedHeader(channel: FileChannel, majorVersion: Int) {
+        val rawSize = channel.readFully(INT_BYTES)
+        val remainingBytes =
+            if (majorVersion == VERSION_2_4) {
+                readSynchsafeInt(rawSize, 0) - INT_BYTES
             } else {
-                extSize
+                ByteBuffer.wrap(rawSize).int
             }
-        } else {
-            val extSize = ByteBuffer.wrap(tagData, 0, INT_BYTES).int
-            if (extSize < 0 || extSize > tagData.size - INT_BYTES) {
-                tagData.size
-            } else {
-                INT_BYTES + extSize
-            }
-        }
+        channel.position(channel.position() + remainingBytes)
     }
 
-    private fun parseFrames(
-        data: ByteArray,
-        majorVersion: Int,
-        startOffset: Int,
-    ): MutableAudioTags {
+    private fun parseFrames(channel: FileChannel, header: Id3Header): MutableAudioTags {
         val tags = MutableAudioTags()
-        var offset = startOffset
-        while (offset <= data.size - FRAME_HEADER_BYTES && data[offset].toInt() != 0) {
-            val frameId = String(data, offset, FRAME_ID_BYTES, Charsets.ISO_8859_1)
+        while (channel.position() <= header.tagEnd - FRAME_HEADER_BYTES) {
+            val frameHeader = channel.readFully(FRAME_HEADER_BYTES)
+            val frameId = String(frameHeader, 0, FRAME_ID_BYTES, Charsets.ISO_8859_1)
             val frameSize =
-                if (majorVersion == VERSION_2_4) {
-                    readSynchsafeInt(data, offset + FRAME_ID_BYTES)
+                if (header.majorVersion == VERSION_2_4) {
+                    readSynchsafeInt(frameHeader, FRAME_ID_BYTES)
                 } else {
-                    ByteBuffer.wrap(data, offset + FRAME_ID_BYTES, INT_BYTES).int
+                    ByteBuffer.wrap(frameHeader, FRAME_ID_BYTES, INT_BYTES).int
                 }
-            val payloadStart = offset + FRAME_HEADER_BYTES
-            if (frameSize <= 0 || frameSize > data.size - payloadStart) {
+            val payloadStart = channel.position()
+            val isPadding = frameHeader[0].toInt() == 0
+            if (isPadding || frameSize <= 0 || frameSize > header.tagEnd - payloadStart) {
                 break
             }
-            val normalizedKey = FrameToTagKey[frameId]
-            if (normalizedKey != null) {
-                val payload = data.copyOfRange(payloadStart, payloadStart + frameSize)
-                decodeText(payload)?.let { value ->
-                    tags.applyField(key = normalizedKey, rawValue = value)
-                }
-            } else if (frameId == FRAME_UNIQUE_FILE_ID) {
-                val payload = data.copyOfRange(payloadStart, payloadStart + frameSize)
-                decodeMusicBrainzRecordingId(payload)?.let { mbid ->
-                    tags.applyField(key = MutableAudioTags.TAG_RECORDING_MBID, rawValue = mbid)
-                }
+            val isWanted = frameId in FrameToTagKey || frameId == FRAME_UNIQUE_FILE_ID
+            if (isWanted && frameSize <= MAX_FRAME_BYTES) {
+                applyFrame(tags, frameId, channel.readFully(frameSize))
             }
-            offset = payloadStart + frameSize
+            channel.position(payloadStart + frameSize)
         }
         return tags
+    }
+
+    private fun applyFrame(tags: MutableAudioTags, frameId: String, payload: ByteArray) {
+        val key = FrameToTagKey[frameId] ?: MutableAudioTags.TAG_RECORDING_MBID
+        val value =
+            if (frameId == FRAME_UNIQUE_FILE_ID) {
+                decodeMusicBrainzRecordingId(payload)
+            } else {
+                decodeText(payload)
+            }
+        if (value != null) {
+            tags.applyField(key = key, rawValue = value)
+        }
     }
 
     private fun decodeMusicBrainzRecordingId(payload: ByteArray): String? {
@@ -202,6 +180,6 @@ internal object Id3v2MetadataParser {
     private data class Id3Header(
         val majorVersion: Int,
         val hasExtendedHeader: Boolean,
-        val tagBytesToRead: Int,
+        val tagEnd: Long,
     )
 }

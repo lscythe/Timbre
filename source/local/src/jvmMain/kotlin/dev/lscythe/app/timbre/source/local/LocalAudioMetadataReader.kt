@@ -18,6 +18,8 @@
 package dev.lscythe.app.timbre.source.local
 
 import java.io.File
+import java.io.FileInputStream
+import java.nio.channels.FileChannel
 import javax.sound.sampled.AudioFormat
 import javax.sound.sampled.AudioSystem
 
@@ -42,69 +44,6 @@ internal data class LocalAudioMetadata(
     val isrc: String? = null,
 )
 
-internal data class TechnicalAudioInfo(
-    val durationMs: Long = 0L,
-    val sampleRateHz: Int? = null,
-    val bitDepth: Int? = null,
-    val bitrateKbps: Int? = null,
-)
-
-internal class MutableAudioTags {
-    var title: String? = null
-    var artistName: String? = null
-    var albumTitle: String? = null
-    var albumArtistName: String? = null
-    var trackNumber: Int? = null
-    var discNumber: Int? = null
-    var releaseYear: Int? = null
-    var recordingMbid: String? = null
-    var isrc: String? = null
-    val genres: MutableList<String> = mutableListOf()
-
-    fun applyField(key: String, rawValue: String) {
-        val value = rawValue.trim()
-        if (value.isEmpty()) {
-            return
-        }
-        when (key) {
-            TAG_TITLE -> title = value
-            TAG_ARTIST -> artistName = value
-            TAG_ALBUM -> albumTitle = value
-            TAG_ALBUM_ARTIST -> albumArtistName = value
-            TAG_TRACK_NUMBER ->
-                trackNumber = value.substringBefore('/').trim().toIntOrNull()?.takeIf { n -> n > 0 }
-            TAG_DISC_NUMBER ->
-                discNumber = value.substringBefore('/').trim().toIntOrNull()?.takeIf { n -> n > 0 }
-            TAG_DATE,
-            TAG_YEAR -> releaseYear = value.take(YEAR_DIGITS).toIntOrNull()?.takeIf { y -> y > 0 }
-            TAG_RECORDING_MBID -> recordingMbid = value
-            TAG_ISRC -> isrc = value
-            TAG_GENRE ->
-                value
-                    .replace(Id3GenrePrefixRegex, "")
-                    .trim()
-                    .takeIf(String::isNotEmpty)
-                    ?.let(genres::add)
-        }
-    }
-
-    companion object {
-        const val TAG_TITLE = "TITLE"
-        const val TAG_ARTIST = "ARTIST"
-        const val TAG_ALBUM = "ALBUM"
-        const val TAG_ALBUM_ARTIST = "ALBUMARTIST"
-        const val TAG_TRACK_NUMBER = "TRACKNUMBER"
-        const val TAG_DISC_NUMBER = "DISCNUMBER"
-        const val TAG_DATE = "DATE"
-        const val TAG_YEAR = "YEAR"
-        const val TAG_GENRE = "GENRE"
-        const val TAG_RECORDING_MBID = "MUSICBRAINZ_TRACKID"
-        const val TAG_ISRC = "ISRC"
-        private const val YEAR_DIGITS = 4
-        private val Id3GenrePrefixRegex = Regex("""^\(\d+\)""")
-    }
-}
-
 internal class LocalAudioMetadataReader(
     private val artworkCacheDir: File,
 ) {
@@ -125,14 +64,16 @@ internal class LocalAudioMetadataReader(
                 buildMetadata(
                     file = file,
                     formatSpec = formatSpec,
-                    tags = Id3v2MetadataParser.parse(file),
+                    tags = file.readChannel(Id3v2MetadataParser::parse) ?: MutableAudioTags(),
                 )
             else -> buildMetadata(file = file, formatSpec = formatSpec)
         }
     }
 
     private fun readFlacMetadata(file: File, formatSpec: AudioFormatSpec): LocalAudioMetadata {
-        val parsed = FlacMetadataParser.parse(file = file, artworkCacheDir = artworkCacheDir)
+        val parsed =
+            file.readChannel { channel -> FlacMetadataParser.parse(channel, artworkCacheDir) }
+                ?: return buildMetadata(file = file, formatSpec = formatSpec)
         return buildMetadata(
             file = file,
             formatSpec = formatSpec,
@@ -141,6 +82,11 @@ internal class LocalAudioMetadataReader(
             technical = parsed.technical,
         )
     }
+
+    private fun <T> File.readChannel(read: (FileChannel) -> T): T? = runCatching {
+        FileInputStream(this).use { input -> read(input.channel) }
+    }
+        .getOrNull()
 
     private fun readWavOrAiffTechnical(file: File): TechnicalAudioInfo = runCatching {
         val audioFileFormat = AudioSystem.getAudioFileFormat(file)
