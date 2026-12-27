@@ -22,6 +22,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -99,9 +100,20 @@ internal constructor(
                 SideEffect { applyLibraryOriginJump(pendingOriginJump, stateStore, effectChannel) }
             }
             val chip = libraryChipOrNull(chipName)
+            val snapshotsByChip = remember { mutableStateMapOf<LibraryChip?, CollectionSnapshot>() }
+            val initialSnapshot =
+                if (chip == LibraryChip.DOWNLOADS || chip == LibraryChip.PODCASTS) {
+                    CollectionSnapshot(chip = chip, entries = emptyList())
+                } else {
+                    snapshotsByChip[chip]
+                }
             val snapshot: CollectionSnapshot? by
                 remember(chip) { observeCollectionSnapshot(collectionRepository, chip) }
-                    .collectAsState(initial = null)
+                    .collectAsState(initial = initialSnapshot)
+            val currentSnapshot = snapshot
+            if (currentSnapshot != null && currentSnapshot.chip == chip) {
+                SideEffect { snapshotsByChip[chip] = currentSnapshot }
+            }
             val scopableSources: List<ScopableSource>? by
                 remember(libraryRepository) { libraryRepository.observeScopableSources() }
                     .collectAsState(initial = null)

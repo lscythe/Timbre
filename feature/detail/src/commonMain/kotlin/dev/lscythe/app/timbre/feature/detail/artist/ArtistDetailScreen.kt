@@ -17,6 +17,7 @@
 
 package dev.lscythe.app.timbre.feature.detail.artist
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
+import dev.lscythe.app.timbre.core.designsystem.motion.skeletonToContentTransitionSpec
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.detail_artist_not_found_message
 import dev.lscythe.app.timbre.core.i18n.detail_artist_not_found_title
@@ -74,6 +76,12 @@ data class ArtistDetailScreenActions(
     val onOpenAllAlbums: () -> Unit = {},
 )
 
+private enum class ArtistDetailStage {
+    LOADING,
+    NOT_FOUND,
+    CONTENT,
+}
+
 @Composable
 fun ArtistDetailScreen(
     uiState: ArtistDetailUiState,
@@ -85,45 +93,67 @@ fun ArtistDetailScreen(
     val listState = rememberLazyListState()
     val toolbarState = rememberArtistCollapsingToolbarState()
     TrackScrollJank(scrollableState = listState, stateName = "artist_detail:scroll")
-
-    Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    val stage =
         when {
             uiState.isLoading -> {
-                DetailLoadingHeroPlaceholder(
-                    heroHeight = ArtistLoadingHeroHeight,
-                    isCircularArtwork = true,
-                )
+                ArtistDetailStage.LOADING
             }
             !uiState.isFound -> {
-                DetailNotFoundState(
-                    title = stringResource(I18nRes.string.detail_artist_not_found_title),
-                    message = stringResource(I18nRes.string.detail_artist_not_found_message),
-                    onNavigateBack = actions.onNavigateBack,
-                    modifier = Modifier.align(Alignment.Center),
-                )
+                ArtistDetailStage.NOT_FOUND
             }
             else -> {
-                Column(
-                    modifier =
-                        Modifier.fillMaxSize().nestedScroll(toolbarState.nestedScrollConnection),
-                ) {
-                    ArtistCollapsingToolbar(
-                        uiState = uiState,
-                        toolbarState = toolbarState,
-                        sharedTransitionHost = sharedTransitionHost,
-                        onNavigateBack = actions.onNavigateBack,
-                        onPlayAll = { actions.onAction(ArtistDetailAction.PlayAll) },
-                        onToggleFollow = { actions.onAction(ArtistDetailAction.ToggleFollow) },
-                        onOpenOptions = actions.onOpenOptions,
-                    )
+                ArtistDetailStage.CONTENT
+            }
+        }
 
-                    ArtistDetailScrollContent(
-                        uiState = uiState,
-                        listState = listState,
-                        actions = actions,
-                        sharedTransitionHost = sharedTransitionHost,
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
+    Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        AnimatedContent(
+            targetState = stage,
+            transitionSpec = skeletonToContentTransitionSpec(),
+            label = "artist_detail_stage",
+            modifier = Modifier.fillMaxSize(),
+        ) { targetStage ->
+            when (targetStage) {
+                ArtistDetailStage.LOADING -> {
+                    DetailLoadingHeroPlaceholder(
+                        heroHeight = ArtistLoadingHeroHeight,
+                        isCircularArtwork = true,
                     )
+                }
+                ArtistDetailStage.NOT_FOUND -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        DetailNotFoundState(
+                            title = stringResource(I18nRes.string.detail_artist_not_found_title),
+                            message =
+                                stringResource(I18nRes.string.detail_artist_not_found_message),
+                            onNavigateBack = actions.onNavigateBack,
+                        )
+                    }
+                }
+                ArtistDetailStage.CONTENT -> {
+                    Column(
+                        modifier =
+                            Modifier.fillMaxSize()
+                                .nestedScroll(toolbarState.nestedScrollConnection),
+                    ) {
+                        ArtistCollapsingToolbar(
+                            uiState = uiState,
+                            toolbarState = toolbarState,
+                            sharedTransitionHost = sharedTransitionHost,
+                            onNavigateBack = actions.onNavigateBack,
+                            onPlayAll = { actions.onAction(ArtistDetailAction.PlayAll) },
+                            onToggleFollow = { actions.onAction(ArtistDetailAction.ToggleFollow) },
+                            onOpenOptions = actions.onOpenOptions,
+                        )
+
+                        ArtistDetailScrollContent(
+                            uiState = uiState,
+                            listState = listState,
+                            actions = actions,
+                            sharedTransitionHost = sharedTransitionHost,
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                        )
+                    }
                 }
             }
         }

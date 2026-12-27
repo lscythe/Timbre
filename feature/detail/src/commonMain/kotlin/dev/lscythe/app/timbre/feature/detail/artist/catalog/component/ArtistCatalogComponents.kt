@@ -64,6 +64,7 @@ internal fun ArtistCatalogTopBar(
     onNavigateBack: () -> Unit,
     trailingContent: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    isTitleVisible: Boolean = true,
 ) {
     Row(
         modifier =
@@ -92,6 +93,7 @@ internal fun ArtistCatalogTopBar(
         CatalogTopBarTitle(
             title = title,
             subtitle = artistName,
+            isVisible = isTitleVisible,
             modifier = Modifier.weight(1f),
         )
         trailingContent()

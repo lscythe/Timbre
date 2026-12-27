@@ -34,8 +34,8 @@ import dev.lscythe.app.timbre.core.ui.model.ArtistUi
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import dev.lscythe.app.timbre.core.ui.state.CollectEffects
 import dev.lscythe.app.timbre.core.ui.trackoptions.TrackOptionsConfig
+import dev.lscythe.app.timbre.core.ui.trackoptions.TrackOptionsHost
 import dev.lscythe.app.timbre.feature.detail.artist.component.ArtistOptionsBottomSheet
-import dev.lscythe.app.timbre.feature.detail.common.DetailTrackOptionsHost
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 @Composable
@@ -95,7 +95,7 @@ fun ArtistDetailRoute(
         }
     }
 
-    DetailTrackOptionsHost(
+    TrackOptionsHost(
         selectedTrack = selectedTrack,
         config = TrackOptionsConfig(isGoToArtistVisible = false),
         onDismiss = { selectedTrack = null },

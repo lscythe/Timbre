@@ -17,6 +17,34 @@
 
 package dev.lscythe.app.timbre.core.designsystem.motion
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+
 object TimbreMotion {
     const val SHEET_TRANSITION_MS: Int = 260
+    const val SKELETON_FADE_OUT_MS: Int = 120
+    const val SKELETON_FADE_DELAY_MS: Int = 50
+    const val CONTENT_FADE_IN_MS: Int = 200
+}
+
+fun <S> skeletonToContentTransitionSpec():
+    AnimatedContentTransitionScope<S>.() -> ContentTransform = {
+    fadeIn(
+        tween(
+            durationMillis = TimbreMotion.CONTENT_FADE_IN_MS,
+            delayMillis = TimbreMotion.SKELETON_FADE_DELAY_MS,
+            easing = FastOutSlowInEasing,
+        ),
+    ) togetherWith
+        fadeOut(
+            tween(
+                durationMillis = TimbreMotion.SKELETON_FADE_OUT_MS,
+                easing = FastOutSlowInEasing,
+            ),
+        )
 }

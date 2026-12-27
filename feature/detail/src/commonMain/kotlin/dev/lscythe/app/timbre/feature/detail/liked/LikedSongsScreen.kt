@@ -17,6 +17,7 @@
 
 package dev.lscythe.app.timbre.feature.detail.liked
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -48,8 +49,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,6 +67,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
+import dev.lscythe.app.timbre.core.designsystem.motion.skeletonToContentTransitionSpec
 import dev.lscythe.app.timbre.core.designsystem.shape.rememberExpressiveGlyphTileColors
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
@@ -122,6 +126,8 @@ fun LikedSongsScreen(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
+    val isTopBarTitleVisible by
+        remember(listState) { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
     var isSearchOpen by rememberSaveable { mutableStateOf(uiState.searchQuery.isNotEmpty()) }
     var isFilterSheetOpen by rememberSaveable { mutableStateOf(false) }
     val isSearchVisible = isSearchOpen || uiState.searchQuery.isNotEmpty()
@@ -147,6 +153,7 @@ fun LikedSongsScreen(
                 CatalogTopBarTitle(
                     title = stringResource(I18nRes.string.detail_liked_title),
                     subtitle = stringResource(I18nRes.string.detail_eyebrow_your_library),
+                    isVisible = isTopBarTitleVisible,
                 )
             }
 
@@ -189,61 +196,68 @@ private fun LikedSongsList(
     modifier: Modifier = Modifier,
 ) {
     MaybeSkeletonWaveScope(isActive = uiState.isLoading) {
-        LazyColumn(
-            state = listState,
+        AnimatedContent(
+            targetState = uiState.isLoading,
+            transitionSpec = skeletonToContentTransitionSpec(),
+            label = "liked_songs_loading",
             modifier = modifier,
-            contentPadding = PaddingValues(top = 6.dp, bottom = bottomPadding),
-        ) {
-            item(key = "liked_banner", contentType = "banner") {
-                LikedSongsIdentityBanner(metaLine = uiState.metaLine)
-                Spacer(modifier = Modifier.height(16.dp))
-                LikedSongsActionRow(
-                    isDownloadVisible = !uiState.isAllLocal && uiState.totalSongCount > 0,
-                    onPlayAll = { onAction(LikedSongsAction.PlayAll) },
-                    onShuffle = { onAction(LikedSongsAction.ShuffleAll) },
-                    onDownload = { onAction(LikedSongsAction.DownloadAll) },
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                LikedSongsSubHeader(uiState = uiState, onOpenFilter = onOpenFilter)
-                Spacer(modifier = Modifier.height(10.dp))
-            }
+        ) { loading ->
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = 6.dp, bottom = bottomPadding),
+            ) {
+                item(key = "liked_banner", contentType = "banner") {
+                    LikedSongsIdentityBanner(metaLine = uiState.metaLine)
+                    Spacer(modifier = Modifier.height(16.dp))
+                    LikedSongsActionRow(
+                        isDownloadVisible = !uiState.isAllLocal && uiState.totalSongCount > 0,
+                        onPlayAll = { onAction(LikedSongsAction.PlayAll) },
+                        onShuffle = { onAction(LikedSongsAction.ShuffleAll) },
+                        onDownload = { onAction(LikedSongsAction.DownloadAll) },
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    LikedSongsSubHeader(uiState = uiState, onOpenFilter = onOpenFilter)
+                    Spacer(modifier = Modifier.height(10.dp))
+                }
 
-            when {
-                uiState.isLoading -> {
-                    detailTrackSkeletonItems()
-                }
-                uiState.songs.isEmpty() -> {
-                    item(key = "liked_empty", contentType = "empty") {
-                        val emptyText =
-                            stringResource(
-                                if (uiState.searchQuery.isNotBlank()) {
-                                    I18nRes.string.detail_liked_empty_search
-                                } else {
-                                    I18nRes.string.detail_liked_empty_collection
-                                },
-                            )
-                        Text(
-                            text = emptyText,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
-                        )
+                when {
+                    loading -> {
+                        detailTrackSkeletonItems()
                     }
-                }
-                else -> {
-                    itemsIndexed(
-                        items = uiState.songs,
-                        key = { _, item -> item.track.id.value },
-                        contentType = { _, _ -> "liked_song_row" },
-                    ) { index, item ->
-                        LikedSongRow(
-                            item = item,
-                            isCurrent = item.track.id == uiState.currentlyPlayingTrackId,
-                            showDivider = index < uiState.songs.lastIndex,
-                            onClick = { onAction(LikedSongsAction.PlaySong(item.track.id)) },
-                            onMoreClick = { onOpenTrackOptions(item.track) },
-                            modifier = Modifier.animateItem(),
-                        )
+                    uiState.songs.isEmpty() -> {
+                        item(key = "liked_empty", contentType = "empty") {
+                            val emptyText =
+                                stringResource(
+                                    if (uiState.searchQuery.isNotBlank()) {
+                                        I18nRes.string.detail_liked_empty_search
+                                    } else {
+                                        I18nRes.string.detail_liked_empty_collection
+                                    },
+                                )
+                            Text(
+                                text = emptyText,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
+                            )
+                        }
+                    }
+                    else -> {
+                        itemsIndexed(
+                            items = uiState.songs,
+                            key = { _, item -> item.track.id.value },
+                            contentType = { _, _ -> "liked_song_row" },
+                        ) { index, item ->
+                            LikedSongRow(
+                                item = item,
+                                isCurrent = item.track.id == uiState.currentlyPlayingTrackId,
+                                showDivider = index < uiState.songs.lastIndex,
+                                onClick = { onAction(LikedSongsAction.PlaySong(item.track.id)) },
+                                onMoreClick = { onOpenTrackOptions(item.track) },
+                                modifier = Modifier.animateItem(),
+                            )
+                        }
                     }
                 }
             }
@@ -545,6 +559,11 @@ private fun LikedSongTrailingMetrics(
                 text = playCount,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = "·",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outlineVariant,
             )
         }
         Text(

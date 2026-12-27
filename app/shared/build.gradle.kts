@@ -83,7 +83,10 @@ kotlin {
             implementation(libs.coil.network.ktor3)
             implementation(libs.metrox.viewmodel.compose)
         }
-        jvmTest.dependencies { implementation(libs.ktor.client.mock) }
+        jvmTest.dependencies {
+            implementation(libs.ktor.client.mock)
+            implementation(libs.sqldelight.sqlite.driver)
+        }
         getByName("androidDeviceTest").dependencies { implementation(libs.androidx.testRunner) }
     }
 }

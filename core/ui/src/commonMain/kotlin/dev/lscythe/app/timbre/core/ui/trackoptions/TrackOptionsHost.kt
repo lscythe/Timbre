@@ -47,26 +47,40 @@ private enum class TrackMenuSheetMode {
 @Composable
 fun TrackOptionsHost(
     selectedTrack: TrackUi?,
-    uiState: TrackOptionsUiState,
     onDismiss: () -> Unit,
-    onTrackOption: (TrackOptionAction, TrackUi) -> Unit,
-    onSaveToPlaylists: (TrackId, List<PlaylistId>) -> Unit,
-    onCreatePlaylist: (PlaylistFormDraft, TrackId) -> Unit,
-    mergeActions: TrackMergeActions,
+    onShowMessage: (UiText) -> Unit,
     onOpenAlbum: ((AlbumId) -> Unit)? = null,
     onOpenArtist: ((ArtistId) -> Unit)? = null,
     onRemoveFromPlaylist: ((TrackId) -> Unit)? = null,
     config: TrackOptionsConfig = TrackOptionsConfig(),
+    controller: TrackOptionsController = LocalTrackOptionsController.current,
 ) {
     val track = selectedTrack ?: return
+    val uiState by controller.uiState
+    val mergeActions =
+        remember(controller, onShowMessage) {
+            TrackMergeActions(
+                onQueryChange = controller::onMergeQueryChange,
+                onMerge = { trackId, otherId ->
+                    controller.onMergeTracks(trackId, otherId, onShowMessage)
+                },
+                onSplit = { trackId, sourceId ->
+                    controller.onSplitSource(trackId, sourceId, onShowMessage)
+                },
+            )
+        }
     TrackOptionsSheetFlow(
         track = track,
         uiState = uiState,
         config = config,
         onDismiss = onDismiss,
-        onTrackOption = { action -> onTrackOption(action, track) },
-        onSaveToPlaylists = { playlistIds -> onSaveToPlaylists(track.id, playlistIds) },
-        onCreatePlaylist = { draft -> onCreatePlaylist(draft, track.id) },
+        onTrackOption = { action -> controller.onTrackOption(action, track, onShowMessage) },
+        onSaveToPlaylists = { playlistIds ->
+            controller.saveTrackToPlaylists(track.id, playlistIds, onShowMessage)
+        },
+        onCreatePlaylist = { draft ->
+            controller.createPlaylistWithTrack(draft, track.id, onShowMessage)
+        },
         mergeActions = mergeActions,
         onOpenAlbum = onOpenAlbum,
         onOpenArtist = onOpenArtist,

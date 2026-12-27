@@ -15,7 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package dev.lscythe.app.timbre.feature.detail.common
+package dev.lscythe.app.timbre.trackoptions
 
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
@@ -24,22 +24,23 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.lscythe.app.timbre.core.common.AppDispatchers
+import dev.lscythe.app.timbre.core.common.AppError
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
-import dev.lscythe.app.timbre.core.i18n.detail_message_added_to_queue_track
-import dev.lscythe.app.timbre.core.i18n.detail_message_already_in_playlists
-import dev.lscythe.app.timbre.core.i18n.detail_message_created_named
-import dev.lscythe.app.timbre.core.i18n.detail_message_downloads_coming_soon
-import dev.lscythe.app.timbre.core.i18n.detail_message_pinned_to_speed_dial
-import dev.lscythe.app.timbre.core.i18n.detail_message_playing_next_track
-import dev.lscythe.app.timbre.core.i18n.detail_message_playing_track
-import dev.lscythe.app.timbre.core.i18n.detail_message_removed_from_liked
-import dev.lscythe.app.timbre.core.i18n.detail_message_saved_to_liked
-import dev.lscythe.app.timbre.core.i18n.detail_message_saved_to_playlist
-import dev.lscythe.app.timbre.core.i18n.detail_message_saved_to_playlists
-import dev.lscythe.app.timbre.core.i18n.detail_message_share_coming_soon
-import dev.lscythe.app.timbre.core.i18n.detail_message_started_mix_from
-import dev.lscythe.app.timbre.core.i18n.detail_message_unpinned_from_speed_dial
+import dev.lscythe.app.timbre.core.i18n.library_message_added_to_queue_track
+import dev.lscythe.app.timbre.core.i18n.library_message_already_in_playlists
+import dev.lscythe.app.timbre.core.i18n.library_message_created_named
+import dev.lscythe.app.timbre.core.i18n.library_message_downloads_coming_soon
+import dev.lscythe.app.timbre.core.i18n.library_message_pinned_to_speed_dial
+import dev.lscythe.app.timbre.core.i18n.library_message_playing_next_track
+import dev.lscythe.app.timbre.core.i18n.library_message_playing_track
+import dev.lscythe.app.timbre.core.i18n.library_message_removed_from_liked
+import dev.lscythe.app.timbre.core.i18n.library_message_saved_to_liked
+import dev.lscythe.app.timbre.core.i18n.library_message_saved_to_playlist
+import dev.lscythe.app.timbre.core.i18n.library_message_saved_to_playlists
+import dev.lscythe.app.timbre.core.i18n.library_message_share_coming_soon
+import dev.lscythe.app.timbre.core.i18n.library_message_started_mix
+import dev.lscythe.app.timbre.core.i18n.library_message_unpinned_from_speed_dial
 import dev.lscythe.app.timbre.core.model.Playlist
 import dev.lscythe.app.timbre.core.model.PlaylistId
 import dev.lscythe.app.timbre.core.model.SourceId
@@ -52,6 +53,7 @@ import dev.lscythe.app.timbre.core.ui.playlist.PlaylistFormDraft
 import dev.lscythe.app.timbre.core.ui.state.launchUiStateTransform
 import dev.lscythe.app.timbre.core.ui.trackoptions.TrackMergeMessages
 import dev.lscythe.app.timbre.core.ui.trackoptions.TrackOptionAction
+import dev.lscythe.app.timbre.core.ui.trackoptions.TrackOptionsController
 import dev.lscythe.app.timbre.core.ui.trackoptions.TrackOptionsUiState
 import dev.lscythe.app.timbre.domain.library.LibraryRepository
 import dev.lscythe.app.timbre.domain.library.PlaylistRepository
@@ -64,6 +66,7 @@ import dev.lscythe.app.timbre.domain.playback.TrackPlaybackActions
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -74,9 +77,9 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-@ContributesIntoMap(AppScope::class)
+@ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 @ViewModelKey
-class DetailTrackOptionsViewModel
+class TrackOptionsViewModel
 internal constructor(
     private val libraryRepository: LibraryRepository,
     private val playlistRepository: PlaylistRepository,
@@ -85,11 +88,11 @@ internal constructor(
     private val playbackActions: TrackPlaybackActions,
     dispatchers: AppDispatchers,
     scope: CoroutineScope? = null,
-) : ViewModel() {
+) : ViewModel(), TrackOptionsController {
     private val activeScope: CoroutineScope = scope ?: viewModelScope
     private val mergeQueryState = MutableStateFlow("")
 
-    val uiState: State<TrackOptionsUiState> =
+    override val uiState: State<TrackOptionsUiState> =
         launchUiStateTransform(
             scope = activeScope,
             dispatchers = dispatchers,
@@ -144,11 +147,15 @@ internal constructor(
         scope = null,
     )
 
-    fun onMergeQueryChange(query: String) {
+    override fun onMergeQueryChange(query: String) {
         mergeQueryState.value = query
     }
 
-    fun onMergeTracks(trackId: TrackId, otherTrackId: TrackId, onMessage: (UiText) -> Unit) {
+    override fun onMergeTracks(
+        trackId: TrackId,
+        otherTrackId: TrackId,
+        onMessage: (UiText) -> Unit,
+    ) {
         activeScope.launch {
             trackMergeRepository
                 .mergeTracks(trackId, otherTrackId)
@@ -166,7 +173,11 @@ internal constructor(
         }
     }
 
-    fun onSplitSource(trackId: TrackId, sourceId: SourceId, onMessage: (UiText) -> Unit) {
+    override fun onSplitSource(
+        trackId: TrackId,
+        sourceId: SourceId,
+        onMessage: (UiText) -> Unit,
+    ) {
         activeScope.launch {
             trackMergeRepository
                 .unmergeSource(trackId, sourceId)
@@ -179,7 +190,11 @@ internal constructor(
         }
     }
 
-    fun onTrackOption(action: TrackOptionAction, track: TrackUi, onMessage: (UiText) -> Unit) {
+    override fun onTrackOption(
+        action: TrackOptionAction,
+        track: TrackUi,
+        onMessage: (UiText) -> Unit,
+    ) {
         when (action) {
             TrackOptionAction.PLAY_NEXT -> queue(track.id, QueuePosition.NEXT, onMessage)
             TrackOptionAction.ADD_TO_QUEUE -> queue(track.id, QueuePosition.LAST, onMessage)
@@ -188,10 +203,10 @@ internal constructor(
             TrackOptionAction.PIN_TO_SPEED_DIAL -> togglePin(track.id, track.title, onMessage)
             TrackOptionAction.SHARE ->
                 onMessage(
-                    UiText.Resource(I18nRes.string.detail_message_share_coming_soon, track.title),
+                    UiText.Resource(I18nRes.string.library_message_share_coming_soon, track.title),
                 )
             TrackOptionAction.DOWNLOAD ->
-                onMessage(UiText.Resource(I18nRes.string.detail_message_downloads_coming_soon))
+                onMessage(UiText.Resource(I18nRes.string.library_message_downloads_coming_soon))
             TrackOptionAction.SAVE_TO_PLAYLIST,
             TrackOptionAction.GO_TO_ALBUM,
             TrackOptionAction.GO_TO_ARTIST,
@@ -201,7 +216,7 @@ internal constructor(
         }
     }
 
-    fun saveTrackToPlaylists(
+    override fun saveTrackToPlaylists(
         trackId: TrackId,
         playlistIds: List<PlaylistId>,
         onMessage: (UiText) -> Unit,
@@ -209,17 +224,30 @@ internal constructor(
         if (playlistIds.isEmpty()) return
         activeScope.launch {
             var addedCount = 0
+            var firstError: AppError.Storage? = null
             playlistIds.forEach { playlistId ->
-                playlistRepository.addTracksToPlaylist(playlistId, listOf(trackId)).onRight { added
-                    ->
-                    addedCount += added
-                }
+                playlistRepository
+                    .addTracksToPlaylist(playlistId, listOf(trackId))
+                    .fold(
+                        ifLeft = { error ->
+                            if (firstError == null) {
+                                firstError = error
+                            }
+                        },
+                        ifRight = { added -> addedCount += added },
+                    )
             }
-            onMessage(savedToPlaylistsMessage(addedCount))
+            val message =
+                if (addedCount == 0 && firstError != null) {
+                    UiText.Dynamic(firstError.message)
+                } else {
+                    savedToPlaylistsMessage(addedCount)
+                }
+            onMessage(message)
         }
     }
 
-    fun createPlaylistWithTrack(
+    override fun createPlaylistWithTrack(
         draft: PlaylistFormDraft,
         trackId: TrackId,
         onMessage: (UiText) -> Unit,
@@ -239,7 +267,7 @@ internal constructor(
                     ifRight = {
                         onMessage(
                             UiText.Resource(
-                                I18nRes.string.detail_message_created_named,
+                                I18nRes.string.library_message_created_named,
                                 draft.name,
                             ),
                         )
@@ -253,10 +281,10 @@ internal constructor(
             val queued = playbackActions.queueTrack(trackId, position) ?: return@launch
             val messageRes =
                 when {
-                    queued.hasStartedPlayback -> I18nRes.string.detail_message_playing_track
+                    queued.hasStartedPlayback -> I18nRes.string.library_message_playing_track
                     position == QueuePosition.NEXT ->
-                        I18nRes.string.detail_message_playing_next_track
-                    else -> I18nRes.string.detail_message_added_to_queue_track
+                        I18nRes.string.library_message_playing_next_track
+                    else -> I18nRes.string.library_message_added_to_queue_track
                 }
             onMessage(UiText.Resource(messageRes, queued.title))
         }
@@ -265,7 +293,7 @@ internal constructor(
     private fun startMix(trackId: TrackId, onMessage: (UiText) -> Unit) {
         activeScope.launch {
             val seed = playbackActions.startTrackMix(trackId) ?: return@launch
-            onMessage(UiText.Resource(I18nRes.string.detail_message_started_mix_from, seed.title))
+            onMessage(UiText.Resource(I18nRes.string.library_message_started_mix, seed.title))
         }
     }
 
@@ -279,9 +307,9 @@ internal constructor(
                         onMessage(
                             UiText.Resource(
                                 if (track.isFavorite) {
-                                    I18nRes.string.detail_message_removed_from_liked
+                                    I18nRes.string.library_message_removed_from_liked
                                 } else {
-                                    I18nRes.string.detail_message_saved_to_liked
+                                    I18nRes.string.library_message_saved_to_liked
                                 },
                             ),
                         )
@@ -300,9 +328,9 @@ internal constructor(
                         onMessage(
                             UiText.Resource(
                                 if (isPinned) {
-                                    I18nRes.string.detail_message_pinned_to_speed_dial
+                                    I18nRes.string.library_message_pinned_to_speed_dial
                                 } else {
-                                    I18nRes.string.detail_message_unpinned_from_speed_dial
+                                    I18nRes.string.library_message_unpinned_from_speed_dial
                                 },
                                 title,
                             ),
@@ -315,11 +343,11 @@ internal constructor(
 
 private fun savedToPlaylistsMessage(addedCount: Int): UiText =
     when (addedCount) {
-        0 -> UiText.Resource(I18nRes.string.detail_message_already_in_playlists)
-        1 -> UiText.Resource(I18nRes.string.detail_message_saved_to_playlist)
+        0 -> UiText.Resource(I18nRes.string.library_message_already_in_playlists)
+        1 -> UiText.Resource(I18nRes.string.library_message_saved_to_playlist)
         else ->
             UiText.Plural(
-                res = I18nRes.plurals.detail_message_saved_to_playlists,
+                res = I18nRes.plurals.library_message_saved_to_playlists,
                 quantity = addedCount,
                 addedCount,
             )

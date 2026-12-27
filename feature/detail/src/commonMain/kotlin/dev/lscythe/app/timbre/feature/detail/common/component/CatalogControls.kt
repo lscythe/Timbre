@@ -17,13 +17,24 @@
 
 package dev.lscythe.app.timbre.feature.detail.common.component
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -44,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
+import dev.lscythe.app.timbre.core.designsystem.motion.TimbreMotion
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.detail_action_filter
 import dev.lscythe.app.timbre.core.i18n.detail_cd_grid_view
@@ -54,6 +66,10 @@ import dev.lscythe.app.timbre.core.resources.icons.ViewGrid
 import dev.lscythe.app.timbre.core.resources.icons.ViewList
 import org.jetbrains.compose.resources.stringResource
 
+private const val TITLE_CROSSFADE_MS = 180
+private const val VIEW_MODE_ENTER_MS = 200
+private const val VIEW_MODE_EXIT_MS = 130
+private const val VIEW_MODE_SCALE = 0.97f
 private val ViewToggleButtonSize = 38.dp
 
 enum class CatalogViewMode {
@@ -66,24 +82,83 @@ internal fun CatalogTopBarTitle(
     title: String,
     subtitle: String,
     modifier: Modifier = Modifier,
+    isVisible: Boolean = true,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (subtitle.isNotBlank()) {
-            Text(
-                text = subtitle.uppercase(),
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+    Crossfade(
+        targetState = isVisible,
+        animationSpec = tween(durationMillis = TITLE_CROSSFADE_MS, easing = FastOutSlowInEasing),
+        label = "catalog_top_bar_title",
+        modifier = modifier,
+    ) { shown ->
+        if (shown) {
+            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (subtitle.isNotBlank()) {
+                    Text(
+                        text = subtitle.uppercase(),
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        } else {
+            Spacer(modifier = Modifier.fillMaxWidth())
         }
+    }
+}
+
+@Composable
+internal fun CatalogViewModeContent(
+    viewMode: CatalogViewMode,
+    modifier: Modifier = Modifier,
+    isLoading: Boolean = false,
+    content: @Composable (CatalogViewMode) -> Unit,
+) {
+    AnimatedContent(
+        targetState = isLoading to viewMode,
+        transitionSpec = {
+            if (initialState.first != targetState.first) {
+                fadeIn(
+                    tween(
+                        durationMillis = TimbreMotion.CONTENT_FADE_IN_MS,
+                        delayMillis = TimbreMotion.SKELETON_FADE_DELAY_MS,
+                        easing = FastOutSlowInEasing,
+                    ),
+                ) togetherWith
+                    fadeOut(
+                        tween(
+                            durationMillis = TimbreMotion.SKELETON_FADE_OUT_MS,
+                            easing = FastOutSlowInEasing,
+                        ),
+                    )
+            } else {
+                (fadeIn(tween(VIEW_MODE_ENTER_MS, easing = FastOutSlowInEasing)) +
+                        scaleIn(
+                            initialScale = VIEW_MODE_SCALE,
+                            animationSpec = tween(VIEW_MODE_ENTER_MS, easing = FastOutSlowInEasing),
+                        ))
+                    .togetherWith(
+                        fadeOut(tween(VIEW_MODE_EXIT_MS, easing = FastOutSlowInEasing)) +
+                            scaleOut(
+                                targetScale = VIEW_MODE_SCALE,
+                                animationSpec =
+                                    tween(VIEW_MODE_EXIT_MS, easing = FastOutSlowInEasing),
+                            ),
+                    )
+            }
+        },
+        label = "catalog_view_mode",
+        modifier = modifier,
+    ) { (_, targetMode) ->
+        content(targetMode)
     }
 }
 

@@ -18,10 +18,13 @@
 package dev.lscythe.app.timbre.core.designsystem.navigation
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
@@ -73,6 +76,7 @@ import kotlinx.collections.immutable.ImmutableList
 
 private const val NAV_CHROME_FADE_RATE = 1.4f
 private val NavIconSize = 24.dp
+private val DefaultNavBarFallbackHeight = 80.dp
 
 private data class ScaffoldChromeConfig(
     val isNavigationChromeVisible: Boolean,
@@ -87,6 +91,7 @@ fun TimbreAdaptiveScaffold(
     modifier: Modifier = Modifier,
     showNavigationChrome: Boolean = true,
     applyTopSafePadding: Boolean = true,
+    isPlayerOverlayVisible: Boolean = true,
     navigationChromeSlideProgress: () -> Float = { 0f },
     miniPlayerSlot: (@Composable () -> Unit)? = null,
     playerOverlay: (@Composable (collapsedBottomInset: Dp, collapsedStartInset: Dp) -> Unit)? =
@@ -136,13 +141,23 @@ fun TimbreAdaptiveScaffold(
         }
 
         if (playerOverlay != null) {
-            AdaptivePlayerOverlayHost(
-                isNavigationRailVisible = isNavigationRailVisible,
-                isNavigationChromeVisible = showNavigationChrome,
-                navBarHeightPx = navBarHeightPx,
-                navRailWidthPx = navRailWidthPx,
-                playerOverlay = playerOverlay,
-            )
+            AnimatedVisibility(
+                visible = isPlayerOverlayVisible,
+                enter =
+                    slideInVertically(chromeTween()) { height -> height / 2 } +
+                        fadeIn(chromeTween()),
+                exit =
+                    slideOutVertically(chromeTween()) { height -> height / 2 } +
+                        fadeOut(chromeTween()),
+            ) {
+                AdaptivePlayerOverlayHost(
+                    isNavigationRailVisible = isNavigationRailVisible,
+                    isNavigationChromeVisible = showNavigationChrome,
+                    navBarHeightPx = navBarHeightPx,
+                    navRailWidthPx = navRailWidthPx,
+                    playerOverlay = playerOverlay,
+                )
+            }
         }
     }
 }
@@ -156,11 +171,18 @@ private fun AdaptivePlayerOverlayHost(
     playerOverlay: @Composable (collapsedBottomInset: Dp, collapsedStartInset: Dp) -> Unit,
 ) {
     val density = LocalDensity.current
+    val systemBottomPadding = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
     val targetBottomInset =
-        if (isNavigationRailVisible || !isNavigationChromeVisible) {
-            WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
-        } else {
-            with(density) { navBarHeightPx.toDp() }
+        when {
+            isNavigationRailVisible || !isNavigationChromeVisible -> {
+                systemBottomPadding
+            }
+            navBarHeightPx == 0 -> {
+                DefaultNavBarFallbackHeight + systemBottomPadding
+            }
+            else -> {
+                with(density) { navBarHeightPx.toDp() }
+            }
         }
     val bottomInset by
         animateDpAsState(targetValue = targetBottomInset, animationSpec = chromeTween())
@@ -244,8 +266,12 @@ private fun CompactScaffoldLayout(
                 }
                 AnimatedVisibility(
                     visible = chrome.isNavigationChromeVisible,
-                    enter = slideInVertically(chromeTween()) { height -> height },
-                    exit = slideOutVertically(chromeTween()) { height -> height },
+                    enter =
+                        slideInVertically(chromeTween()) { height -> height } +
+                            fadeIn(chromeTween()),
+                    exit =
+                        slideOutVertically(chromeTween()) { height -> height } +
+                            fadeOut(chromeTween()),
                 ) {
                     TimbreNavigationBar(
                         destinations = destinations,
@@ -263,7 +289,8 @@ private fun CompactScaffoldLayout(
     }
 }
 
-private fun <T> chromeTween() = tween<T>(durationMillis = TimbreMotion.SHEET_TRANSITION_MS)
+private fun <T> chromeTween() =
+    tween<T>(durationMillis = TimbreMotion.SHEET_TRANSITION_MS, easing = FastOutSlowInEasing)
 
 @Composable
 private fun VerticalChromeVisibility(
@@ -289,12 +316,27 @@ private fun safeDrawingPadding(
 ): PaddingValues {
     val insets = WindowInsets.safeDrawing.asPaddingValues()
     val layoutDirection = LocalLayoutDirection.current
-    return PaddingValues(
-        start = if (isApplied) insets.calculateStartPadding(layoutDirection) else 0.dp,
-        top = if (isApplied && includeTop) insets.calculateTopPadding() else 0.dp,
-        end = if (isApplied) insets.calculateEndPadding(layoutDirection) else 0.dp,
-        bottom = if (isApplied && includeBottom) insets.calculateBottomPadding() else 0.dp,
-    )
+    val start by
+        animateDpAsState(
+            targetValue = if (isApplied) insets.calculateStartPadding(layoutDirection) else 0.dp,
+            animationSpec = chromeTween(),
+        )
+    val top by
+        animateDpAsState(
+            targetValue = if (includeTop) insets.calculateTopPadding() else 0.dp,
+            animationSpec = chromeTween(),
+        )
+    val end by
+        animateDpAsState(
+            targetValue = if (isApplied) insets.calculateEndPadding(layoutDirection) else 0.dp,
+            animationSpec = chromeTween(),
+        )
+    val bottom by
+        animateDpAsState(
+            targetValue = if (isApplied && includeBottom) insets.calculateBottomPadding() else 0.dp,
+            animationSpec = chromeTween(),
+        )
+    return PaddingValues(start = start, top = top, end = end, bottom = bottom)
 }
 
 @Composable

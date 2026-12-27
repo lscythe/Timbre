@@ -35,8 +35,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -52,6 +54,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -97,6 +100,7 @@ import dev.lscythe.app.timbre.feature.detail.common.MaybeSkeletonWaveScope
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogFilterButton
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogOutlineChip
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogViewMode
+import dev.lscythe.app.timbre.feature.detail.common.component.CatalogViewModeContent
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogViewModeToggle
 import dev.lscythe.app.timbre.feature.detail.common.detailCatalogListSkeletonItems
 import dev.lscythe.app.timbre.feature.detail.common.detailGridSkeletonItems
@@ -120,6 +124,18 @@ fun ArtistAlbumsScreen(
     sharedTransitionHost: SharedTransitionHost? = null,
 ) {
     var viewMode by rememberSaveable { mutableStateOf(CatalogViewMode.GRID) }
+    val gridState = rememberLazyGridState()
+    val listState = rememberLazyListState()
+    val isTopBarTitleVisible by
+        remember(gridState, listState, viewMode) {
+            derivedStateOf {
+                if (viewMode == CatalogViewMode.GRID) {
+                    gridState.firstVisibleItemIndex > 0
+                } else {
+                    listState.firstVisibleItemIndex > 0
+                }
+            }
+        }
     var isFilterSheetOpen by rememberSaveable { mutableStateOf(false) }
     val snackbarBottomPadding = LocalSnackbarBottomPadding.current
 
@@ -130,32 +146,41 @@ fun ArtistAlbumsScreen(
                 artistName = uiState.artistName,
                 onNavigateBack = onNavigateBack,
                 trailingContent = {},
+                isTitleVisible = isTopBarTitleVisible,
             )
 
-            if (viewMode == CatalogViewMode.GRID) {
-                ArtistAlbumsGridContent(
-                    uiState = uiState,
-                    viewMode = viewMode,
-                    bottomPadding = AlbumsBottomPadding + snackbarBottomPadding,
-                    sharedTransitionHost = sharedTransitionHost,
-                    onSelectViewMode = { viewMode = it },
-                    onOpenFilter = { isFilterSheetOpen = true },
-                    onOpenAlbum = onOpenAlbum,
-                    onAction = onAction,
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                )
-            } else {
-                ArtistAlbumsListContent(
-                    uiState = uiState,
-                    viewMode = viewMode,
-                    bottomPadding = AlbumsBottomPadding + snackbarBottomPadding,
-                    sharedTransitionHost = sharedTransitionHost,
-                    onSelectViewMode = { viewMode = it },
-                    onOpenFilter = { isFilterSheetOpen = true },
-                    onOpenAlbum = onOpenAlbum,
-                    onAction = onAction,
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                )
+            CatalogViewModeContent(
+                viewMode = viewMode,
+                isLoading = uiState.isLoading,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            ) { targetMode ->
+                if (targetMode == CatalogViewMode.GRID) {
+                    ArtistAlbumsGridContent(
+                        uiState = uiState,
+                        gridState = gridState,
+                        viewMode = targetMode,
+                        bottomPadding = AlbumsBottomPadding + snackbarBottomPadding,
+                        sharedTransitionHost = sharedTransitionHost,
+                        onSelectViewMode = { viewMode = it },
+                        onOpenFilter = { isFilterSheetOpen = true },
+                        onOpenAlbum = onOpenAlbum,
+                        onAction = onAction,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    ArtistAlbumsListContent(
+                        uiState = uiState,
+                        listState = listState,
+                        viewMode = targetMode,
+                        bottomPadding = AlbumsBottomPadding + snackbarBottomPadding,
+                        sharedTransitionHost = sharedTransitionHost,
+                        onSelectViewMode = { viewMode = it },
+                        onOpenFilter = { isFilterSheetOpen = true },
+                        onOpenAlbum = onOpenAlbum,
+                        onAction = onAction,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
         }
 
@@ -179,6 +204,7 @@ fun ArtistAlbumsScreen(
 @Composable
 private fun ArtistAlbumsGridContent(
     uiState: ArtistCatalogUiState,
+    gridState: LazyGridState,
     viewMode: CatalogViewMode,
     bottomPadding: Dp,
     sharedTransitionHost: SharedTransitionHost?,
@@ -188,7 +214,6 @@ private fun ArtistAlbumsGridContent(
     onAction: (ArtistCatalogAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val gridState = rememberLazyGridState()
     TrackScrollJank(scrollableState = gridState, stateName = "artist_albums:grid")
 
     MaybeSkeletonWaveScope(isActive = uiState.isLoading) {
@@ -240,6 +265,7 @@ private fun ArtistAlbumsGridContent(
 @Composable
 private fun ArtistAlbumsListContent(
     uiState: ArtistCatalogUiState,
+    listState: LazyListState,
     viewMode: CatalogViewMode,
     bottomPadding: Dp,
     sharedTransitionHost: SharedTransitionHost?,
@@ -249,7 +275,6 @@ private fun ArtistAlbumsListContent(
     onAction: (ArtistCatalogAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val listState = rememberLazyListState()
     TrackScrollJank(scrollableState = listState, stateName = "artist_albums:list")
 
     MaybeSkeletonWaveScope(isActive = uiState.isLoading) {

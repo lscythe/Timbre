@@ -39,8 +39,8 @@ import dev.lscythe.app.timbre.core.ui.playlist.SaveToPlaylistSheet
 import dev.lscythe.app.timbre.core.ui.playlist.SaveToPlaylistTargetUi
 import dev.lscythe.app.timbre.core.ui.state.CollectEffects
 import dev.lscythe.app.timbre.core.ui.trackoptions.TrackOptionsConfig
+import dev.lscythe.app.timbre.core.ui.trackoptions.TrackOptionsHost
 import dev.lscythe.app.timbre.feature.detail.album.component.AlbumOptionsBottomSheet
-import dev.lscythe.app.timbre.feature.detail.common.DetailTrackOptionsHost
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.collections.immutable.toImmutableSet
 import org.jetbrains.compose.resources.stringResource
@@ -116,7 +116,7 @@ fun AlbumDetailRoute(
         }
     }
 
-    DetailTrackOptionsHost(
+    TrackOptionsHost(
         selectedTrack = selectedTrack,
         config = TrackOptionsConfig(isGoToAlbumVisible = false),
         onDismiss = { selectedTrack = null },
