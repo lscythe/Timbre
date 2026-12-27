@@ -49,6 +49,7 @@ fun LibraryRoute(
     onOpenAlbum: (AlbumUi) -> Unit = {},
     onOpenPlaylist: (PlaylistUi) -> Unit = {},
     onOpenLikedSongs: () -> Unit = {},
+    onOpenHistory: () -> Unit = {},
     onOpenArtistById: ((ArtistId) -> Unit)? = null,
     onOpenAlbumById: ((AlbumId) -> Unit)? = null,
     onOpenSources: () -> Unit = {},
@@ -75,7 +76,7 @@ fun LibraryRoute(
     val actions =
         LibraryScreenActions(
             onSearchQueryChange = viewModel::onSearchQueryChanged,
-            onOpenHistory = showComingSoon,
+            onOpenHistory = onOpenHistory,
             onChipSelected = viewModel::onChipSelected,
             onChipCleared = viewModel::onChipCleared,
             onSubChipSelected = viewModel::onSubChipSelected,

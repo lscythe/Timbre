@@ -36,6 +36,7 @@ import dev.lscythe.app.timbre.core.navigation.ARTIST_SONGS_CONTENT_KEY_PREFIX
 import dev.lscythe.app.timbre.core.navigation.LIBRARY_ALL_ALBUMS_CONTENT_KEY_PREFIX
 import dev.lscythe.app.timbre.core.navigation.LIBRARY_ALL_ARTISTS_CONTENT_KEY_PREFIX
 import dev.lscythe.app.timbre.core.navigation.LIBRARY_ALL_SONGS_CONTENT_KEY_PREFIX
+import dev.lscythe.app.timbre.core.navigation.LIBRARY_HISTORY_CONTENT_KEY_PREFIX
 import dev.lscythe.app.timbre.core.navigation.LIKED_SONGS_CONTENT_KEY_PREFIX
 import dev.lscythe.app.timbre.core.navigation.PLAYLIST_DETAIL_CONTENT_KEY_PREFIX
 import dev.lscythe.app.timbre.core.navigation.SETTINGS_SUB_CONTENT_KEY_PREFIX
@@ -61,6 +62,7 @@ private val DetailSceneKeyPrefixes =
         LIBRARY_ALL_SONGS_CONTENT_KEY_PREFIX,
         LIBRARY_ALL_ALBUMS_CONTENT_KEY_PREFIX,
         LIBRARY_ALL_ARTISTS_CONTENT_KEY_PREFIX,
+        LIBRARY_HISTORY_CONTENT_KEY_PREFIX,
         SETTINGS_SUB_CONTENT_KEY_PREFIX,
     )
 

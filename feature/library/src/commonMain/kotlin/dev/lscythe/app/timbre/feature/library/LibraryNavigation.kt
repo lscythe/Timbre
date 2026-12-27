@@ -20,6 +20,8 @@ package dev.lscythe.app.timbre.feature.library
 import dev.lscythe.app.timbre.core.navigation.AlbumDetailDestination
 import dev.lscythe.app.timbre.core.navigation.ArtistDetailDestination
 import dev.lscythe.app.timbre.core.navigation.EntryProviderInstaller
+import dev.lscythe.app.timbre.core.navigation.LIBRARY_HISTORY_CONTENT_KEY_PREFIX
+import dev.lscythe.app.timbre.core.navigation.LibraryHistoryDestination
 import dev.lscythe.app.timbre.core.navigation.LibraryRoute as LibraryDestination
 import dev.lscythe.app.timbre.core.navigation.LikedSongsDestination
 import dev.lscythe.app.timbre.core.navigation.Navigator
@@ -27,6 +29,7 @@ import dev.lscythe.app.timbre.core.navigation.PlaylistDetailDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsLocalFilesDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsRoute
 import dev.lscythe.app.timbre.core.navigation.SettingsSourcesDestination
+import dev.lscythe.app.timbre.feature.library.history.HistoryRoute
 
 fun libraryEntryProviderInstaller(): EntryProviderInstaller = { navigator ->
     entry<LibraryDestination> {
@@ -39,6 +42,7 @@ fun libraryEntryProviderInstaller(): EntryProviderInstaller = { navigator ->
                 navigator.navigate(PlaylistDetailDestination(playlist.id.value))
             },
             onOpenLikedSongs = { navigator.navigate(LikedSongsDestination) },
+            onOpenHistory = { navigator.navigate(LibraryHistoryDestination) },
             onOpenArtistById = { artistId ->
                 navigator.navigate(ArtistDetailDestination(artistId.value))
             },
@@ -47,6 +51,16 @@ fun libraryEntryProviderInstaller(): EntryProviderInstaller = { navigator ->
             },
             onOpenSources = { navigator.openSettingsSources() },
             onOpenLocalFiles = { navigator.openSettingsLocalFiles() },
+        )
+    }
+
+    entry<LibraryHistoryDestination>(clazzContentKey = { LIBRARY_HISTORY_CONTENT_KEY_PREFIX }) {
+        HistoryRoute(
+            onNavigateBack = { navigator.goBack() },
+            onOpenAlbum = { albumId -> navigator.navigate(AlbumDetailDestination(albumId.value)) },
+            onOpenArtist = { artistId ->
+                navigator.navigate(ArtistDetailDestination(artistId.value))
+            },
         )
     }
 }

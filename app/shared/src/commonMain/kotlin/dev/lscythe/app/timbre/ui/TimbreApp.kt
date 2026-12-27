@@ -67,6 +67,7 @@ import dev.lscythe.app.timbre.core.navigation.HomeRoute
 import dev.lscythe.app.timbre.core.navigation.LibraryAllAlbumsDestination
 import dev.lscythe.app.timbre.core.navigation.LibraryAllArtistsDestination
 import dev.lscythe.app.timbre.core.navigation.LibraryAllSongsDestination
+import dev.lscythe.app.timbre.core.navigation.LibraryHistoryDestination
 import dev.lscythe.app.timbre.core.navigation.LibraryRoute
 import dev.lscythe.app.timbre.core.navigation.LikedSongsDestination
 import dev.lscythe.app.timbre.core.navigation.Navigator
@@ -350,6 +351,7 @@ private fun isFullBleedDetailRoute(key: Any?): Boolean =
         key is LibraryAllSongsDestination ||
         key is LibraryAllAlbumsDestination ||
         key is LibraryAllArtistsDestination ||
+        key is LibraryHistoryDestination ||
         isSettingsSubRoute(key)
 
 internal fun hidesPlayerOverlay(key: Any?): Boolean =

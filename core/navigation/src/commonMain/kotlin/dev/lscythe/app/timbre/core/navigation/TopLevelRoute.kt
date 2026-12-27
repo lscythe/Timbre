@@ -58,6 +58,7 @@ val TopLevelRouteSerializersModule: SerializersModule = SerializersModule {
         subclass(LibraryAllSongsDestination::class)
         subclass(LibraryAllAlbumsDestination::class)
         subclass(LibraryAllArtistsDestination::class)
+        subclass(LibraryHistoryDestination::class)
         subclass(SettingsSourcesDestination::class)
         subclass(SettingsServerDetailDestination::class)
         subclass(SettingsDuplicatesDestination::class)
