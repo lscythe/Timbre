@@ -29,7 +29,6 @@ import dev.lscythe.app.timbre.core.database.createTimbreDatabase
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.home_snackbar_no_playable_tracks
-import dev.lscythe.app.timbre.core.i18n.home_snackbar_search_upcoming
 import dev.lscythe.app.timbre.core.model.PlayEvent
 import dev.lscythe.app.timbre.core.model.PlaybackOrigin
 import dev.lscythe.app.timbre.core.model.PlaybackQueue
@@ -226,29 +225,6 @@ class HomeViewModelTest :
                         albumCall.startIndex shouldBe 0
                         albumCall.origin shouldBe
                             PlaybackOrigin.Album(albumId = album.id, title = album.title)
-                    }
-                }
-            }
-
-            When("onSearchClick is called") {
-                Then("emits HomeEffect.ShowMessage with the upcoming string resource") {
-                    runTest {
-                        val harness = createPopulatedHarness(this)
-                        val collected = mutableListOf<HomeEffect>()
-                        val job =
-                            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-                                harness.viewModel.effects.collect { effect -> collected += effect }
-                            }
-
-                        harness.viewModel.onSearchClick()
-                        advanceUntilIdle()
-
-                        collected.shouldContainExactly(
-                            HomeEffect.ShowMessage(
-                                UiText.Resource(I18nRes.string.home_snackbar_search_upcoming),
-                            ),
-                        )
-                        job.cancel()
                     }
                 }
             }

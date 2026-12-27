@@ -191,6 +191,9 @@ private fun resolveMood(bucket: TimeOfDayBucket, moodOffset: Int): ListeningMood
     return entries[(baseIndex + moodOffset).mod(entries.size)]
 }
 
+internal fun matchesListeningMood(track: Track, mood: ListeningMood): Boolean =
+    matchesMood(track, MoodKeywords[mood].orEmpty())
+
 private fun matchesMood(track: Track, keywords: Set<String>): Boolean {
     if (keywords.isEmpty() || track.genres.isEmpty()) {
         return false

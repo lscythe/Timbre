@@ -100,7 +100,6 @@
     <string name="home_empty_open_library">OPEN LIBRARY</string>
     <string name="home_empty_open_settings">OPEN SETTINGS</string>
 
-    <string name="home_snackbar_search_upcoming">Global search is coming soon</string>
     <string name="home_snackbar_daily_mix_upcoming">Daily Mix detail is coming soon — tap play to listen</string>
     <string name="home_snackbar_no_playable_tracks">No playable tracks found</string>
 </resources>

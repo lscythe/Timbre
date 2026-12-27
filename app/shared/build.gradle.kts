@@ -75,6 +75,7 @@ kotlin {
             api(project(":feature:library"))
             api(project(":feature:player"))
             api(project(":feature:radio"))
+            api(project(":feature:search"))
             api(project(":feature:settings"))
             api(project(":source:jellyfin"))
             api(project(":source:local"))

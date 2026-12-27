@@ -107,6 +107,7 @@ include(
     ":feature:library",
     ":feature:player",
     ":feature:radio",
+    ":feature:search",
     ":feature:settings",
 )
 

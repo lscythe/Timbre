@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 Lscythe
+
+     This program is free software: you can redistribute it and/or modify
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation, either version 3 of the License, or
+     (at your option) any later version.
+
+     This program is distributed in the hope that it will be useful,
+     but WITHOUT ANY WARRANTY; without even the implied warranty of
+     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+     GNU General Public License for more details.
+
+     You should have received a copy of the GNU General Public License
+     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+-->
+<resources>
+    <string name="search_title">SEARCH</string>
+    <string name="search_placeholder">Search songs, artists, stations</string>
+    <string name="search_cd_back">Back</string>
+    <string name="search_cd_clear">Clear search</string>
+    <string name="search_cd_voice">Voice search</string>
+    <string name="search_cd_remove_recent">Remove recent search</string>
+
+    <string name="search_recent_title">RECENT</string>
+    <string name="search_recent_clear">CLEAR</string>
+    <string name="search_see_all">SEE ALL ›</string>
+    <string name="search_recent_empty">Recent searches are saved only on this phone.</string>
+    <string name="search_smarter_title">SEARCH SMARTER</string>
+    <string name="search_smarter_hint">TAP TO TRY</string>
+    <string name="search_smarter_mix_prefix">Mix them:</string>
+    <string name="search_smarter_mix_example">artist:marlowe year:2024 flac</string>
+    <string name="search_browse_title">BROWSE</string>
+    <string name="search_browse_eyebrow_mood">MOOD</string>
+    <string name="search_browse_eyebrow_explore">EXPLORE</string>
+    <string name="search_browse_eyebrow_live">LIVE</string>
+    <string name="search_browse_mood_late_night">LATE NIGHT</string>
+    <string name="search_browse_mood_sunny">SUNNY</string>
+    <string name="search_browse_mood_focus">FOCUS</string>
+    <string name="search_browse_mood_loud">LOUD</string>
+    <string name="search_browse_genre_map">GENRE MAP</string>
+    <string name="search_browse_radio_by_city">RADIO BY CITY</string>
+
+    <string name="search_see_all_results">See all results for “%1$s”</string>
+    <string name="search_type_song">Song</string>
+    <string name="search_type_artist">Artist</string>
+    <string name="search_type_album">Album</string>
+    <string name="search_type_playlist">Playlist</string>
+    <string name="search_type_station">Station</string>
+    <string name="search_type_song_upper">SONG</string>
+    <string name="search_type_artist_upper">ARTIST</string>
+    <string name="search_type_album_upper">ALBUM</string>
+    <string name="search_type_playlist_upper">PLAYLIST</string>
+
+    <string name="search_tab_all">ALL</string>
+    <string name="search_tab_songs">SONGS</string>
+    <string name="search_tab_artists">ARTISTS</string>
+    <string name="search_tab_albums">ALBUMS</string>
+    <string name="search_tab_radio">RADIO</string>
+    <plurals name="search_result_count">
+        <item quantity="one">%1$d RESULT</item>
+        <item quantity="other">%1$d RESULTS</item>
+    </plurals>
+    <plurals name="search_source_count">
+        <item quantity="one">%1$d SOURCE</item>
+        <item quantity="other">%1$d SOURCES</item>
+    </plurals>
+    <string name="search_meta_filters_on">FILTERS ON</string>
+    <string name="search_top_result_format">TOP RESULT · %1$s</string>
+    <string name="search_section_songs">SONGS</string>
+    <string name="search_section_artists">ARTISTS</string>
+    <string name="search_section_albums_playlists">ALBUMS &amp; PLAYLISTS</string>
+    <string name="search_section_live_radio">LIVE RADIO</string>
+    <plurals name="search_song_count">
+        <item quantity="one">%1$d SONG</item>
+        <item quantity="other">%1$d SONGS</item>
+    </plurals>
+    <string name="search_playlist_by_you">BY YOU · %1$d SONGS</string>
+    <string name="search_live_badge">LIVE</string>
+
+    <string name="search_source_offline_title">%1$s is offline</string>
+    <string name="search_source_offline_subtitle">SEARCHING PHONE &amp; DOWNLOADS ONLY</string>
+    <string name="search_source_offline_subtitle_radio">SONGS AND ALBUMS STILL WORK</string>
+    <string name="search_source_live_radio">Live radio</string>
+    <string name="search_retry">RETRY</string>
+    <string name="search_source_status_offline">OFFLINE</string>
+
+    <string name="search_empty_category_title">No %1$s for “%2$s”</string>
+    <string name="search_empty_category_but">But %1$s match.</string>
+    <string name="search_show_all_results">SHOW ALL RESULTS</string>
+    <string name="search_category_songs_lower">songs</string>
+    <string name="search_category_artists_lower">artists</string>
+    <string name="search_category_albums_lower">albums and playlists</string>
+    <string name="search_category_radio_lower">stations</string>
+    <plurals name="search_count_songs">
+        <item quantity="one">%1$d song</item>
+        <item quantity="other">%1$d songs</item>
+    </plurals>
+    <plurals name="search_count_artists">
+        <item quantity="one">%1$d artist</item>
+        <item quantity="other">%1$d artists</item>
+    </plurals>
+    <plurals name="search_count_albums_playlists">
+        <item quantity="one">%1$d album or playlist</item>
+        <item quantity="other">%1$d albums and playlists</item>
+    </plurals>
+    <plurals name="search_count_radio">
+        <item quantity="one">%1$d station</item>
+        <item quantity="other">%1$d stations</item>
+    </plurals>
+
+    <plurals name="search_zero_results_meta">
+        <item quantity="one">0 RESULTS IN %1$d SOURCE</item>
+        <item quantity="other">0 RESULTS IN %1$d SOURCES</item>
+    </plurals>
+    <string name="search_zero_results_title">Nothing for “%1$s”</string>
+    <string name="search_did_you_mean">DID YOU MEAN</string>
+    <string name="search_look_further">LOOK FURTHER</string>
+    <string name="search_invidious_title">Search Invidious</string>
+    <string name="search_invidious_subtitle">Outside your library. Streams, nothing is saved.</string>
+    <string name="search_radio_stations_title">Search 30,000 radio stations</string>
+    <string name="search_radio_stations_subtitle">Live from cities around the world</string>
+    <string name="search_rescan_title">Rescan your music</string>
+    <string name="search_rescan_subtitle">New files on the phone show up after a scan</string>
+    <string name="search_tips_title">TIPS</string>
+    <string name="search_tip_offline">%1$s is offline, so its songs can’t be searched right now.</string>
+    <string name="search_tip_spelling">Check the spelling, or use fewer words.</string>
+    <string name="search_tip_filters">Filters like year: or format: can be too narrow. Try removing one.</string>
+
+    <string name="search_fallback_title">Not what you wanted?</string>
+    <string name="search_fallback_subtitle">Search “%1$s” on Invidious</string>
+
+    <string name="search_snackbar_voice_upcoming">Voice search is coming soon</string>
+    <string name="search_snackbar_invidious_upcoming">Invidious search is coming soon</string>
+    <string name="search_snackbar_genre_map_upcoming">Genre map is coming soon</string>
+    <string name="search_snackbar_rescan_started">Rescanning your local music…</string>
+    <string name="search_snackbar_retrying_source">Reconnecting to %1$s…</string>
+    <string name="search_snackbar_no_playable_tracks">No playable tracks available</string>
+    <string name="search_cd_play_top_result">Play top result</string>
+</resources>

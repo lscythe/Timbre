@@ -21,6 +21,9 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
@@ -28,6 +31,9 @@ import androidx.compose.ui.Modifier
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 
 private const val SHARED_ARTWORK_TRANSITION_MS = 320
+private const val SHARED_SEARCH_FADE_MS = 180
+
+internal const val SEARCH_BAR_SHARED_KEY: String = "search_bar_container"
 
 internal fun artistSharedArtworkKey(artistId: String): String = "artist_artwork_$artistId"
 
@@ -112,6 +118,24 @@ fun Modifier.sharedPlaylistArtwork(
             boundsTransform = { _, _ ->
                 tween(durationMillis = SHARED_ARTWORK_TRANSITION_MS, easing = FastOutSlowInEasing)
             },
+        )
+    }
+}
+
+@Composable
+fun Modifier.sharedSearchBar(host: SharedTransitionHost?): Modifier {
+    if (host == null || !host.isKeyActive(SEARCH_BAR_SHARED_KEY)) return this
+    return with(host.sharedTransitionScope) {
+        this@sharedSearchBar.sharedBounds(
+            sharedContentState = rememberSharedContentState(key = SEARCH_BAR_SHARED_KEY),
+            animatedVisibilityScope = host.animatedVisibilityScope,
+            enter = fadeIn(tween(SHARED_SEARCH_FADE_MS)),
+            exit = fadeOut(tween(SHARED_SEARCH_FADE_MS)),
+            boundsTransform = { _, _ ->
+                tween(durationMillis = SHARED_ARTWORK_TRANSITION_MS, easing = FastOutSlowInEasing)
+            },
+            resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
+            clipInOverlayDuringTransition = OverlayClip(CircleShape),
         )
     }
 }
