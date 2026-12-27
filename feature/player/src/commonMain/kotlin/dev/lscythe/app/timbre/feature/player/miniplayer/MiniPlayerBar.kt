@@ -78,6 +78,7 @@ private const val AXIS_VERTICAL = 2
 private val MiniOuterHorizontalPadding = 8.dp
 private val MiniOuterVerticalPadding = 8.dp
 private val MiniCapsuleCornerRadius = 19.dp
+private val MiniLiveCapsuleCornerRadius = 31.dp
 private val MiniCapsuleElevation = 8.dp
 private val MiniCapsuleBorderWidth = 1.dp
 private val MiniInnerPadding = 7.dp
@@ -163,7 +164,11 @@ fun MiniPlayerBar(
         )
     }
 
-    val palette = rememberMiniPlayerPalette(isDarkTheme = LocalTimbreDarkTheme.current)
+    val palette =
+        rememberMiniPlayerPalette(
+            isDarkTheme = LocalTimbreDarkTheme.current,
+            isLiveStream = state.isLiveStream,
+        )
     var transitionDirection by remember { mutableIntStateOf(1) }
     val swipeCallbacks =
         MiniSwipeCallbacks(
@@ -212,7 +217,14 @@ fun MiniPlayerBar(
     ) {
         Surface(
             onClick = onOpenNowPlaying,
-            shape = RoundedCornerShape(MiniCapsuleCornerRadius),
+            shape =
+                RoundedCornerShape(
+                    if (state.isLiveStream) {
+                        MiniLiveCapsuleCornerRadius
+                    } else {
+                        MiniCapsuleCornerRadius
+                    },
+                ),
             color = palette.container,
             border = palette.border?.let { BorderStroke(MiniCapsuleBorderWidth, it) },
             shadowElevation = MiniCapsuleElevation,
@@ -393,6 +405,7 @@ private fun MiniPlayerCapsuleContent(
         MiniPlayPauseSquircle(
             isPlaying = state.isPlaybackActive,
             isBuffering = state.isBuffering,
+            isLiveStream = isLiveStream,
             palette = palette,
             onClick = onTogglePlayPause,
             modifier = Modifier.alpha(sharedAlpha),

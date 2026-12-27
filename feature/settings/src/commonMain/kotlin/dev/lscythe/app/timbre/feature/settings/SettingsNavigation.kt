@@ -21,6 +21,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import dev.lscythe.app.timbre.core.navigation.EntryProviderInstaller
 import dev.lscythe.app.timbre.core.navigation.Navigator
+import dev.lscythe.app.timbre.core.navigation.RadioDestination
 import dev.lscythe.app.timbre.core.navigation.SETTINGS_SUB_CONTENT_KEY_PREFIX
 import dev.lscythe.app.timbre.core.navigation.SettingsAboutDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsAppearanceDestination
@@ -50,6 +51,7 @@ fun settingsEntryProviderInstaller(): EntryProviderInstaller = { navigator ->
             onOpenAppearance = { navigator.navigate(SettingsAppearanceDestination) },
             onOpenQuality = { navigator.navigate(SettingsQualityDestination) },
             onOpenAbout = { navigator.navigate(SettingsAboutDestination) },
+            onOpenRadio = { navigator.navigate(RadioDestination) },
         )
     }
     installSourcesEntries(navigator)
@@ -82,6 +84,7 @@ private fun EntryProviderScope<NavKey>.installSourcesEntries(navigator: Navigato
             onOpenExtensions = { navigator.navigate(SettingsExtensionsDestination) },
             onOpenDuplicates = { navigator.navigate(SettingsDuplicatesDestination) },
             onOpenLocalFiles = { navigator.navigate(SettingsLocalFilesDestination) },
+            onOpenRadio = { navigator.navigate(RadioDestination) },
         )
     }
     entry<SettingsLocalFilesDestination>(

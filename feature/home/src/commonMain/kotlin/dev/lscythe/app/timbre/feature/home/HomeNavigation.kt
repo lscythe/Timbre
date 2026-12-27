@@ -26,6 +26,7 @@ import dev.lscythe.app.timbre.core.navigation.LibraryAllArtistsDestination
 import dev.lscythe.app.timbre.core.navigation.LibraryRoute as LibraryDestination
 import dev.lscythe.app.timbre.core.navigation.LikedSongsDestination
 import dev.lscythe.app.timbre.core.navigation.PlaylistDetailDestination
+import dev.lscythe.app.timbre.core.navigation.RadioDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsRoute as SettingsDestination
 import dev.lscythe.app.timbre.core.navigation.rememberSharedTransitionHost
 
@@ -55,6 +56,7 @@ fun homeEntryProviderInstaller(): EntryProviderInstaller = { navigator ->
             onOpenAllAlbums = { navigator.navigate(LibraryAllAlbumsDestination) },
             onOpenLibrary = { navigator.navigateTopLevel(LibraryDestination) },
             onOpenSettings = { navigator.navigateTopLevel(SettingsDestination) },
+            onOpenRadio = { navigator.navigate(RadioDestination) },
         )
     }
 }

@@ -55,6 +55,8 @@ internal data class TimbreSettingsDto(
     val lastLocalScan: LocalScanRecord? = null,
     val plainHttpPolicy: String = PlainHttpPolicy.HOME_NETWORK.name,
     val plainHttpBlockedServerIds: Set<String> = emptySet(),
+    val radioHomeCityId: String? = null,
+    val favoriteRadioStationIds: Set<String> = emptySet(),
 )
 
 internal fun TimbreSettingsDto.toDomain(): TimbreSettings =
@@ -93,6 +95,8 @@ internal fun TimbreSettingsDto.toDomain(): TimbreSettings =
             PlainHttpPolicy.entries.firstOrNull { it.name == plainHttpPolicy }
                 ?: PlainHttpPolicy.HOME_NETWORK,
         plainHttpBlockedServerIds = plainHttpBlockedServerIds.map(::ServerAccountId).toSet(),
+        radioHomeCityId = radioHomeCityId,
+        favoriteRadioStationIds = favoriteRadioStationIds,
     )
 
 internal fun TimbreSettings.toDto(): TimbreSettingsDto =
@@ -120,4 +124,6 @@ internal fun TimbreSettings.toDto(): TimbreSettingsDto =
         lastLocalScan = lastLocalScan,
         plainHttpPolicy = plainHttpPolicy.name,
         plainHttpBlockedServerIds = plainHttpBlockedServerIds.map(ServerAccountId::value).toSet(),
+        radioHomeCityId = radioHomeCityId,
+        favoriteRadioStationIds = favoriteRadioStationIds,
     )

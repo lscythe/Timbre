@@ -25,6 +25,7 @@ import dev.lscythe.app.timbre.core.navigation.LibraryRoute
 import dev.lscythe.app.timbre.core.navigation.LikedSongsDestination
 import dev.lscythe.app.timbre.core.navigation.Navigator
 import dev.lscythe.app.timbre.core.navigation.PlaylistDetailDestination
+import dev.lscythe.app.timbre.core.navigation.RadioDestination
 import dev.lscythe.app.timbre.feature.player.nowplaying.NowPlayingRoute
 
 /** Installs the Navigation 3 entry for [NowPlayingRoute] backed by [PlayerViewModel]. */
@@ -55,6 +56,10 @@ fun playerEntryProviderInstaller(): EntryProviderInstaller = { navigator ->
             onNavigateToLikedSongs = {
                 navigator.popNowPlayingIfTop()
                 navigator.navigate(LikedSongsDestination)
+            },
+            onNavigateToRadio = {
+                navigator.popNowPlayingIfTop()
+                navigator.navigate(RadioDestination)
             },
         )
     }

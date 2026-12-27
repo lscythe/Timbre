@@ -20,6 +20,7 @@ package dev.lscythe.app.timbre.feature.settings.hub
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -36,6 +37,7 @@ import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
 import dev.lscythe.app.timbre.core.ui.state.EffectChannel
 import dev.lscythe.app.timbre.core.ui.state.launchUiStateTransform
 import dev.lscythe.app.timbre.domain.library.TrackMergeRepository
+import dev.lscythe.app.timbre.domain.radio.RadioCity
 import dev.lscythe.app.timbre.domain.server.ServerAccount
 import dev.lscythe.app.timbre.domain.server.ServerAccountRepository
 import dev.lscythe.app.timbre.feature.settings.sources.AddSourceStep
@@ -44,6 +46,8 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -51,6 +55,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @ContributesIntoMap(AppScope::class)
 @ViewModelKey
@@ -104,6 +109,16 @@ internal constructor(
             val possibleDuplicates by
                 remember(trackMergeRepository) { trackMergeRepository.observePossibleDuplicates() }
                     .collectAsState(initial = emptyList())
+            val radioHomeCity by
+                remember(environment) { environment.radioRepository.observeHomeCity() }
+                    .collectAsState(initial = null)
+            val radioCities by
+                produceState(persistentListOf<RadioCity>(), environment) {
+                    value =
+                        withContext(dispatchers.default) {
+                            environment.radioRepository.cities().inPickerOrder().toPersistentList()
+                        }
+                }
 
             latestAccounts.value = accounts
             buildSettingsUiState(
@@ -118,6 +133,8 @@ internal constructor(
                     upcomingSources = upcomingSources,
                     savedServerTests = savedServerTests,
                     possibleDuplicateCount = possibleDuplicates.size,
+                    radioHomeCity = radioHomeCity,
+                    radioCities = radioCities,
                 ),
             )
         }

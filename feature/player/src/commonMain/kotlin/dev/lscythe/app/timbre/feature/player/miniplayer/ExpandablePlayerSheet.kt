@@ -166,12 +166,17 @@ fun ExpandablePlayerSheet(
     onNavigateToAlbum: (AlbumId) -> Unit = {},
     onNavigateToPlaylist: (PlaylistId) -> Unit = {},
     onNavigateToLikedSongs: () -> Unit = {},
+    onNavigateToRadio: () -> Unit = {},
     viewModel: PlayerViewModel = metroViewModel(),
 ) {
     val uiState by viewModel.uiState
     val currentTrack = uiState.currentTrack ?: return
     val isDarkTheme = LocalTimbreDarkTheme.current
-    val miniPalette = rememberMiniPlayerPalette(isDarkTheme = isDarkTheme)
+    val miniPalette =
+        rememberMiniPlayerPalette(
+            isDarkTheme = isDarkTheme,
+            isLiveStream = uiState.isLiveStream,
+        )
     val dockProgress by
         animateFloatAsState(
             targetValue = if (isDocked) 1f else 0f,
@@ -266,6 +271,10 @@ fun ExpandablePlayerSheet(
                         sheetState.collapse()
                         onNavigateToLikedSongs()
                     },
+                    onNavigateToRadio = {
+                        sheetState.collapse()
+                        onNavigateToRadio()
+                    },
                     morphBridge = morphBridge,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -289,10 +298,30 @@ private fun ExpandablePlayerSheetContainer(
     val morphBridge = remember { PlayerSheetMorphBridge() }
     val expandedColors =
         PlayerSheetExpandedColors(
-            surface = MaterialTheme.colorScheme.background,
-            onSurface = MaterialTheme.colorScheme.onSurface,
-            primary = MaterialTheme.colorScheme.primary,
-            onPrimary = MaterialTheme.colorScheme.onPrimary,
+            surface =
+                if (content.uiState.isLiveStream) {
+                    Color.Black
+                } else {
+                    MaterialTheme.colorScheme.background
+                },
+            onSurface =
+                if (content.uiState.isLiveStream) {
+                    Color.White
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+            primary =
+                if (content.uiState.isLiveStream) {
+                    RadioLiveAccentRed
+                } else {
+                    MaterialTheme.colorScheme.primary
+                },
+            onPrimary =
+                if (content.uiState.isLiveStream) {
+                    Color.White
+                } else {
+                    MaterialTheme.colorScheme.onPrimary
+                },
         )
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -311,6 +340,7 @@ private fun ExpandablePlayerSheetContainer(
                         systemBottomInset = systemBottomInset,
                         expandedArtworkRect = morphBridge.expandedArtworkRect,
                         expandedPlayRect = morphBridge.expandedPlayRect,
+                        isLiveStream = content.uiState.isLiveStream,
                     ),
             )
         morphBridge.isHidingSharedElements = metrics.isMorphing

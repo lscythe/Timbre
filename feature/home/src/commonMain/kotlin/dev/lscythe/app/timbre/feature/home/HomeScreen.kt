@@ -91,6 +91,7 @@ enum class HomeTransitionSection {
 @Composable
 fun HomeScreen(
     uiState: HomeUiState,
+    liveRadio: HomeLiveRadioUiState,
     snackbarHostState: SnackbarHostState,
     actions: HomeScreenActions,
     modifier: Modifier = Modifier,
@@ -180,7 +181,7 @@ fun HomeScreen(
                             key = HOME_LIVE_RADIO_ITEM_KEY,
                             contentType = HOME_LIVE_RADIO_ITEM_KEY,
                         ) {
-                            HomeLiveRadioSection(onLiveRadioClick = actions.onLiveRadioClick)
+                            HomeLiveRadioSection(state = liveRadio, actions = actions)
                         }
                     }
                     HomeBodyStage.LOADED -> {
@@ -202,7 +203,7 @@ fun HomeScreen(
                             key = HOME_LIVE_RADIO_ITEM_KEY,
                             contentType = HOME_LIVE_RADIO_ITEM_KEY,
                         ) {
-                            HomeLiveRadioSection(onLiveRadioClick = actions.onLiveRadioClick)
+                            HomeLiveRadioSection(state = liveRadio, actions = actions)
                         }
                         homeCatalogFeedSections(
                             uiState = uiState,

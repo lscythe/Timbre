@@ -45,6 +45,9 @@ import dev.lscythe.app.timbre.domain.library.PossibleDuplicate
 import dev.lscythe.app.timbre.domain.library.ScopableSource
 import dev.lscythe.app.timbre.domain.library.SourceScope
 import dev.lscythe.app.timbre.domain.library.SyncSummary
+import dev.lscythe.app.timbre.domain.radio.RadioCity
+import dev.lscythe.app.timbre.domain.radio.RadioRepository
+import dev.lscythe.app.timbre.domain.radio.RadioStation
 import dev.lscythe.app.timbre.domain.server.RemoteSyncPreferences
 import dev.lscythe.app.timbre.domain.server.RemoteSyncScheduler
 import dev.lscythe.app.timbre.domain.server.RemoveServerAccountUseCase
@@ -72,6 +75,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.job
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -104,7 +108,12 @@ internal data class SettingsTestHarness(
             upcomingSources = upcomingSources,
             settingsRepository = settingsRepository,
             trackMergeRepository = trackMergeRepository,
-            environment = SettingsEnvironment(testBuildCapabilities(), FakeLocalTimeProvider()),
+            environment =
+                SettingsEnvironment(
+                    testBuildCapabilities(),
+                    FakeLocalTimeProvider(),
+                    FakeSettingsRadioRepository(),
+                ),
             dispatchers = dispatchers,
             scope =
                 CoroutineScope(
@@ -169,6 +178,8 @@ internal fun TestScope.createSettingsHarness(
     onRemoveSource: suspend (SourceId) -> Unit = {},
     possibleDuplicates: List<PossibleDuplicate> = emptyList(),
     localTimeProvider: LocalTimeProvider = FakeLocalTimeProvider(),
+    radioHomeCity: RadioCity? = null,
+    radioCities: List<RadioCity> = emptyList(),
     settingsStore: DataStore<TimbreSettings> = InMemorySettingsDataStore(initialSettings),
 ): SettingsTestHarness {
     val trackMergeRepository = FakeTrackMergeRepository(possibleDuplicates)
@@ -178,18 +189,10 @@ internal fun TestScope.createSettingsHarness(
     val libraryRepository =
         FakeSettingsLibraryRepository(onSyncSource = onSyncSource, onRemoveSource = onRemoveSource)
     val syncScheduler = RecordingSettingsSyncScheduler()
+    val serverFakes =
+        SettingsServerFakes(accountRepository, libraryRepository, settingsRepository, syncScheduler)
     val serverDependencies =
-        createServerDependencies(
-            fakes =
-                SettingsServerFakes(
-                    accountRepository = accountRepository,
-                    libraryRepository = libraryRepository,
-                    settingsRepository = settingsRepository,
-                    syncScheduler = syncScheduler,
-                ),
-            onTestConnection = onTestConnection,
-            appScope = backgroundScope,
-        )
+        createServerDependencies(serverFakes, onTestConnection, appScope = backgroundScope)
     val upcomingSources = UpcomingSourceFeatures()
     val screenScope =
         CoroutineScope(backgroundScope.coroutineContext + Job(backgroundScope.coroutineContext.job))
@@ -199,7 +202,12 @@ internal fun TestScope.createSettingsHarness(
             upcomingSources = upcomingSources,
             settingsRepository = settingsRepository,
             trackMergeRepository = trackMergeRepository,
-            environment = SettingsEnvironment(testBuildCapabilities(), localTimeProvider),
+            environment =
+                SettingsEnvironment(
+                    testBuildCapabilities(),
+                    localTimeProvider,
+                    FakeSettingsRadioRepository(radioHomeCity, radioCities),
+                ),
             dispatchers = dispatchers,
             scope = screenScope,
         )
@@ -225,6 +233,29 @@ private fun TestScope.createTestDispatchers(): AppDispatchers {
         override val io: CoroutineDispatcher = dispatcher
         override val default: CoroutineDispatcher = dispatcher
     }
+}
+
+private class FakeSettingsRadioRepository(
+    private val home: RadioCity? = null,
+    private val cities: List<RadioCity> = emptyList(),
+) : RadioRepository {
+    override suspend fun cities(): List<RadioCity> = cities
+
+    override suspend fun stationsForCity(city: RadioCity): Either<AppError, List<RadioStation>> =
+        emptyList<RadioStation>().right()
+
+    override suspend fun forYouStations(): Either<AppError, List<RadioStation>> =
+        emptyList<RadioStation>().right()
+
+    override fun observeHomeCity(): Flow<RadioCity?> = flowOf(home)
+
+    override suspend fun setHomeCityId(cityId: String?): Either<AppError.Storage, Unit> =
+        Unit.right()
+
+    override fun observeFavoriteStationIds(): Flow<Set<String>> = flowOf(emptySet())
+
+    override suspend fun toggleFavoriteStation(stationId: String): Either<AppError.Storage, Unit> =
+        Unit.right()
 }
 
 internal class InMemorySettingsDataStore(

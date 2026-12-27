@@ -64,6 +64,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
@@ -100,9 +101,11 @@ private const val MINI_ICON_SCALE = 0.8f
 private const val SUBTITLE_FADE_MS = 180
 
 private val LightCapsuleBg = Color(0xFF1C1B1F)
+private val RadioCapsuleBg = Color(0xFF141414)
 private val CapsuleSubtitleColor = Color(0xFFA3A3A3)
 private val DarkUnplayedDotColor = Color(0xFF4F4F4F)
 private val LiveBadgeInk = Color(0xFF1C1B1F)
+internal val RadioLiveAccentRed = Color(0xFFE51A1A)
 
 private val MiniDiscSize = 48.dp
 private val MiniPlayButtonSize = 48.dp
@@ -141,7 +144,22 @@ internal data class MiniPlayerPalette(
 )
 
 @Composable
-internal fun rememberMiniPlayerPalette(isDarkTheme: Boolean): MiniPlayerPalette {
+internal fun rememberMiniPlayerPalette(
+    isDarkTheme: Boolean,
+    isLiveStream: Boolean = false,
+): MiniPlayerPalette {
+    if (isLiveStream) {
+        return MiniPlayerPalette(
+            container = RadioCapsuleBg,
+            border = null,
+            title = Color.White,
+            subtitle = CapsuleSubtitleColor,
+            playedDot = Color.White,
+            unplayedDot = DarkUnplayedDotColor,
+            accent = RadioLiveAccentRed,
+            onAccent = Color.White,
+        )
+    }
     val scheme = MaterialTheme.colorScheme
     return if (isDarkTheme) {
         MiniPlayerPalette(
@@ -430,6 +448,17 @@ internal fun MiniLiveSignalRow(
     }
 }
 
+private fun resolveMiniPlayCorner(
+    isLiveStream: Boolean,
+    isPlaying: Boolean,
+    isBuffering: Boolean,
+): Dp =
+    when {
+        isLiveStream -> MiniPlayButtonSize / 2
+        isPlaying || isBuffering -> MiniPlayButtonCorner
+        else -> MiniPlayButtonPausedCorner
+    }
+
 @Composable
 internal fun MiniPlayPauseSquircle(
     isPlaying: Boolean,
@@ -437,6 +466,7 @@ internal fun MiniPlayPauseSquircle(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isBuffering: Boolean = false,
+    isLiveStream: Boolean = false,
 ) {
     val iconState =
         when {
@@ -454,8 +484,7 @@ internal fun MiniPlayPauseSquircle(
         )
     val cornerRadius by
         animateDpAsState(
-            targetValue =
-                if (isPlaying || isBuffering) MiniPlayButtonCorner else MiniPlayButtonPausedCorner,
+            targetValue = resolveMiniPlayCorner(isLiveStream, isPlaying, isBuffering),
             animationSpec =
                 spring(
                     dampingRatio = Spring.DampingRatioMediumBouncy,

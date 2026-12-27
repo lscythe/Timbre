@@ -72,6 +72,7 @@ import dev.lscythe.app.timbre.core.navigation.LibraryRoute
 import dev.lscythe.app.timbre.core.navigation.LikedSongsDestination
 import dev.lscythe.app.timbre.core.navigation.Navigator
 import dev.lscythe.app.timbre.core.navigation.PlaylistDetailDestination
+import dev.lscythe.app.timbre.core.navigation.RadioDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsAboutDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsAppearanceDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsDuplicatesDestination
@@ -124,6 +125,8 @@ fun TimbreApp(
     modifier: Modifier = Modifier,
     onContentReady: () -> Unit = {},
     onDarkThemeChange: (Boolean) -> Unit = {},
+    onStatusBarDarkChange: (Boolean) -> Unit = {},
+    onNavigationBarDarkChange: (Boolean) -> Unit = {},
     webViewSheet: (@Composable (url: String, onDismiss: () -> Unit) -> Unit)? = null,
 ) {
     val loadedSettings by
@@ -152,6 +155,8 @@ fun TimbreApp(
             appLanguage = settings.appLanguage,
             artworkDisplayStyle = settings.artworkDisplayStyle,
             isDarkTheme = isDarkTheme,
+            onStatusBarDarkChange = onStatusBarDarkChange,
+            onNavigationBarDarkChange = onNavigationBarDarkChange,
             modifier = modifier,
             webViewSheet = webViewSheet,
         )
@@ -164,6 +169,8 @@ private fun TimbreAppContent(
     appLanguage: AppLanguage,
     artworkDisplayStyle: ArtworkDisplayStyle,
     isDarkTheme: Boolean,
+    onStatusBarDarkChange: (Boolean) -> Unit,
+    onNavigationBarDarkChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     webViewSheet: (@Composable (url: String, onDismiss: () -> Unit) -> Unit)? = null,
     playerViewModel: PlayerViewModel = metroViewModel(),
@@ -207,10 +214,17 @@ private fun TimbreAppContent(
             remember(navigationState) {
                 derivedStateOf { navigationState.currentBackStack.lastOrNull() == NowPlayingRoute }
             }
+        StatusBarAppearanceEffect(
+            navigationState = navigationState,
+            playerSheetState = playerSheetState,
+            isDarkTheme = isDarkTheme,
+            isLiveStream = { playerViewModel.uiState.value.isLiveStream },
+            onDarkChange = onStatusBarDarkChange,
+        )
         val isNavigationChromeHidden by
             remember(navigationState) {
                 derivedStateOf {
-                    isFullBleedDetailRoute(navigationState.currentBackStack.lastOrNull())
+                    hidesNavigationChrome(navigationState.currentBackStack.lastOrNull())
                 }
             }
         val isNavigationChromeVisible = !isNowPlayingRouteVisible && !isNavigationChromeHidden
@@ -222,7 +236,18 @@ private fun TimbreAppContent(
             remember(navigationState) {
                 derivedStateOf { hidesPlayerOverlay(navigationState.currentBackStack.lastOrNull()) }
             }
-        val isPlayerOverlayVisible = hasActiveTrack && !isPlayerOverlayHiddenByRoute
+        val isPlayerOverlayVisible =
+            hasActiveTrack &&
+                !isPlayerOverlayHiddenByRoute &&
+                !navigationState.isPlayerOverlaySuppressed
+        NavigationBarAppearanceEffect(
+            navigationState = navigationState,
+            playerSheetState = playerSheetState,
+            isDarkTheme = isDarkTheme,
+            isPlayerOverlayVisible = isPlayerOverlayVisible,
+            isNavigationChromeVisible = isNavigationChromeVisible,
+            onDarkChange = onNavigationBarDarkChange,
+        )
         val playerOverlay: (@Composable (Dp, Dp) -> Unit)? =
             if (hasActiveTrack) {
                 { bottomInset, startInset ->
@@ -243,6 +268,7 @@ private fun TimbreAppContent(
                             navigator.navigate(PlaylistDetailDestination(playlistId.value))
                         },
                         onNavigateToLikedSongs = { navigator.navigate(LikedSongsDestination) },
+                        onNavigateToRadio = { navigator.navigate(RadioDestination) },
                     )
                 }
             } else {
@@ -341,6 +367,9 @@ private fun TimbreAppContent(
     }
 }
 
+private fun hidesNavigationChrome(key: Any?): Boolean =
+    key is RadioDestination || isFullBleedDetailRoute(key)
+
 private fun isFullBleedDetailRoute(key: Any?): Boolean =
     key is ArtistDetailDestination ||
         key is ArtistSongsDestination ||
@@ -355,7 +384,7 @@ private fun isFullBleedDetailRoute(key: Any?): Boolean =
         isSettingsSubRoute(key)
 
 internal fun hidesPlayerOverlay(key: Any?): Boolean =
-    key == NowPlayingRoute || isSettingsSubRoute(key)
+    key == NowPlayingRoute || key is RadioDestination || isSettingsSubRoute(key)
 
 private fun isSettingsSubRoute(key: Any?): Boolean =
     key is SettingsSourcesDestination ||

@@ -33,6 +33,14 @@ class Navigator(
         }
     }
 
+    fun setPlayerOverlaySuppressed(isSuppressed: Boolean) {
+        state.isPlayerOverlaySuppressed = isSuppressed
+    }
+
+    fun setDarkStatusBarOverride(isDark: Boolean) {
+        state.isDarkStatusBarOverride = isDark
+    }
+
     fun navigateTopLevel(route: TopLevelRoute) {
         require(route in state.backStacks) { "Unknown top-level route: $route" }
         state.activeSharedArtworkKey = null

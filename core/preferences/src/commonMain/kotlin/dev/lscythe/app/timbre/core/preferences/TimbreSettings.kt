@@ -92,6 +92,8 @@ data class TimbreSettings(
     val lastLocalScan: LocalScanRecord? = null,
     val plainHttpPolicy: PlainHttpPolicy = PlainHttpPolicy.HOME_NETWORK,
     val plainHttpBlockedServerIds: Set<ServerAccountId> = emptySet(),
+    val radioHomeCityId: String? = null,
+    val favoriteRadioStationIds: Set<String> = emptySet(),
 ) {
     companion object {
         const val DEFAULT_STREAM_INFO_BADGE_TEMPLATE: String = "{codec} · {bits} · {khz}"

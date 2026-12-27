@@ -56,10 +56,12 @@ private const val MAX_SPRING_INITIAL_VELOCITY = 8f
 private val MinCollapsedWidth = 120.dp
 private val MiniOuterMargin = 8.dp
 private val MiniCapsuleRadius = 19.dp
+private val MiniLiveCapsuleRadius = 31.dp
 private val MiniInnerInset = 7.dp
 private val MiniBadgeSize = 48.dp
 private val MiniPlaySize = 48.dp
 private val MiniPlayRadius = 12.dp
+private val MiniLivePlayRadius = 24.dp
 private val MiniDiscRadius = 24.dp
 private val ExpandedArtworkMargin = 48.dp
 private val ExpandedArtworkMinSize = 180.dp
@@ -170,6 +172,7 @@ internal data class PlayerSheetLayoutInput(
     val systemBottomInset: Dp = 0.dp,
     val expandedArtworkRect: MorphRectDp? = null,
     val expandedPlayRect: MorphRectDp? = null,
+    val isLiveStream: Boolean = false,
 )
 
 @Immutable
@@ -245,6 +248,20 @@ private fun computeFallbackExpandedPlayRect(
     )
 }
 
+private fun resolveCollapsedCornerRadius(isLiveStream: Boolean, dock: Float): Dp =
+    lerp(if (isLiveStream) MiniLiveCapsuleRadius else MiniCapsuleRadius, 0.dp, dock)
+
+private fun resolveSharedPlayCornerRadius(
+    isLiveStream: Boolean,
+    expandedCorner: Dp,
+    elementProgress: Float,
+): Dp =
+    lerp(if (isLiveStream) MiniLivePlayRadius else MiniPlayRadius, expandedCorner, elementProgress)
+
+private fun resolveExpandedContentAlpha(fraction: Float): Float =
+    ((fraction - NOW_PLAYING_FADE_START) / (NOW_PLAYING_FADE_END - NOW_PLAYING_FADE_START))
+        .coerceIn(0f, 1f)
+
 internal fun computePlayerSheetMorphMetrics(
     fraction: Float,
     input: PlayerSheetLayoutInput,
@@ -255,7 +272,7 @@ internal fun computePlayerSheetMorphMetrics(
     val collapsedBottomOffset = lerp(input.collapsedBottomInset + MiniOuterMargin, 0.dp, dock)
     val collapsedHeight =
         lerp(MiniPlayerCapsuleHeight, MiniPlayerCapsuleHeight + input.systemBottomInset, dock)
-    val collapsedCornerRadius = lerp(MiniCapsuleRadius, 0.dp, dock)
+    val collapsedCornerRadius = resolveCollapsedCornerRadius(input.isLiveStream, dock)
     val collapsedWidth =
         (input.viewportWidth - input.collapsedStartInset - horizontalMargin * 2).coerceAtLeast(
             MinCollapsedWidth,
@@ -263,11 +280,7 @@ internal fun computePlayerSheetMorphMetrics(
     val sheetHeight = lerp(collapsedHeight, input.viewportHeight, f)
     val expanded = computeExpandedMorphTargets(input)
     val miniPlayX = (collapsedWidth - MiniInnerInset - MiniPlaySize).coerceAtLeast(0.dp)
-    val expandedAlpha =
-        ((f - NOW_PLAYING_FADE_START) / (NOW_PLAYING_FADE_END - NOW_PLAYING_FADE_START)).coerceIn(
-            0f,
-            1f,
-        )
+    val expandedAlpha = resolveExpandedContentAlpha(f)
     val elementProgress = (1f - (1f - f).pow(SHARED_ELEMENT_EASE_EXPONENT)).coerceIn(0f, 1f)
     val sharedPlayHeight = lerp(MiniPlaySize, expanded.play.height, elementProgress)
     val maxPlayY = (sheetHeight - MiniInnerInset - sharedPlayHeight).coerceAtLeast(MiniInnerInset)
@@ -296,7 +309,8 @@ internal fun computePlayerSheetMorphMetrics(
         sharedPlayY = sharedPlayY,
         sharedPlayWidth = lerp(MiniPlaySize, expanded.play.width, elementProgress),
         sharedPlayHeight = sharedPlayHeight,
-        sharedPlayCornerRadius = lerp(MiniPlayRadius, expanded.playCorner, elementProgress),
+        sharedPlayCornerRadius =
+            resolveSharedPlayCornerRadius(input.isLiveStream, expanded.playCorner, elementProgress),
     )
 }
 

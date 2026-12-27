@@ -29,7 +29,6 @@ import dev.lscythe.app.timbre.core.database.createTimbreDatabase
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.home_snackbar_no_playable_tracks
-import dev.lscythe.app.timbre.core.i18n.home_snackbar_radio_upcoming
 import dev.lscythe.app.timbre.core.i18n.home_snackbar_search_upcoming
 import dev.lscythe.app.timbre.core.model.PlayEvent
 import dev.lscythe.app.timbre.core.model.PlaybackOrigin
@@ -231,8 +230,8 @@ class HomeViewModelTest :
                 }
             }
 
-            When("onSearchClick and onLiveRadioClick are called") {
-                Then("emits HomeEffect.ShowMessage with matching upcoming string resources") {
+            When("onSearchClick is called") {
+                Then("emits HomeEffect.ShowMessage with the upcoming string resource") {
                     runTest {
                         val harness = createPopulatedHarness(this)
                         val collected = mutableListOf<HomeEffect>()
@@ -242,15 +241,11 @@ class HomeViewModelTest :
                             }
 
                         harness.viewModel.onSearchClick()
-                        harness.viewModel.onLiveRadioClick()
                         advanceUntilIdle()
 
                         collected.shouldContainExactly(
                             HomeEffect.ShowMessage(
                                 UiText.Resource(I18nRes.string.home_snackbar_search_upcoming),
-                            ),
-                            HomeEffect.ShowMessage(
-                                UiText.Resource(I18nRes.string.home_snackbar_radio_upcoming),
                             ),
                         )
                         job.cancel()
@@ -354,7 +349,7 @@ private val SampleHomeTracks =
         ),
     )
 
-private data class RecordedPlayQueueCall(
+internal data class RecordedPlayQueueCall(
     val tracks: List<Track>,
     val startIndex: Int,
     val origin: PlaybackOrigin,
@@ -384,7 +379,7 @@ private data class HomeTestHarness(
     }
 }
 
-private fun TestScope.createTestDispatchers(): AppDispatchers {
+internal fun TestScope.createTestDispatchers(): AppDispatchers {
     val dispatcher = StandardTestDispatcher(testScheduler)
     return object : AppDispatchers {
         override val main: CoroutineDispatcher = dispatcher
@@ -429,7 +424,7 @@ private suspend fun createPopulatedHarness(testScope: TestScope): HomeTestHarnes
     return harness
 }
 
-private fun fixedTimeProvider(nowEpochMs: Long, localHour: Int) =
+internal fun fixedTimeProvider(nowEpochMs: Long, localHour: Int) =
     object : LocalTimeProvider {
         override fun nowEpochMs(): Long = nowEpochMs
 
@@ -528,7 +523,7 @@ private fun fakeCatalogSource(tracks: List<SourceTrack>): CatalogMusicSource =
         ): Either<ExtensionError, List<StreamCandidate>> = emptyList<StreamCandidate>().right()
     }
 
-private class RecordingPlaybackController : PlaybackController {
+internal class RecordingPlaybackController : PlaybackController {
     private val mutableState = MutableStateFlow(PlaybackState())
     private val mutableQueuePlayRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 8)
 

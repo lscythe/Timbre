@@ -36,6 +36,7 @@ import dev.lscythe.app.timbre.core.preferences.LocalScanRecord
 import dev.lscythe.app.timbre.core.preferences.ThemeMode
 import dev.lscythe.app.timbre.core.preferences.TimbreSettings
 import dev.lscythe.app.timbre.domain.library.SyncSummary
+import dev.lscythe.app.timbre.domain.radio.RadioCity
 import dev.lscythe.app.timbre.domain.server.ServerAccountDraft
 import dev.lscythe.app.timbre.domain.server.ServerConnectionInfo
 import dev.lscythe.app.timbre.feature.settings.common.FakeLocalTimeProvider
@@ -83,6 +84,53 @@ class SettingsViewModelTest :
 
                         harness.viewModel.uiState.value.lastLocalScan shouldBe
                             LastLocalScanUi(trackCount = 7, date = "2023-11-15")
+                    }
+                }
+            }
+        }
+
+        Given("a radio home outside the curated cities") {
+            When("observing SettingsViewModel") {
+                Then("shows that place") {
+                    runTest {
+                        val home =
+                            RadioCity(
+                                id = "3021372",
+                                name = "Déols",
+                                country = "France",
+                                countryCode = "FR",
+                                latitude = 46.83,
+                                longitude = 1.70,
+                                timeZoneId = "Europe/Paris",
+                            )
+                        val harness = createSettingsHarness(radioHomeCity = home)
+
+                        harness.settleUiState { state -> state.radioHomeCity != null }
+
+                        harness.viewModel.uiState.value.radioHomeCity shouldBe home
+                    }
+                }
+
+                Then("offers every place the radio map knows") {
+                    runTest {
+                        val places =
+                            listOf("Medan", "Bandung").map { name ->
+                                RadioCity(
+                                    id = name,
+                                    name = name,
+                                    country = "Indonesia",
+                                    countryCode = "ID",
+                                    latitude = 0.0,
+                                    longitude = 0.0,
+                                    timeZoneId = "Asia/Jakarta",
+                                )
+                            }
+                        val harness = createSettingsHarness(radioCities = places)
+
+                        harness.settleUiState { state -> state.radioCities.isNotEmpty() }
+
+                        harness.viewModel.uiState.value.radioCities.map(RadioCity::name) shouldBe
+                            listOf("Bandung", "Medan")
                     }
                 }
             }

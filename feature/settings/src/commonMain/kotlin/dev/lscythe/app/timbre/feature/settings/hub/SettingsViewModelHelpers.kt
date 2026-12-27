@@ -36,10 +36,11 @@ import dev.lscythe.app.timbre.core.model.EffectiveQualityResolver
 import dev.lscythe.app.timbre.core.model.ServerAccountId
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.model.StreamInfoTokenFormatter
-import dev.lscythe.app.timbre.core.preferences.AppLanguage
 import dev.lscythe.app.timbre.core.preferences.TimbreSettings
 import dev.lscythe.app.timbre.core.preferences.TimbreSettingsRepository
 import dev.lscythe.app.timbre.domain.library.SyncSummary
+import dev.lscythe.app.timbre.domain.radio.RadioCity
+import dev.lscythe.app.timbre.domain.radio.RadioRepository
 import dev.lscythe.app.timbre.domain.server.RemoteSyncScheduler
 import dev.lscythe.app.timbre.domain.server.RemoveServerAccountUseCase
 import dev.lscythe.app.timbre.domain.server.SaveServerAccountUseCase
@@ -57,6 +58,8 @@ import dev.lscythe.app.timbre.feature.settings.sources.UpcomingSourcesUiState
 import dev.lscythe.app.timbre.feature.settings.sources.toSourcePreferencesUi
 import dev.lscythe.app.timbre.feature.settings.sources.withSourceMoved
 import dev.zacsweers.metro.Inject
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toImmutableSet
@@ -106,6 +109,7 @@ class SettingsServerDependencies(
 class SettingsEnvironment(
     val buildCapabilities: BuildCapabilities,
     val localTimeProvider: LocalTimeProvider,
+    val radioRepository: RadioRepository,
 )
 
 internal data class SettingsUiSnapshot(
@@ -119,6 +123,8 @@ internal data class SettingsUiSnapshot(
     val upcomingSources: UpcomingSourcesUiState = UpcomingSourcesUiState(),
     val savedServerTests: Map<ServerAccountId, ConnectionTestState> = emptyMap(),
     val possibleDuplicateCount: Int = 0,
+    val radioHomeCity: RadioCity? = null,
+    val radioCities: ImmutableList<RadioCity> = persistentListOf(),
 )
 
 internal fun buildSettingsUiState(snapshot: SettingsUiSnapshot): SettingsUiState {
@@ -167,6 +173,8 @@ internal fun buildSettingsUiState(snapshot: SettingsUiSnapshot): SettingsUiState
         savedServerTests = snapshot.savedServerTests.toImmutableMap(),
         possibleDuplicateCount = snapshot.possibleDuplicateCount,
         lastLocalScan = snapshot.settings.lastLocalScan?.toUi(snapshot.localTimeProvider),
+        radioHomeCity = snapshot.radioHomeCity,
+        radioCities = snapshot.radioCities,
     )
 }
 
@@ -315,15 +323,23 @@ internal fun applyPreferenceAction(
         is SettingsPreferenceAction.SelectPlainHttpPolicy ->
             current.copy(plainHttpPolicy = action.policy)
         is SettingsPreferenceAction.SetPlainHttpAllowed ->
-            current.copy(
-                plainHttpBlockedServerIds =
-                    if (action.isAllowed) {
-                        current.plainHttpBlockedServerIds - action.serverId
-                    } else {
-                        current.plainHttpBlockedServerIds + action.serverId
-                    },
-            )
+            current.withPlainHttpAllowed(action.serverId, action.isAllowed)
+        is SettingsPreferenceAction.SetRadioHomeCity ->
+            current.copy(radioHomeCityId = action.cityId)
     }
+
+private fun TimbreSettings.withPlainHttpAllowed(
+    serverId: ServerAccountId,
+    isAllowed: Boolean,
+): TimbreSettings =
+    copy(
+        plainHttpBlockedServerIds =
+            if (isAllowed) {
+                plainHttpBlockedServerIds - serverId
+            } else {
+                plainHttpBlockedServerIds + serverId
+            },
+    )
 
 internal suspend fun TimbreSettingsRepository.saveWithConfirmedPlainHttp(
     draft: ServerAccountDraft,
@@ -356,7 +372,3 @@ internal fun updateEditorSession(
 
 internal fun ConnectionTestState.resetIfTesting(): ConnectionTestState =
     if (this is ConnectionTestState.Testing) ConnectionTestState.Idle else this
-
-fun SettingsViewModel.onSelectAppLanguage(language: AppLanguage) {
-    onPreferenceAction(SettingsPreferenceAction.SetAppLanguage(language = language))
-}

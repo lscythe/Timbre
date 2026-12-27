@@ -30,6 +30,7 @@ kotlin {
             implementation(project(":core:designsystem"))
             implementation(project(":core:resources"))
             implementation(project(":domain:library"))
+            implementation(project(":domain:radio"))
             implementation(project(":domain:server"))
             implementation(project(":core:preferences"))
             implementation(project(":core:model"))

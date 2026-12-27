@@ -27,6 +27,19 @@ class AboutModelsTest :
             websiteFor("https://example.com/?from=http://a") shouldBe
                 "https://example.com/?from=http://a"
         }
+
+        test("credits every music source and map data provider") {
+            activeDataSources().map(AboutDataSourceItem::id) shouldBe
+                listOf(
+                    "local",
+                    "opensubsonic",
+                    "jellyfin",
+                    "plex",
+                    "radio-browser",
+                    "geonames",
+                    "natural-earth",
+                )
+        }
     })
 
 private fun websiteFor(website: String): String? =

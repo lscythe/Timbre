@@ -23,9 +23,12 @@ import dev.lscythe.app.timbre.extension.api.MusicSource
 import dev.lscythe.app.timbre.feature.detail.detailEntryProviderInstaller
 import dev.lscythe.app.timbre.feature.home.homeEntryProviderInstaller
 import dev.lscythe.app.timbre.feature.library.libraryEntryProviderInstaller
+import dev.lscythe.app.timbre.feature.player.NowPlayingRoute
 import dev.lscythe.app.timbre.feature.player.playerEntryProviderInstaller
+import dev.lscythe.app.timbre.feature.radio.radioEntryProviderInstaller
 import dev.lscythe.app.timbre.feature.settings.settingsEntryProviderInstaller
 import dev.lscythe.app.timbre.source.local.LocalMusicSource
+import dev.lscythe.app.timbre.source.radio.RadioBrowserMusicSource
 import dev.lscythe.app.timbre.ui.corePlaceholderEntries
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.IntoSet
@@ -47,6 +50,11 @@ object FeatureBindings {
 
     @Provides
     @IntoSet
+    fun provideRadioMusicSource(radioMusicSource: RadioBrowserMusicSource): MusicSource =
+        radioMusicSource
+
+    @Provides
+    @IntoSet
     fun provideCorePlaceholderEntries(): EntryProviderInstaller = corePlaceholderEntries()
 
     @Provides
@@ -64,6 +72,12 @@ object FeatureBindings {
     @Provides
     @IntoSet
     fun providePlayerEntries(): EntryProviderInstaller = playerEntryProviderInstaller()
+
+    @Provides
+    @IntoSet
+    fun provideRadioEntries(): EntryProviderInstaller = radioEntryProviderInstaller { navigator ->
+        navigator.navigate(NowPlayingRoute)
+    }
 
     @Provides
     @IntoSet

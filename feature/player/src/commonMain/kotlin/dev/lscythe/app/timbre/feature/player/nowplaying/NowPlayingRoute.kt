@@ -59,14 +59,22 @@ import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import dev.lscythe.app.timbre.core.ui.playlist.CreateEditPlaylistSheet
 import dev.lscythe.app.timbre.core.ui.playlist.SaveToPlaylistSheet
 import dev.lscythe.app.timbre.core.ui.playlist.SaveToPlaylistTargetUi
+import dev.lscythe.app.timbre.core.ui.share.rememberTextSharer
 import dev.lscythe.app.timbre.core.ui.state.LibraryOriginJump
+import dev.lscythe.app.timbre.core.ui.webview.rememberTimbreUrlOpener
 import dev.lscythe.app.timbre.feature.player.PlayerPlaylistAction
 import dev.lscythe.app.timbre.feature.player.PlayerUiState
 import dev.lscythe.app.timbre.feature.player.PlayerViewModel
+import dev.lscythe.app.timbre.feature.player.RadioPlayerUiState
 import dev.lscythe.app.timbre.feature.player.audiodetails.AudioDetailsSheet
 import dev.lscythe.app.timbre.feature.player.miniplayer.PlayerSheetMorphBridge
 import dev.lscythe.app.timbre.feature.player.queue.QueueBottomSheet
 import dev.lscythe.app.timbre.feature.player.queue.QueueSheetAction
+import dev.lscythe.app.timbre.feature.player.radio.RadioCityStationsSheet
+import dev.lscythe.app.timbre.feature.player.radio.RadioNowPlayingActions
+import dev.lscythe.app.timbre.feature.player.radio.RadioNowPlayingScreen
+import dev.lscythe.app.timbre.feature.player.radio.RadioStationOptionsActions
+import dev.lscythe.app.timbre.feature.player.radio.RadioStationOptionsSheet
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.collections.immutable.toImmutableSet
 
@@ -89,6 +97,8 @@ private enum class NowPlayingActiveSheet {
     AUDIO_DETAILS,
     SAVE_TO_PLAYLIST,
     CREATE_PLAYLIST,
+    RADIO_CITY_STATIONS,
+    RADIO_OPTIONS,
 }
 
 @Composable
@@ -102,6 +112,7 @@ fun NowPlayingRoute(
     onNavigateToAlbum: (AlbumId) -> Unit = {},
     onNavigateToPlaylist: (PlaylistId) -> Unit = {},
     onNavigateToLikedSongs: () -> Unit = {},
+    onNavigateToRadio: () -> Unit = {},
 ) {
     NowPlayingRouteContent(
         onNavigateBack = onNavigateBack,
@@ -111,6 +122,7 @@ fun NowPlayingRoute(
         onNavigateToAlbum = onNavigateToAlbum,
         onNavigateToPlaylist = onNavigateToPlaylist,
         onNavigateToLikedSongs = onNavigateToLikedSongs,
+        onNavigateToRadio = onNavigateToRadio,
         morphBridge = null,
         modifier = modifier,
     )
@@ -127,12 +139,44 @@ internal fun NowPlayingRouteContent(
     onNavigateToLikedSongs: () -> Unit,
     morphBridge: PlayerSheetMorphBridge?,
     modifier: Modifier = Modifier,
+    onNavigateToRadio: () -> Unit = {},
     viewModel: PlayerViewModel = metroViewModel(),
 ) {
     val uiState by viewModel.uiState
     var activeSheet by rememberSaveable { mutableStateOf(NowPlayingActiveSheet.NONE) }
     val snackbarHostState = remember { SnackbarHostState() }
     val showMessage = rememberUiTextMessageShower(snackbarHostState)
+
+    val radioPlayer = uiState.radioPlayer
+    if (uiState.isLiveStream && radioPlayer != null) {
+        val shareText = rememberTextSharer()
+        val radioActions =
+            RadioNowPlayingActions(
+                onNavigateBack = onNavigateBack,
+                onOpenOptions = { activeSheet = NowPlayingActiveSheet.RADIO_OPTIONS },
+                onToggleFavorite = viewModel::onToggleFavorite,
+                onCycleSleepTimer = viewModel.radioControls::cycleSleepTimer,
+                onTogglePlayPause = viewModel::onTogglePlayPause,
+                onNextStation = viewModel::onSkipNext,
+                onShareStation = {
+                    shareText(radioPlayer.homepageUrl ?: radioPlayer.streamUrl)
+                },
+                onOpenCityStations = { activeSheet = NowPlayingActiveSheet.RADIO_CITY_STATIONS },
+            )
+        RadioNowPlayingRouteContent(
+            uiState = uiState,
+            radio = radioPlayer,
+            activeSheet = activeSheet,
+            actions = radioActions,
+            onSelectSheet = { activeSheet = it },
+            onSelectStation = { index -> viewModel.onQueueAction(QueueSheetAction.Select(index)) },
+            onNavigateToRadio = onNavigateToRadio,
+            snackbarHostState = snackbarHostState,
+            morphBridge = morphBridge,
+            modifier = modifier,
+        )
+        return
+    }
 
     val currentTrack = uiState.currentTrack
     val glyphSeed =
@@ -345,6 +389,8 @@ private fun NowPlayingModalSheets(
                 )
             }
         }
+        NowPlayingActiveSheet.RADIO_CITY_STATIONS,
+        NowPlayingActiveSheet.RADIO_OPTIONS -> {}
     }
 }
 
@@ -412,8 +458,108 @@ private fun NowPlayingPlaylistSheets(
             NowPlayingActiveSheet.NONE,
             NowPlayingActiveSheet.QUEUE,
             NowPlayingActiveSheet.OPTIONS,
-            NowPlayingActiveSheet.AUDIO_DETAILS -> {}
+            NowPlayingActiveSheet.AUDIO_DETAILS,
+            NowPlayingActiveSheet.RADIO_CITY_STATIONS,
+            NowPlayingActiveSheet.RADIO_OPTIONS -> {}
         }
+    }
+}
+
+@Composable
+private fun RadioNowPlayingRouteContent(
+    uiState: PlayerUiState,
+    radio: RadioPlayerUiState,
+    activeSheet: NowPlayingActiveSheet,
+    actions: RadioNowPlayingActions,
+    onSelectSheet: (NowPlayingActiveSheet) -> Unit,
+    onSelectStation: (Int) -> Unit,
+    onNavigateToRadio: () -> Unit,
+    snackbarHostState: SnackbarHostState,
+    morphBridge: PlayerSheetMorphBridge?,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier.fillMaxSize()) {
+        RadioNowPlayingScreen(
+            uiState = uiState,
+            radio = radio,
+            actions = actions,
+            morphBridge = morphBridge,
+            modifier = Modifier.fillMaxSize(),
+        )
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+        RadioNowPlayingModalSheets(
+            activeSheet = activeSheet,
+            radio = radio,
+            sleepTimerMinutes = uiState.sleepTimerMinutes,
+            onSelectSheet = onSelectSheet,
+            onSelectStation = onSelectStation,
+            onShareStation = actions.onShareStation,
+            onCycleSleepTimer = actions.onCycleSleepTimer,
+            onNavigateToRadio = onNavigateToRadio,
+        )
+    }
+}
+
+@Composable
+private fun RadioNowPlayingModalSheets(
+    activeSheet: NowPlayingActiveSheet,
+    radio: RadioPlayerUiState,
+    sleepTimerMinutes: Int?,
+    onSelectSheet: (NowPlayingActiveSheet) -> Unit,
+    onSelectStation: (Int) -> Unit,
+    onShareStation: () -> Unit,
+    onCycleSleepTimer: () -> Unit,
+    onNavigateToRadio: () -> Unit,
+) {
+    val openUrl = rememberTimbreUrlOpener()
+    when (activeSheet) {
+        NowPlayingActiveSheet.RADIO_CITY_STATIONS -> {
+            RadioCityStationsSheet(
+                cityName = radio.queueCityName,
+                stations = radio.cityStations,
+                onSelectStation = { index ->
+                    onSelectSheet(NowPlayingActiveSheet.NONE)
+                    onSelectStation(index)
+                },
+                onOpenWorldMap = {
+                    onSelectSheet(NowPlayingActiveSheet.NONE)
+                    onNavigateToRadio()
+                },
+                onDismiss = { onSelectSheet(NowPlayingActiveSheet.NONE) },
+            )
+        }
+        NowPlayingActiveSheet.RADIO_OPTIONS -> {
+            RadioStationOptionsSheet(
+                radio = radio,
+                sleepTimerMinutes = sleepTimerMinutes,
+                actions =
+                    RadioStationOptionsActions(
+                        onShare = {
+                            onSelectSheet(NowPlayingActiveSheet.NONE)
+                            onShareStation()
+                        },
+                        onOpenWebsite = {
+                            onSelectSheet(NowPlayingActiveSheet.NONE)
+                            radio.homepageUrl?.let(openUrl)
+                        },
+                        onCycleSleepTimer = onCycleSleepTimer,
+                        onShowOnMap = {
+                            onSelectSheet(NowPlayingActiveSheet.NONE)
+                            onNavigateToRadio()
+                        },
+                    ),
+                onDismiss = { onSelectSheet(NowPlayingActiveSheet.NONE) },
+            )
+        }
+        NowPlayingActiveSheet.NONE,
+        NowPlayingActiveSheet.QUEUE,
+        NowPlayingActiveSheet.OPTIONS,
+        NowPlayingActiveSheet.AUDIO_DETAILS,
+        NowPlayingActiveSheet.SAVE_TO_PLAYLIST,
+        NowPlayingActiveSheet.CREATE_PLAYLIST -> {}
     }
 }
 

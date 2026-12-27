@@ -62,6 +62,8 @@ class MainActivity : ComponentActivity() {
                 appGraph = appGraph,
                 onContentReady = { isContentReady = true },
                 onDarkThemeChange = ::applySystemBarAppearance,
+                onStatusBarDarkChange = ::applyStatusBarAppearance,
+                onNavigationBarDarkChange = ::applyNavigationBarAppearance,
                 webViewSheet = { url, onDismiss ->
                     TimbreWebViewSheet(url = url, onDismiss = onDismiss)
                 },
@@ -89,6 +91,16 @@ class MainActivity : ComponentActivity() {
             isAppearanceLightStatusBars = !isDarkTheme
             isAppearanceLightNavigationBars = !isDarkTheme
         }
+    }
+
+    private fun applyStatusBarAppearance(isDarkBackground: Boolean) {
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars =
+            !isDarkBackground
+    }
+
+    private fun applyNavigationBarAppearance(isDarkBackground: Boolean) {
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars =
+            !isDarkBackground
     }
 
     private fun holdFirstDrawUntilContentReady() {

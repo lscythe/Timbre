@@ -30,6 +30,7 @@ kotlin {
             implementation(project(":core:designsystem"))
             implementation(project(":domain:library"))
             implementation(project(":domain:playback"))
+            implementation(project(":domain:radio"))
             implementation(project(":core:model"))
             implementation(project(":core:common"))
             implementation(libs.bundles.lifecycle.compose)

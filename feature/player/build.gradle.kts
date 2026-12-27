@@ -31,6 +31,7 @@ kotlin {
             implementation(project(":core:resources"))
             implementation(project(":domain:library"))
             implementation(project(":domain:playback"))
+            implementation(project(":domain:radio"))
             implementation(project(":core:preferences"))
             implementation(project(":core:model"))
             implementation(project(":core:common"))

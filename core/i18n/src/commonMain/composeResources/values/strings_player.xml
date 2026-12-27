@@ -175,4 +175,23 @@
     <string name="player_error_reason_unreadable_audio">The audio couldn't be read.</string>
     <string name="player_error_reason_generic">Something went wrong.</string>
     <string name="player_error_reason_no_source">It has no playable source.</string>
+
+    <string name="radio_player_live_from">LIVE FROM %1$s</string>
+    <string name="radio_player_tab_station">STATION</string>
+    <string name="radio_player_tab_visualizer">VISUALIZER</string>
+    <string name="radio_player_listening">LISTENING %1$s</string>
+    <string name="radio_player_dock_also_in">ALSO IN %1$s</string>
+    <string name="radio_player_city_stations_title">STATIONS IN %1$s</string>
+    <string name="radio_player_on_air">ON AIR</string>
+    <string name="radio_player_open_world_map">OPEN THE WORLD MAP</string>
+    <string name="radio_player_option_share">Share station</string>
+    <string name="radio_player_option_website">Station website</string>
+    <string name="radio_player_option_website_meta">OPENS BROWSER</string>
+    <string name="radio_player_option_sleep_timer">Sleep timer</string>
+    <string name="radio_player_option_sleep_off">OFF</string>
+    <string name="radio_player_option_sleep_minutes">%1$dM</string>
+    <string name="radio_player_option_show_on_map">Show on map</string>
+    <string name="radio_player_cd_sleep_timer">Sleep timer</string>
+    <string name="radio_player_cd_share">Share station</string>
+    <string name="radio_player_cd_next_station">Next station</string>
 </resources>

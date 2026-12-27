@@ -91,6 +91,8 @@ data class PlayerUiState(
     val isBitPerfectEnabled: Boolean = false,
     val isLiveStream: Boolean = false,
     val liveNowPlayingLabel: String? = null,
+    val radioPlayer: RadioPlayerUiState? = null,
+    val sleepTimerMinutes: Int? = null,
     val playbackOrigin: PlaybackOriginUi = DefaultPlaybackOriginUi,
     val playlists: ImmutableList<PlaylistUi> = persistentListOf(),
 ) {
@@ -175,3 +177,33 @@ sealed interface PlayerPlaylistAction {
         val onComplete: (UiText) -> Unit,
     ) : PlayerPlaylistAction
 }
+
+@Immutable
+data class RadioQueueStationUi(
+    val index: Int,
+    val stationId: String,
+    val name: String,
+    val monogram: String,
+    val frequencyLabel: String?,
+    val genre: String,
+    val isCurrent: Boolean,
+)
+
+@Immutable
+data class RadioPlayerUiState(
+    val stationId: String,
+    val stationName: String,
+    val monogram: String,
+    val frequencyLabel: String?,
+    val cityName: String,
+    val cityTimeZoneId: String?,
+    val genre: String,
+    val showTitle: String,
+    val showSubtitle: String,
+    val streamUrl: String,
+    val homepageUrl: String?,
+    val nextStationFrequencyLabel: String?,
+    val nextStationName: String?,
+    val queueCityName: String?,
+    val cityStations: ImmutableList<RadioQueueStationUi>,
+)
