@@ -23,6 +23,8 @@ import dev.lscythe.app.timbre.core.model.SourceId
 
 enum class ServerType {
     OPENSUBSONIC,
+    JELLYFIN,
+    PLEX,
 }
 
 data class ServerAccount(

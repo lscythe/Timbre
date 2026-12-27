@@ -45,6 +45,8 @@ import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.asString
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_action_check
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_address_port_note
+import dev.lscythe.app.timbre.core.i18n.settings_add_source_address_port_note_jellyfin
+import dev.lscythe.app.timbre.core.i18n.settings_add_source_address_port_note_plex
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_badge_soon
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_config_url_label
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_demo_action
@@ -52,6 +54,8 @@ import dev.lscythe.app.timbre.core.i18n.settings_add_source_demo_subtitle
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_demo_title
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_from_link_note
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_from_link_section
+import dev.lscythe.app.timbre.core.i18n.settings_add_source_jellyfin_demo_subtitle
+import dev.lscythe.app.timbre.core.i18n.settings_add_source_jellyfin_demo_title
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_official_configs_empty
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_official_configs_section
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_plain_http_blocked
@@ -70,6 +74,7 @@ import dev.lscythe.app.timbre.core.model.PlainHttpPolicy
 import dev.lscythe.app.timbre.core.resources.icons.Link
 import dev.lscythe.app.timbre.core.resources.icons.Lock
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
+import dev.lscythe.app.timbre.domain.server.ServerType
 import dev.lscythe.app.timbre.feature.settings.hub.SettingsMonochromeSwitch
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -324,10 +329,17 @@ internal fun AddressStep(
     form: AddSourceForm,
     policy: PlainHttpPolicy,
     modifier: Modifier = Modifier,
-    onUseOpenSubsonicDemo: (() -> Unit)? = null,
+    serverType: ServerType = ServerType.OPENSUBSONIC,
+    onUseDemo: (() -> Unit)? = null,
 ) {
     val availability = form.plainHttp(policy)
     val fieldCount = if (availability == PlainHttpAvailability.CAN_ALLOW) 2 else 1
+    val portNoteRes =
+        when (serverType) {
+            ServerType.OPENSUBSONIC -> I18nRes.string.settings_add_source_address_port_note
+            ServerType.JELLYFIN -> I18nRes.string.settings_add_source_address_port_note_jellyfin
+            ServerType.PLEX -> I18nRes.string.settings_add_source_address_port_note_plex
+        }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(StepSpacing)) {
         SourcesTextField(
             label = stringResource(I18nRes.string.settings_add_source_server_address_label),
@@ -347,25 +359,42 @@ internal fun AddressStep(
                     color = SourcesWarningToneOnDark,
                 )
         }
-        SourcesBodyNote(
-            text = stringResource(I18nRes.string.settings_add_source_address_port_note),
-        )
-        if (onUseOpenSubsonicDemo != null) {
-            SourcesSettingRow(
-                title = stringResource(I18nRes.string.settings_add_source_demo_title),
-                icon = SourceMark.OPENSUBSONIC.icon,
-                subtitle = stringResource(I18nRes.string.settings_add_source_demo_subtitle),
-                shape = groupedShape(0, 1),
-                onClick = onUseOpenSubsonicDemo,
-                modifier = Modifier.padding(top = StepSpacing),
-            ) {
-                SourcesPillButton(
-                    text = stringResource(I18nRes.string.settings_add_source_demo_action),
-                    onClick = onUseOpenSubsonicDemo,
-                    isProminent = true,
-                )
-            }
+        SourcesBodyNote(text = stringResource(portNoteRes))
+        if (onUseDemo != null) {
+            DemoPresetRow(serverType = serverType, onUseDemo = onUseDemo)
         }
+    }
+}
+
+@Composable
+private fun DemoPresetRow(serverType: ServerType, onUseDemo: () -> Unit) {
+    val isJellyfin = serverType == ServerType.JELLYFIN
+    val titleRes =
+        if (isJellyfin) {
+            I18nRes.string.settings_add_source_jellyfin_demo_title
+        } else {
+            I18nRes.string.settings_add_source_demo_title
+        }
+    val subtitleRes =
+        if (isJellyfin) {
+            I18nRes.string.settings_add_source_jellyfin_demo_subtitle
+        } else {
+            I18nRes.string.settings_add_source_demo_subtitle
+        }
+    val mark = if (isJellyfin) SourceMark.JELLYFIN else SourceMark.OPENSUBSONIC
+    SourcesSettingRow(
+        title = stringResource(titleRes),
+        icon = mark.icon,
+        subtitle = stringResource(subtitleRes),
+        shape = groupedShape(0, 1),
+        onClick = onUseDemo,
+        modifier = Modifier.padding(top = StepSpacing),
+    ) {
+        SourcesPillButton(
+            text = stringResource(I18nRes.string.settings_add_source_demo_action),
+            onClick = onUseDemo,
+            isProminent = true,
+        )
     }
 }
 

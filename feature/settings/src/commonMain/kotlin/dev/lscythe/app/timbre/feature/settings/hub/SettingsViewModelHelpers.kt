@@ -205,6 +205,8 @@ internal fun ServerAccount.toUi(
 internal fun ServerType.toDisplayLabel(): String =
     when (this) {
         ServerType.OPENSUBSONIC -> "OPENSUBSONIC"
+        ServerType.JELLYFIN -> "JELLYFIN"
+        ServerType.PLEX -> "PLEX"
     }
 
 internal fun buildServerAccountDraft(
@@ -213,7 +215,7 @@ internal fun buildServerAccountDraft(
 ): ServerAccountDraft =
     ServerAccountDraft(
         id = editor.editingAccountId,
-        serverType = ServerType.OPENSUBSONIC,
+        serverType = input.serverType,
         displayName = input.displayName.trim(),
         baseUrl = input.baseUrl.trim(),
         username = input.username.trim(),
@@ -230,7 +232,21 @@ internal fun formatConnectionSuccess(info: ServerConnectionInfo): UiText {
                 info.serverVersion?.takeIf(String::isNotBlank),
             )
             .joinToString(" ")
-    val protocolLabel = if (info.isOpenSubsonic) "OpenSubsonic" else "Subsonic"
+    val protocolLabel =
+        when {
+            info.serverType?.contains("Jellyfin", ignoreCase = true) == true -> {
+                "Jellyfin"
+            }
+            info.serverType?.contains("Plex", ignoreCase = true) == true -> {
+                "Plex"
+            }
+            info.isOpenSubsonic -> {
+                "OpenSubsonic"
+            }
+            else -> {
+                "Subsonic"
+            }
+        }
     val apiVersion = info.apiVersion?.takeIf(String::isNotBlank)
     val protocolDetail: UiText =
         if (apiVersion != null) {

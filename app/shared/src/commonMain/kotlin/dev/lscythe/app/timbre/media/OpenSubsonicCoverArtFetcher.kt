@@ -28,8 +28,10 @@ import coil3.fetch.SourceFetchResult
 import coil3.request.Options
 import coil3.size.Dimension
 import dev.lscythe.app.timbre.data.server.ServerSourceCoordinator
+import dev.lscythe.app.timbre.source.jellyfin.JellyfinArtworkUri
 import dev.lscythe.app.timbre.source.opensubsonic.OpenSubsonicArtworkUri
 import dev.lscythe.app.timbre.source.opensubsonic.ParsedCoverArtUri
+import dev.lscythe.app.timbre.source.plex.PlexArtworkUri
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.HttpResponse
@@ -187,11 +189,26 @@ class OpenSubsonicCoverArtFetcher(
             options: Options,
             imageLoader: ImageLoader,
         ): Fetcher? {
-            if (data.scheme != OpenSubsonicArtworkUri.SCHEME) {
-                return null
-            }
             val rawUri = data.toString()
-            val parsed = OpenSubsonicArtworkUri.parse(rawUri) ?: return null
+            val parsed =
+                when (data.scheme) {
+                    OpenSubsonicArtworkUri.SCHEME -> OpenSubsonicArtworkUri.parse(rawUri)
+                    JellyfinArtworkUri.SCHEME ->
+                        JellyfinArtworkUri.parse(rawUri)?.let { jf ->
+                            ParsedCoverArtUri(
+                                accountId = jf.accountId,
+                                coverArtId = jf.toCoverArtToken(),
+                            )
+                        }
+                    PlexArtworkUri.SCHEME ->
+                        PlexArtworkUri.parse(rawUri)?.let { plex ->
+                            ParsedCoverArtUri(
+                                accountId = plex.accountId,
+                                coverArtId = plex.thumbPath,
+                            )
+                        }
+                    else -> null
+                } ?: return null
             return OpenSubsonicCoverArtFetcher(
                 parsedUri = parsed,
                 rawUri = rawUri,

@@ -18,12 +18,8 @@
 package dev.lscythe.app.timbre.source.opensubsonic
 
 import arrow.core.Either
-import arrow.core.left
-import arrow.core.right
+import dev.lscythe.app.timbre.core.network.normalizeServerUrl
 import dev.lscythe.app.timbre.extension.api.ExtensionError
-import io.ktor.http.URLBuilder
-import io.ktor.http.encodedPath
-import io.ktor.http.parseUrl
 
 object OpenSubsonicSourceIds {
     const val PREFIX: String = "builtin.opensubsonic."
@@ -49,57 +45,17 @@ data class OpenSubsonicPingInfo(
 )
 
 object OpenSubsonicUrlNormalizer {
-    private val AllowedSchemes = setOf("http", "https")
-    private const val SCHEME_DELIMITER = "://"
     private const val REST_SUFFIX = "/rest"
 
-    fun normalize(rawUrl: String): Either<ExtensionError.ConfigurationRequired, String> {
-        val trimmed = rawUrl.trim()
-        if (trimmed.isEmpty()) {
-            return ExtensionError.ConfigurationRequired("Server URL cannot be blank").left()
-        }
-        val schemeEnd = trimmed.indexOf(SCHEME_DELIMITER)
-        if (schemeEnd <= 0) {
-            return ExtensionError.ConfigurationRequired(
-                    "Server URL must include http:// or https://",
-                )
-                .left()
-        }
-        val scheme = trimmed.substring(0, schemeEnd).lowercase()
-        if (scheme !in AllowedSchemes) {
-            return ExtensionError.ConfigurationRequired(
-                    "Unsupported server URL scheme '$scheme'",
-                )
-                .left()
+    fun normalize(rawUrl: String): Either<ExtensionError.ConfigurationRequired, String> =
+        normalizeServerUrl(rawUrl, transformPath = ::stripRestSuffix).mapLeft { message ->
+            ExtensionError.ConfigurationRequired(message)
         }
 
-        val parsed =
-            parseUrl(trimmed)
-                ?: return ExtensionError.ConfigurationRequired("Invalid server URL '$trimmed'")
-                    .left()
-        if (parsed.host.isBlank()) {
-            return ExtensionError.ConfigurationRequired("Server URL is missing a host").left()
-        }
-
-        val normalizedPath = stripRestSuffix(parsed.encodedPath)
-        val normalized =
-            URLBuilder(parsed)
-                .apply {
-                    encodedPath = normalizedPath
-                    parameters.clear()
-                    fragment = ""
-                }
-                .buildString()
-                .trimEnd('/')
-        return normalized.right()
-    }
-
-    private fun stripRestSuffix(rawPath: String): String {
-        val withoutTrailingSlashes = rawPath.trimEnd('/')
-        return if (withoutTrailingSlashes.endsWith(REST_SUFFIX, ignoreCase = true)) {
-            withoutTrailingSlashes.dropLast(REST_SUFFIX.length).trimEnd('/')
+    private fun stripRestSuffix(path: String): String =
+        if (path.endsWith(REST_SUFFIX, ignoreCase = true)) {
+            path.dropLast(REST_SUFFIX.length)
         } else {
-            withoutTrailingSlashes
+            path
         }
-    }
 }

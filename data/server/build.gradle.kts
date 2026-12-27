@@ -27,6 +27,8 @@ kotlin {
             implementation(project(":core:source"))
             implementation(project(":extension-api"))
             implementation(project(":source:opensubsonic"))
+            implementation(project(":source:jellyfin"))
+            implementation(project(":source:plex"))
             implementation(libs.bundles.sqldelight.common)
             implementation(libs.ktor.client.core)
             implementation(libs.kotlinx.serialization.json)

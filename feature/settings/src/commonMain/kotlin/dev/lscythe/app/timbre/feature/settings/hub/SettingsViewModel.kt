@@ -158,6 +158,7 @@ internal constructor(
             ServerEditorUiState(
                 sessionId = nextEditorSessionId++,
                 editingAccountId = account.id,
+                serverType = account.serverType,
                 initialDisplayName = account.displayName,
                 initialBaseUrl = account.baseUrl,
                 initialUsername = account.username,

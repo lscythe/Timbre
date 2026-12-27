@@ -22,7 +22,6 @@ import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.settings_add_source_step_caption
 import dev.lscythe.app.timbre.core.i18n.settings_configs_count
-import dev.lscythe.app.timbre.core.i18n.settings_source_service_jellyfin_signin
 import dev.lscythe.app.timbre.core.i18n.settings_source_service_plex_signin
 import dev.lscythe.app.timbre.core.i18n.settings_source_status_blocked
 import dev.lscythe.app.timbre.core.i18n.settings_source_status_local_not_scanned
@@ -85,16 +84,16 @@ enum class SourceService(
     JELLYFIN(
         "Jellyfin",
         SourceMark.JELLYFIN,
-        UiText.Resource(I18nRes.string.settings_source_service_jellyfin_signin),
-        SignInKind.DEVICE_CODE,
-        isAvailable = false,
+        UiText.Dynamic("JELLYFIN SERVER"),
+        SignInKind.PASSWORD,
+        isAvailable = true,
     ),
     PLEX(
         "Plex",
         SourceMark.PLEX,
         UiText.Resource(I18nRes.string.settings_source_service_plex_signin),
-        SignInKind.BROWSER,
-        isAvailable = false,
+        SignInKind.PASSWORD,
+        isAvailable = true,
     ),
 }
 
@@ -172,13 +171,20 @@ fun sourceStatus(server: ServerAccountUi): SourceStatus =
             )
     }
 
+internal fun ServerAccountUi.toSourceMark(): SourceMark =
+    when (serverTypeLabel) {
+        "JELLYFIN" -> SourceMark.JELLYFIN
+        "PLEX" -> SourceMark.PLEX
+        else -> SourceMark.OPENSUBSONIC
+    }
+
 private fun serverRow(server: ServerAccountUi): SourceRowUi =
     SourceRowUi(
         key = "server_${server.id.value}",
         serverId = server.id,
         sourceId = server.sourceId,
         name = UiText.Dynamic(server.displayName),
-        mark = SourceMark.OPENSUBSONIC,
+        mark = server.toSourceMark(),
         trust = SourceTrust.BUILT_IN,
         kindLabel = UiText.Dynamic(server.serverTypeLabel),
         status = sourceStatus(server),

@@ -28,8 +28,12 @@ import dev.lscythe.app.timbre.core.source.toAppError
 import dev.lscythe.app.timbre.domain.server.ServerAccount
 import dev.lscythe.app.timbre.domain.server.ServerAccountDraft
 import dev.lscythe.app.timbre.domain.server.ServerType
+import dev.lscythe.app.timbre.source.jellyfin.JellyfinSourceIds
+import dev.lscythe.app.timbre.source.jellyfin.JellyfinUrlNormalizer
 import dev.lscythe.app.timbre.source.opensubsonic.OpenSubsonicSourceIds
 import dev.lscythe.app.timbre.source.opensubsonic.OpenSubsonicUrlNormalizer
+import dev.lscythe.app.timbre.source.plex.PlexSourceIds
+import dev.lscythe.app.timbre.source.plex.PlexUrlNormalizer
 import kotlin.random.Random
 
 internal object ServerAccountMapper {
@@ -60,9 +64,7 @@ internal object ServerAccountMapper {
         )
 
     fun validateDraft(draft: ServerAccountDraft): Either<AppError, ValidatedServerDraft> = either {
-        val sourceId =
-            draft.id?.let { id -> SourceId(OpenSubsonicSourceIds.forAccount(id.value)) }
-                ?: SourceId(OpenSubsonicSourceIds.PREFIX.trimEnd('.'))
+        val sourceId = sourceIdFor(draft.serverType, draft.id?.value)
 
         val cleanDisplayName = draft.displayName.trim()
         if (cleanDisplayName.isEmpty()) {
@@ -83,7 +85,11 @@ internal object ServerAccountMapper {
             )
         }
         val normalizedUrl =
-            OpenSubsonicUrlNormalizer.normalize(draft.baseUrl)
+            when (draft.serverType) {
+                    ServerType.OPENSUBSONIC -> OpenSubsonicUrlNormalizer.normalize(draft.baseUrl)
+                    ServerType.JELLYFIN -> JellyfinUrlNormalizer.normalize(draft.baseUrl)
+                    ServerType.PLEX -> PlexUrlNormalizer.normalize(draft.baseUrl)
+                }
                 .mapLeft { error -> error.toAppError(sourceId) }
                 .bind()
 
@@ -94,6 +100,19 @@ internal object ServerAccountMapper {
             username = cleanUsername,
         )
     }
+
+    private fun sourceIdFor(serverType: ServerType, accountId: String?): SourceId =
+        when (serverType) {
+            ServerType.OPENSUBSONIC ->
+                accountId?.let { id -> SourceId(OpenSubsonicSourceIds.forAccount(id)) }
+                    ?: SourceId(OpenSubsonicSourceIds.PREFIX.trimEnd('.'))
+            ServerType.JELLYFIN ->
+                accountId?.let { id -> SourceId(JellyfinSourceIds.forAccount(id)) }
+                    ?: SourceId(JellyfinSourceIds.PREFIX.trimEnd('.'))
+            ServerType.PLEX ->
+                accountId?.let { id -> SourceId(PlexSourceIds.forAccount(id)) }
+                    ?: SourceId(PlexSourceIds.PREFIX.trimEnd('.'))
+        }
 
     fun buildAccount(
         existing: ServerAccount?,
@@ -115,7 +134,7 @@ internal object ServerAccountMapper {
         val accountId = ServerAccountId(idGenerator())
         return ServerAccount(
             id = accountId,
-            sourceId = SourceId(OpenSubsonicSourceIds.forAccount(accountId.value)),
+            sourceId = sourceIdFor(draft.serverType, accountId.value),
             serverType = draft.serverType,
             displayName = validated.displayName,
             baseUrl = validated.baseUrl,

@@ -72,6 +72,7 @@ import dev.lscythe.app.timbre.core.i18n.settings_add_source_title_sign_in
 import dev.lscythe.app.timbre.core.model.PlainHttpAvailability
 import dev.lscythe.app.timbre.core.model.PlainHttpPolicy
 import dev.lscythe.app.timbre.core.model.plainHttpAvailability
+import dev.lscythe.app.timbre.domain.server.ServerType
 import dev.lscythe.app.timbre.feature.settings.hub.ServerEditorFormInput
 import dev.lscythe.app.timbre.feature.settings.hub.ServerEditorUiState
 import org.jetbrains.compose.resources.StringResource
@@ -104,6 +105,13 @@ internal object OpenSubsonicDemoPreset {
     const val BASE_URL = "https://demo.navidrome.org"
     const val USERNAME = "demo"
     const val PASSWORD = "demo"
+}
+
+internal object JellyfinDemoPreset {
+    const val DISPLAY_NAME = "Jellyfin Demo"
+    const val BASE_URL = "https://demo.jellyfin.org/stable"
+    const val USERNAME = "demo"
+    const val PASSWORD = ""
 }
 
 @Stable
@@ -144,10 +152,23 @@ internal class AddSourceForm(editorState: ServerEditorUiState) {
         isLegacyAuth = false
     }
 
-    fun canFinish(kind: SignInKind, isEditing: Boolean): Boolean =
+    fun applyJellyfinDemo() {
+        displayName.setTextAndPlaceCursorAtEnd(JellyfinDemoPreset.DISPLAY_NAME)
+        baseUrl.setTextAndPlaceCursorAtEnd(JellyfinDemoPreset.BASE_URL)
+        username.setTextAndPlaceCursorAtEnd(JellyfinDemoPreset.USERNAME)
+        password.setTextAndPlaceCursorAtEnd(JellyfinDemoPreset.PASSWORD)
+        isLegacyAuth = false
+    }
+
+    fun canFinish(
+        kind: SignInKind,
+        isEditing: Boolean,
+        serverType: ServerType = ServerType.OPENSUBSONIC,
+    ): Boolean =
         when (kind) {
             SignInKind.PASSWORD ->
-                username.text.isNotBlank() && (isEditing || password.text.isNotBlank())
+                username.text.isNotBlank() &&
+                    (isEditing || serverType == ServerType.JELLYFIN || password.text.isNotBlank())
             SignInKind.API_KEY,
             SignInKind.CLIENT_ID -> secret.text.isNotBlank()
             SignInKind.NONE,
@@ -155,7 +176,7 @@ internal class AddSourceForm(editorState: ServerEditorUiState) {
             SignInKind.DEVICE_CODE -> true
         }
 
-    fun toInput(): ServerEditorFormInput =
+    fun toInput(serverType: ServerType = ServerType.OPENSUBSONIC): ServerEditorFormInput =
         ServerEditorFormInput(
             displayName = displayName.text.toString(),
             baseUrl = baseUrl.text.toString(),
@@ -165,6 +186,7 @@ internal class AddSourceForm(editorState: ServerEditorUiState) {
             isPlainHttpConfirmed =
                 isPlainHttpAllowed &&
                     plainHttp(PlainHttpPolicy.ANY_SERVER) != PlainHttpAvailability.NOT_NEEDED,
+            serverType = serverType,
         )
 }
 
@@ -215,8 +237,11 @@ private fun AddSourceSheetContent(
 ) {
     val form = remember { AddSourceForm(editorState) }
     var target by remember {
-        mutableStateOf<AddSourceTarget>(AddSourceTarget.Service(SourceService.OPENSUBSONIC))
+        mutableStateOf<AddSourceTarget>(
+            AddSourceTarget.Service(initialServiceFor(editorState.serverType)),
+        )
     }
+    val selectedServerType = serverTypeFor(target)
     var step by rememberSaveable { mutableStateOf(initialStep(editorState)) }
     val steps = addSourceSteps(target is AddSourceTarget.Config, editorState.isEditMode)
     val previousStep = steps.getOrNull(steps.indexOf(step) - 1)
@@ -228,61 +253,28 @@ private fun AddSourceSheetContent(
             title = stringResource(stepTitleRes(step)),
             onCancel = actions.onDismiss,
         )
-        Column(
+        AddSourceStepBody(
+            step = step,
+            form = form,
+            target = target,
+            serverType = selectedServerType,
+            kind = kind,
+            editorState = editorState,
+            upcoming = upcoming,
+            plainHttpPolicy = plainHttpPolicy,
+            actions = actions,
+            onSelectTarget = { nextTarget, nextStep ->
+                target = nextTarget
+                step = nextStep
+            },
+            onAdvanceStep = { nextStep -> step = nextStep },
             modifier =
                 Modifier.weight(1f)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            when (step) {
-                AddSourceStep.SERVICE ->
-                    ServiceStep(
-                        upcoming = upcoming,
-                        configLink = form.configLink,
-                        onPickService = { service ->
-                            target = AddSourceTarget.Service(service)
-                            step = AddSourceStep.ADDRESS
-                        },
-                        onPickConfig = { config ->
-                            target = AddSourceTarget.Config(config)
-                            step = AddSourceStep.REVIEW
-                        },
-                        onCheckLink = {
-                            actions.onCheckConfigLink(form.configLink.text.toString())
-                        },
-                    )
-                AddSourceStep.REVIEW ->
-                    (target as? AddSourceTarget.Config)?.let { config -> ReviewStep(config.config) }
-                AddSourceStep.ADDRESS ->
-                    AddressStep(
-                        form = form,
-                        policy = plainHttpPolicy,
-                        onUseOpenSubsonicDemo =
-                            if (
-                                !editorState.isEditMode &&
-                                    target == AddSourceTarget.Service(SourceService.OPENSUBSONIC)
-                            ) {
-                                {
-                                    form.applyOpenSubsonicDemo()
-                                    step = AddSourceStep.SIGN_IN
-                                }
-                            } else {
-                                null
-                            },
-                    )
-                AddSourceStep.SIGN_IN ->
-                    SignInStep(
-                        form = form,
-                        kind = kind,
-                        editorState = editorState,
-                        onTest = { actions.onTestConnection(form.toInput()) },
-                        onStartBrowserSignIn = { actions.onStartBrowserSignIn(target) },
-                    )
-            }
-        }
+        )
         val forward =
             form.forwardAction(
                 step = step,
@@ -291,13 +283,14 @@ private fun AddSourceSheetContent(
                 policy = plainHttpPolicy,
                 callbacks =
                     StepCallbacks(
+                        serverType = selectedServerType,
                         onAdvance = { next -> step = next },
                         onFinish = {
-                            val chosen = target
-                            if (chosen == AddSourceTarget.Service(SourceService.OPENSUBSONIC)) {
-                                actions.onSave(form.toInput())
+                            val input = form.toInput(selectedServerType)
+                            if (isDirectServerTarget(target)) {
+                                actions.onSave(input)
                             } else {
-                                actions.onAddUpcomingSource(chosen, form.toInput())
+                                actions.onAddUpcomingSource(target, input)
                             }
                         },
                     ),
@@ -311,6 +304,96 @@ private fun AddSourceSheetContent(
     }
 }
 
+@Composable
+private fun AddSourceStepBody(
+    step: AddSourceStep,
+    form: AddSourceForm,
+    target: AddSourceTarget,
+    serverType: ServerType,
+    kind: SignInKind,
+    editorState: ServerEditorUiState,
+    upcoming: UpcomingSourcesUiState,
+    plainHttpPolicy: PlainHttpPolicy,
+    actions: AddSourceSheetActions,
+    onSelectTarget: (AddSourceTarget, AddSourceStep) -> Unit,
+    onAdvanceStep: (AddSourceStep) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        when (step) {
+            AddSourceStep.SERVICE ->
+                ServiceStep(
+                    upcoming = upcoming,
+                    configLink = form.configLink,
+                    onPickService = { service ->
+                        onSelectTarget(AddSourceTarget.Service(service), AddSourceStep.ADDRESS)
+                    },
+                    onPickConfig = { config ->
+                        onSelectTarget(AddSourceTarget.Config(config), AddSourceStep.REVIEW)
+                    },
+                    onCheckLink = { actions.onCheckConfigLink(form.configLink.text.toString()) },
+                )
+            AddSourceStep.REVIEW ->
+                (target as? AddSourceTarget.Config)?.let { config -> ReviewStep(config.config) }
+            AddSourceStep.ADDRESS ->
+                AddressStep(
+                    form = form,
+                    policy = plainHttpPolicy,
+                    serverType = serverType,
+                    onUseDemo =
+                        if (
+                            !editorState.isEditMode &&
+                                (serverType == ServerType.OPENSUBSONIC ||
+                                    serverType == ServerType.JELLYFIN)
+                        ) {
+                            {
+                                if (serverType == ServerType.JELLYFIN) {
+                                    form.applyJellyfinDemo()
+                                } else {
+                                    form.applyOpenSubsonicDemo()
+                                }
+                                onAdvanceStep(AddSourceStep.SIGN_IN)
+                            }
+                        } else {
+                            null
+                        },
+                )
+            AddSourceStep.SIGN_IN ->
+                SignInStep(
+                    form = form,
+                    kind = kind,
+                    serverType = serverType,
+                    editorState = editorState,
+                    onTest = { actions.onTestConnection(form.toInput(serverType)) },
+                    onStartBrowserSignIn = { actions.onStartBrowserSignIn(target) },
+                )
+        }
+    }
+}
+
+private fun initialServiceFor(serverType: ServerType): SourceService =
+    when (serverType) {
+        ServerType.OPENSUBSONIC -> SourceService.OPENSUBSONIC
+        ServerType.JELLYFIN -> SourceService.JELLYFIN
+        ServerType.PLEX -> SourceService.PLEX
+    }
+
+private fun serverTypeFor(target: AddSourceTarget): ServerType =
+    when (target) {
+        is AddSourceTarget.Service ->
+            when (target.service) {
+                SourceService.OPENSUBSONIC -> ServerType.OPENSUBSONIC
+                SourceService.JELLYFIN -> ServerType.JELLYFIN
+                SourceService.PLEX -> ServerType.PLEX
+            }
+        is AddSourceTarget.Config -> ServerType.OPENSUBSONIC
+    }
+
+private fun isDirectServerTarget(target: AddSourceTarget): Boolean =
+    target == AddSourceTarget.Service(SourceService.OPENSUBSONIC) ||
+        target == AddSourceTarget.Service(SourceService.JELLYFIN) ||
+        target == AddSourceTarget.Service(SourceService.PLEX)
+
 @Immutable
 private data class ForwardAction(
     val labelRes: StringResource,
@@ -318,7 +401,11 @@ private data class ForwardAction(
     val onClick: () -> Unit,
 )
 
-private class StepCallbacks(val onAdvance: (AddSourceStep) -> Unit, val onFinish: () -> Unit)
+private class StepCallbacks(
+    val serverType: ServerType,
+    val onAdvance: (AddSourceStep) -> Unit,
+    val onFinish: () -> Unit,
+)
 
 private fun AddSourceForm.forwardAction(
     step: AddSourceStep,
@@ -353,7 +440,9 @@ private fun AddSourceForm.forwardAction(
                             I18nRes.string.settings_add_source_action_save_sync
                         else -> I18nRes.string.settings_add_source_action_add_sync
                     },
-                isEnabled = canFinish(kind, editorState.isEditMode) && !editorState.isSaving,
+                isEnabled =
+                    canFinish(kind, editorState.isEditMode, callbacks.serverType) &&
+                        !editorState.isSaving,
                 onClick = callbacks.onFinish,
             )
     }

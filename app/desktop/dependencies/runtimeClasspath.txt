@@ -23,8 +23,10 @@
 :feature:library
 :feature:player
 :feature:settings
+:source:jellyfin
 :source:local
 :source:opensubsonic
+:source:plex
 androidx.annotation:annotation-jvm:1.9.1
 androidx.annotation:annotation:1.9.1
 androidx.appstate.statestore:statestore-datastore-desktop:1.0.0-alpha05
