@@ -25,12 +25,27 @@ import dev.lscythe.app.timbre.core.i18n.settings_about_library_doto_desc
 import dev.lscythe.app.timbre.core.i18n.settings_about_library_icons_desc
 import dev.lscythe.app.timbre.core.i18n.settings_about_library_roboto_flex_desc
 import dev.lscythe.app.timbre.core.i18n.settings_about_library_space_mono_desc
+import dev.lscythe.app.timbre.core.i18n.settings_about_source_geonames_badge
+import dev.lscythe.app.timbre.core.i18n.settings_about_source_geonames_subtitle
+import dev.lscythe.app.timbre.core.i18n.settings_about_source_geonames_title
+import dev.lscythe.app.timbre.core.i18n.settings_about_source_jellyfin_badge
+import dev.lscythe.app.timbre.core.i18n.settings_about_source_jellyfin_subtitle
+import dev.lscythe.app.timbre.core.i18n.settings_about_source_jellyfin_title
 import dev.lscythe.app.timbre.core.i18n.settings_about_source_local_badge
 import dev.lscythe.app.timbre.core.i18n.settings_about_source_local_subtitle
 import dev.lscythe.app.timbre.core.i18n.settings_about_source_local_title
+import dev.lscythe.app.timbre.core.i18n.settings_about_source_natural_earth_badge
+import dev.lscythe.app.timbre.core.i18n.settings_about_source_natural_earth_subtitle
+import dev.lscythe.app.timbre.core.i18n.settings_about_source_natural_earth_title
 import dev.lscythe.app.timbre.core.i18n.settings_about_source_opensubsonic_badge
 import dev.lscythe.app.timbre.core.i18n.settings_about_source_opensubsonic_subtitle
 import dev.lscythe.app.timbre.core.i18n.settings_about_source_opensubsonic_title
+import dev.lscythe.app.timbre.core.i18n.settings_about_source_plex_badge
+import dev.lscythe.app.timbre.core.i18n.settings_about_source_plex_subtitle
+import dev.lscythe.app.timbre.core.i18n.settings_about_source_plex_title
+import dev.lscythe.app.timbre.core.i18n.settings_about_source_radio_browser_badge
+import dev.lscythe.app.timbre.core.i18n.settings_about_source_radio_browser_subtitle
+import dev.lscythe.app.timbre.core.i18n.settings_about_source_radio_browser_title
 import dev.lscythe.app.timbre.domain.server.AppRelease
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -230,5 +245,35 @@ internal fun activeDataSources(): ImmutableList<AboutDataSourceItem> =
             title = UiText.Resource(I18nRes.string.settings_about_source_opensubsonic_title),
             subtitle = UiText.Resource(I18nRes.string.settings_about_source_opensubsonic_subtitle),
             badge = UiText.Resource(I18nRes.string.settings_about_source_opensubsonic_badge),
+        ),
+        AboutDataSourceItem(
+            id = "jellyfin",
+            title = UiText.Resource(I18nRes.string.settings_about_source_jellyfin_title),
+            subtitle = UiText.Resource(I18nRes.string.settings_about_source_jellyfin_subtitle),
+            badge = UiText.Resource(I18nRes.string.settings_about_source_jellyfin_badge),
+        ),
+        AboutDataSourceItem(
+            id = "plex",
+            title = UiText.Resource(I18nRes.string.settings_about_source_plex_title),
+            subtitle = UiText.Resource(I18nRes.string.settings_about_source_plex_subtitle),
+            badge = UiText.Resource(I18nRes.string.settings_about_source_plex_badge),
+        ),
+        AboutDataSourceItem(
+            id = "radio-browser",
+            title = UiText.Resource(I18nRes.string.settings_about_source_radio_browser_title),
+            subtitle = UiText.Resource(I18nRes.string.settings_about_source_radio_browser_subtitle),
+            badge = UiText.Resource(I18nRes.string.settings_about_source_radio_browser_badge),
+        ),
+        AboutDataSourceItem(
+            id = "geonames",
+            title = UiText.Resource(I18nRes.string.settings_about_source_geonames_title),
+            subtitle = UiText.Resource(I18nRes.string.settings_about_source_geonames_subtitle),
+            badge = UiText.Resource(I18nRes.string.settings_about_source_geonames_badge),
+        ),
+        AboutDataSourceItem(
+            id = "natural-earth",
+            title = UiText.Resource(I18nRes.string.settings_about_source_natural_earth_title),
+            subtitle = UiText.Resource(I18nRes.string.settings_about_source_natural_earth_subtitle),
+            badge = UiText.Resource(I18nRes.string.settings_about_source_natural_earth_badge),
         ),
     )

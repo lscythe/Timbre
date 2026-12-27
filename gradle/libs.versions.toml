@@ -37,6 +37,7 @@ kover = "0.9.11"
 ksp = "2.3.16"
 ktfmt = "0.29.0"
 ktor = "3.6.3"
+maplibre-compose = "0.22.0"
 material-kolor = "5.0.1"
 material3 = "1.13.0"
 material3-adaptive = "1.3.0"
@@ -99,6 +100,7 @@ ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "kto
 ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
 ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
+maplibre-compose = { module = "org.maplibre.compose:maplibre-compose", version.ref = "maplibre-compose" }
 material-kolor = { module = "com.materialkolor:material-kolor", version.ref = "material-kolor" }
 media3-common = { module = "androidx.media3:media3-common", version.ref = "media3" }
 media3-datasource-okhttp = { module = "androidx.media3:media3-datasource-okhttp", version.ref = "media3" }

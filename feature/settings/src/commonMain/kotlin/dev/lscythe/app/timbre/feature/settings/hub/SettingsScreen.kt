@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
@@ -42,7 +43,6 @@ import dev.lscythe.app.timbre.core.designsystem.theme.TimbreSpacing
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.settings_coming_soon_audio_labs
-import dev.lscythe.app.timbre.core.i18n.settings_coming_soon_radio_home
 import dev.lscythe.app.timbre.core.i18n.settings_coming_soon_rewind
 import dev.lscythe.app.timbre.core.i18n.settings_coming_soon_visualizer
 import dev.lscythe.app.timbre.core.i18n.settings_header_title
@@ -63,7 +63,7 @@ fun SettingsScreen(
     val listState = rememberLazyListState()
     TrackScrollJank(scrollableState = listState, stateName = "settings:hub")
 
-    Box(modifier = modifier.fillMaxSize()) {
+    Box(modifier = modifier.fillMaxSize().statusBarsPadding()) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -183,11 +183,8 @@ private fun SettingsBentoBottomRow(
             )
         }
         SettingsRadioHomeCard(
-            onClick = {
-                hubActions.onShowComingSoon(
-                    UiText.Resource(I18nRes.string.settings_coming_soon_radio_home),
-                )
-            },
+            homeCityName = uiState.radioHomeCity?.name,
+            onClick = hubActions.onOpenRadioHomePicker,
             modifier = Modifier.weight(1f).fillMaxHeight(),
         )
     }

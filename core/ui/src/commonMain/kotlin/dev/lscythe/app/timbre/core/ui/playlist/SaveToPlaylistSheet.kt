@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -34,10 +33,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -55,7 +51,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -67,7 +62,6 @@ import dev.lscythe.app.timbre.core.designsystem.component.sheet.SheetCloseButton
 import dev.lscythe.app.timbre.core.designsystem.component.sheet.TimbreBottomSheet
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.common_cd_already_in_playlist
-import dev.lscythe.app.timbre.core.i18n.common_cd_clear_search
 import dev.lscythe.app.timbre.core.i18n.common_cd_selected
 import dev.lscythe.app.timbre.core.i18n.common_playlist_already_has_song
 import dev.lscythe.app.timbre.core.i18n.common_playlist_create_new_subtitle
@@ -81,12 +75,11 @@ import dev.lscythe.app.timbre.core.i18n.common_playlist_search_placeholder
 import dev.lscythe.app.timbre.core.i18n.common_song_count
 import dev.lscythe.app.timbre.core.model.PlaylistId
 import dev.lscythe.app.timbre.core.resources.icons.Check
-import dev.lscythe.app.timbre.core.resources.icons.Close
 import dev.lscythe.app.timbre.core.resources.icons.Plus
-import dev.lscythe.app.timbre.core.resources.icons.Search
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import dev.lscythe.app.timbre.core.ui.artwork.PlaylistCoverArtwork
 import dev.lscythe.app.timbre.core.ui.artwork.TimbreArtwork
+import dev.lscythe.app.timbre.core.ui.layout.SheetSearchField
 import dev.lscythe.app.timbre.core.ui.model.PlaylistUi
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
@@ -101,8 +94,6 @@ private const val PLAYLIST_ROW_DECODE_PX = 144
 private const val ALREADY_INCLUDED_BADGE_ALPHA = 0.65f
 private val HeaderArtworkSize = 52.dp
 private val HeaderArtworkCorner = 14.dp
-private val SearchBarHeight = 46.dp
-private val SearchIconSize = 18.dp
 private val NewPlaylistCardCorner = 22.dp
 private val NewPlaylistBadgeSize = 46.dp
 private val NewPlaylistBadgeCorner = 14.dp
@@ -205,7 +196,10 @@ private fun SaveToPlaylistSheetBody(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             SaveToPlaylistHeader(target = target, onClose = onCancel)
-            SaveToPlaylistSearchBar(searchState = searchState)
+            SheetSearchField(
+                searchState = searchState,
+                placeholder = stringResource(I18nRes.string.common_playlist_search_placeholder),
+            )
             NewPlaylistDashedCard(onClick = onCreateNewPlaylist)
             Text(
                 text = stringResource(I18nRes.string.common_playlist_recent_first),
@@ -312,59 +306,6 @@ private fun SaveToPlaylistHeader(target: SaveToPlaylistTargetUi, onClose: () -> 
             }
         }
         SheetCloseButton(onClick = onClose)
-    }
-}
-
-@Composable
-private fun SaveToPlaylistSearchBar(searchState: TextFieldState) {
-    val colorScheme = MaterialTheme.colorScheme
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .height(SearchBarHeight)
-                .clip(CircleShape)
-                .background(colorScheme.surfaceContainer)
-                .padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        PixelIcon(
-            imageVector = TimbreIcons.Search,
-            contentDescription = null,
-            tint = colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(SearchIconSize),
-        )
-        BasicTextField(
-            state = searchState,
-            lineLimits = TextFieldLineLimits.SingleLine,
-            textStyle = MaterialTheme.typography.bodyMedium.copy(color = colorScheme.onSurface),
-            cursorBrush = SolidColor(colorScheme.primary),
-            modifier = Modifier.weight(1f),
-            decorator = { innerTextField ->
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    if (searchState.text.isEmpty()) {
-                        Text(
-                            text =
-                                stringResource(I18nRes.string.common_playlist_search_placeholder),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    innerTextField()
-                }
-            },
-        )
-        if (searchState.text.isNotEmpty()) {
-            PixelIcon(
-                imageVector = TimbreIcons.Close,
-                contentDescription = stringResource(I18nRes.string.common_cd_clear_search),
-                tint = colorScheme.onSurfaceVariant,
-                modifier =
-                    Modifier.size(SearchIconSize).clip(CircleShape).clickable(role = Role.Button) {
-                        searchState.clearText()
-                    },
-            )
-        }
     }
 }
 

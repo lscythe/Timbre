@@ -21,8 +21,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import dev.lscythe.app.timbre.core.preferences.AppLanguage
 import dev.lscythe.app.timbre.core.ui.i18n.rememberUiTextMessageShower
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 
@@ -33,11 +37,13 @@ fun SettingsRoute(
     onOpenQuality: () -> Unit,
     onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenRadio: () -> Unit = {},
     viewModel: SettingsViewModel = metroViewModel(),
 ) {
     val uiState by viewModel.uiState
     val snackbarHostState = remember { SnackbarHostState() }
     val showMessage = rememberUiTextMessageShower(snackbarHostState)
+    var isRadioHomeSheetVisible by rememberSaveable { mutableStateOf(false) }
 
     val hubActions =
         SettingsHubActions(
@@ -45,6 +51,7 @@ fun SettingsRoute(
             onOpenAppearance = onOpenAppearance,
             onOpenQuality = onOpenQuality,
             onOpenAbout = onOpenAbout,
+            onOpenRadioHomePicker = { isRadioHomeSheetVisible = true },
             onShowComingSoon = showMessage,
         )
 
@@ -54,6 +61,22 @@ fun SettingsRoute(
         hubActions = hubActions,
         modifier = modifier.fillMaxSize(),
     )
+
+    if (isRadioHomeSheetVisible) {
+        RadioHomeCitySheet(
+            cities = uiState.radioCities,
+            homeCity = uiState.radioHomeCity,
+            onSelectCity = { cityId ->
+                viewModel.onPreferenceAction(SettingsPreferenceAction.SetRadioHomeCity(cityId))
+                isRadioHomeSheetVisible = false
+            },
+            onOpenRadio = {
+                isRadioHomeSheetVisible = false
+                onOpenRadio()
+            },
+            onDismiss = { isRadioHomeSheetVisible = false },
+        )
+    }
 }
 
 @Composable
@@ -105,7 +128,11 @@ private fun rememberSettingsScreenActions(viewModel: SettingsViewModel): Setting
                     SettingsPreferenceAction.SetThemeMode(mode = mode),
                 )
             },
-            onSelectAppLanguage = viewModel::onSelectAppLanguage,
+            onSelectAppLanguage = { language ->
+                viewModel.onPreferenceAction(
+                    SettingsPreferenceAction.SetAppLanguage(language = language),
+                )
+            },
             onSelectArtworkStyle = { style ->
                 viewModel.onPreferenceAction(
                     SettingsPreferenceAction.SetArtworkDisplayStyle(style = style),
@@ -113,3 +140,7 @@ private fun rememberSettingsScreenActions(viewModel: SettingsViewModel): Setting
             },
         )
     }
+
+fun SettingsViewModel.onSelectAppLanguage(language: AppLanguage) {
+    onPreferenceAction(SettingsPreferenceAction.SetAppLanguage(language = language))
+}

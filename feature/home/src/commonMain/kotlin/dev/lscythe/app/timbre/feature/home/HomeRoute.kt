@@ -59,9 +59,12 @@ fun HomeRoute(
     onOpenAllAlbums: () -> Unit = {},
     onOpenLibrary: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    onOpenRadio: () -> Unit = {},
     viewModel: HomeViewModel = metroViewModel(),
+    liveRadioViewModel: HomeLiveRadioViewModel = metroViewModel(),
 ) {
     val uiState by viewModel.uiState
+    val liveRadio by liveRadioViewModel.uiState
     val snackbarHostState = remember { SnackbarHostState() }
     val showMessage = rememberUiTextMessageShower(snackbarHostState)
     var activeTransitionSection by rememberSaveable { mutableStateOf<HomeTransitionSection?>(null) }
@@ -88,7 +91,9 @@ fun HomeRoute(
             onPlayDailyMix = viewModel::onPlayDailyMix,
             onPlaySuggestedMood = viewModel::onPlaySuggestedMood,
             onCycleMood = viewModel::onCycleMood,
-            onLiveRadioClick = viewModel::onLiveRadioClick,
+            onOpenRadioMap = onOpenRadio,
+            onPlayRadioStation = liveRadioViewModel::onPlayStation,
+            onRetryLiveRadio = liveRadioViewModel::onRetry,
             onSeeAllArtistsClick = onOpenAllArtists,
             onSeeAllAlbumsClick = onOpenAllAlbums,
             onSelectAlbumFilter = viewModel::onSelectAlbumFilter,
@@ -99,6 +104,7 @@ fun HomeRoute(
     Box(modifier = modifier.fillMaxSize()) {
         HomeScreen(
             uiState = uiState,
+            liveRadio = liveRadio,
             snackbarHostState = snackbarHostState,
             actions = actions,
             sharedTransitionHost = sharedTransitionHost,

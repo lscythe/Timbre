@@ -46,6 +46,14 @@
 
     <string name="settings_bento_radio_home_eyebrow">RADIO HOME</string>
     <string name="settings_bento_radio_home_status">PICKED, NOT TRACKED</string>
+    <string name="settings_bento_radio_home_unset">PICK A CITY</string>
+    <string name="settings_radio_home_sheet_title">Pick default city</string>
+    <string name="settings_radio_home_sheet_subtitle">No location tracking. Live Radio opens centered on this city.</string>
+    <string name="settings_radio_home_search">Find a city or country</string>
+    <string name="settings_radio_home_no_match">No city matches your search.</string>
+    <string name="settings_radio_home_badge">HOME</string>
+    <string name="settings_radio_home_clear">Clear home</string>
+    <string name="settings_radio_home_open_radio">Open Live Radio</string>
 
     <string name="settings_bento_about_eyebrow">ABOUT</string>
     <string name="settings_bento_about_subtitle">Repo, license, credits</string>
@@ -420,6 +428,21 @@
     <string name="settings_about_source_opensubsonic_title">OpenSubsonic</string>
     <string name="settings_about_source_opensubsonic_subtitle">Navidrome, Gonic and Subsonic servers</string>
     <string name="settings_about_source_opensubsonic_badge">OPEN API</string>
+    <string name="settings_about_source_jellyfin_title">Jellyfin</string>
+    <string name="settings_about_source_jellyfin_subtitle">Music from your Jellyfin server</string>
+    <string name="settings_about_source_jellyfin_badge">OPEN API</string>
+    <string name="settings_about_source_plex_title">Plex</string>
+    <string name="settings_about_source_plex_subtitle">Music from your Plex Media Server</string>
+    <string name="settings_about_source_plex_badge">PLEX API</string>
+    <string name="settings_about_source_radio_browser_title">Radio Browser</string>
+    <string name="settings_about_source_radio_browser_subtitle">Live radio stations, listed by the community</string>
+    <string name="settings_about_source_radio_browser_badge">PUBLIC DOMAIN</string>
+    <string name="settings_about_source_geonames_title">GeoNames</string>
+    <string name="settings_about_source_geonames_subtitle">Place names for live radio (selected places)</string>
+    <string name="settings_about_source_geonames_badge">CC BY 4.0</string>
+    <string name="settings_about_source_natural_earth_title">Natural Earth</string>
+    <string name="settings_about_source_natural_earth_subtitle">Land outline on the radio map</string>
+    <string name="settings_about_source_natural_earth_badge">PUBLIC DOMAIN</string>
     <string name="settings_about_section_libraries">THIRD-PARTY LIBRARIES</string>
     <string name="settings_about_libraries_count">%1$d OF %2$d</string>
     <string name="settings_about_libraries_filter_all">ALL</string>

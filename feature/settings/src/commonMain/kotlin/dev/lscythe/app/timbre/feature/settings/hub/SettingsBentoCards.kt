@@ -64,6 +64,7 @@ import dev.lscythe.app.timbre.core.i18n.settings_bento_downloads_status_saver
 import dev.lscythe.app.timbre.core.i18n.settings_bento_downloads_subtitle
 import dev.lscythe.app.timbre.core.i18n.settings_bento_radio_home_eyebrow
 import dev.lscythe.app.timbre.core.i18n.settings_bento_radio_home_status
+import dev.lscythe.app.timbre.core.i18n.settings_bento_radio_home_unset
 import dev.lscythe.app.timbre.core.i18n.settings_bento_sources_eyebrow
 import dev.lscythe.app.timbre.core.i18n.settings_bento_visualizer_eyebrow
 import dev.lscythe.app.timbre.core.i18n.settings_bento_visualizer_status
@@ -528,6 +529,7 @@ internal fun SettingsVisualizerCard(
 
 @Composable
 internal fun SettingsRadioHomeCard(
+    homeCityName: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -565,7 +567,9 @@ internal fun SettingsRadioHomeCard(
                     maxLines = 1,
                 )
                 Text(
-                    text = "JAKARTA",
+                    text =
+                        homeCityName?.uppercase()
+                            ?: stringResource(I18nRes.string.settings_bento_radio_home_unset),
                     style = MaterialTheme.typography.displaySmall,
                     color = Color.White,
                     maxLines = 1,

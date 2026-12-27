@@ -43,6 +43,7 @@ import dev.lscythe.app.timbre.domain.library.PlaylistRepository
 import dev.lscythe.app.timbre.domain.playback.AutoplayContinuation
 import dev.lscythe.app.timbre.domain.playback.PlaybackController
 import dev.lscythe.app.timbre.domain.playback.addToQueue
+import dev.lscythe.app.timbre.domain.radio.RadioRepository
 import dev.lscythe.app.timbre.feature.player.audiodetails.AudioDetailsFormatter
 import dev.lscythe.app.timbre.feature.player.audiodetails.BitPerfectModeKey
 import dev.lscythe.app.timbre.feature.player.nowplaying.NowPlayingArtworkModeKey
@@ -51,6 +52,9 @@ import dev.lscythe.app.timbre.feature.player.queue.QueueSheetAction
 import dev.lscythe.app.timbre.feature.player.queue.formatNextFromHeader
 import dev.lscythe.app.timbre.feature.player.queue.rankAutoplayTracks
 import dev.lscythe.app.timbre.feature.player.queue.toAutoplayTrackUiList
+import dev.lscythe.app.timbre.feature.player.radio.buildRadioPlayerUiState
+import dev.lscythe.app.timbre.feature.player.radio.extractRadioStationId
+import dev.lscythe.app.timbre.feature.player.radio.isRadioTrackId
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -59,11 +63,58 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 
 private const val UNKNOWN_DURATION_MS = 0L
+private const val MILLIS_PER_MINUTE = 60_000L
+private val SleepTimerStops = listOf(15, 30, 45, 60)
+
+/** Groups repository dependencies so [PlayerViewModel]'s injected constructor stays concise. */
+@Inject
+class PlayerRepositories(
+    val library: LibraryRepository,
+    val playlists: PlaylistRepository,
+    val radio: RadioRepository,
+)
+
+/** Bundles live-radio-only controls to keep [PlayerViewModel]'s method surface compact. */
+class PlayerRadioControls
+internal constructor(
+    private val scope: CoroutineScope,
+    private val playbackController: PlaybackController,
+    private val sleepTimerMinutesState: MutableStateFlow<Int?>,
+) {
+    private var sleepTimerJob: Job? = null
+
+    fun cycleSleepTimer() {
+        val current = sleepTimerMinutesState.value
+        val next =
+            if (current == null) {
+                SleepTimerStops.first()
+            } else {
+                val idx = SleepTimerStops.indexOf(current)
+                if (idx in 0 until SleepTimerStops.lastIndex) {
+                    SleepTimerStops[idx + 1]
+                } else {
+                    null
+                }
+            }
+        sleepTimerJob?.cancel()
+        sleepTimerMinutesState.value = next
+        if (next != null) {
+            sleepTimerJob = scope.launch {
+                delay(next * MILLIS_PER_MINUTE)
+                playbackController.pause()
+                sleepTimerMinutesState.value = null
+            }
+        }
+    }
+}
 
 /**
  * Unidirectional data flow ViewModel for playback surfaces, deriving [uiState] via
@@ -80,14 +131,22 @@ internal constructor(
     private val playlistRepository: PlaylistRepository,
     private val settingsRepository: TimbreSettingsRepository,
     private val dispatchers: AppDispatchers,
+    private val radioRepository: RadioRepository? = null,
     scope: CoroutineScope? = null,
 ) : ViewModel() {
     private val activeScope: CoroutineScope = scope ?: viewModelScope
     private val autoplayMoodState = MutableStateFlow(AutoplayMood.ALL)
     private val libraryTracksById = MutableStateFlow<Map<TrackId, Track>>(emptyMap())
     private val latestAutoplayDomainTracks = MutableStateFlow<List<Track>>(emptyList())
+    private val sleepTimerMinutesState = MutableStateFlow<Int?>(null)
 
     val errors: Flow<AppError.Playback> = playbackController.errors
+    val radioControls: PlayerRadioControls =
+        PlayerRadioControls(
+            scope = activeScope,
+            playbackController = playbackController,
+            sleepTimerMinutesState = sleepTimerMinutesState,
+        )
 
     init {
         playbackController.autoplayProvider = {
@@ -127,6 +186,17 @@ internal constructor(
             val playlists by
                 remember(libraryRepository) { libraryRepository.observePlaylists() }
                     .collectAsState(initial = emptyList())
+            val radioFavoriteIds by
+                remember(radioRepository) {
+                        radioRepository?.observeFavoriteStationIds() ?: emptyFlow()
+                    }
+                    .collectAsState(initial = emptySet())
+            val cachedRadioStations by
+                remember(radioRepository) {
+                        radioRepository?.observeCachedStations() ?: emptyFlow()
+                    }
+                    .collectAsState(initial = emptyMap())
+            val sleepTimerMinutes by sleepTimerMinutesState.collectAsState()
             val playlistUiItems =
                 remember(playlists) { playlists.map(Playlist::toUi).toImmutableList() }
             val selectedAutoplayMood by autoplayMoodState.collectAsState()
@@ -210,10 +280,35 @@ internal constructor(
                         upcomingCount = upcomingQueueItems.size,
                     )
                 }
+            val isRadioStream = isRadioTrackId(currentTrack?.id?.value)
+            val radioPlayerUi =
+                remember(
+                    currentTrack,
+                    queueItems,
+                    playbackState.queue.currentIndex,
+                    cachedRadioStations,
+                ) {
+                    buildRadioPlayerUiState(
+                        currentTrack = currentTrack,
+                        queueItems = queueItems,
+                        currentQueueIndex = playbackState.queue.currentIndex,
+                        cachedStations = cachedRadioStations,
+                    )
+                }
             val isCurrentTrackFavorite =
-                currentTrack?.let { track ->
-                    tracksById[track.id]?.isFavorite ?: track.isFavorite
-                } ?: false
+                if (isRadioStream && currentTrack != null) {
+                    extractRadioStationId(currentTrack.id.value) in radioFavoriteIds
+                } else {
+                    currentTrack?.let { track ->
+                        tracksById[track.id]?.isFavorite ?: track.isFavorite
+                    } ?: false
+                }
+            val liveNowPlayingLabel =
+                if (isRadioStream) {
+                    radioPlayerUi?.showSubtitle ?: currentTrack?.albumTitle
+                } else {
+                    null
+                }
             val currentTrackUi =
                 remember(currentTrack, isCurrentTrackFavorite) {
                     currentTrack?.toUi()?.copy(isFavorite = isCurrentTrackFavorite)
@@ -259,6 +354,10 @@ internal constructor(
                 artworkMode = artworkMode,
                 isCurrentTrackFavorite = isCurrentTrackFavorite,
                 isBitPerfectEnabled = isBitPerfectEnabled,
+                isLiveStream = isRadioStream,
+                liveNowPlayingLabel = liveNowPlayingLabel,
+                radioPlayer = radioPlayerUi,
+                sleepTimerMinutes = sleepTimerMinutes,
                 playbackOrigin = playbackOriginUi,
                 playlists = playlistUiItems,
             )
@@ -268,17 +367,17 @@ internal constructor(
     constructor(
         stateStore: StateStore,
         playbackController: PlaybackController,
-        libraryRepository: LibraryRepository,
-        playlistRepository: PlaylistRepository,
+        repositories: PlayerRepositories,
         settingsRepository: TimbreSettingsRepository,
         dispatchers: AppDispatchers,
     ) : this(
         stateStore = stateStore,
         playbackController = playbackController,
-        libraryRepository = libraryRepository,
-        playlistRepository = playlistRepository,
+        libraryRepository = repositories.library,
+        playlistRepository = repositories.playlists,
         settingsRepository = settingsRepository,
         dispatchers = dispatchers,
+        radioRepository = repositories.radio,
         scope = null,
     )
 
@@ -289,7 +388,12 @@ internal constructor(
 
     fun onToggleFavorite() {
         val trackId = uiState.value.currentTrack?.id ?: return
-        activeScope.launch { libraryRepository.toggleFavorite(trackId) }
+        if (isRadioTrackId(trackId.value)) {
+            val stationId = extractRadioStationId(trackId.value)
+            activeScope.launch { radioRepository?.toggleFavoriteStation(stationId) }
+        } else {
+            activeScope.launch { libraryRepository.toggleFavorite(trackId) }
+        }
     }
 
     fun onToggleBitPerfectMode(enabled: Boolean) {

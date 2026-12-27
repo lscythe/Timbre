@@ -61,6 +61,7 @@ fun SettingsSourcesRoute(
     onOpenDuplicates: () -> Unit,
     onOpenLocalFiles: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenRadio: () -> Unit = {},
     viewModel: SettingsViewModel = metroViewModel(),
 ) {
     val uiState by viewModel.uiState
@@ -74,6 +75,7 @@ fun SettingsSourcesRoute(
     val currentOnOpenExtensions by rememberUpdatedState(onOpenExtensions)
     val currentOnOpenDuplicates by rememberUpdatedState(onOpenDuplicates)
     val currentOnOpenLocalFiles by rememberUpdatedState(onOpenLocalFiles)
+    val currentOnOpenRadio by rememberUpdatedState(onOpenRadio)
     val actions =
         remember(viewModel, showMessage) {
             SourcesScreenActions(
@@ -108,7 +110,7 @@ fun SettingsSourcesRoute(
                         SettingsPreferenceAction.SelectPlainHttpPolicy(policy),
                     )
                 },
-                onOpenLiveRadio = { showMessage(ComingSoonMessage) },
+                onOpenLiveRadio = { currentOnOpenRadio() },
                 onOpenExtensions = { currentOnOpenExtensions() },
                 onOpenDuplicates = { currentOnOpenDuplicates() },
             )

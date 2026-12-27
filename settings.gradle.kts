@@ -76,6 +76,7 @@ include(
 include(
     ":domain:library",
     ":domain:playback",
+    ":domain:radio",
     ":domain:server",
 )
 
@@ -83,6 +84,7 @@ include(
 include(
     ":data:library",
     ":data:playback",
+    ":data:radio",
     ":data:server",
 )
 
@@ -95,6 +97,7 @@ include(
     ":source:local",
     ":source:opensubsonic",
     ":source:plex",
+    ":source:radio",
 )
 
 // Features
@@ -103,6 +106,7 @@ include(
     ":feature:home",
     ":feature:library",
     ":feature:player",
+    ":feature:radio",
     ":feature:settings",
 )
 

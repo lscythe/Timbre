@@ -53,6 +53,12 @@ class NavigationState(
     var activeSharedArtworkKey: String? by mutableStateOf(null)
         internal set
 
+    var isPlayerOverlaySuppressed: Boolean by mutableStateOf(false)
+        internal set
+
+    var isDarkStatusBarOverride: Boolean by mutableStateOf(false)
+        internal set
+
     val currentBackStack: NavBackStack<NavKey>
         get() =
             backStacks[currentTopLevelRoute]

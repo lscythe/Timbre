@@ -79,13 +79,11 @@
     <string name="home_live_radio_title">Live radio</string>
     <string name="home_live_radio_open_map">OPEN MAP</string>
     <string name="home_live_radio_live_badge">LIVE</string>
-    <string name="home_live_radio_preview_badge_sf">SF</string>
-    <string name="home_live_radio_preview_eyebrow">FROM YOUR HOME CITY · JAKARTA</string>
-    <string name="home_live_radio_preview_station">SENJA FM 87.6</string>
-    <string name="home_live_radio_preview_show">Indie pop · Night Shift, live</string>
-    <string name="home_live_radio_preview_world_time">18:54 THERE</string>
-    <string name="home_live_radio_preview_world_city">LISBON</string>
-    <string name="home_live_radio_preview_world_station">Rádio Maré · fado</string>
+    <string name="home_live_radio_home_city">FROM YOUR HOME CITY · %1$s</string>
+    <string name="home_live_radio_for_you">PICKED FOR YOU · %1$s</string>
+    <string name="home_live_radio_time_there">%1$s THERE</string>
+    <string name="home_live_radio_play_station">Play %1$s</string>
+    <string name="home_live_radio_unavailable">Stations couldn’t be loaded.</string>
 
     <string name="home_your_artists_title">Your artists</string>
     <string name="home_albums_title">Albums</string>
@@ -104,6 +102,5 @@
 
     <string name="home_snackbar_search_upcoming">Global search is coming soon</string>
     <string name="home_snackbar_daily_mix_upcoming">Daily Mix detail is coming soon — tap play to listen</string>
-    <string name="home_snackbar_radio_upcoming">Live radio &amp; world map are coming soon</string>
     <string name="home_snackbar_no_playable_tracks">No playable tracks found</string>
 </resources>

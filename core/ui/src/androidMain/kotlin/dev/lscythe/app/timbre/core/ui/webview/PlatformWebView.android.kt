@@ -40,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import dev.lscythe.app.timbre.core.ui.share.shareText
 
 private const val PROGRESS_COMPLETE = 100
 private const val BROWSER_PROBE_URL = "https://example.com"
@@ -83,7 +84,7 @@ internal fun rememberWebBrowserActions(): WebBrowserPlatformActions {
     return remember(context) {
         WebBrowserPlatformActions(
             defaultBrowserLabel = resolveDefaultBrowserLabel(context),
-            shareUrl = { url -> shareExternalUrl(context, url) },
+            shareUrl = { url -> shareText(context, url) },
             openExternal = { url -> openExternalUrl(context, url) },
         )
     }
@@ -269,20 +270,6 @@ private fun resolveDefaultBrowserLabel(context: Context): String? {
     }
     val label = resolved.loadLabel(packageManager).toString().trim()
     return label.ifBlank { null }?.uppercase()
-}
-
-private fun shareExternalUrl(context: Context, url: String) {
-    val sendIntent =
-        Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, url)
-        }
-    val chooser = Intent.createChooser(sendIntent, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    try {
-        context.startActivity(chooser)
-    } catch (_: ActivityNotFoundException) {
-    } catch (_: SecurityException) {
-    }
 }
 
 private fun openExternalUrl(context: Context, url: String) {

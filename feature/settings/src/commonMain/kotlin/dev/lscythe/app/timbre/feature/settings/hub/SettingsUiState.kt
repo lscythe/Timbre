@@ -27,6 +27,7 @@ import dev.lscythe.app.timbre.core.model.SongPreference
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.preferences.AppLanguage
 import dev.lscythe.app.timbre.core.preferences.ThemeMode
+import dev.lscythe.app.timbre.domain.radio.RadioCity
 import dev.lscythe.app.timbre.domain.server.ServerType
 import dev.lscythe.app.timbre.feature.settings.localfiles.LastLocalScanUi
 import dev.lscythe.app.timbre.feature.settings.sources.AddSourceStep
@@ -60,6 +61,8 @@ data class SettingsUiState(
     val savedServerTests: ImmutableMap<ServerAccountId, ConnectionTestState> = persistentMapOf(),
     val possibleDuplicateCount: Int = 0,
     val lastLocalScan: LastLocalScanUi? = null,
+    val radioHomeCity: RadioCity? = null,
+    val radioCities: ImmutableList<RadioCity> = persistentListOf(),
 )
 
 @Immutable
@@ -126,6 +129,7 @@ data class SettingsHubActions(
     val onOpenAppearance: () -> Unit,
     val onOpenQuality: () -> Unit,
     val onOpenAbout: () -> Unit,
+    val onOpenRadioHomePicker: () -> Unit = {},
     val onShowComingSoon: (UiText) -> Unit,
 )
 
@@ -163,6 +167,8 @@ sealed interface SettingsPreferenceAction {
 
     data class SetPlainHttpAllowed(val serverId: ServerAccountId, val isAllowed: Boolean) :
         SettingsPreferenceAction
+
+    data class SetRadioHomeCity(val cityId: String?) : SettingsPreferenceAction
 }
 
 sealed interface SettingsEffect {

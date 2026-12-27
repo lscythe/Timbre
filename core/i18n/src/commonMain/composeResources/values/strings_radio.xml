@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 Lscythe
+
+     This program is free software: you can redistribute it and/or modify
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation, either version 3 of the License, or
+     (at your option) any later version.
+
+     This program is distributed in the hope that it will be useful,
+     but WITHOUT ANY WARRANTY; without even the implied warranty of
+     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+     GNU General Public License for more details.
+
+     You should have received a copy of the GNU General Public License
+     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+-->
+<resources>
+    <string name="radio_title">RADIO</string>
+    <string name="radio_tab_world">WORLD</string>
+    <string name="radio_tab_for_you">FOR YOU</string>
+    <string name="radio_stations_count">%1$d STATIONS</string>
+    <string name="radio_station_count_single">1 STATION</string>
+    <string name="radio_local_time_suffix">%1$s · %2$s LOCAL</string>
+    <string name="radio_drag_hint">DRAG THE MAP · TAP ⌂ TO SET HOME</string>
+    <string name="radio_fly_home_hint">TAP ⌂ TO FLY HOME</string>
+    <string name="radio_home_city_badge">HOME · %1$s</string>
+    <string name="radio_footer_privacy">NO LOCATION TRACKING · HOME IS A CITY YOU PICK</string>
+    <string name="radio_for_you_subtitle">MADE FOR YOU</string>
+    <string name="radio_live_badge">LIVE</string>
+    <string name="radio_action_listening">LISTENING</string>
+    <string name="radio_action_listen">LISTEN</string>
+    <string name="radio_off_air_eyebrow">LIVE RADIO · %1$s %2$s</string>
+    <string name="radio_off_air_stopped">STREAM STOPPED · %1$d TRIES</string>
+    <string name="radio_off_air_stopped_single">STREAM STOPPED · 1 TRY</string>
+    <string name="radio_off_air_title">This station is off air</string>
+    <string name="radio_off_air_body">It stopped answering. That happens with small stations. Try again, or listen to one nearby.</string>
+    <string name="radio_off_air_action_try_again">TRY AGAIN</string>
+    <string name="radio_off_air_action_tuning">TUNING …</string>
+    <string name="radio_off_air_action_random">RANDOM STATION</string>
+    <string name="radio_on_air_again_label">ON AIR AGAIN</string>
+    <string name="radio_on_air_again_title">%1$s is back</string>
+    <string name="radio_on_air_again_body">The stream is answering again.</string>
+    <string name="radio_on_air_action_listen_now">LISTEN NOW</string>
+    <string name="radio_nearby_header">NEARBY IN %1$s</string>
+    <string name="radio_cd_back">Back</string>
+    <string name="radio_cd_set_home">Set home city</string>
+    <string name="radio_cd_clear_home">Clear home city</string>
+    <string name="radio_cd_fly_home">Fly to home city</string>
+    <string name="radio_cd_open_player">Open player</string>
+    <string name="radio_cd_random_station">Random station</string>
+    <string name="radio_cd_expand_map">Expand map</string>
+    <string name="radio_cd_collapse_map">Collapse map</string>
+    <string name="radio_cd_favorite">Favorite station</string>
+    <string name="radio_cd_next_station">Next station</string>
+    <string name="radio_loading_station">Tuning live stations…</string>
+    <string name="radio_load_failed">Couldn\'t load stations. Check your connection.</string>
+    <string name="radio_no_stations">No live stations answered here. Try another city.</string>
+</resources>

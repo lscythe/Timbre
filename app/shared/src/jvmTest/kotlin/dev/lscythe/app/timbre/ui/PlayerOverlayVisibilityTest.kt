@@ -19,6 +19,7 @@ package dev.lscythe.app.timbre.ui
 
 import dev.lscythe.app.timbre.core.navigation.HomeRoute
 import dev.lscythe.app.timbre.core.navigation.LibraryRoute
+import dev.lscythe.app.timbre.core.navigation.RadioDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsAboutDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsAppearanceDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsExtensionsDestination
@@ -48,6 +49,10 @@ class PlayerOverlayVisibilityTest :
 
         test("the mini player is hidden on the full now playing screen") {
             hidesPlayerOverlay(NowPlayingRoute) shouldBe true
+        }
+
+        test("the mini player is hidden on the radio screen, which has its own controls") {
+            hidesPlayerOverlay(RadioDestination) shouldBe true
         }
 
         test("the mini player stays on the top level tabs, including the settings home") {
