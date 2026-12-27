@@ -33,11 +33,11 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.lscythe.app.timbre.core.designsystem.component.loading.DotMatrixSkeleton
@@ -56,6 +56,9 @@ private const val CATALOG_TITLE_WIDTH_FRACTION = 0.58f
 private const val CATALOG_SUBTITLE_WIDTH_FRACTION = 0.35f
 
 private val HeroCornerRadius = 32.dp
+private val DetailHeroSkeletonSurface = Color(0xFF0E0E10)
+private val DetailHeroSkeletonTile = Color(0xFF1C1C20)
+private val DetailHeroSkeletonDot = Color(0x40FFFFFF)
 private val HeroArtworkSize = 180.dp
 private val HeroArtworkShape = RoundedCornerShape(24.dp)
 private val HeroTitleWidth = 180.dp
@@ -98,7 +101,7 @@ internal fun DetailHeroSkeleton(
                         bottomStart = HeroCornerRadius,
                         bottomEnd = HeroCornerRadius,
                     ),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                color = DetailHeroSkeletonSurface,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
@@ -115,16 +118,22 @@ internal fun DetailHeroSkeleton(
                         shape = if (isCircularArtwork) CircleShape else HeroArtworkShape,
                         isCircular = isCircularArtwork,
                         staggerIndex = 0,
+                        containerColor = DetailHeroSkeletonTile,
+                        dotColor = DetailHeroSkeletonDot,
                     )
                     Spacer(modifier = Modifier.height(20.dp))
                     SkeletonBar(
                         modifier = Modifier.width(HeroTitleWidth).height(HeroTitleHeight),
                         staggerIndex = 0,
+                        baseColor = DetailHeroSkeletonTile,
+                        dotColor = DetailHeroSkeletonDot,
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     SkeletonBar(
                         modifier = Modifier.width(HeroSubtitleWidth).height(HeroSubtitleHeight),
                         staggerIndex = 1,
+                        baseColor = DetailHeroSkeletonTile,
+                        dotColor = DetailHeroSkeletonDot,
                     )
                 }
             }

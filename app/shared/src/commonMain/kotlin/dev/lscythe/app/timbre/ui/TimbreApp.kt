@@ -17,17 +17,7 @@
 
 package dev.lscythe.app.timbre.ui
 
-import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -52,13 +42,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import dev.lscythe.app.timbre.core.common.DistributionChannel
-import dev.lscythe.app.timbre.core.designsystem.motion.TimbreMotion
 import dev.lscythe.app.timbre.core.designsystem.navigation.NavigationDestination
 import dev.lscythe.app.timbre.core.designsystem.navigation.TimbreAdaptiveScaffold
 import dev.lscythe.app.timbre.core.designsystem.theme.TimbreBrandAccent
@@ -70,29 +58,19 @@ import dev.lscythe.app.timbre.core.i18n.common_nav_home
 import dev.lscythe.app.timbre.core.i18n.common_nav_library
 import dev.lscythe.app.timbre.core.i18n.common_nav_settings
 import dev.lscythe.app.timbre.core.model.ArtworkDisplayStyle
-import dev.lscythe.app.timbre.core.navigation.ALBUM_DETAIL_CONTENT_KEY_PREFIX
-import dev.lscythe.app.timbre.core.navigation.ARTIST_ALBUMS_CONTENT_KEY_PREFIX
-import dev.lscythe.app.timbre.core.navigation.ARTIST_DETAIL_CONTENT_KEY_PREFIX
-import dev.lscythe.app.timbre.core.navigation.ARTIST_SONGS_CONTENT_KEY_PREFIX
 import dev.lscythe.app.timbre.core.navigation.AlbumDetailDestination
 import dev.lscythe.app.timbre.core.navigation.ArtistAlbumsDestination
 import dev.lscythe.app.timbre.core.navigation.ArtistDetailDestination
 import dev.lscythe.app.timbre.core.navigation.ArtistSongsDestination
 import dev.lscythe.app.timbre.core.navigation.DiscoverRoute
 import dev.lscythe.app.timbre.core.navigation.HomeRoute
-import dev.lscythe.app.timbre.core.navigation.LIBRARY_ALL_ALBUMS_CONTENT_KEY_PREFIX
-import dev.lscythe.app.timbre.core.navigation.LIBRARY_ALL_ARTISTS_CONTENT_KEY_PREFIX
-import dev.lscythe.app.timbre.core.navigation.LIBRARY_ALL_SONGS_CONTENT_KEY_PREFIX
-import dev.lscythe.app.timbre.core.navigation.LIKED_SONGS_CONTENT_KEY_PREFIX
 import dev.lscythe.app.timbre.core.navigation.LibraryAllAlbumsDestination
 import dev.lscythe.app.timbre.core.navigation.LibraryAllArtistsDestination
 import dev.lscythe.app.timbre.core.navigation.LibraryAllSongsDestination
 import dev.lscythe.app.timbre.core.navigation.LibraryRoute
 import dev.lscythe.app.timbre.core.navigation.LikedSongsDestination
 import dev.lscythe.app.timbre.core.navigation.Navigator
-import dev.lscythe.app.timbre.core.navigation.PLAYLIST_DETAIL_CONTENT_KEY_PREFIX
 import dev.lscythe.app.timbre.core.navigation.PlaylistDetailDestination
-import dev.lscythe.app.timbre.core.navigation.SETTINGS_SUB_CONTENT_KEY_PREFIX
 import dev.lscythe.app.timbre.core.navigation.SettingsAboutDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsAppearanceDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsDuplicatesDestination
@@ -118,27 +96,23 @@ import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import dev.lscythe.app.timbre.core.ui.artwork.LocalArtworkDisplayStyle
 import dev.lscythe.app.timbre.core.ui.i18n.rememberUiTextMessageShower
 import dev.lscythe.app.timbre.core.ui.layout.LocalSnackbarBottomPadding
+import dev.lscythe.app.timbre.core.ui.trackoptions.LocalTrackOptionsController
 import dev.lscythe.app.timbre.core.ui.webview.LocalTimbreUrlOpener
 import dev.lscythe.app.timbre.core.ui.webview.TimbreUrlOpener
 import dev.lscythe.app.timbre.di.TimbreAppGraph
-import dev.lscythe.app.timbre.feature.player.NOW_PLAYING_CONTENT_KEY
 import dev.lscythe.app.timbre.feature.player.NowPlayingRoute
 import dev.lscythe.app.timbre.feature.player.PlayerRouteSerializersModule
 import dev.lscythe.app.timbre.feature.player.PlayerViewModel
 import dev.lscythe.app.timbre.feature.player.miniplayer.ExpandablePlayerSheet
 import dev.lscythe.app.timbre.feature.player.miniplayer.rememberExpandablePlayerSheetState
 import dev.lscythe.app.timbre.feature.player.toUserMessage
+import dev.lscythe.app.timbre.trackoptions.TrackOptionsViewModel
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-private const val NOW_PLAYING_SHEET_TRANSITION_MS = TimbreMotion.SHEET_TRANSITION_MS
-private const val DETAIL_ENTER_TRANSITION_MS = 280
-private const val DETAIL_EXIT_TRANSITION_MS = 220
-private const val ROUTE_FADE_TRANSITION_MS = 200
-private const val HOLD_UNDERLAY_ALPHA = 0.99f
 private val SnackbarMiniPlayerClearance = 88.dp
 private val SnackbarDefaultBottomPadding = 12.dp
 private val NavigationBarOverlayHeight = 80.dp
@@ -200,8 +174,12 @@ private fun TimbreAppContent(
         rememberNavigationState(additionalSerializers = PlayerRouteSerializersModule)
     val navigator = remember(navigationState) { Navigator(navigationState) }
     val playerSheetState = rememberExpandablePlayerSheetState()
-    LaunchedEffect(appGraph, playerSheetState) {
-        appGraph.playbackController.queuePlayRequests.collect { playerSheetState.expand() }
+    LaunchedEffect(appGraph, playerSheetState, navigationState) {
+        appGraph.playbackController.queuePlayRequests.collect {
+            if (!hidesPlayerOverlay(navigationState.currentBackStack.lastOrNull())) {
+                playerSheetState.expand()
+            }
+        }
     }
 
     ProvideAppLocale(languageTag = appLanguage.languageTag) {
@@ -228,13 +206,13 @@ private fun TimbreAppContent(
             remember(navigationState) {
                 derivedStateOf { navigationState.currentBackStack.lastOrNull() == NowPlayingRoute }
             }
-        val isFullBleedHeroRouteVisible by
+        val isNavigationChromeHidden by
             remember(navigationState) {
                 derivedStateOf {
                     isFullBleedDetailRoute(navigationState.currentBackStack.lastOrNull())
                 }
             }
-        val isNavigationChromeVisible = !isNowPlayingRouteVisible && !isFullBleedHeroRouteVisible
+        val isNavigationChromeVisible = !isNowPlayingRouteVisible && !isNavigationChromeHidden
         val hasActiveTrack by
             remember(playerViewModel) {
                 derivedStateOf { playerViewModel.uiState.value.currentTrack != null }
@@ -245,7 +223,7 @@ private fun TimbreAppContent(
             }
         val isPlayerOverlayVisible = hasActiveTrack && !isPlayerOverlayHiddenByRoute
         val playerOverlay: (@Composable (Dp, Dp) -> Unit)? =
-            if (isPlayerOverlayVisible) {
+            if (hasActiveTrack) {
                 { bottomInset, startInset ->
                     ExpandablePlayerSheet(
                         sheetState = playerSheetState,
@@ -292,12 +270,14 @@ private fun TimbreAppContent(
                 LocalArtworkDisplayStyle provides artworkDisplayStyle,
                 LocalSnackbarBottomPadding provides snackbarBottomPadding,
                 LocalTimbreUrlOpener provides urlOpener.takeIf { webViewSheet != null },
+                LocalTrackOptionsController provides metroViewModel<TrackOptionsViewModel>(),
             ) {
                 TimbreAdaptiveScaffold(
                     destinations = destinations,
                     modifier = modifier,
                     showNavigationChrome = isNavigationChromeVisible,
-                    applyTopSafePadding = !isFullBleedHeroRouteVisible,
+                    applyTopSafePadding = false,
+                    isPlayerOverlayVisible = isPlayerOverlayVisible,
                     navigationChromeSlideProgress = { playerSheetState.fraction },
                     playerOverlay = playerOverlay,
                 ) {
@@ -360,96 +340,6 @@ private fun TimbreAppContent(
     }
 }
 
-private fun timbreForwardTransition(
-    targetKey: Any,
-    targetZIndex: Float,
-): ContentTransform =
-    when {
-        isNowPlayingSceneKey(targetKey) -> {
-            val slideSpec =
-                tween<IntOffset>(NOW_PLAYING_SHEET_TRANSITION_MS, easing = FastOutSlowInEasing)
-            val exitFade =
-                fadeOut(tween(NOW_PLAYING_SHEET_TRANSITION_MS), targetAlpha = HOLD_UNDERLAY_ALPHA)
-            ContentTransform(
-                targetContentEnter = slideInVertically(slideSpec) { fullHeight -> fullHeight },
-                initialContentExit = exitFade,
-                targetContentZIndex = targetZIndex,
-            )
-        }
-        isDetailSceneKey(targetKey) -> {
-            val slideSpec =
-                tween<IntOffset>(DETAIL_ENTER_TRANSITION_MS, easing = FastOutSlowInEasing)
-            val fadeSpec = tween<Float>(DETAIL_ENTER_TRANSITION_MS, easing = FastOutSlowInEasing)
-            ContentTransform(
-                targetContentEnter =
-                    slideInHorizontally(slideSpec) { width -> width / DETAIL_SLIDE_DIVISOR } +
-                        fadeIn(fadeSpec),
-                initialContentExit =
-                    fadeOut(tween(DETAIL_ENTER_TRANSITION_MS), targetAlpha = HOLD_UNDERLAY_ALPHA),
-                targetContentZIndex = targetZIndex,
-            )
-        }
-        else -> {
-            ContentTransform(
-                targetContentEnter = fadeIn(tween(ROUTE_FADE_TRANSITION_MS)),
-                initialContentExit = fadeOut(tween(ROUTE_FADE_TRANSITION_MS)),
-                targetContentZIndex = targetZIndex,
-            )
-        }
-    }
-
-private fun timbrePopTransition(
-    initialKey: Any,
-    targetZIndex: Float,
-): ContentTransform =
-    when {
-        isNowPlayingSceneKey(initialKey) ->
-            ContentTransform(
-                targetContentEnter = EnterTransition.None,
-                initialContentExit =
-                    slideOutVertically(
-                        animationSpec =
-                            tween(
-                                durationMillis = NOW_PLAYING_SHEET_TRANSITION_MS,
-                                easing = FastOutSlowInEasing,
-                            ),
-                        targetOffsetY = { fullHeight -> fullHeight },
-                    ),
-                targetContentZIndex = targetZIndex,
-            )
-
-        isDetailSceneKey(initialKey) ->
-            ContentTransform(
-                targetContentEnter = EnterTransition.None,
-                initialContentExit =
-                    slideOutHorizontally(
-                        animationSpec =
-                            tween(
-                                durationMillis = DETAIL_EXIT_TRANSITION_MS,
-                                easing = FastOutSlowInEasing,
-                            ),
-                        targetOffsetX = { fullWidth -> fullWidth / DETAIL_SLIDE_DIVISOR },
-                    ) +
-                        fadeOut(
-                            animationSpec =
-                                tween(
-                                    durationMillis = DETAIL_EXIT_TRANSITION_MS,
-                                    easing = FastOutSlowInEasing,
-                                ),
-                        ),
-                targetContentZIndex = targetZIndex,
-            )
-
-        else ->
-            ContentTransform(
-                targetContentEnter = fadeIn(tween(ROUTE_FADE_TRANSITION_MS)),
-                initialContentExit = fadeOut(tween(ROUTE_FADE_TRANSITION_MS)),
-                targetContentZIndex = targetZIndex,
-            )
-    }
-
-private const val DETAIL_SLIDE_DIVISOR = 12
-
 private fun isFullBleedDetailRoute(key: Any?): Boolean =
     key is ArtistDetailDestination ||
         key is ArtistSongsDestination ||
@@ -495,21 +385,6 @@ private fun resolveSnackbarBottomPadding(
             navBarBottomInset + SnackbarDefaultBottomPadding
         }
     }
-
-private fun isNowPlayingSceneKey(sceneKey: Any): Boolean = sceneKey == NOW_PLAYING_CONTENT_KEY
-
-private fun isDetailSceneKey(sceneKey: Any): Boolean =
-    sceneKey is String &&
-        (sceneKey.startsWith(ARTIST_DETAIL_CONTENT_KEY_PREFIX) ||
-            sceneKey.startsWith(ARTIST_SONGS_CONTENT_KEY_PREFIX) ||
-            sceneKey.startsWith(ARTIST_ALBUMS_CONTENT_KEY_PREFIX) ||
-            sceneKey.startsWith(ALBUM_DETAIL_CONTENT_KEY_PREFIX) ||
-            sceneKey.startsWith(PLAYLIST_DETAIL_CONTENT_KEY_PREFIX) ||
-            sceneKey.startsWith(LIKED_SONGS_CONTENT_KEY_PREFIX) ||
-            sceneKey.startsWith(LIBRARY_ALL_SONGS_CONTENT_KEY_PREFIX) ||
-            sceneKey.startsWith(LIBRARY_ALL_ALBUMS_CONTENT_KEY_PREFIX) ||
-            sceneKey.startsWith(LIBRARY_ALL_ARTISTS_CONTENT_KEY_PREFIX) ||
-            sceneKey.startsWith(SETTINGS_SUB_CONTENT_KEY_PREFIX))
 
 private fun TopLevelRoute.labelRes(): StringResource =
     when (this) {

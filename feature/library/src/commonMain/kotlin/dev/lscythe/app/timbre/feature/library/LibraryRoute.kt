@@ -39,7 +39,7 @@ import dev.lscythe.app.timbre.core.ui.model.PlaylistUi
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import dev.lscythe.app.timbre.core.ui.playlist.CreateEditPlaylistSheet
 import dev.lscythe.app.timbre.core.ui.state.CollectEffects
-import dev.lscythe.app.timbre.feature.library.sheets.LibraryTrackOptionsHost
+import dev.lscythe.app.timbre.core.ui.trackoptions.TrackOptionsHost
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 @Composable
@@ -115,7 +115,7 @@ fun LibraryRoute(
             )
         }
 
-        LibraryTrackOptionsHost(
+        TrackOptionsHost(
             selectedTrack = selectedTrack,
             onDismiss = { selectedTrack = null },
             onShowMessage = showMessage,

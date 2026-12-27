@@ -17,6 +17,7 @@
 
 package dev.lscythe.app.timbre.feature.home
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -43,6 +45,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.lscythe.app.timbre.core.designsystem.component.topbar.RevealTopBarAtListTop
 import dev.lscythe.app.timbre.core.designsystem.component.topbar.rememberCollapsibleTopBarState
+import dev.lscythe.app.timbre.core.designsystem.motion.skeletonToContentTransitionSpec
 import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
 import dev.lscythe.app.timbre.core.ui.layout.LocalSnackbarBottomPadding
 import dev.lscythe.app.timbre.core.ui.performance.TrackScrollJank
@@ -65,6 +68,12 @@ private val HomeTopPadding = 12.dp
 private val HomeHeaderBottomPadding = 12.dp
 private val HomeHeaderContentGap = 16.dp
 private val HomeBottomExtraPadding = 40.dp
+
+private enum class HomeBodyStage {
+    LOADING,
+    EMPTY,
+    LOADED,
+}
 
 /** Identifies which Home section launched a shared-element artwork transition. */
 enum class HomeTransitionSection {
@@ -117,56 +126,92 @@ fun HomeScreen(
             )
         }
 
-    Box(modifier = modifier.fillMaxSize().clipToBounds().nestedScroll(topBarState.connection)) {
-        LazyColumn(
-            state = listState,
+    val bodyStage =
+        when {
+            uiState.isLoading -> {
+                HomeBodyStage.LOADING
+            }
+            uiState.isCatalogEmpty -> {
+                HomeBodyStage.EMPTY
+            }
+            else -> {
+                HomeBodyStage.LOADED
+            }
+        }
+
+    Box(
+        modifier =
+            modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .clipToBounds()
+                .nestedScroll(topBarState.connection),
+    ) {
+        AnimatedContent(
+            targetState = bodyStage,
+            transitionSpec = skeletonToContentTransitionSpec(),
+            label = "home_body_stage",
             modifier = Modifier.fillMaxSize(),
-            contentPadding =
-                PaddingValues(
-                    top = topInset,
-                    bottom = LocalSnackbarBottomPadding.current + HomeBottomExtraPadding,
-                ),
-            verticalArrangement = Arrangement.spacedBy(HomeSectionSpacing),
-        ) {
-            when {
-                uiState.isLoading -> {
-                    item(key = "home_skeleton", contentType = "home_skeleton") {
-                        HomeSkeletonSection()
+        ) { stage ->
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding =
+                    PaddingValues(
+                        top = topInset,
+                        bottom = LocalSnackbarBottomPadding.current + HomeBottomExtraPadding,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(HomeSectionSpacing),
+            ) {
+                when (stage) {
+                    HomeBodyStage.LOADING -> {
+                        item(key = "home_skeleton", contentType = "home_skeleton") {
+                            HomeSkeletonSection()
+                        }
                     }
-                }
-                uiState.isCatalogEmpty -> {
-                    item(key = "home_empty", contentType = "home_empty") {
-                        HomeEmptySection(
-                            onOpenLibrary = actions.onOpenLibraryClick,
-                            onOpenSettings = actions.onOpenSettingsClick,
+                    HomeBodyStage.EMPTY -> {
+                        item(key = "home_empty", contentType = "home_empty") {
+                            HomeEmptySection(
+                                onOpenLibrary = actions.onOpenLibraryClick,
+                                onOpenSettings = actions.onOpenSettingsClick,
+                            )
+                        }
+                        item(
+                            key = HOME_LIVE_RADIO_ITEM_KEY,
+                            contentType = HOME_LIVE_RADIO_ITEM_KEY,
+                        ) {
+                            HomeLiveRadioSection(onLiveRadioClick = actions.onLiveRadioClick)
+                        }
+                    }
+                    HomeBodyStage.LOADED -> {
+                        homeTopFeedSections(
+                            uiState = uiState,
+                            actions = actions,
+                            topFeedActions = topFeedActions,
+                            sharedTransitionHost = sharedTransitionHost,
+                            activeTransitionSection = activeTransitionSection,
+                        )
+                        homeEditorialFeedSections(
+                            uiState = uiState,
+                            actions = actions,
+                            sharedTransitionHost = sharedTransitionHost,
+                            activeTransitionSection = activeTransitionSection,
+                            onSelectTransitionSection = onSelectTransitionSection,
+                        )
+                        item(
+                            key = HOME_LIVE_RADIO_ITEM_KEY,
+                            contentType = HOME_LIVE_RADIO_ITEM_KEY,
+                        ) {
+                            HomeLiveRadioSection(onLiveRadioClick = actions.onLiveRadioClick)
+                        }
+                        homeCatalogFeedSections(
+                            uiState = uiState,
+                            actions = actions,
+                            sharedTransitionHost = sharedTransitionHost,
+                            activeTransitionSection = activeTransitionSection,
+                            onSelectTransitionSection = onSelectTransitionSection,
                         )
                     }
-                    item(key = HOME_LIVE_RADIO_ITEM_KEY, contentType = HOME_LIVE_RADIO_ITEM_KEY) {
-                        HomeLiveRadioSection(onLiveRadioClick = actions.onLiveRadioClick)
-                    }
-                }
-                else -> {
-                    homeTopFeedSections(
-                        uiState = uiState,
-                        actions = actions,
-                        topFeedActions = topFeedActions,
-                        sharedTransitionHost = sharedTransitionHost,
-                        activeTransitionSection = activeTransitionSection,
-                    )
-                    homeEditorialFeedSections(
-                        uiState = uiState,
-                        actions = actions,
-                        sharedTransitionHost = sharedTransitionHost,
-                        activeTransitionSection = activeTransitionSection,
-                        onSelectTransitionSection = onSelectTransitionSection,
-                    )
-                    homeCatalogFeedSections(
-                        uiState = uiState,
-                        actions = actions,
-                        sharedTransitionHost = sharedTransitionHost,
-                        activeTransitionSection = activeTransitionSection,
-                        onSelectTransitionSection = onSelectTransitionSection,
-                    )
                 }
             }
         }
@@ -265,10 +310,6 @@ private fun LazyListScope.homeEditorialFeedSections(
                 },
             )
         }
-    }
-
-    item(key = HOME_LIVE_RADIO_ITEM_KEY, contentType = HOME_LIVE_RADIO_ITEM_KEY) {
-        HomeLiveRadioSection(onLiveRadioClick = actions.onLiveRadioClick)
     }
 }
 

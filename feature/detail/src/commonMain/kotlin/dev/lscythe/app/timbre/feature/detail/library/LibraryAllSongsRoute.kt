@@ -29,7 +29,7 @@ import dev.lscythe.app.timbre.core.model.ArtistId
 import dev.lscythe.app.timbre.core.ui.i18n.rememberUiTextMessageShower
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import dev.lscythe.app.timbre.core.ui.state.CollectEffects
-import dev.lscythe.app.timbre.feature.detail.common.DetailTrackOptionsHost
+import dev.lscythe.app.timbre.core.ui.trackoptions.TrackOptionsHost
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 @Composable
@@ -61,7 +61,7 @@ fun LibraryAllSongsRoute(
         modifier = modifier,
     )
 
-    DetailTrackOptionsHost(
+    TrackOptionsHost(
         selectedTrack = selectedTrack,
         onDismiss = { selectedTrack = null },
         onShowMessage = showMessage,

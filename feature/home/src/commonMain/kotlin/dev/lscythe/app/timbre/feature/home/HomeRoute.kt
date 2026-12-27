@@ -37,6 +37,7 @@ import dev.lscythe.app.timbre.core.ui.model.ArtistUi
 import dev.lscythe.app.timbre.core.ui.model.PlaylistUi
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import dev.lscythe.app.timbre.core.ui.state.CollectEffects
+import dev.lscythe.app.timbre.core.ui.trackoptions.TrackOptionsHost
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 /**
@@ -106,7 +107,7 @@ fun HomeRoute(
             modifier = Modifier.fillMaxSize(),
         )
 
-        HomeTrackOptionsHost(
+        TrackOptionsHost(
             selectedTrack = selectedTrack,
             onDismiss = { selectedTrack = null },
             onShowMessage = showMessage,

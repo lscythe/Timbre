@@ -61,7 +61,7 @@ import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import dev.lscythe.app.timbre.core.ui.playlist.CreateEditPlaylistSheet
 import dev.lscythe.app.timbre.core.ui.state.CollectEffects
 import dev.lscythe.app.timbre.core.ui.trackoptions.TrackOptionsConfig
-import dev.lscythe.app.timbre.feature.detail.common.DetailTrackOptionsHost
+import dev.lscythe.app.timbre.core.ui.trackoptions.TrackOptionsHost
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogFilterSegmentSection
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogFilterSheet
 import dev.lscythe.app.timbre.feature.detail.playlist.component.AddSongsToPlaylistSheet
@@ -140,7 +140,7 @@ fun PlaylistDetailRoute(
         }
     }
 
-    DetailTrackOptionsHost(
+    TrackOptionsHost(
         selectedTrack = selectedTrack,
         config = TrackOptionsConfig(isRemoveFromPlaylistVisible = true),
         onDismiss = { selectedTrack = null },

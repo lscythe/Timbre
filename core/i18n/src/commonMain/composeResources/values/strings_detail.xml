@@ -246,25 +246,11 @@
     <!-- Snackbar & action messages -->
     <string name="detail_message_share_coming_soon">Share %1$s coming soon</string>
     <string name="detail_message_downloads_coming_soon">Offline downloads coming soon</string>
-    <string name="detail_message_created_named">Created '%1$s'</string>
     <string name="detail_message_created_quoted">Created &quot;%1$s&quot;</string>
-    <string name="detail_message_playing_track">Playing %1$s</string>
-    <string name="detail_message_playing_next_track">Playing next: %1$s</string>
-    <string name="detail_message_added_to_queue_track">Added to queue: %1$s</string>
-    <string name="detail_message_started_mix_from">Started mix from %1$s</string>
     <string name="detail_message_started_mix_named">Started %1$s mix</string>
     <string name="detail_message_playing_next_named">Playing %1$s next</string>
     <string name="detail_message_added_to_queue_named">Added %1$s to queue</string>
-    <string name="detail_message_removed_from_liked">Removed from liked songs</string>
-    <string name="detail_message_saved_to_liked">Saved to liked songs</string>
     <string name="detail_message_pinned_to_speed_dial">Pinned %1$s to speed dial</string>
-    <string name="detail_message_unpinned_from_speed_dial">Unpinned %1$s</string>
-    <string name="detail_message_already_in_playlists">Already in selected playlists</string>
-    <string name="detail_message_saved_to_playlist">Saved to playlist</string>
-    <plurals name="detail_message_saved_to_playlists">
-        <item quantity="one">Saved to %1$d playlist</item>
-        <item quantity="other">Saved to %1$d playlists</item>
-    </plurals>
     <string name="detail_message_unable_to_save_playlist">Unable to save to playlist</string>
     <string name="detail_message_already_stored_on_device">%1$s is already stored on this device</string>
     <string name="detail_message_no_playable_songs_release">No playable songs in this release</string>

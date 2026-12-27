@@ -19,6 +19,7 @@ package dev.lscythe.app.timbre.feature.home.sections
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -80,8 +81,9 @@ private const val HOME_ALBUM_COLUMNS = 2
 private const val HOME_ALBUM_DECODE_PX = 384
 private const val HOME_ALBUM_FILTER_CONTENT_TYPE = "home_album_filter_chip"
 private const val HOME_CHIP_COLOR_MS = 180
-private const val HOME_SHELF_ENTER_MS = 180
-private const val HOME_SHELF_EXIT_MS = 140
+private const val HOME_SHELF_ENTER_MS = 150
+private const val HOME_SHELF_ENTER_DELAY_MS = 50
+private const val HOME_SHELF_EXIT_MS = 80
 private val AlbumArtworkShape = RoundedCornerShape(22.dp)
 private val EmptyHintShape = RoundedCornerShape(20.dp)
 private val AlbumColumnGap = 14.dp
@@ -129,7 +131,16 @@ internal fun HomeAlbumsSection(
             targetState = HomeAlbumsShelfState(filter = selectedFilter, albums = albums),
             contentKey = { shelf -> shelf.filter },
             transitionSpec = {
-                fadeIn(tween(HOME_SHELF_ENTER_MS)) togetherWith fadeOut(tween(HOME_SHELF_EXIT_MS))
+                fadeIn(
+                    tween(
+                        durationMillis = HOME_SHELF_ENTER_MS,
+                        delayMillis = HOME_SHELF_ENTER_DELAY_MS,
+                        easing = FastOutSlowInEasing,
+                    ),
+                ) togetherWith
+                    fadeOut(
+                        tween(durationMillis = HOME_SHELF_EXIT_MS, easing = FastOutSlowInEasing),
+                    )
             },
             label = "home_albums_filter",
         ) { shelf ->

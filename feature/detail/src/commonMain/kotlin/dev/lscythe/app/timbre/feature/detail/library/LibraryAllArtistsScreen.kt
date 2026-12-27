@@ -35,8 +35,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -52,6 +54,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -98,6 +101,7 @@ import dev.lscythe.app.timbre.feature.detail.common.component.CatalogFilterSegme
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogFilterSheet
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogTopBarTitle
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogViewMode
+import dev.lscythe.app.timbre.feature.detail.common.component.CatalogViewModeContent
 import dev.lscythe.app.timbre.feature.detail.common.component.CatalogViewModeToggle
 import dev.lscythe.app.timbre.feature.detail.common.detailCatalogListSkeletonItems
 import dev.lscythe.app.timbre.feature.detail.common.detailGridSkeletonItems
@@ -122,6 +126,18 @@ fun LibraryAllArtistsScreen(
     sharedTransitionHost: SharedTransitionHost? = null,
 ) {
     var viewMode by rememberSaveable { mutableStateOf(CatalogViewMode.GRID) }
+    val gridState = rememberLazyGridState()
+    val listState = rememberLazyListState()
+    val isTopBarTitleVisible by
+        remember(gridState, listState, viewMode) {
+            derivedStateOf {
+                if (viewMode == CatalogViewMode.GRID) {
+                    gridState.firstVisibleItemIndex > 0
+                } else {
+                    listState.firstVisibleItemIndex > 0
+                }
+            }
+        }
     var isSearchOpen by rememberSaveable { mutableStateOf(uiState.artistSearchQuery.isNotEmpty()) }
     var isFilterOpen by rememberSaveable { mutableStateOf(false) }
     val isSearchVisible = isSearchOpen || uiState.artistSearchQuery.isNotEmpty()
@@ -147,31 +163,40 @@ fun LibraryAllArtistsScreen(
                 CatalogTopBarTitle(
                     title = stringResource(I18nRes.string.detail_section_artists),
                     subtitle = stringResource(I18nRes.string.detail_eyebrow_your_library),
+                    isVisible = isTopBarTitleVisible,
                 )
             }
 
-            if (viewMode == CatalogViewMode.GRID) {
-                LibraryArtistsGrid(
-                    uiState = uiState,
-                    viewMode = viewMode,
-                    bottomPadding = ArtistsBottomPadding + snackbarBottomPadding,
-                    sharedTransitionHost = sharedTransitionHost,
-                    onSelectViewMode = { viewMode = it },
-                    onOpenFilter = { isFilterOpen = true },
-                    onOpenArtist = onOpenArtist,
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                )
-            } else {
-                LibraryArtistsList(
-                    uiState = uiState,
-                    viewMode = viewMode,
-                    bottomPadding = ArtistsBottomPadding + snackbarBottomPadding,
-                    sharedTransitionHost = sharedTransitionHost,
-                    onSelectViewMode = { viewMode = it },
-                    onOpenFilter = { isFilterOpen = true },
-                    onOpenArtist = onOpenArtist,
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                )
+            CatalogViewModeContent(
+                viewMode = viewMode,
+                isLoading = uiState.isLoading,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            ) { targetMode ->
+                if (targetMode == CatalogViewMode.GRID) {
+                    LibraryArtistsGrid(
+                        uiState = uiState,
+                        gridState = gridState,
+                        viewMode = targetMode,
+                        bottomPadding = ArtistsBottomPadding + snackbarBottomPadding,
+                        sharedTransitionHost = sharedTransitionHost,
+                        onSelectViewMode = { viewMode = it },
+                        onOpenFilter = { isFilterOpen = true },
+                        onOpenArtist = onOpenArtist,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    LibraryArtistsList(
+                        uiState = uiState,
+                        listState = listState,
+                        viewMode = targetMode,
+                        bottomPadding = ArtistsBottomPadding + snackbarBottomPadding,
+                        sharedTransitionHost = sharedTransitionHost,
+                        onSelectViewMode = { viewMode = it },
+                        onOpenFilter = { isFilterOpen = true },
+                        onOpenArtist = onOpenArtist,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
         }
 
@@ -195,6 +220,7 @@ fun LibraryAllArtistsScreen(
 @Composable
 private fun LibraryArtistsGrid(
     uiState: LibraryCatalogUiState,
+    gridState: LazyGridState,
     viewMode: CatalogViewMode,
     bottomPadding: Dp,
     sharedTransitionHost: SharedTransitionHost?,
@@ -203,7 +229,6 @@ private fun LibraryArtistsGrid(
     onOpenArtist: (ArtistId) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val gridState = rememberLazyGridState()
     TrackScrollJank(scrollableState = gridState, stateName = "library_all_artists:grid")
 
     MaybeSkeletonWaveScope(isActive = uiState.isLoading) {
@@ -252,6 +277,7 @@ private fun LibraryArtistsGrid(
 @Composable
 private fun LibraryArtistsList(
     uiState: LibraryCatalogUiState,
+    listState: LazyListState,
     viewMode: CatalogViewMode,
     bottomPadding: Dp,
     sharedTransitionHost: SharedTransitionHost?,
@@ -260,7 +286,6 @@ private fun LibraryArtistsList(
     onOpenArtist: (ArtistId) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val listState = rememberLazyListState()
     TrackScrollJank(scrollableState = listState, stateName = "library_all_artists:list")
 
     MaybeSkeletonWaveScope(isActive = uiState.isLoading) {
