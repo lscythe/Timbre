@@ -73,6 +73,7 @@ import dev.lscythe.app.timbre.core.navigation.LikedSongsDestination
 import dev.lscythe.app.timbre.core.navigation.Navigator
 import dev.lscythe.app.timbre.core.navigation.PlaylistDetailDestination
 import dev.lscythe.app.timbre.core.navigation.RadioDestination
+import dev.lscythe.app.timbre.core.navigation.SearchDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsAboutDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsAppearanceDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsDuplicatesDestination
@@ -368,7 +369,7 @@ private fun TimbreAppContent(
 }
 
 private fun hidesNavigationChrome(key: Any?): Boolean =
-    key is RadioDestination || isFullBleedDetailRoute(key)
+    key is SearchDestination || key is RadioDestination || isFullBleedDetailRoute(key)
 
 private fun isFullBleedDetailRoute(key: Any?): Boolean =
     key is ArtistDetailDestination ||

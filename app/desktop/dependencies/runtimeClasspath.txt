@@ -25,6 +25,7 @@
 :feature:library
 :feature:player
 :feature:radio
+:feature:search
 :feature:settings
 :source:jellyfin
 :source:local

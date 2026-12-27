@@ -228,6 +228,7 @@ fun HomeScreen(
             HomeHeaderSection(
                 timeOfDay = uiState.timeOfDayBucket,
                 onSearchClick = actions.onSearchClick,
+                sharedTransitionHost = sharedTransitionHost,
             )
         }
 

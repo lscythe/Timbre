@@ -29,7 +29,6 @@ import dev.lscythe.app.timbre.core.common.LocalTimeProvider
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.home_snackbar_no_playable_tracks
-import dev.lscythe.app.timbre.core.i18n.home_snackbar_search_upcoming
 import dev.lscythe.app.timbre.core.model.PlaybackOrigin
 import dev.lscythe.app.timbre.core.model.PlaybackStatus
 import dev.lscythe.app.timbre.core.model.PlaylistId
@@ -326,12 +325,6 @@ internal constructor(
             tracks = albumTracks,
             startIndex = 0,
             origin = PlaybackOrigin.Album(albumId = album.id, title = album.title),
-        )
-    }
-
-    fun onSearchClick() {
-        effectChannel.send(
-            HomeEffect.ShowMessage(UiText.Resource(I18nRes.string.home_snackbar_search_upcoming)),
         )
     }
 

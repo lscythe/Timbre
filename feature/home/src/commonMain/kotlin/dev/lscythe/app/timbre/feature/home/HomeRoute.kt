@@ -59,6 +59,7 @@ fun HomeRoute(
     onOpenAllAlbums: () -> Unit = {},
     onOpenLibrary: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    onOpenSearch: () -> Unit = {},
     onOpenRadio: () -> Unit = {},
     viewModel: HomeViewModel = metroViewModel(),
     liveRadioViewModel: HomeLiveRadioViewModel = metroViewModel(),
@@ -78,7 +79,7 @@ fun HomeRoute(
 
     val actions =
         HomeScreenActions(
-            onSearchClick = viewModel::onSearchClick,
+            onSearchClick = onOpenSearch,
             onLikedSongsClick = onOpenLikedSongs,
             onPlaylistClick = onOpenPlaylist,
             onAlbumClick = onOpenAlbum,

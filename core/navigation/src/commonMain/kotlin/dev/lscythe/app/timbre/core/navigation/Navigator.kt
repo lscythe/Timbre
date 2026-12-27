@@ -79,5 +79,6 @@ private fun sharedArtworkKeyFor(route: NavKey): String? =
         is ArtistDetailDestination -> artistSharedArtworkKey(route.artistId)
         is AlbumDetailDestination -> albumSharedArtworkKey(route.albumId)
         is PlaylistDetailDestination -> playlistSharedArtworkKey(route.playlistId)
+        is SearchDestination -> SEARCH_BAR_SHARED_KEY
         else -> null
     }

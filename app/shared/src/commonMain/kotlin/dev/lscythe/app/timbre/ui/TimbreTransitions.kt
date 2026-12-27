@@ -40,12 +40,15 @@ import dev.lscythe.app.timbre.core.navigation.LIBRARY_HISTORY_CONTENT_KEY_PREFIX
 import dev.lscythe.app.timbre.core.navigation.LIKED_SONGS_CONTENT_KEY_PREFIX
 import dev.lscythe.app.timbre.core.navigation.PLAYLIST_DETAIL_CONTENT_KEY_PREFIX
 import dev.lscythe.app.timbre.core.navigation.RADIO_CONTENT_KEY_PREFIX
+import dev.lscythe.app.timbre.core.navigation.SEARCH_CONTENT_KEY_PREFIX
 import dev.lscythe.app.timbre.core.navigation.SETTINGS_SUB_CONTENT_KEY_PREFIX
 import dev.lscythe.app.timbre.feature.player.NOW_PLAYING_CONTENT_KEY
 
 private const val NOW_PLAYING_SHEET_TRANSITION_MS = TimbreMotion.SHEET_TRANSITION_MS
 private const val DETAIL_ENTER_TRANSITION_MS = 280
 private const val DETAIL_EXIT_TRANSITION_MS = 220
+private const val SEARCH_ENTER_TRANSITION_MS = 320
+private const val SEARCH_EXIT_TRANSITION_MS = 240
 private const val ROUTE_FADE_ENTER_MS = 180
 private const val ROUTE_FADE_ENTER_DELAY_MS = 30
 private const val ROUTE_FADE_EXIT_MS = 120
@@ -84,6 +87,15 @@ internal fun timbreForwardTransition(
                 targetContentZIndex = targetZIndex,
             )
         }
+        targetKey is String && targetKey.startsWith(SEARCH_CONTENT_KEY_PREFIX) -> {
+            val fadeSpec = tween<Float>(SEARCH_ENTER_TRANSITION_MS, easing = FastOutSlowInEasing)
+            ContentTransform(
+                targetContentEnter = fadeIn(fadeSpec),
+                initialContentExit =
+                    fadeOut(tween(SEARCH_ENTER_TRANSITION_MS), targetAlpha = HOLD_UNDERLAY_ALPHA),
+                targetContentZIndex = targetZIndex,
+            )
+        }
         isDetailSceneKey(targetKey) -> {
             val slideSpec =
                 tween<IntOffset>(DETAIL_ENTER_TRANSITION_MS, easing = FastOutSlowInEasing)
@@ -113,6 +125,14 @@ internal fun timbrePopTransition(
             ContentTransform(
                 targetContentEnter = EnterTransition.None,
                 initialContentExit = slideOutVertically(spec) { fullHeight -> fullHeight },
+                targetContentZIndex = targetZIndex,
+            )
+        }
+        initialKey is String && initialKey.startsWith(SEARCH_CONTENT_KEY_PREFIX) -> {
+            val fadeSpec = tween<Float>(SEARCH_EXIT_TRANSITION_MS, easing = FastOutSlowInEasing)
+            ContentTransform(
+                targetContentEnter = EnterTransition.None,
+                initialContentExit = fadeOut(fadeSpec),
                 targetContentZIndex = targetZIndex,
             )
         }

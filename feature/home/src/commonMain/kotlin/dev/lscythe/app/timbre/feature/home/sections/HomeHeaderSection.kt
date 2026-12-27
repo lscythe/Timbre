@@ -40,6 +40,8 @@ import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.asString
 import dev.lscythe.app.timbre.core.i18n.home_cd_search
 import dev.lscythe.app.timbre.core.i18n.home_title_timbre
+import dev.lscythe.app.timbre.core.navigation.SharedTransitionHost
+import dev.lscythe.app.timbre.core.navigation.sharedSearchBar
 import dev.lscythe.app.timbre.core.resources.icons.Search
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import dev.lscythe.app.timbre.domain.library.curation.TimeOfDayBucket
@@ -57,6 +59,7 @@ internal fun HomeHeaderSection(
     timeOfDay: TimeOfDayBucket,
     onSearchClick: () -> Unit,
     modifier: Modifier = Modifier,
+    sharedTransitionHost: SharedTransitionHost? = null,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Row(
@@ -93,7 +96,7 @@ internal fun HomeHeaderSection(
             shape = CircleShape,
             color = colorScheme.surfaceContainerHigh,
             contentColor = colorScheme.onSurface,
-            modifier = Modifier.size(SearchButtonSize),
+            modifier = Modifier.sharedSearchBar(sharedTransitionHost).size(SearchButtonSize),
         ) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 PixelIcon(

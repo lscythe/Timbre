@@ -26,6 +26,7 @@ import dev.lscythe.app.timbre.feature.library.libraryEntryProviderInstaller
 import dev.lscythe.app.timbre.feature.player.NowPlayingRoute
 import dev.lscythe.app.timbre.feature.player.playerEntryProviderInstaller
 import dev.lscythe.app.timbre.feature.radio.radioEntryProviderInstaller
+import dev.lscythe.app.timbre.feature.search.searchEntryProviderInstaller
 import dev.lscythe.app.timbre.feature.settings.settingsEntryProviderInstaller
 import dev.lscythe.app.timbre.source.local.LocalMusicSource
 import dev.lscythe.app.timbre.source.radio.RadioBrowserMusicSource
@@ -78,6 +79,10 @@ object FeatureBindings {
     fun provideRadioEntries(): EntryProviderInstaller = radioEntryProviderInstaller { navigator ->
         navigator.navigate(NowPlayingRoute)
     }
+
+    @Provides
+    @IntoSet
+    fun provideSearchEntries(): EntryProviderInstaller = searchEntryProviderInstaller()
 
     @Provides
     @IntoSet
