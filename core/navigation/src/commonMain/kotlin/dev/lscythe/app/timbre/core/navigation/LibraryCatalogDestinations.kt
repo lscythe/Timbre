@@ -26,8 +26,12 @@ const val LIBRARY_ALL_ALBUMS_CONTENT_KEY_PREFIX: String = "library_all_albums"
 
 const val LIBRARY_ALL_ARTISTS_CONTENT_KEY_PREFIX: String = "library_all_artists"
 
+const val LIBRARY_HISTORY_CONTENT_KEY_PREFIX: String = "library_history"
+
 @Serializable data object LibraryAllSongsDestination : NavKey
 
 @Serializable data object LibraryAllAlbumsDestination : NavKey
 
 @Serializable data object LibraryAllArtistsDestination : NavKey
+
+@Serializable data object LibraryHistoryDestination : NavKey

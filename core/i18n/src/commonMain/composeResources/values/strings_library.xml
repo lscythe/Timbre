@@ -103,4 +103,35 @@
         <item quantity="one">Saved to %1$d playlist</item>
         <item quantity="other">Saved to %1$d playlists</item>
     </plurals>
+
+    <string name="history_title">History</string>
+    <string name="history_eyebrow">RECENTLY PLAYED</string>
+    <string name="history_search_placeholder">Filter listening history</string>
+    <string name="history_cd_back">Back</string>
+    <string name="history_cd_search">Filter history</string>
+    <string name="history_cd_close_search">Close filter</string>
+    <string name="history_cd_clear">Clear listening history</string>
+    <string name="history_cd_more_options_for_track">More options for %1$s</string>
+    <string name="history_action_play_all">PLAY ALL</string>
+    <string name="history_action_shuffle">SHUFFLE</string>
+    <string name="history_group_today">TODAY</string>
+    <string name="history_group_yesterday">YESTERDAY</string>
+    <string name="history_group_this_week">THIS WEEK</string>
+    <string name="history_group_earlier">EARLIER</string>
+    <string name="history_empty_title">NOTHING PLAYED YET</string>
+    <string name="history_empty_subtitle">Songs you listen to will appear here.</string>
+    <string name="history_empty_filtered">No matching history entries.</string>
+    <string name="history_clear_dialog_title">Clear listening history?</string>
+    <string name="history_clear_dialog_message">This removes all played songs from your listening history.</string>
+    <string name="history_clear_dialog_confirm">Clear</string>
+    <string name="history_clear_dialog_cancel">Cancel</string>
+    <string name="history_cleared_message">Listening history cleared</string>
+    <string name="history_time_just_now">Just now</string>
+    <string name="history_time_minutes_ago">%1$dm ago</string>
+    <string name="history_time_hours_ago">%1$dh ago</string>
+    <string name="history_time_days_ago">%1$dd ago</string>
+    <plurals name="history_entry_count_upper">
+        <item quantity="one">%1$d PLAY</item>
+        <item quantity="other">%1$d PLAYS</item>
+    </plurals>
 </resources>

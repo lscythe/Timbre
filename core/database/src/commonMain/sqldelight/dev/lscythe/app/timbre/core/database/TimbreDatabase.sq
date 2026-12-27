@@ -811,6 +811,9 @@ VALUES (?, ?, ?, ?, ?, ?);
 selectRecentPlayEvents:
 SELECT * FROM play_event ORDER BY started_at DESC LIMIT ?;
 
+clearPlayHistory:
+DELETE FROM play_event;
+
 selectTrackPlayAggregates:
 SELECT
     track_id,

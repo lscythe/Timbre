@@ -106,6 +106,17 @@ class DefaultPlayHistoryRepository(
             }
             .flowOn(dispatchers.default)
 
+    override suspend fun clearPlayHistory(): Either<AppError.Storage, Unit> =
+        withContext(dispatchers.io) {
+            Either.catch { queries.transaction { queries.clearPlayHistory() } }
+                .mapLeft { throwable ->
+                    AppError.Storage.DatabaseFailure(
+                        message = "Failed to clear play history",
+                        cause = throwable,
+                    )
+                }
+        }
+
     private companion object {
         const val SQLITE_FALSE = 0L
         const val SQLITE_TRUE = 1L

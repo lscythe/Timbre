@@ -17,6 +17,8 @@
 
 package dev.lscythe.app.timbre.domain.library
 
+import arrow.core.Either
+import dev.lscythe.app.timbre.core.common.AppError
 import dev.lscythe.app.timbre.core.model.PlayEvent
 import dev.lscythe.app.timbre.core.model.TrackId
 import kotlinx.coroutines.flow.Flow
@@ -38,6 +40,8 @@ interface PlayHistoryRepository : PlayHistoryStore {
         recentCutoffEpochMs: Long,
         beforeDayStartEpochMs: Long,
     ): Flow<List<TrackPlayAggregate>>
+
+    suspend fun clearPlayHistory(): Either<AppError.Storage, Unit>
 
     companion object {
         const val DEFAULT_RECENT_LIMIT: Long = 50L
