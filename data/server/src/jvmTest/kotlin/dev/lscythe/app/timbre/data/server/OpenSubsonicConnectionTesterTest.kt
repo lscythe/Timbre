@@ -24,7 +24,10 @@ import dev.lscythe.app.timbre.core.model.ServerAccountId
 import dev.lscythe.app.timbre.core.network.createTimbreHttpClient
 import dev.lscythe.app.timbre.domain.server.ServerAccountDraft
 import dev.lscythe.app.timbre.domain.server.ServerConnectionInfo
+import dev.lscythe.app.timbre.domain.server.ServerType
+import dev.lscythe.app.timbre.source.jellyfin.JellyfinEndpoints
 import dev.lscythe.app.timbre.source.opensubsonic.OpenSubsonicEndpoints
+import dev.lscythe.app.timbre.source.plex.PlexEndpoints
 import io.kotest.assertions.arrow.core.shouldBeLeft
 import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.core.spec.style.FunSpec
@@ -36,10 +39,113 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandler
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
 class OpenSubsonicConnectionTesterTest :
     FunSpec({
+        test("connects and saves a Jellyfin account that has no password") {
+            runTest {
+                val repo = accountRepository()
+                val handler: MockRequestHandler = { request ->
+                    when (request.url.encodedPath) {
+                        JellyfinEndpoints.AUTH_BY_NAME_PATH ->
+                            jsonResponse("""{"AccessToken":"tok","User":{"Id":"u-1"}}""")
+                        JellyfinEndpoints.SYSTEM_INFO_PUBLIC_PATH ->
+                            jsonResponse(
+                                """{"Version":"10.10.3","ProductName":"Jellyfin Server"}""",
+                            )
+                        else -> respond(content = "", status = HttpStatusCode.NotFound)
+                    }
+                }
+                val draft =
+                    ServerAccountDraft(
+                        serverType = ServerType.JELLYFIN,
+                        displayName = "Home Jellyfin",
+                        baseUrl = "https://jf.example.com/",
+                        username = "alice",
+                        password = null,
+                    )
+
+                createTimbreHttpClient(MockEngine) { addHandler(handler) }
+                    .use { httpClient ->
+                        val tester =
+                            OpenSubsonicConnectionTester(
+                                httpClient = httpClient,
+                                serverAccountRepository = repo,
+                                connectionPolicy = testConnectionPolicy(),
+                            )
+                        val expected =
+                            ServerConnectionInfo(
+                                serverType = "Jellyfin Server",
+                                serverVersion = "10.10.3",
+                                apiVersion = null,
+                                isOpenSubsonic = false,
+                            )
+                        tester.testConnection(draft).shouldBeRight() shouldBe expected
+
+                        val saved = repo.saveAccount(draft).shouldBeRight()
+                        val reloaded = repo.getAccount(saved.id).shouldBeRight().shouldNotBeNull()
+                        reloaded.serverType shouldBe ServerType.JELLYFIN
+                        reloaded.baseUrl shouldBe "https://jf.example.com"
+                        tester.testConnection(draft.copy(id = saved.id)).shouldBeRight() shouldBe
+                            expected
+                    }
+            }
+        }
+
+        test("connects and saves a Plex account and reuses its stored token") {
+            runTest {
+                val repo = accountRepository()
+                val observedTokens = mutableListOf<String?>()
+                val handler: MockRequestHandler = { request ->
+                    if (request.url.encodedPath == PlexEndpoints.IDENTITY_PATH) {
+                        observedTokens += request.headers[PlexEndpoints.TOKEN_HEADER]
+                        jsonResponse(
+                            """{"MediaContainer":{"friendlyName":"Home","version":"1.41.0"}}""",
+                        )
+                    } else {
+                        respond(content = "", status = HttpStatusCode.NotFound)
+                    }
+                }
+                val draft =
+                    ServerAccountDraft(
+                        serverType = ServerType.PLEX,
+                        displayName = "Home Plex",
+                        baseUrl = "https://pms.example.com:32400/",
+                        username = "token",
+                        password = "plex-token",
+                    )
+
+                createTimbreHttpClient(MockEngine) { addHandler(handler) }
+                    .use { httpClient ->
+                        val tester =
+                            OpenSubsonicConnectionTester(
+                                httpClient = httpClient,
+                                serverAccountRepository = repo,
+                                connectionPolicy = testConnectionPolicy(),
+                            )
+                        val expected =
+                            ServerConnectionInfo(
+                                serverType = "Plex (Home)",
+                                serverVersion = "1.41.0",
+                                apiVersion = null,
+                                isOpenSubsonic = false,
+                            )
+                        tester.testConnection(draft).shouldBeRight() shouldBe expected
+
+                        val saved = repo.saveAccount(draft).shouldBeRight()
+                        val reloaded = repo.getAccount(saved.id).shouldBeRight().shouldNotBeNull()
+                        reloaded.serverType shouldBe ServerType.PLEX
+                        tester
+                            .testConnection(draft.copy(id = saved.id, password = null))
+                            .shouldBeRight() shouldBe expected
+
+                        observedTokens shouldBe listOf("plex-token", "plex-token")
+                    }
+            }
+        }
+
         test("refuses a disallowed plain HTTP address without making any request") {
             runTest {
                 val database = createTimbreDatabase(JvmDatabaseDriverFactory.inMemory())
@@ -315,3 +421,10 @@ class OpenSubsonicConnectionTesterTest :
             }
         }
     })
+
+private fun TestScope.accountRepository() =
+    DefaultServerAccountRepository(
+        database = createTimbreDatabase(JvmDatabaseDriverFactory.inMemory()),
+        credentialStore = InMemorySecureCredentialStore(),
+        dispatchers = testDispatchers(),
+    )

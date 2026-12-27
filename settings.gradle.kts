@@ -91,8 +91,10 @@ include(":extension-api")
 
 // Sources
 include(
+    ":source:jellyfin",
     ":source:local",
     ":source:opensubsonic",
+    ":source:plex",
 )
 
 // Features

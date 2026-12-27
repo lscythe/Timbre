@@ -62,6 +62,7 @@ import dev.lscythe.app.timbre.core.resources.icons.AppFoss
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import dev.lscythe.app.timbre.feature.settings.sources.SourceMark
 import dev.lscythe.app.timbre.feature.settings.sources.icon
+import dev.lscythe.app.timbre.feature.settings.sources.toSourceMark
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -311,14 +312,14 @@ internal fun buildSourceBadges(
     val badges = mutableListOf<SourceBadgeSpec>()
     val localFiles = SourceBadgeSpec(SourceMark.LOCAL_FILES, BentoSoftStone, BentoDarkInk)
     if (enabledServers.size <= 2) {
-        enabledServers.forEachIndexed { index, _ ->
+        enabledServers.forEachIndexed { index, server ->
             val fill = if (index == 0) accentColor else BentoGreenBadge
-            badges += SourceBadgeSpec(SourceMark.OPENSUBSONIC, fill, Color.White)
+            badges += SourceBadgeSpec(server.toSourceMark(), fill, Color.White)
         }
         badges += localFiles
     } else {
-        badges += SourceBadgeSpec(SourceMark.OPENSUBSONIC, accentColor, Color.White)
-        badges += SourceBadgeSpec(SourceMark.OPENSUBSONIC, BentoGreenBadge, Color.White)
+        badges += SourceBadgeSpec(enabledServers[0].toSourceMark(), accentColor, Color.White)
+        badges += SourceBadgeSpec(enabledServers[1].toSourceMark(), BentoGreenBadge, Color.White)
         val remaining = enabledServers.size - 1
         badges +=
             SourceBadgeSpec(

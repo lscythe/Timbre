@@ -30,6 +30,7 @@ import dev.lscythe.app.timbre.core.preferences.SecureCredentialStore
 import dev.lscythe.app.timbre.domain.server.ServerAccount
 import dev.lscythe.app.timbre.domain.server.ServerAccountDraft
 import dev.lscythe.app.timbre.domain.server.ServerAccountRepository
+import dev.lscythe.app.timbre.domain.server.ServerType
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
@@ -90,7 +91,13 @@ class DefaultServerAccountRepository(
             val validated = ServerAccountMapper.validateDraft(draft).bind()
             val existing = loadExistingIfEditing(draft.id).bind()
             val isNewAccount = existing == null
-            val passwordToStore = draft.password?.takeIf(String::isNotBlank)
+            val isJellyfin = draft.serverType == ServerType.JELLYFIN
+            val passwordToStore =
+                when {
+                    !draft.password.isNullOrBlank() -> draft.password
+                    isNewAccount && isJellyfin -> ""
+                    else -> null
+                }
             if (isNewAccount && passwordToStore == null) {
                 raise(
                     AppError.Source.ProviderFailure(

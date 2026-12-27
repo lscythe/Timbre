@@ -25,10 +25,16 @@ import dev.lscythe.app.timbre.domain.server.ServerConnectionPolicy
 import dev.lscythe.app.timbre.domain.server.ServerSourceSynchronizer
 import dev.lscythe.app.timbre.domain.server.ServerType
 import dev.lscythe.app.timbre.extension.api.MusicSource
+import dev.lscythe.app.timbre.source.jellyfin.JellyfinApiClient
+import dev.lscythe.app.timbre.source.jellyfin.JellyfinMusicSource
+import dev.lscythe.app.timbre.source.jellyfin.JellyfinServerConfig
 import dev.lscythe.app.timbre.source.opensubsonic.OpenSubsonicApiClient
 import dev.lscythe.app.timbre.source.opensubsonic.OpenSubsonicAuthSigner
 import dev.lscythe.app.timbre.source.opensubsonic.OpenSubsonicMusicSource
 import dev.lscythe.app.timbre.source.opensubsonic.OpenSubsonicServerConfig
+import dev.lscythe.app.timbre.source.plex.PlexApiClient
+import dev.lscythe.app.timbre.source.plex.PlexMusicSource
+import dev.lscythe.app.timbre.source.plex.PlexServerConfig
 import io.ktor.client.HttpClient
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
@@ -94,19 +100,17 @@ class ServerSourceCoordinator(
         if (accountId.isBlank() || coverArtId.isBlank()) {
             return null
         }
-        val apiClient =
+        val resolver =
             mutex.withLock {
                 if (!hasInitialized) {
                     serverAccountRepository.listAccounts().getOrNull()?.let {
                         applyAccountsLocked(it)
                     }
                 }
-                entriesByAccountId[accountId]?.apiClient
+                entriesByAccountId[accountId]?.resolveCoverArt
             } ?: return null
         val requestedSize = sizePx.takeIf { size -> size > 0 }
-        return apiClient
-            .buildCoverArtUrl(coverArtId = coverArtId, sizePx = requestedSize)
-            .getOrNull()
+        return resolver(coverArtId, requestedSize)
     }
 
     private suspend fun applyAccountsLocked(accounts: List<ServerAccount>) {
@@ -138,32 +142,94 @@ class ServerSourceCoordinator(
         fingerprint: ConnectionFingerprint,
     ): ManagedServerSource =
         when (account.serverType) {
-            ServerType.OPENSUBSONIC -> {
-                val config =
-                    OpenSubsonicServerConfig(
-                        accountId = account.id.value,
-                        displayName = account.displayName,
-                        baseUrl = account.baseUrl,
-                        username = account.username,
-                        isLegacyAuthEnabled = account.isLegacyAuthEnabled,
-                        passwordProvider = {
-                            serverAccountRepository.readPassword(account.credentialId).getOrNull()
-                        },
-                    )
-                val apiClient =
-                    OpenSubsonicApiClient(
-                        httpClient = httpClient,
-                        config = config,
-                        saltGenerator = saltGenerator,
-                        json = json,
-                    )
-                ManagedServerSource(
-                    fingerprint = fingerprint,
-                    apiClient = apiClient,
-                    musicSource = OpenSubsonicMusicSource(config = config, apiClient = apiClient),
-                )
-            }
+            ServerType.OPENSUBSONIC -> createOpenSubsonicEntry(account, fingerprint)
+            ServerType.JELLYFIN -> createJellyfinEntry(account, fingerprint)
+            ServerType.PLEX -> createPlexEntry(account, fingerprint)
         }
+
+    private fun createOpenSubsonicEntry(
+        account: ServerAccount,
+        fingerprint: ConnectionFingerprint,
+    ): ManagedServerSource {
+        val config =
+            OpenSubsonicServerConfig(
+                accountId = account.id.value,
+                displayName = account.displayName,
+                baseUrl = account.baseUrl,
+                username = account.username,
+                isLegacyAuthEnabled = account.isLegacyAuthEnabled,
+                passwordProvider = {
+                    serverAccountRepository.readPassword(account.credentialId).getOrNull()
+                },
+            )
+        val apiClient =
+            OpenSubsonicApiClient(
+                httpClient = httpClient,
+                config = config,
+                saltGenerator = saltGenerator,
+                json = json,
+            )
+        return ManagedServerSource(
+            fingerprint = fingerprint,
+            resolveCoverArt = { coverArtId, sizePx ->
+                apiClient.buildCoverArtUrl(coverArtId = coverArtId, sizePx = sizePx).getOrNull()
+            },
+            musicSource = OpenSubsonicMusicSource(config = config, apiClient = apiClient),
+        )
+    }
+
+    private fun createJellyfinEntry(
+        account: ServerAccount,
+        fingerprint: ConnectionFingerprint,
+    ): ManagedServerSource {
+        val config =
+            JellyfinServerConfig(
+                accountId = account.id.value,
+                displayName = account.displayName,
+                baseUrl = account.baseUrl,
+                username = account.username,
+                passwordProvider = {
+                    serverAccountRepository.readPassword(account.credentialId).getOrNull()
+                },
+            )
+        val apiClient = JellyfinApiClient(httpClient = httpClient, config = config, json = json)
+        return ManagedServerSource(
+            fingerprint = fingerprint,
+            resolveCoverArt = { coverArtId, sizePx ->
+                val itemId = coverArtId.substringBefore('|')
+                val tag =
+                    coverArtId
+                        .substringAfter('|', missingDelimiterValue = "")
+                        .takeIf(String::isNotBlank)
+                apiClient.buildCoverArtUrl(itemId = itemId, sizePx = sizePx, tag = tag).getOrNull()
+            },
+            musicSource = JellyfinMusicSource(config = config, apiClient = apiClient),
+        )
+    }
+
+    private fun createPlexEntry(
+        account: ServerAccount,
+        fingerprint: ConnectionFingerprint,
+    ): ManagedServerSource {
+        val config =
+            PlexServerConfig(
+                accountId = account.id.value,
+                displayName = account.displayName,
+                baseUrl = account.baseUrl,
+                username = account.username,
+                passwordProvider = {
+                    serverAccountRepository.readPassword(account.credentialId).getOrNull()
+                },
+            )
+        val apiClient = PlexApiClient(httpClient = httpClient, config = config, json = json)
+        return ManagedServerSource(
+            fingerprint = fingerprint,
+            resolveCoverArt = { coverArtId, sizePx ->
+                apiClient.buildCoverArtUrl(thumbPath = coverArtId, sizePx = sizePx).getOrNull()
+            },
+            musicSource = PlexMusicSource(config = config, apiClient = apiClient),
+        )
+    }
 
     private fun ServerAccount.toFingerprint(): ConnectionFingerprint =
         ConnectionFingerprint(
@@ -186,7 +252,7 @@ class ServerSourceCoordinator(
 
     private data class ManagedServerSource(
         val fingerprint: ConnectionFingerprint,
-        val apiClient: OpenSubsonicApiClient,
+        val resolveCoverArt: suspend (coverArtId: String, sizePx: Int?) -> String?,
         val musicSource: MusicSource,
     )
 }

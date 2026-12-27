@@ -56,6 +56,7 @@ import dev.lscythe.app.timbre.core.resources.icons.Key
 import dev.lscythe.app.timbre.core.resources.icons.Link
 import dev.lscythe.app.timbre.core.resources.icons.Lock
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
+import dev.lscythe.app.timbre.domain.server.ServerType
 import dev.lscythe.app.timbre.feature.settings.hub.ServerEditorUiState
 import dev.lscythe.app.timbre.feature.settings.hub.SettingsMonochromeSwitch
 import org.jetbrains.compose.resources.stringResource
@@ -71,6 +72,7 @@ internal fun SignInStep(
     onTest: () -> Unit,
     onStartBrowserSignIn: () -> Unit,
     modifier: Modifier = Modifier,
+    serverType: ServerType = ServerType.OPENSUBSONIC,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(SignInSpacing)) {
         SourcesTextField(
@@ -91,7 +93,7 @@ internal fun SignInStep(
                     state = form.secret,
                     shape = groupedShape(0, 1),
                 )
-            SignInKind.PASSWORD -> PasswordSignIn(form, editorState, onTest)
+            SignInKind.PASSWORD -> PasswordSignIn(form, editorState, serverType, onTest)
             SignInKind.BROWSER -> BrowserSignIn(onStart = onStartBrowserSignIn)
             SignInKind.CLIENT_ID -> ClientIdSignIn(form = form, onStart = onStartBrowserSignIn)
             SignInKind.DEVICE_CODE -> DeviceCodeSignIn()
@@ -106,6 +108,7 @@ internal fun SignInStep(
 private fun PasswordSignIn(
     form: AddSourceForm,
     editorState: ServerEditorUiState,
+    serverType: ServerType,
     onTest: () -> Unit,
 ) {
     Column(
@@ -122,7 +125,7 @@ private fun PasswordSignIn(
         SourcesSecretField(
             label =
                 stringResource(
-                    if (editorState.isEditMode) {
+                    if (editorState.isEditMode || serverType == ServerType.JELLYFIN) {
                         I18nRes.string.settings_sign_in_password_optional_label
                     } else {
                         I18nRes.string.settings_sign_in_password_label
@@ -143,23 +146,26 @@ private fun PasswordSignIn(
         SourcesBodyNote(
             text = stringResource(I18nRes.string.settings_sign_in_password_scheme_note),
         )
-        SourcesSettingRow(
-            title = stringResource(I18nRes.string.settings_sign_in_legacy_auth_title),
-            subtitle = stringResource(I18nRes.string.settings_sign_in_legacy_auth_subtitle),
-            shape = groupedShape(0, 1),
-            onClick = { form.isLegacyAuth = !form.isLegacyAuth },
-        ) {
-            SettingsMonochromeSwitch(isChecked = form.isLegacyAuth, onCheckedChange = null)
-        }
-        serverConnectionWarning(form.baseUrl.text.toString(), form.isLegacyAuth)?.let { warning ->
-            SourcesNotice(
-                text = stringResource(warning.messageRes),
-                color = SourcesWarningToneOnDark,
-            )
+        if (serverType == ServerType.OPENSUBSONIC) {
+            SourcesSettingRow(
+                title = stringResource(I18nRes.string.settings_sign_in_legacy_auth_title),
+                subtitle = stringResource(I18nRes.string.settings_sign_in_legacy_auth_subtitle),
+                shape = groupedShape(0, 1),
+                onClick = { form.isLegacyAuth = !form.isLegacyAuth },
+            ) {
+                SettingsMonochromeSwitch(isChecked = form.isLegacyAuth, onCheckedChange = null)
+            }
+            serverConnectionWarning(form.baseUrl.text.toString(), form.isLegacyAuth)?.let { warning
+                ->
+                SourcesNotice(
+                    text = stringResource(warning.messageRes),
+                    color = SourcesWarningToneOnDark,
+                )
+            }
         }
         ConnectionTestRow(
             state = editorState.connectionTest,
-            isEnabled = form.canFinish(SignInKind.PASSWORD, editorState.isEditMode),
+            isEnabled = form.canFinish(SignInKind.PASSWORD, editorState.isEditMode, serverType),
             onTest = onTest,
             shape = groupedShape(0, 1),
         )

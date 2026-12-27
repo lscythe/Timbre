@@ -335,10 +335,20 @@ private fun LazyListScope.thisSourceSection(server: ServerAccountUi, actions: Se
         )
     }
     item(key = "service", contentType = SETTING_ROW) {
+        val mark = server.toSourceMark()
+        val subtitle =
+            when (mark) {
+                SourceMark.JELLYFIN -> "Jellyfin"
+                SourceMark.PLEX -> "Plex"
+                SourceMark.OPENSUBSONIC,
+                SourceMark.LOCAL_FILES,
+                SourceMark.SERVICE_CONFIG ->
+                    stringResource(I18nRes.string.settings_server_detail_service_subtitle)
+            }
         SourcesSettingRow(
             title = stringResource(I18nRes.string.settings_server_detail_service_title),
-            icon = SourceMark.OPENSUBSONIC.icon,
-            subtitle = stringResource(I18nRes.string.settings_server_detail_service_subtitle),
+            icon = mark.icon,
+            subtitle = subtitle,
             shape = groupedShape(THIS_SOURCE_ROW_COUNT - 1, THIS_SOURCE_ROW_COUNT),
         ) {
             TrustBadge(trust = SourceTrust.BUILT_IN)
@@ -377,7 +387,7 @@ private fun ServerIdentityCard(server: ServerAccountUi, modifier: Modifier = Mod
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            SourceGlyph(mark = SourceMark.OPENSUBSONIC, size = 52.dp)
+            SourceGlyph(mark = server.toSourceMark(), size = 52.dp)
             SourceTitleBlock(
                 name = server.displayName,
                 trust = SourceTrust.BUILT_IN,

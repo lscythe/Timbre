@@ -18,15 +18,33 @@
 package dev.lscythe.app.timbre.media
 
 import dev.lscythe.app.timbre.data.server.ServerSourceCoordinator
+import dev.lscythe.app.timbre.source.jellyfin.JellyfinArtworkUri
 import dev.lscythe.app.timbre.source.opensubsonic.OpenSubsonicArtworkUri
+import dev.lscythe.app.timbre.source.plex.PlexArtworkUri
 
 const val PLAYBACK_ARTWORK_SIZE_PX = 512
 
 suspend fun ServerSourceCoordinator.resolvePlaybackArtworkUrl(artworkUri: String): String? {
-    val parsed = OpenSubsonicArtworkUri.parse(artworkUri) ?: return null
+    val subsonic = OpenSubsonicArtworkUri.parse(artworkUri)
+    if (subsonic != null) {
+        return resolveCoverArtUrl(
+            accountId = subsonic.accountId,
+            coverArtId = subsonic.coverArtId,
+            sizePx = PLAYBACK_ARTWORK_SIZE_PX,
+        )
+    }
+    val jellyfin = JellyfinArtworkUri.parse(artworkUri)
+    if (jellyfin != null) {
+        return resolveCoverArtUrl(
+            accountId = jellyfin.accountId,
+            coverArtId = jellyfin.toCoverArtToken(),
+            sizePx = PLAYBACK_ARTWORK_SIZE_PX,
+        )
+    }
+    val plex = PlexArtworkUri.parse(artworkUri) ?: return null
     return resolveCoverArtUrl(
-        accountId = parsed.accountId,
-        coverArtId = parsed.coverArtId,
+        accountId = plex.accountId,
+        coverArtId = plex.thumbPath,
         sizePx = PLAYBACK_ARTWORK_SIZE_PX,
     )
 }

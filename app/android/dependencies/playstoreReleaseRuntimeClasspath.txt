@@ -23,8 +23,10 @@
 :feature:library
 :feature:player
 :feature:settings
+:source:jellyfin
 :source:local
 :source:opensubsonic
+:source:plex
 androidx.activity:activity-compose:1.14.0-alpha03
 androidx.activity:activity-ktx:1.14.0-alpha03
 androidx.activity:activity:1.14.0-alpha03

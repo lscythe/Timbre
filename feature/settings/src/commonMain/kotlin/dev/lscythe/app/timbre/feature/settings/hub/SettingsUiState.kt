@@ -27,6 +27,7 @@ import dev.lscythe.app.timbre.core.model.SongPreference
 import dev.lscythe.app.timbre.core.model.SourceId
 import dev.lscythe.app.timbre.core.preferences.AppLanguage
 import dev.lscythe.app.timbre.core.preferences.ThemeMode
+import dev.lscythe.app.timbre.domain.server.ServerType
 import dev.lscythe.app.timbre.feature.settings.localfiles.LastLocalScanUi
 import dev.lscythe.app.timbre.feature.settings.sources.AddSourceStep
 import dev.lscythe.app.timbre.feature.settings.sources.SourcePreferencesUi
@@ -93,6 +94,7 @@ sealed interface ConnectionTestState {
 data class ServerEditorUiState(
     val sessionId: Long = 0L,
     val editingAccountId: ServerAccountId? = null,
+    val serverType: ServerType = ServerType.OPENSUBSONIC,
     val initialDisplayName: String = "",
     val initialBaseUrl: String = "",
     val initialUsername: String = "",
@@ -115,6 +117,7 @@ data class ServerEditorFormInput(
     val password: String,
     val isLegacyAuthEnabled: Boolean,
     val isPlainHttpConfirmed: Boolean = false,
+    val serverType: ServerType = ServerType.OPENSUBSONIC,
 )
 
 @Immutable
