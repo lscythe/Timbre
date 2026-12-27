@@ -28,6 +28,8 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -96,6 +98,7 @@ import dev.lscythe.app.timbre.core.resources.icons.Search
 import dev.lscythe.app.timbre.core.resources.icons.Shuffle
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
 import dev.lscythe.app.timbre.core.resources.icons.Trash
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.yield
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -251,22 +254,20 @@ private fun HistorySearchField(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val textFieldState = rememberTextFieldState(initialText = query)
-    val latestQuery by rememberUpdatedState(query)
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
     val latestOnQueryChange by rememberUpdatedState(onQueryChange)
     val focusRequester = remember { FocusRequester() }
 
     SideEffect {
-        if (textFieldState.text.toString() != query) {
+        if (!isFocused && textFieldState.text.toString() != query) {
             textFieldState.setTextAndPlaceCursorAtEnd(query)
         }
     }
     LaunchedEffect(textFieldState) {
         snapshotFlow { textFieldState.text.toString() }
-            .collect { value ->
-                if (value != latestQuery) {
-                    latestOnQueryChange(value)
-                }
-            }
+            .drop(1)
+            .collect { value -> latestOnQueryChange(value) }
     }
     LaunchedEffect(Unit) {
         yield()
@@ -300,6 +301,7 @@ private fun HistorySearchField(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     textStyle =
                         MaterialTheme.typography.bodyMedium.copy(color = colorScheme.onSurface),
+                    interactionSource = interactionSource,
                     cursorBrush = SolidColor(colorScheme.primary),
                     modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
                 )
