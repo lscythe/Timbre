@@ -104,6 +104,10 @@ fun SettingsScreen(
                 SettingsBentoBottomRow(uiState = uiState, hubActions = hubActions)
             }
 
+            item(key = "lyrics_card", contentType = "lyrics") {
+                SettingsLyricsCard(onClick = hubActions.onOpenLyrics)
+            }
+
             item(key = "about_card", contentType = "about") {
                 SettingsAboutCard(
                     distributionLabel = uiState.distributionLabel,

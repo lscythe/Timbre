@@ -48,18 +48,17 @@ import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.asString
 import dev.lscythe.app.timbre.core.i18n.player_empty_subtitle
 import dev.lscythe.app.timbre.core.i18n.player_empty_title
-import dev.lscythe.app.timbre.core.model.RepeatMode
 import dev.lscythe.app.timbre.core.ui.model.TrackUi
 import dev.lscythe.app.timbre.feature.player.NowPlayingArtworkMode
 import dev.lscythe.app.timbre.feature.player.PlayerUiState
-import dev.lscythe.app.timbre.feature.player.components.DotMatrixSeekBarSection
+import dev.lscythe.app.timbre.feature.player.components.NowPlayingStreamPillBadge
 import dev.lscythe.app.timbre.feature.player.miniplayer.PlayerSheetMorphBridge
 import org.jetbrains.compose.resources.stringResource
 
 private val PlayerContentMaxWidth = 480.dp
-private val PlayerHorizontalPadding = 24.dp
+internal val PlayerHorizontalPadding = 24.dp
 private val PlayerTopSpacing = 6.dp
-private val PlayerBottomPadding = 16.dp
+internal val PlayerBottomPadding = 16.dp
 private val PlayerMinSectionSpacing = 14.dp
 private val PlayerMaxSectionSpacing = 28.dp
 private val PlayerEstimatedChromeHeight = 368.dp
@@ -138,6 +137,7 @@ internal fun NowPlayingScreenContent(
     onToggleShuffle: () -> Unit,
     morphBridge: PlayerSheetMorphBridge?,
     modifier: Modifier = Modifier,
+    coverModifier: Modifier = Modifier,
     onOpenArtist: (() -> Unit)? = null,
     onOpenAlbum: (() -> Unit)? = null,
 ) {
@@ -184,6 +184,7 @@ internal fun NowPlayingScreenContent(
                     onOpenAlbum = onOpenAlbum,
                     morphBridge = morphBridge,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
+                    coverModifier = coverModifier,
                 )
             }
         }
@@ -211,14 +212,8 @@ private fun NowPlayingBody(
     onOpenAlbum: (() -> Unit)?,
     morphBridge: PlayerSheetMorphBridge?,
     modifier: Modifier = Modifier,
+    coverModifier: Modifier = Modifier,
 ) {
-    val queueBadgeCount =
-        if (uiState.repeatMode == RepeatMode.ALL) {
-            uiState.queueItems.size
-        } else {
-            uiState.remainingQueueCount
-        }
-
     BoxWithConstraints(
         modifier = modifier,
         contentAlignment = Alignment.Center,
@@ -253,6 +248,7 @@ private fun NowPlayingBody(
                 onSkipNext = onSkipNext,
                 morphBridge = morphBridge,
                 modifier = Modifier.fillMaxWidth().height(artworkHeight),
+                coverModifier = coverModifier,
             )
 
             Spacer(modifier = Modifier.weight(1.2f).heightIn(min = PlayerMinSectionSpacing))
@@ -272,36 +268,24 @@ private fun NowPlayingBody(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                DotMatrixSeekBarSection(
-                    trackId = track.id,
-                    positionMs = uiState.positionMs,
-                    durationMs = uiState.durationMs,
-                    activeStream = uiState.activeStream,
+                NowPlayingControls(
+                    uiState = uiState,
+                    sectionSpacing = sectionSpacing,
                     onSeek = onSeek,
-                    onOpenAudioDetails = onOpenAudioDetails,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-
-                NowPlayingTransportRow(
-                    isPlaying = uiState.isPlaybackActive,
-                    isShuffled = uiState.isShuffled,
-                    repeatMode = uiState.repeatMode,
                     onToggleShuffle = onToggleShuffle,
                     onSkipPrevious = onSkipPrevious,
                     onTogglePlayPause = onTogglePlayPause,
                     onSkipNext = onSkipNext,
                     onCycleRepeatMode = onCycleRepeatMode,
-                    morphBridge = morphBridge,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-
-                NowPlayingBottomDock(
-                    nextTrackTitle = uiState.nextUpTrack?.title,
-                    queueBadgeCount = queueBadgeCount,
-                    onOpenLyrics = onOpenLyrics,
+                    onToggleLyrics = onOpenLyrics,
                     onOpenQueue = onOpenQueue,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                    morphBridge = morphBridge,
+                ) {
+                    NowPlayingStreamPillBadge(
+                        chipLabel = uiState.activeStream?.chipLabel.orEmpty(),
+                        onClick = onOpenAudioDetails,
+                    )
+                }
             }
         }
     }
@@ -328,7 +312,7 @@ private fun NowPlayingEmptyState(modifier: Modifier = Modifier) {
     }
 }
 
-private fun computeNowPlayingLayoutMetrics(
+internal fun computeNowPlayingLayoutMetrics(
     maxWidth: Dp,
     maxHeight: Dp,
 ): Pair<Dp, Dp> {

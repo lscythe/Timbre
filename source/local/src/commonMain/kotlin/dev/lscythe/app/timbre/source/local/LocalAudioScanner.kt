@@ -29,4 +29,6 @@ interface LocalAudioScanner {
     ): Either<ExtensionError, CatalogScan>
 
     suspend fun resolveStream(providerTrackId: String): Either<ExtensionError, StreamCandidate>
+
+    suspend fun readLyrics(uri: String): String? = null
 }

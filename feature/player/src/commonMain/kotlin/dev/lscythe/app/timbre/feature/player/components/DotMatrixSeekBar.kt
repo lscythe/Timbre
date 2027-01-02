@@ -61,7 +61,6 @@ import androidx.compose.ui.unit.dp
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.player_cd_playback_progress
 import dev.lscythe.app.timbre.core.model.TrackId
-import dev.lscythe.app.timbre.core.ui.model.AudioStreamUi
 import dev.lscythe.app.timbre.core.ui.track.formatDurationMs
 import kotlin.math.abs
 import kotlin.math.roundToLong
@@ -90,10 +89,9 @@ internal fun DotMatrixSeekBarSection(
     trackId: TrackId,
     positionMs: Long,
     durationMs: Long,
-    activeStream: AudioStreamUi?,
     onSeek: (Long) -> Unit,
-    onOpenAudioDetails: () -> Unit,
     modifier: Modifier = Modifier,
+    badge: @Composable () -> Unit,
 ) {
     val safeDurationMs = durationMs.coerceAtLeast(0L)
     var isDragging by remember(trackId) { mutableStateOf(false) }
@@ -161,10 +159,7 @@ internal fun DotMatrixSeekBarSection(
                 modifier = Modifier.weight(1f),
                 contentAlignment = Alignment.Center,
             ) {
-                NowPlayingStreamPillBadge(
-                    chipLabel = activeStream?.chipLabel.orEmpty(),
-                    onClick = onOpenAudioDetails,
-                )
+                badge()
             }
 
             Text(
@@ -326,7 +321,7 @@ private fun DrawScope.drawDotMatrixScrubber(
 }
 
 @Composable
-private fun NowPlayingStreamPillBadge(
+internal fun NowPlayingStreamPillBadge(
     chipLabel: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,

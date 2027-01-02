@@ -141,6 +141,70 @@ class AudioTagReaderTest :
             tags.isrc.shouldBeNull()
         }
 
+        fun lyricsOf(content: ByteArray): String? {
+            val file = tempfile().apply { writeBytes(content) }
+            return RandomAccessFile(file, "r").use { opened -> readEmbeddedLyrics(opened.channel) }
+        }
+
+        test("reads MP3 lyrics in every text encoding") {
+            listOf(
+                    Triple(0, Charsets.ISO_8859_1, byteArrayOf(0)),
+                    Triple(1, Charsets.UTF_16, byteArrayOf(0, 0)),
+                    Triple(2, Charsets.UTF_16BE, byteArrayOf(0, 0)),
+                    Triple(3, Charsets.UTF_8, byteArrayOf(0)),
+                )
+                .forEach { (encoding, charset, terminator) ->
+                    val frame =
+                        byteArrayOf(encoding.toByte()) +
+                            "eng".toByteArray() +
+                            "Āa".toByteArray(charset) +
+                            terminator +
+                            "[00:01.00]Paper boats".toByteArray(charset)
+
+                    val file = buildSyntheticId3v23Mp3(emptyList(), listOf("USLT" to frame))
+
+                    lyricsOf(file) shouldBe "[00:01.00]Paper boats"
+                }
+        }
+
+        test("prefers synced Vorbis lyrics in FLAC and Ogg files") {
+            val comments = listOf("UNSYNCEDLYRICS=unsynced", "lyrics=plain", "SYNCEDLYRICS=synced")
+            val flac =
+                buildSyntheticFlac(
+                    sampleRateHz = 44_100,
+                    bitDepth = 16,
+                    channels = 2,
+                    totalSamples = 44_100L,
+                    comments = comments,
+                    pictureBytes = byteArrayOf(1, 2, 3),
+                )
+
+            listOf(flac, buildSyntheticVorbis(comments), buildSyntheticOpus(comments)).forEach {
+                lyricsOf(it) shouldBe "synced"
+            }
+            lyricsOf(buildSyntheticOpus(comments.dropLast(1))) shouldBe "plain"
+        }
+
+        test("reads M4A lyrics longer than other text fields") {
+            val lyrics = "Paper boats\n".repeat(500).trim()
+            val atom =
+                mp4Atom(
+                    "\u00a9lyr",
+                    mp4Atom("data", int32(1) + int32(0) + lyrics.toByteArray()),
+                )
+
+            lyricsOf(Mp4FileType + mp4Tags(IdAtoms + atom)) shouldBe lyrics
+        }
+
+        test("finds no lyrics in files without them or with more than 1 MiB") {
+            val huge = "LYRICS=" + "a".repeat(1_024 * 1_024 + 1)
+
+            lyricsOf(Mp4FileType + mp4Tags(IdAtoms)).shouldBeNull()
+            lyricsOf(buildSyntheticOpus(IdComments)).shouldBeNull()
+            lyricsOf(buildSyntheticOpus(listOf(huge))).shouldBeNull()
+            lyricsOf("ID3".toByteArray()).shouldBeNull()
+        }
+
         test("finds no ids in empty, cut off or unknown files") {
             listOf("", "ID3", "fLaC", "OggS and more bytes", "\u0000\u0000\u0000\u0008ftyp")
                 .forEach { content ->
@@ -258,6 +322,6 @@ private fun mp4FreeForm(name: String, value: String, mean: String = "com.apple.i
     )
 
 private fun mp4Atom(type: String, content: ByteArray): ByteArray =
-    int32(content.size + 8) + type.toByteArray() + content
+    int32(content.size + 8) + type.toByteArray(Charsets.ISO_8859_1) + content
 
 private fun int32(value: Int): ByteArray = ByteBuffer.allocate(4).putInt(value).array()

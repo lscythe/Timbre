@@ -75,6 +75,7 @@ include(
 // Domain
 include(
     ":domain:library",
+    ":domain:lyrics",
     ":domain:playback",
     ":domain:radio",
     ":domain:server",
@@ -83,6 +84,7 @@ include(
 // Data
 include(
     ":data:library",
+    ":data:lyrics",
     ":data:playback",
     ":data:radio",
     ":data:server",

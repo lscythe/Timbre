@@ -70,5 +70,6 @@ val TopLevelRouteSerializersModule: SerializersModule = SerializersModule {
         subclass(SettingsAppearanceDestination::class)
         subclass(SettingsQualityDestination::class)
         subclass(SettingsAboutDestination::class)
+        subclass(SettingsLyricsDestination::class)
     }
 }

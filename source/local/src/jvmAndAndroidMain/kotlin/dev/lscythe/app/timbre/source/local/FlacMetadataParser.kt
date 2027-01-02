@@ -48,6 +48,7 @@ internal object FlacMetadataParser {
     private const val SHIFT_16 = 16
 
     private val FlacMagic = byteArrayOf(0x66, 0x4C, 0x61, 0x43)
+    private val LyricsKeys = listOf("SYNCEDLYRICS", "LYRICS", "UNSYNCEDLYRICS")
     private const val BLOCK_HEADER_BYTES = 4
     private const val LAST_BLOCK_MASK = 0x80
     private const val BLOCK_TYPE_MASK = 0x7F
@@ -178,7 +179,37 @@ internal object FlacMetadataParser {
         )
     }
 
+    fun readLyrics(channel: FileChannel): String? {
+        channel.position(FlacMagic.size.toLong())
+        var hasMoreBlocks = true
+        while (hasMoreBlocks && channel.position() <= channel.size() - BLOCK_HEADER_BYTES) {
+            val header = channel.readFully(BLOCK_HEADER_BYTES)
+            val blockType = header[0].toInt() and BLOCK_TYPE_MASK
+            val blockLength = decodeBlockLength(header)
+            if (blockType == BLOCK_VORBIS_COMMENT && blockLength <= MAX_METADATA_BLOCK_BYTES) {
+                return lyricsIn(channel.readFully(blockLength))
+            }
+            channel.position(channel.position() + blockLength)
+            hasMoreBlocks = header[0].toInt() and LAST_BLOCK_MASK == 0
+        }
+        return null
+    }
+
+    fun lyricsIn(payload: ByteArray): String? {
+        val found = mutableMapOf<String, String>()
+        forEachVorbisComment(payload) { key, value ->
+            if (key in LyricsKeys && value.isNotBlank()) found.putIfAbsent(key, value)
+        }
+        return LyricsKeys.firstNotNullOfOrNull(found::get)?.takeIf { lyrics ->
+            lyrics.toByteArray().size <= MAX_LYRICS_BYTES
+        }
+    }
+
     fun parseVorbisComments(payload: ByteArray, tags: MutableAudioTags) {
+        forEachVorbisComment(payload) { key, value -> tags.applyField(key = key, rawValue = value) }
+    }
+
+    private fun forEachVorbisComment(payload: ByteArray, action: (String, String) -> Unit) {
         val buffer = ByteBuffer.wrap(payload).order(ByteOrder.LITTLE_ENDIAN)
         if (buffer.remaining() < INT_BYTES) {
             return
@@ -206,7 +237,7 @@ internal object FlacMetadataParser {
             if (separatorIndex > 0) {
                 val key = entry.substring(0, separatorIndex).trim().uppercase()
                 val value = entry.substring(separatorIndex + 1).trim()
-                tags.applyField(key = key, rawValue = value)
+                action(key, value)
             }
             index++
         }

@@ -80,6 +80,7 @@ import dev.lscythe.app.timbre.core.navigation.SettingsDuplicatesDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsExtensionsDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsLocalFilesDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsLocalLibraryDestination
+import dev.lscythe.app.timbre.core.navigation.SettingsLyricsDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsQualityDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsRoute
 import dev.lscythe.app.timbre.core.navigation.SettingsServerDetailDestination
@@ -396,7 +397,8 @@ private fun isSettingsSubRoute(key: Any?): Boolean =
         key is SettingsExtensionsDestination ||
         key is SettingsAppearanceDestination ||
         key is SettingsQualityDestination ||
-        key is SettingsAboutDestination
+        key is SettingsAboutDestination ||
+        key is SettingsLyricsDestination
 
 private fun resolveSnackbarBottomPadding(
     isPlayerOverlayVisible: Boolean,

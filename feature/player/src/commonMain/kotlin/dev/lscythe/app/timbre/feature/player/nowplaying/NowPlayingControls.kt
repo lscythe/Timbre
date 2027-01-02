@@ -59,6 +59,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.lscythe.app.timbre.core.designsystem.component.PixelIcon
 import dev.lscythe.app.timbre.core.designsystem.component.motion.timbrePressScale
@@ -84,6 +85,8 @@ import dev.lscythe.app.timbre.core.resources.icons.Repeat
 import dev.lscythe.app.timbre.core.resources.icons.RepeatOne
 import dev.lscythe.app.timbre.core.resources.icons.Shuffle
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
+import dev.lscythe.app.timbre.feature.player.PlayerUiState
+import dev.lscythe.app.timbre.feature.player.components.DotMatrixSeekBarSection
 import dev.lscythe.app.timbre.feature.player.miniplayer.PlayerSheetMorphBridge
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -110,6 +113,7 @@ private val TransportActiveDotSpacing = 3.dp
 private val BottomDockSpacing = 10.dp
 private val BottomDockHeight = 52.dp
 private val BottomDockLyricsHorizontalPadding = 20.dp
+private val OpenLyricsPillShape = RoundedCornerShape(16.dp)
 private val BottomDockUpNextStartPadding = 16.dp
 private val BottomDockUpNextEndPadding = 10.dp
 private val BottomDockUpNextSpacing = 10.dp
@@ -132,7 +136,64 @@ private val NextButtonShape =
     )
 
 @Composable
-internal fun NowPlayingTransportRow(
+internal fun NowPlayingControls(
+    uiState: PlayerUiState,
+    sectionSpacing: Dp,
+    onSeek: (Long) -> Unit,
+    onToggleShuffle: () -> Unit,
+    onSkipPrevious: () -> Unit,
+    onTogglePlayPause: () -> Unit,
+    onSkipNext: () -> Unit,
+    onCycleRepeatMode: () -> Unit,
+    onToggleLyrics: () -> Unit,
+    onOpenQueue: () -> Unit,
+    modifier: Modifier = Modifier,
+    isLyricsOpen: Boolean = false,
+    morphBridge: PlayerSheetMorphBridge? = null,
+    badge: @Composable () -> Unit,
+) {
+    val track = uiState.currentTrack ?: return
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(sectionSpacing)) {
+        DotMatrixSeekBarSection(
+            trackId = track.id,
+            positionMs = uiState.positionMs,
+            durationMs = uiState.durationMs,
+            onSeek = onSeek,
+            modifier = Modifier.fillMaxWidth(),
+            badge = badge,
+        )
+
+        NowPlayingTransportRow(
+            isPlaying = uiState.isPlaybackActive,
+            isShuffled = uiState.isShuffled,
+            repeatMode = uiState.repeatMode,
+            onToggleShuffle = onToggleShuffle,
+            onSkipPrevious = onSkipPrevious,
+            onTogglePlayPause = onTogglePlayPause,
+            onSkipNext = onSkipNext,
+            onCycleRepeatMode = onCycleRepeatMode,
+            morphBridge = morphBridge,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        NowPlayingBottomDock(
+            nextTrackTitle = uiState.nextUpTrack?.title,
+            queueBadgeCount =
+                if (uiState.repeatMode == RepeatMode.ALL) {
+                    uiState.queueItems.size
+                } else {
+                    uiState.remainingQueueCount
+                },
+            isLyricsOpen = isLyricsOpen,
+            onToggleLyrics = onToggleLyrics,
+            onOpenQueue = onOpenQueue,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun NowPlayingTransportRow(
     isPlaying: Boolean,
     isShuffled: Boolean,
     repeatMode: RepeatMode,
@@ -271,10 +332,11 @@ private fun ExpressivePlayPauseButton(
 }
 
 @Composable
-internal fun NowPlayingBottomDock(
+private fun NowPlayingBottomDock(
     nextTrackTitle: String?,
     queueBadgeCount: Int,
-    onOpenLyrics: () -> Unit,
+    isLyricsOpen: Boolean,
+    onToggleLyrics: () -> Unit,
     onOpenQueue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -283,7 +345,7 @@ internal fun NowPlayingBottomDock(
         horizontalArrangement = Arrangement.spacedBy(BottomDockSpacing),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        LyricsDockPill(onClick = onOpenLyrics)
+        LyricsDockPill(isOpen = isLyricsOpen, onToggle = onToggleLyrics)
         UpNextQueuePill(
             nextTrackTitle = nextTrackTitle,
             queueBadgeCount = queueBadgeCount,
@@ -295,14 +357,17 @@ internal fun NowPlayingBottomDock(
 
 @Composable
 private fun LyricsDockPill(
-    onClick: () -> Unit,
+    isOpen: Boolean,
+    onToggle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = MaterialTheme.colorScheme
     Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        checked = isOpen,
+        onCheckedChange = { onToggle() },
+        shape = if (isOpen) OpenLyricsPillShape else CircleShape,
+        color = if (isOpen) colors.onSurface else colors.surfaceContainerHigh,
+        contentColor = if (isOpen) colors.surface else colors.onSurface,
         modifier = modifier.height(BottomDockHeight),
     ) {
         Box(

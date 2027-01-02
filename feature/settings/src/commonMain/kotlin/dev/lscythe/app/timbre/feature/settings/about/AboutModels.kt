@@ -25,6 +25,8 @@ import dev.lscythe.app.timbre.core.i18n.settings_about_library_doto_desc
 import dev.lscythe.app.timbre.core.i18n.settings_about_library_icons_desc
 import dev.lscythe.app.timbre.core.i18n.settings_about_library_roboto_flex_desc
 import dev.lscythe.app.timbre.core.i18n.settings_about_library_space_mono_desc
+import dev.lscythe.app.timbre.core.i18n.settings_about_source_better_subtitle
+import dev.lscythe.app.timbre.core.i18n.settings_about_source_better_title
 import dev.lscythe.app.timbre.core.i18n.settings_about_source_geonames_badge
 import dev.lscythe.app.timbre.core.i18n.settings_about_source_geonames_subtitle
 import dev.lscythe.app.timbre.core.i18n.settings_about_source_geonames_title
@@ -34,6 +36,9 @@ import dev.lscythe.app.timbre.core.i18n.settings_about_source_jellyfin_title
 import dev.lscythe.app.timbre.core.i18n.settings_about_source_local_badge
 import dev.lscythe.app.timbre.core.i18n.settings_about_source_local_subtitle
 import dev.lscythe.app.timbre.core.i18n.settings_about_source_local_title
+import dev.lscythe.app.timbre.core.i18n.settings_about_source_lrclib_subtitle
+import dev.lscythe.app.timbre.core.i18n.settings_about_source_lrclib_title
+import dev.lscythe.app.timbre.core.i18n.settings_about_source_lyrics_badge
 import dev.lscythe.app.timbre.core.i18n.settings_about_source_natural_earth_badge
 import dev.lscythe.app.timbre.core.i18n.settings_about_source_natural_earth_subtitle
 import dev.lscythe.app.timbre.core.i18n.settings_about_source_natural_earth_title
@@ -46,6 +51,8 @@ import dev.lscythe.app.timbre.core.i18n.settings_about_source_plex_title
 import dev.lscythe.app.timbre.core.i18n.settings_about_source_radio_browser_badge
 import dev.lscythe.app.timbre.core.i18n.settings_about_source_radio_browser_subtitle
 import dev.lscythe.app.timbre.core.i18n.settings_about_source_radio_browser_title
+import dev.lscythe.app.timbre.core.i18n.settings_about_source_unison_subtitle
+import dev.lscythe.app.timbre.core.i18n.settings_about_source_unison_title
 import dev.lscythe.app.timbre.domain.server.AppRelease
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -117,7 +124,7 @@ data class AboutUiState(
     val selectedCategory: LibraryCategory = LibraryCategory.ALL,
     val allLibraries: ImmutableList<AboutLibraryItem> = persistentListOf(),
     val visibleLibraries: ImmutableList<AboutLibraryItem> = persistentListOf(),
-    val dataSources: ImmutableList<AboutDataSourceItem> = activeDataSources(),
+    val dataSources: ImmutableList<AboutDataSourceItem> = persistentListOf(),
     val isChangelogLoading: Boolean = false,
     val hasChangelogError: Boolean = false,
     val releases: ImmutableList<AboutReleaseUi> = persistentListOf(),
@@ -232,8 +239,36 @@ internal fun staticAssetLibraries(): List<AboutLibraryItem> =
         ),
     )
 
-internal fun activeDataSources(): ImmutableList<AboutDataSourceItem> =
-    persistentListOf(
+internal fun activeDataSources(isFoss: Boolean): ImmutableList<AboutDataSourceItem> =
+    (baseDataSources + lyricsDataSources(isFoss)).toImmutableList()
+
+private fun lyricsDataSources(isFoss: Boolean): List<AboutDataSourceItem> {
+    val badge = UiText.Resource(I18nRes.string.settings_about_source_lyrics_badge)
+    return listOfNotNull(
+        AboutDataSourceItem(
+            id = "unison",
+            title = UiText.Resource(I18nRes.string.settings_about_source_unison_title),
+            subtitle = UiText.Resource(I18nRes.string.settings_about_source_unison_subtitle),
+            badge = badge,
+        ),
+        AboutDataSourceItem(
+            id = "lrclib",
+            title = UiText.Resource(I18nRes.string.settings_about_source_lrclib_title),
+            subtitle = UiText.Resource(I18nRes.string.settings_about_source_lrclib_subtitle),
+            badge = badge,
+        ),
+        AboutDataSourceItem(
+                id = "better-lyrics",
+                title = UiText.Resource(I18nRes.string.settings_about_source_better_title),
+                subtitle = UiText.Resource(I18nRes.string.settings_about_source_better_subtitle),
+                badge = badge,
+            )
+            .takeIf { isFoss },
+    )
+}
+
+private val baseDataSources =
+    listOf(
         AboutDataSourceItem(
             id = "local",
             title = UiText.Resource(I18nRes.string.settings_about_source_local_title),

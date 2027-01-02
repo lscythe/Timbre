@@ -17,14 +17,24 @@
 
 package dev.lscythe.app.timbre.feature.player.nowplaying
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.NonRestartableComposable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +43,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.materialkolor.PaletteStyle
 import dev.lscythe.app.timbre.core.designsystem.glyph.DEFAULT_HALFTONE_GRID_SIZE
 import dev.lscythe.app.timbre.core.designsystem.theme.LocalTimbreDarkTheme
@@ -44,7 +57,6 @@ import dev.lscythe.app.timbre.core.i18n.player_message_album_view_coming_soon
 import dev.lscythe.app.timbre.core.i18n.player_message_artist_view_coming_soon
 import dev.lscythe.app.timbre.core.i18n.player_message_audio_details_copied
 import dev.lscythe.app.timbre.core.i18n.player_message_downloads_coming_soon
-import dev.lscythe.app.timbre.core.i18n.player_message_lyrics_coming_soon
 import dev.lscythe.app.timbre.core.i18n.player_message_playlists_coming_soon
 import dev.lscythe.app.timbre.core.i18n.player_message_share_coming_soon
 import dev.lscythe.app.timbre.core.i18n.player_message_song_credits_coming_soon
@@ -67,6 +79,7 @@ import dev.lscythe.app.timbre.feature.player.PlayerUiState
 import dev.lscythe.app.timbre.feature.player.PlayerViewModel
 import dev.lscythe.app.timbre.feature.player.RadioPlayerUiState
 import dev.lscythe.app.timbre.feature.player.audiodetails.AudioDetailsSheet
+import dev.lscythe.app.timbre.feature.player.lyrics.LyricsRoute
 import dev.lscythe.app.timbre.feature.player.miniplayer.PlayerSheetMorphBridge
 import dev.lscythe.app.timbre.feature.player.queue.QueueBottomSheet
 import dev.lscythe.app.timbre.feature.player.queue.QueueSheetAction
@@ -79,6 +92,11 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.collections.immutable.toImmutableSet
 
 private const val NOW_PLAYING_COLOR_TRANSITION_MS = 500
+private const val LYRICS_SWAP_MS = 420
+private const val LYRICS_COVER_FADE_MS = LYRICS_SWAP_MS / 2
+private const val LYRICS_COVER_KEY = "lyrics_cover"
+// A fade to exactly 1f ends at once and removes the player before the lyrics have covered it.
+private const val BARELY_FADED = 0.99f
 
 private data class PlaybackOriginHandlers(
     val onJumpLibrary: (LibraryOriginJump) -> Unit,
@@ -146,6 +164,7 @@ internal fun NowPlayingRouteContent(
     var activeSheet by rememberSaveable { mutableStateOf(NowPlayingActiveSheet.NONE) }
     val snackbarHostState = remember { SnackbarHostState() }
     val showMessage = rememberUiTextMessageShower(snackbarHostState)
+    val lyricsState = rememberLyricsOpenState(isLiveStream = uiState.isLiveStream)
 
     val radioPlayer = uiState.radioPlayer
     if (uiState.isLiveStream && radioPlayer != null) {
@@ -195,6 +214,9 @@ internal fun NowPlayingRouteContent(
             coverGlyph.dominantColorArgb?.let(::Color)
         }
     val isDarkTheme = LocalTimbreDarkTheme.current
+    val openTrackSheet = { sheet: NowPlayingActiveSheet ->
+        if (currentTrack != null) activeSheet = sheet
+    }
 
     TimbreTheme(
         isDarkTheme = isDarkTheme,
@@ -206,62 +228,86 @@ internal fun NowPlayingRouteContent(
             tween(durationMillis = NOW_PLAYING_COLOR_TRANSITION_MS, easing = FastOutSlowInEasing),
     ) {
         Box(modifier = modifier.fillMaxSize()) {
-            NowPlayingScreenContent(
-                uiState = uiState,
-                coverGlyph = coverGlyph,
-                onSelectArtworkMode = viewModel::onSelectArtworkMode,
-                onSelectQueueItem = { index ->
-                    viewModel.onQueueAction(QueueSheetAction.Select(index))
-                },
-                onNavigateBack = onNavigateBack,
-                onOpenPlaybackOrigin = {
-                    handlePlaybackOriginAction(
-                        action = uiState.playbackOrigin.action,
-                        handlers =
-                            PlaybackOriginHandlers(
-                                onJumpLibrary = { jump ->
-                                    viewModel.onRequestLibraryOriginJump(jump)
-                                    onNavigateToLibrary()
-                                },
-                                onOpenHome = onNavigateToHome,
-                                onOpenArtist = onNavigateToArtist,
-                                onOpenAlbum = onNavigateToAlbum,
-                                onOpenPlaylist = onNavigateToPlaylist,
-                                onOpenLikedSongs = onNavigateToLikedSongs,
-                                onOpenUpNext = { activeSheet = NowPlayingActiveSheet.QUEUE },
-                            ),
-                    )
-                },
-                onOpenOptions = {
-                    if (currentTrack != null) {
-                        activeSheet = NowPlayingActiveSheet.OPTIONS
+            LyricsSwap(
+                isOpen = lyricsState.value && currentTrack != null,
+                lyrics = { coverModifier ->
+                    LyricsRoute(
+                        onNavigateBack = { lyricsState.value = false },
+                        onOpenOptions = { openTrackSheet(NowPlayingActiveSheet.OPTIONS) },
+                        modifier = Modifier.fillMaxSize(),
+                        coverModifier = coverModifier,
+                    ) { sectionSpacing, badge ->
+                        NowPlayingControls(
+                            uiState = uiState,
+                            sectionSpacing = sectionSpacing,
+                            onSeek = viewModel::onSeekTo,
+                            onToggleShuffle = viewModel::onToggleShuffle,
+                            onSkipPrevious = viewModel::onSkipPrevious,
+                            onTogglePlayPause = viewModel::onTogglePlayPause,
+                            onSkipNext = viewModel::onSkipNext,
+                            onCycleRepeatMode = viewModel::onCycleRepeatMode,
+                            onToggleLyrics = { lyricsState.value = false },
+                            onOpenQueue = { activeSheet = NowPlayingActiveSheet.QUEUE },
+                            isLyricsOpen = true,
+                            badge = badge,
+                        )
                     }
                 },
-                onOpenAudioDetails = {
-                    if (currentTrack != null) {
-                        activeSheet = NowPlayingActiveSheet.AUDIO_DETAILS
-                    }
-                },
-                onOpenQueue = { activeSheet = NowPlayingActiveSheet.QUEUE },
-                onOpenLyrics = {
-                    showMessage(UiText.Resource(I18nRes.string.player_message_lyrics_coming_soon))
-                },
-                onToggleFavorite = viewModel::onToggleFavorite,
-                onTogglePlayPause = viewModel::onTogglePlayPause,
-                onSkipPrevious = viewModel::onSkipPrevious,
-                onSkipNext = viewModel::onSkipNext,
-                onSeek = viewModel::onSeekTo,
-                onCycleRepeatMode = viewModel::onCycleRepeatMode,
-                onToggleShuffle = viewModel::onToggleShuffle,
-                onOpenArtist =
-                    currentTrack?.primaryArtistId?.let { artistId ->
-                        { onNavigateToArtist(artistId) }
+            ) { coverModifier ->
+                NowPlayingScreenContent(
+                    uiState = uiState,
+                    coverGlyph = coverGlyph,
+                    onSelectArtworkMode = viewModel::onSelectArtworkMode,
+                    onSelectQueueItem = { index ->
+                        viewModel.onQueueAction(QueueSheetAction.Select(index))
                     },
-                onOpenAlbum =
-                    currentTrack?.albumId?.let { albumId -> { onNavigateToAlbum(albumId) } },
-                morphBridge = morphBridge,
-                modifier = Modifier.fillMaxSize(),
-            )
+                    onNavigateBack = onNavigateBack,
+                    onOpenPlaybackOrigin = {
+                        handlePlaybackOriginAction(
+                            action = uiState.playbackOrigin.action,
+                            handlers =
+                                PlaybackOriginHandlers(
+                                    onJumpLibrary = { jump ->
+                                        viewModel.onRequestLibraryOriginJump(jump)
+                                        onNavigateToLibrary()
+                                    },
+                                    onOpenHome = onNavigateToHome,
+                                    onOpenArtist = onNavigateToArtist,
+                                    onOpenAlbum = onNavigateToAlbum,
+                                    onOpenPlaylist = onNavigateToPlaylist,
+                                    onOpenLikedSongs = onNavigateToLikedSongs,
+                                    onOpenUpNext = {
+                                        activeSheet = NowPlayingActiveSheet.QUEUE
+                                    },
+                                ),
+                        )
+                    },
+                    onOpenOptions = { openTrackSheet(NowPlayingActiveSheet.OPTIONS) },
+                    onOpenAudioDetails = {
+                        openTrackSheet(NowPlayingActiveSheet.AUDIO_DETAILS)
+                    },
+                    onOpenQueue = { activeSheet = NowPlayingActiveSheet.QUEUE },
+                    onOpenLyrics = { lyricsState.value = true },
+                    onToggleFavorite = viewModel::onToggleFavorite,
+                    onTogglePlayPause = viewModel::onTogglePlayPause,
+                    onSkipPrevious = viewModel::onSkipPrevious,
+                    onSkipNext = viewModel::onSkipNext,
+                    onSeek = viewModel::onSeekTo,
+                    onCycleRepeatMode = viewModel::onCycleRepeatMode,
+                    onToggleShuffle = viewModel::onToggleShuffle,
+                    onOpenArtist =
+                        currentTrack?.primaryArtistId?.let { artistId ->
+                            { onNavigateToArtist(artistId) }
+                        },
+                    onOpenAlbum =
+                        currentTrack?.albumId?.let { albumId ->
+                            { onNavigateToAlbum(albumId) }
+                        },
+                    morphBridge = morphBridge,
+                    modifier = Modifier.fillMaxSize(),
+                    coverModifier = coverModifier,
+                )
+            }
 
             SnackbarHost(
                 hostState = snackbarHostState,
@@ -595,6 +641,62 @@ private fun dispatchOptionAction(
         else -> {
             callbacks.onSelectSheet(NowPlayingActiveSheet.NONE)
             optionFeedbackMessage(action)?.let(callbacks.onShowMessage)
+        }
+    }
+}
+
+private fun lyricsSwapTransition(isOpening: Boolean): ContentTransform =
+    if (isOpening) {
+        ContentTransform(
+            targetContentEnter = fadeIn(tween(LYRICS_SWAP_MS)),
+            initialContentExit = fadeOut(tween(LYRICS_SWAP_MS), targetAlpha = BARELY_FADED),
+            targetContentZIndex = 1f,
+        )
+    } else {
+        EnterTransition.None togetherWith fadeOut(tween(LYRICS_SWAP_MS))
+    }
+
+@Composable
+private fun rememberLyricsOpenState(isLiveStream: Boolean): MutableState<Boolean> {
+    val openState = rememberSaveable { mutableStateOf(false) }
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = openState.value,
+        onBackCompleted = { openState.value = false },
+    )
+    if (isLiveStream && openState.value) {
+        SideEffect { openState.value = false }
+    }
+    return openState
+}
+
+@Composable
+private fun LyricsSwap(
+    isOpen: Boolean,
+    lyrics: @Composable (coverModifier: Modifier) -> Unit,
+    nowPlaying: @Composable (coverModifier: Modifier) -> Unit,
+) {
+    SharedTransitionLayout {
+        AnimatedContent(
+            targetState = isOpen,
+            transitionSpec = { lyricsSwapTransition(isOpening = targetState) },
+        ) { isShowingLyrics ->
+            val coverModifier =
+                Modifier.sharedBounds(
+                    sharedContentState = rememberSharedContentState(LYRICS_COVER_KEY),
+                    animatedVisibilityScope = this,
+                    enter = fadeIn(tween(LYRICS_COVER_FADE_MS)),
+                    exit = fadeOut(tween(LYRICS_COVER_FADE_MS, LYRICS_COVER_FADE_MS)),
+                    boundsTransform = { _, _ ->
+                        tween(LYRICS_SWAP_MS, easing = FastOutSlowInEasing)
+                    },
+                    resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
+                )
+            if (isShowingLyrics) {
+                lyrics(coverModifier)
+            } else {
+                nowPlaying(coverModifier)
+            }
         }
     }
 }

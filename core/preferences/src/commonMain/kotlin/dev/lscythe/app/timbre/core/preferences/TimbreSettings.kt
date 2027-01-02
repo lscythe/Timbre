@@ -19,6 +19,7 @@ package dev.lscythe.app.timbre.core.preferences
 
 import dev.lscythe.app.timbre.core.model.ArtworkDisplayStyle
 import dev.lscythe.app.timbre.core.model.AudioQualitySettings
+import dev.lscythe.app.timbre.core.model.LyricsSettings
 import dev.lscythe.app.timbre.core.model.PlainHttpPolicy
 import dev.lscythe.app.timbre.core.model.ServerAccountId
 import kotlinx.serialization.Serializable
@@ -94,6 +95,7 @@ data class TimbreSettings(
     val plainHttpBlockedServerIds: Set<ServerAccountId> = emptySet(),
     val radioHomeCityId: String? = null,
     val favoriteRadioStationIds: Set<String> = emptySet(),
+    val lyrics: LyricsSettings = LyricsSettings(),
 ) {
     companion object {
         const val DEFAULT_STREAM_INFO_BADGE_TEMPLATE: String = "{codec} · {bits} · {khz}"
