@@ -12,10 +12,12 @@
 :core:source
 :core:ui
 :data:library
+:data:lyrics
 :data:playback
 :data:radio
 :data:server
 :domain:library
+:domain:lyrics
 :domain:playback
 :domain:radio
 :domain:server

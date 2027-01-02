@@ -19,6 +19,7 @@ package dev.lscythe.app.timbre.source.local
 
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
+import java.nio.charset.Charset
 
 internal object Id3v2MetadataParser {
     private const val INT_BYTES = 4
@@ -42,6 +43,8 @@ internal object Id3v2MetadataParser {
     private const val MAX_FRAME_BYTES = 1_024 * 1_024
     private const val SYNCHSAFE_BYTE_MASK = 0x7F
     private const val SYNCHSAFE_BITS_PER_BYTE = 7
+    private const val FRAME_LYRICS = "USLT"
+    private const val LYRICS_PREFIX_BYTES = 4
 
     private val FrameToTagKey =
         mapOf(
@@ -98,8 +101,54 @@ internal object Id3v2MetadataParser {
         channel.position(channel.position() + remainingBytes)
     }
 
+    fun readLyrics(channel: FileChannel): String? {
+        channel.position(0L)
+        val header = readHeader(channel) ?: return null
+        if (header.hasExtendedHeader) {
+            skipExtendedHeader(channel, header.majorVersion)
+        }
+        var lyrics: String? = null
+        forEachFrame(channel, header) { frameId, frameSize ->
+            if (lyrics == null && frameId == FRAME_LYRICS && frameSize <= MAX_FRAME_BYTES) {
+                lyrics = decodeLyrics(channel.readFully(frameSize))
+            }
+        }
+        return lyrics
+    }
+
+    private fun decodeLyrics(payload: ByteArray): String? {
+        if (payload.size <= LYRICS_PREFIX_BYTES) {
+            return null
+        }
+        val encoding = payload[0].toInt() and BYTE_MASK
+        val charset = charsetFor(encoding) ?: return null
+        val unit = if (encoding == ENCODING_UTF_16 || encoding == ENCODING_UTF_16_BE) 2 else 1
+        val terminator =
+            (LYRICS_PREFIX_BYTES..payload.size - unit step unit).firstOrNull { index ->
+                (index..<index + unit).all { payload[it].toInt() == 0 }
+            } ?: return null
+        val textStart = terminator + unit
+        return String(payload, textStart, payload.size - textStart, charset)
+            .trimEnd('\u0000')
+            .ifBlank { null }
+    }
+
     private fun parseFrames(channel: FileChannel, header: Id3Header): MutableAudioTags {
         val tags = MutableAudioTags()
+        forEachFrame(channel, header) { frameId, frameSize ->
+            val isWanted = frameId in FrameToTagKey || frameId == FRAME_UNIQUE_FILE_ID
+            if (isWanted && frameSize <= MAX_FRAME_BYTES) {
+                applyFrame(tags, frameId, channel.readFully(frameSize))
+            }
+        }
+        return tags
+    }
+
+    private fun forEachFrame(
+        channel: FileChannel,
+        header: Id3Header,
+        action: (frameId: String, frameSize: Int) -> Unit,
+    ) {
         while (channel.position() <= header.tagEnd - FRAME_HEADER_BYTES) {
             val frameHeader = channel.readFully(FRAME_HEADER_BYTES)
             val frameId = String(frameHeader, 0, FRAME_ID_BYTES, Charsets.ISO_8859_1)
@@ -114,13 +163,9 @@ internal object Id3v2MetadataParser {
             if (isPadding || frameSize <= 0 || frameSize > header.tagEnd - payloadStart) {
                 break
             }
-            val isWanted = frameId in FrameToTagKey || frameId == FRAME_UNIQUE_FILE_ID
-            if (isWanted && frameSize <= MAX_FRAME_BYTES) {
-                applyFrame(tags, frameId, channel.readFully(frameSize))
-            }
+            action(frameId, frameSize)
             channel.position(payloadStart + frameSize)
         }
-        return tags
     }
 
     private fun applyFrame(tags: MutableAudioTags, frameId: String, payload: ByteArray) {
@@ -154,19 +199,21 @@ internal object Id3v2MetadataParser {
         if (payload.size <= 1) {
             return null
         }
-        val charset =
-            when (payload[0].toInt() and BYTE_MASK) {
-                ENCODING_ISO_8859_1 -> Charsets.ISO_8859_1
-                ENCODING_UTF_16 -> Charsets.UTF_16
-                ENCODING_UTF_16_BE -> Charsets.UTF_16BE
-                ENCODING_UTF_8 -> Charsets.UTF_8
-                else -> return null
-            }
+        val charset = charsetFor(payload[0].toInt() and BYTE_MASK) ?: return null
         return String(payload, 1, payload.size - 1, charset)
             .substringBefore('\u0000')
             .trim()
             .ifBlank { null }
     }
+
+    private fun charsetFor(encoding: Int): Charset? =
+        when (encoding) {
+            ENCODING_ISO_8859_1 -> Charsets.ISO_8859_1
+            ENCODING_UTF_16 -> Charsets.UTF_16
+            ENCODING_UTF_16_BE -> Charsets.UTF_16BE
+            ENCODING_UTF_8 -> Charsets.UTF_8
+            else -> null
+        }
 
     private fun readSynchsafeInt(bytes: ByteArray, offset: Int): Int {
         var result = 0

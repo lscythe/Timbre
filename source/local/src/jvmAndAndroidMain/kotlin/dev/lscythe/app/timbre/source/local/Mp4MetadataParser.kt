@@ -31,6 +31,7 @@ internal object Mp4MetadataParser {
     private const val MAX_TEXT_BYTES = 1_024L
     private const val MAX_SIBLING_ATOMS = 10_000
     private const val ITUNES_MEAN = "com.apple.iTunes"
+    private const val LYRICS_ATOM = "\u00a9lyr"
 
     private val FreeFormNameToTagKey =
         mapOf(
@@ -56,6 +57,13 @@ internal object Mp4MetadataParser {
         return tags
     }
 
+    fun readLyrics(channel: FileChannel): String? {
+        val items = findItemList(channel) ?: return null
+        val lyrics = channel.findAtom(LYRICS_ATOM, items.start, items.end) ?: return null
+        val data = channel.findAtom("data", lyrics.start, lyrics.end)
+        return channel.readText(data, DATA_PREFIX_BYTES, MAX_LYRICS_BYTES.toLong())
+    }
+
     private fun findItemList(channel: FileChannel): Atom? {
         val movie = channel.findAtom("moov", 0L, channel.size()) ?: return null
         val userData = channel.findAtom("udta", movie.start, movie.end) ?: return null
@@ -72,11 +80,15 @@ internal object Mp4MetadataParser {
         tags.applyField(key = key, rawValue = value)
     }
 
-    private fun FileChannel.readText(atom: Atom?, prefixBytes: Int): String? {
+    private fun FileChannel.readText(
+        atom: Atom?,
+        prefixBytes: Int,
+        maxBytes: Long = MAX_TEXT_BYTES,
+    ): String? {
         if (atom == null) return null
         val textStart = atom.start + prefixBytes
         val byteCount = atom.end - textStart
-        if (byteCount !in 1..MAX_TEXT_BYTES) return null
+        if (byteCount !in 1..maxBytes) return null
         position(textStart)
         return String(readFully(byteCount.toInt()), Charsets.UTF_8)
     }

@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -71,10 +72,11 @@ internal fun SettingsToggleCard(
     isChecked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    shape: Shape = TimbreShapeTokens.Medium,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Surface(
-        shape = TimbreShapeTokens.Medium,
+        shape = shape,
         color = colorScheme.surfaceContainerLow,
         border = BorderStroke(HairlineWidth, colorScheme.outlineVariant),
         modifier = modifier.fillMaxWidth(),
@@ -82,7 +84,7 @@ internal fun SettingsToggleCard(
         Row(
             modifier =
                 Modifier.fillMaxWidth()
-                    .clip(TimbreShapeTokens.Medium)
+                    .clip(shape)
                     .toggleable(
                         value = isChecked,
                         role = Role.Switch,
@@ -121,11 +123,13 @@ internal fun SettingsMonochromeSwitch(
     isChecked: Boolean,
     onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
+    isEnabled: Boolean = true,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Switch(
         checked = isChecked,
         onCheckedChange = onCheckedChange,
+        enabled = isEnabled,
         colors =
             SwitchDefaults.colors(
                 checkedThumbColor = Color.White,

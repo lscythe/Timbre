@@ -48,6 +48,8 @@ class AndroidLocalAudioScanner(
 
     private val streamFactory = AudioStreamCandidateFactory(context)
 
+    private val lyricsReader = AndroidLyricsReader(context, documentTree)
+
     override suspend fun scan(
         configuredFolders: List<String>,
         skippedFolders: List<String>,
@@ -109,6 +111,9 @@ class AndroidLocalAudioScanner(
                 },
         )
     }
+
+    override suspend fun readLyrics(uri: String): String? =
+        withContext(ioDispatcher) { lyricsReader.read(uri) }
 
     override suspend fun resolveStream(
         providerTrackId: String,
@@ -198,13 +203,6 @@ class AndroidLocalAudioScanner(
                 )
             }
             .mapLeft(::mapQueryError)
-
-    private fun audioCollectionUri(volumeName: String?): Uri =
-        if (volumeName != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            MediaStore.Audio.Media.getContentUri(volumeName)
-        } else {
-            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
-        }
 
     private fun queryStreamCandidate(
         mediaId: Long,
@@ -507,6 +505,13 @@ class AndroidLocalAudioScanner(
 }
 
 private const val MEDIA_STORE_BITS_PER_KILOBIT = 1_000
+
+private fun audioCollectionUri(volumeName: String?): Uri =
+    if (volumeName != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        MediaStore.Audio.Media.getContentUri(volumeName)
+    } else {
+        MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+    }
 
 private fun mountedVolumesCoverage(context: Context): ScanCoverage =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

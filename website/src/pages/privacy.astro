@@ -3,7 +3,7 @@ import PageIntro from "../components/PageIntro.astro";
 import Base from "../layouts/Base.astro";
 import { links } from "../lib/links";
 
-const updated = "14 December 2026";
+const updated = "27 December 2026";
 
 const promises = [
   { title: "No account", body: "Open the app and play. There is nothing to sign up for." },
@@ -16,6 +16,11 @@ const connections = [
     name: "Music servers you add",
     when: "Only after you add one",
     body: "Timbre connects to the server address you type and signs in with the details you give it, to list and stream your music. The server belongs to you or to whoever runs it, and their own privacy terms apply.",
+  },
+  {
+    name: "Lyrics lookup",
+    when: "Only after you turn it on",
+    body: "Timbre sends the song's title, artist, album and length to the lyrics services that are switched on: Unison and LRCLIB, and Better Lyrics in the FOSS build only, where it is off by default. As with any web request, they also see your IP address. Lyrics that are found are saved on your phone, and you can clear them in Settings. When you open a song's lyrics again with lookup on, Timbre may ask Unison whether the saved copy has changed. You can turn the lookup off in Settings.",
   },
   {
     name: "Crash reports through Sentry",
@@ -39,7 +44,10 @@ const permissions = [
     name: "Foreground service for media",
     body: "To keep music playing when you leave the app or turn the screen off.",
   },
-  { name: "Internet and network state", body: "To reach music servers you add." },
+  {
+    name: "Internet and network state",
+    body: "To reach music servers you add, and to look up lyrics if you turn that on.",
+  },
 ];
 ---
 

@@ -36,6 +36,7 @@ fun SettingsRoute(
     onOpenAppearance: () -> Unit,
     onOpenQuality: () -> Unit,
     onOpenAbout: () -> Unit,
+    onOpenLyrics: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenRadio: () -> Unit = {},
     viewModel: SettingsViewModel = metroViewModel(),
@@ -51,6 +52,7 @@ fun SettingsRoute(
             onOpenAppearance = onOpenAppearance,
             onOpenQuality = onOpenQuality,
             onOpenAbout = onOpenAbout,
+            onOpenLyrics = onOpenLyrics,
             onOpenRadioHomePicker = { isRadioHomeSheetVisible = true },
             onShowComingSoon = showMessage,
         )

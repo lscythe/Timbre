@@ -26,6 +26,8 @@ import dev.lscythe.app.timbre.extension.api.SourcePlaylist
 import dev.lscythe.app.timbre.extension.api.SourceTrack
 import dev.lscythe.app.timbre.extension.api.StreamCandidate
 import java.io.File
+import java.io.FileInputStream
+import java.net.URI
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 
@@ -127,6 +129,24 @@ class JvmLocalAudioScanner(
                     )
                 }
         }
+
+    override suspend fun readLyrics(uri: String): String? =
+        withContext(ioDispatcher) {
+            Either.catch {
+                    val file = File(URI(uri))
+                    readSidecar(file) ?: file.readLyricsTag()
+                }
+                .getOrNull()
+        }
+
+    private fun readSidecar(song: File): String? =
+        SidecarExtensions.firstNotNullOfOrNull { extension ->
+            val sidecar = File(song.parentFile, "${song.nameWithoutExtension}.$extension")
+            sidecar.takeIf(File::isFile)?.inputStream()?.use(::readSidecarText)
+        }
+
+    private fun File.readLyricsTag(): String? =
+        FileInputStream(this).use { input -> readEmbeddedLyrics(input.channel) }
 
     private fun scanPlaylists(
         playlistFiles: Collection<File>,

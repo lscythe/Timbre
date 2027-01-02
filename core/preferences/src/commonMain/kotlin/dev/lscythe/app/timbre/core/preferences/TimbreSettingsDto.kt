@@ -20,6 +20,8 @@ package dev.lscythe.app.timbre.core.preferences
 import dev.lscythe.app.timbre.core.model.ArtworkDisplayStyle
 import dev.lscythe.app.timbre.core.model.AudioQuality
 import dev.lscythe.app.timbre.core.model.AudioQualitySettings
+import dev.lscythe.app.timbre.core.model.LyricsSettings
+import dev.lscythe.app.timbre.core.model.LyricsSource
 import dev.lscythe.app.timbre.core.model.PlainHttpPolicy
 import dev.lscythe.app.timbre.core.model.ServerAccountId
 import dev.lscythe.app.timbre.core.model.SongPreference
@@ -36,6 +38,31 @@ internal data class AudioQualitySettingsDto(
     val providerOrder: List<String> = emptyList(),
     val songPreference: String = SongPreference.ON_PHONE.name,
 )
+
+@Serializable
+internal data class LyricsSettingsDto(
+    val isOnlineLookupEnabled: Boolean? = null,
+    val sourceOrder: List<String> = LyricsSettings().sourceOrder.map(LyricsSource::name),
+    val disabledSources: Set<String> =
+        LyricsSettings().disabledSources.mapTo(HashSet(), LyricsSource::name),
+)
+
+private fun LyricsSettingsDto.toDomain(): LyricsSettings =
+    LyricsSettings(
+        isOnlineLookupEnabled = isOnlineLookupEnabled,
+        sourceOrder = sourceOrder.mapNotNull(::lyricsSourceNamed),
+        disabledSources = disabledSources.mapNotNull(::lyricsSourceNamed).toSet(),
+    )
+
+private fun LyricsSettings.toDto(): LyricsSettingsDto =
+    LyricsSettingsDto(
+        isOnlineLookupEnabled = isOnlineLookupEnabled,
+        sourceOrder = sourceOrder.map(LyricsSource::name),
+        disabledSources = disabledSources.mapTo(HashSet(), LyricsSource::name),
+    )
+
+private fun lyricsSourceNamed(name: String): LyricsSource? =
+    LyricsSource.entries.firstOrNull { it.name == name }
 
 /** Data-layer persistence DTO for [TimbreSettings] stored in DataStore JSON. */
 @Serializable
@@ -57,6 +84,7 @@ internal data class TimbreSettingsDto(
     val plainHttpBlockedServerIds: Set<String> = emptySet(),
     val radioHomeCityId: String? = null,
     val favoriteRadioStationIds: Set<String> = emptySet(),
+    val lyrics: LyricsSettingsDto = LyricsSettingsDto(),
 )
 
 internal fun TimbreSettingsDto.toDomain(): TimbreSettings =
@@ -97,6 +125,7 @@ internal fun TimbreSettingsDto.toDomain(): TimbreSettings =
         plainHttpBlockedServerIds = plainHttpBlockedServerIds.map(::ServerAccountId).toSet(),
         radioHomeCityId = radioHomeCityId,
         favoriteRadioStationIds = favoriteRadioStationIds,
+        lyrics = lyrics.toDomain(),
     )
 
 internal fun TimbreSettings.toDto(): TimbreSettingsDto =
@@ -126,4 +155,5 @@ internal fun TimbreSettings.toDto(): TimbreSettingsDto =
         plainHttpBlockedServerIds = plainHttpBlockedServerIds.map(ServerAccountId::value).toSet(),
         radioHomeCityId = radioHomeCityId,
         favoriteRadioStationIds = favoriteRadioStationIds,
+        lyrics = lyrics.toDto(),
     )

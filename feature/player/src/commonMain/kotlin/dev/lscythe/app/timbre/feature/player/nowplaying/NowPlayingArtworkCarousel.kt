@@ -62,7 +62,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 
-private const val ARTWORK_DECODE_SIZE_PX = 768
+internal const val ARTWORK_DECODE_SIZE_PX = 768
 private const val PENDING_SWIPE_TIMEOUT_MS = 1_500L
 private const val CIRCULAR_SENTINEL_COUNT = 2
 private const val IDLE_OFFSCREEN_THRESHOLD = 0.999f
@@ -89,6 +89,7 @@ internal fun NowPlayingArtworkCarousel(
     repeatMode: RepeatMode,
     onSelectQueueItem: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    coverModifier: Modifier = Modifier,
     autoplayNextTrack: AutoplayTrackUi? = null,
     onSkipNext: () -> Unit = {},
     morphBridge: PlayerSheetMorphBridge? = null,
@@ -127,6 +128,7 @@ internal fun NowPlayingArtworkCarousel(
                 isDotsMode = isDotsMode,
                 cardSize = cardSize,
                 modifier = stageModifier,
+                coverModifier = coverModifier,
             )
         } else {
             key(isCircular, displayItems.size) {
@@ -140,6 +142,7 @@ internal fun NowPlayingArtworkCarousel(
                     onSelectQueueItem = onSelectQueueItem,
                     onSkipNext = onSkipNext,
                     modifier = stageModifier,
+                    coverModifier = coverModifier,
                 )
             }
         }
@@ -166,6 +169,7 @@ private fun QueueArtworkPager(
     onSelectQueueItem: (Int) -> Unit,
     onSkipNext: () -> Unit,
     modifier: Modifier = Modifier,
+    coverModifier: Modifier = Modifier,
 ) {
     val queueSize = displayItems.size
     val pageCount = if (isCircular) queueSize + CIRCULAR_SENTINEL_COUNT else queueSize
@@ -233,6 +237,7 @@ private fun QueueArtworkPager(
             page = page,
             isDotsMode = isDotsMode,
             cardSize = cardSize,
+            coverModifier = coverModifier,
         )
     }
 }
@@ -245,6 +250,7 @@ private fun PagerArtworkPage(
     isDotsMode: Boolean,
     cardSize: Dp,
     modifier: Modifier = Modifier,
+    coverModifier: Modifier = Modifier,
 ) {
     val glyphSeed =
         remember(item.title, item.albumTitle) {
@@ -271,21 +277,22 @@ private fun PagerArtworkPage(
             cardSize = cardSize,
             modifier =
                 Modifier.graphicsLayer {
-                    val pageOffset =
-                        (pagerState.currentPage - page + pagerState.currentPageOffsetFraction)
-                            .coerceIn(-1f, 1f)
-                    val absOffset = abs(pageOffset)
-                    val focus = 1f - absOffset
-                    val scale = SIDE_CARD_BASE_SCALE + focus * SIDE_CARD_SCALE_GAIN
-                    scaleX = scale
-                    scaleY = scale
-                    alpha =
-                        if (absOffset >= IDLE_OFFSCREEN_THRESHOLD) {
-                            0f
-                        } else {
-                            SIDE_CARD_BASE_ALPHA + focus * SIDE_CARD_ALPHA_GAIN
-                        }
-                },
+                        val pageOffset =
+                            (pagerState.currentPage - page + pagerState.currentPageOffsetFraction)
+                                .coerceIn(-1f, 1f)
+                        val absOffset = abs(pageOffset)
+                        val focus = 1f - absOffset
+                        val scale = SIDE_CARD_BASE_SCALE + focus * SIDE_CARD_SCALE_GAIN
+                        scaleX = scale
+                        scaleY = scale
+                        alpha =
+                            if (absOffset >= IDLE_OFFSCREEN_THRESHOLD) {
+                                0f
+                            } else {
+                                SIDE_CARD_BASE_ALPHA + focus * SIDE_CARD_ALPHA_GAIN
+                            }
+                    }
+                    .then(if (page == pagerState.settledPage) coverModifier else Modifier),
         )
     }
 }
@@ -297,6 +304,7 @@ private fun SingleTrackArtworkStage(
     isDotsMode: Boolean,
     cardSize: Dp,
     modifier: Modifier = Modifier,
+    coverModifier: Modifier = Modifier,
 ) {
     Box(
         modifier = modifier.fillMaxWidth(),
@@ -309,6 +317,7 @@ private fun SingleTrackArtworkStage(
             glyphPattern = coverGlyph,
             isDotsMode = isDotsMode,
             cardSize = cardSize,
+            modifier = coverModifier,
         )
     }
 }

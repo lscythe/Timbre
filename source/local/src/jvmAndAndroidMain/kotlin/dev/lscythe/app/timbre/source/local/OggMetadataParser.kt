@@ -45,15 +45,20 @@ internal object OggMetadataParser {
     fun parse(channel: FileChannel): MutableAudioTags {
         val tags = MutableAudioTags()
         val _ = runCatching {
-            channel.position(0L)
-            val packet = readCommentPacket(channel) ?: return@runCatching
-            val magic = CommentMagics.find(packet::startsWith) ?: return@runCatching
-            FlacMetadataParser.parseVorbisComments(
-                payload = packet.copyOfRange(magic.size, packet.size),
-                tags = tags,
-            )
+            val comments = readComments(channel) ?: return@runCatching
+            FlacMetadataParser.parseVorbisComments(payload = comments, tags = tags)
         }
         return tags
+    }
+
+    fun readLyrics(channel: FileChannel): String? =
+        readComments(channel)?.let(FlacMetadataParser::lyricsIn)
+
+    private fun readComments(channel: FileChannel): ByteArray? {
+        channel.position(0L)
+        val packet = readCommentPacket(channel) ?: return null
+        val magic = CommentMagics.find(packet::startsWith) ?: return null
+        return packet.copyOfRange(magic.size, packet.size)
     }
 
     private fun readCommentPacket(channel: FileChannel): ByteArray? {
@@ -100,6 +105,3 @@ internal object OggMetadataParser {
         val body: ByteArray,
     )
 }
-
-private fun ByteArray.startsWith(prefix: ByteArray): Boolean =
-    size >= prefix.size && prefix.indices.all { index -> this[index] == prefix[index] }

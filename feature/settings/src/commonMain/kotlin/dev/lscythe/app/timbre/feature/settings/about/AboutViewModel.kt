@@ -66,6 +66,7 @@ internal constructor(
     private val isUpdateCheckVisible =
         buildCapabilities.distribution == DistributionChannel.FOSS ||
             buildCapabilities.distribution == DistributionChannel.DESKTOP
+    private val dataSources = activeDataSources(buildCapabilities.isFoss)
     private val updateStateFlow = MutableStateFlow<UpdateCheckUiState>(UpdateCheckUiState.Idle)
     private val categoryStateFlow = MutableStateFlow(LibraryCategory.ALL)
     private val librariesStateFlow =
@@ -91,6 +92,7 @@ internal constructor(
                     isCrashReportingEnabled = buildCapabilities.isCrashReportingSupported,
                     allLibraries = librariesStateFlow.value.toImmutableList(),
                     visibleLibraries = librariesStateFlow.value.toImmutableList(),
+                    dataSources = dataSources,
                 ),
         ) {
             val updateState by updateStateFlow.collectAsState()
@@ -114,6 +116,7 @@ internal constructor(
                 hasChangelogError = hasChangelogError,
                 releases = releases,
                 licenseText = licenseText,
+                dataSources = dataSources,
             )
         }
 

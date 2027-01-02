@@ -31,6 +31,10 @@ Support for OpenSubsonic servers such as Navidrome is being built now. When it l
 
 Some home servers only have a plain `http://` address. Timbre allows those on your home network by default. For any other address, you need to change the setting in Settings, Sources. Either way, sign-in and music travel unencrypted on such a connection, so prefer `https://` whenever your server offers it. The [privacy policy](../../privacy/) has more detail.
 
+## Lyrics
+
+Timbre shows the lyrics saved with your music. If you turn on lyrics lookup, it can also get them from Unison and LRCLIB, and from Better Lyrics in the FOSS build. Found lyrics are saved on your phone. The [privacy policy](../../privacy/) says what the lookup sends.
+
 ## Adding more sources
 
 OpenSubsonic, Jellyfin and Plex are built in, in both builds. The FOSS build will also be able to load community extensions for other services. See the [roadmap](../roadmap/) for what comes next.

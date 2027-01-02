@@ -476,7 +476,7 @@ private fun favoriteIconTransitionSpec(): ContentTransform {
 }
 
 @Composable
-private fun OutlinedCircleIconButton(
+internal fun OutlinedCircleIconButton(
     icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit,

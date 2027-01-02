@@ -129,6 +129,7 @@ data class SettingsHubActions(
     val onOpenAppearance: () -> Unit,
     val onOpenQuality: () -> Unit,
     val onOpenAbout: () -> Unit,
+    val onOpenLyrics: () -> Unit,
     val onOpenRadioHomePicker: () -> Unit = {},
     val onShowComingSoon: (UiText) -> Unit,
 )

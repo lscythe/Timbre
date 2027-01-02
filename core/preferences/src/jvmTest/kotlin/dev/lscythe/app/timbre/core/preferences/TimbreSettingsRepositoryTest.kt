@@ -23,6 +23,8 @@ import dev.lscythe.app.timbre.core.common.CrashReporter
 import dev.lscythe.app.timbre.core.common.NoOpCrashReporter
 import dev.lscythe.app.timbre.core.model.ArtworkDisplayStyle
 import dev.lscythe.app.timbre.core.model.AudioQuality
+import dev.lscythe.app.timbre.core.model.LyricsSettings
+import dev.lscythe.app.timbre.core.model.LyricsSource
 import dev.lscythe.app.timbre.core.model.PlainHttpPolicy
 import dev.lscythe.app.timbre.core.model.ServerAccountId
 import dev.lscythe.app.timbre.core.model.SongPreference
@@ -442,6 +444,51 @@ class TimbreSettingsRepositoryTest :
                 loaded.plainHttpPolicy shouldBe PlainHttpPolicy.HOME_NETWORK
                 loaded.plainHttpBlockedServerIds.shouldBeEmpty()
                 loaded.audioQuality.songPreference shouldBe SongPreference.ON_PHONE
+            }
+        }
+
+        test("persists the lyrics settings") {
+            runTest {
+                val tempDir = Files.createTempDirectory("timbre-prefs-lyrics")
+                val path = tempDir.resolve("settings.json")
+                val reloadedPath = tempDir.resolve("settings-reloaded.json")
+                val lyrics =
+                    LyricsSettings(
+                        isOnlineLookupEnabled = false,
+                        sourceOrder = listOf(LyricsSource.LRCLIB, LyricsSource.OWN),
+                        disabledSources = setOf(LyricsSource.UNISON),
+                    )
+                repositoryAt(path)
+                    .update { current -> current.copy(lyrics = lyrics) }
+                    .shouldBeRight()
+
+                Files.copy(path, reloadedPath)
+
+                repositoryAt(reloadedPath).settings.first().lyrics shouldBe lyrics
+            }
+        }
+
+        test("keeps other settings when lyrics settings hold unknown source names") {
+            runTest {
+                val file = Files.createTempDirectory("timbre-prefs-lyrics-new").resolve("s.json")
+                Files.writeString(
+                    file,
+                    """
+                    {"themeMode":"DARK","lyrics":{"isOnlineLookupEnabled":true,
+                    "sourceOrder":["FUTURE","LRCLIB"],"disabledSources":["FUTURE","OWN"]}}
+                    """
+                        .trimIndent(),
+                )
+
+                val loaded = repositoryAt(file).settings.first()
+
+                loaded.themeMode shouldBe ThemeMode.DARK
+                loaded.lyrics shouldBe
+                    LyricsSettings(
+                        isOnlineLookupEnabled = true,
+                        sourceOrder = listOf(LyricsSource.LRCLIB),
+                        disabledSources = setOf(LyricsSource.OWN),
+                    )
             }
         }
 

@@ -29,6 +29,7 @@ import dev.lscythe.app.timbre.core.navigation.SettingsDuplicatesDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsExtensionsDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsLocalFilesDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsLocalLibraryDestination
+import dev.lscythe.app.timbre.core.navigation.SettingsLyricsDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsQualityDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsRoute as SettingsDestination
 import dev.lscythe.app.timbre.core.navigation.SettingsServerDetailDestination
@@ -40,6 +41,7 @@ import dev.lscythe.app.timbre.feature.settings.hub.SettingsQualityRoute
 import dev.lscythe.app.timbre.feature.settings.hub.SettingsRoute
 import dev.lscythe.app.timbre.feature.settings.localfiles.LocalFilesRoute
 import dev.lscythe.app.timbre.feature.settings.localfiles.LocalLibrarySettingsRoute
+import dev.lscythe.app.timbre.feature.settings.lyrics.SettingsLyricsRoute
 import dev.lscythe.app.timbre.feature.settings.sources.SettingsExtensionsRoute
 import dev.lscythe.app.timbre.feature.settings.sources.SettingsServerDetailRoute
 import dev.lscythe.app.timbre.feature.settings.sources.SettingsSourcesRoute
@@ -51,10 +53,16 @@ fun settingsEntryProviderInstaller(): EntryProviderInstaller = { navigator ->
             onOpenAppearance = { navigator.navigate(SettingsAppearanceDestination) },
             onOpenQuality = { navigator.navigate(SettingsQualityDestination) },
             onOpenAbout = { navigator.navigate(SettingsAboutDestination) },
+            onOpenLyrics = { navigator.navigate(SettingsLyricsDestination) },
             onOpenRadio = { navigator.navigate(RadioDestination) },
         )
     }
     installSourcesEntries(navigator)
+    entry<SettingsLyricsDestination>(
+        clazzContentKey = { "${SETTINGS_SUB_CONTENT_KEY_PREFIX}lyrics" },
+    ) {
+        SettingsLyricsRoute(onBack = navigator::goBack)
+    }
     entry<SettingsAppearanceDestination>(
         clazzContentKey = { "${SETTINGS_SUB_CONTENT_KEY_PREFIX}appearance" },
     ) {

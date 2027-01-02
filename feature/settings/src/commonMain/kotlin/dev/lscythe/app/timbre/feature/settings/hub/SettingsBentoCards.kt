@@ -70,6 +70,8 @@ import dev.lscythe.app.timbre.core.i18n.settings_bento_visualizer_eyebrow
 import dev.lscythe.app.timbre.core.i18n.settings_bento_visualizer_status
 import dev.lscythe.app.timbre.core.i18n.settings_bento_visualizer_subtitle
 import dev.lscythe.app.timbre.core.i18n.settings_cd_play_rewind
+import dev.lscythe.app.timbre.core.i18n.settings_lyrics_card_title
+import dev.lscythe.app.timbre.core.i18n.settings_lyrics_title
 import dev.lscythe.app.timbre.core.i18n.settings_profile_local_subtitle
 import dev.lscythe.app.timbre.core.i18n.settings_rewind_in_dots
 import dev.lscythe.app.timbre.core.model.AudioQuality
@@ -583,6 +585,42 @@ internal fun SettingsRadioHomeCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+    }
+}
+
+@Composable
+internal fun SettingsLyricsCard(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    val isDark = LocalTimbreDarkTheme.current
+
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(BentoCardCorner),
+        color = if (isDark) colorScheme.surfaceContainerHigh else Color.White,
+        contentColor = colorScheme.onSurface,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(BentoCardPadding),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text(
+                text = stringResource(I18nRes.string.settings_lyrics_title),
+                style =
+                    MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp,
+                    ),
+                color = colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = stringResource(I18nRes.string.settings_lyrics_card_title),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            )
         }
     }
 }

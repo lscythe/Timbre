@@ -29,7 +29,7 @@ class AboutModelsTest :
         }
 
         test("credits every music source and map data provider") {
-            activeDataSources().map(AboutDataSourceItem::id) shouldBe
+            activeDataSources(isFoss = false).map(AboutDataSourceItem::id) shouldBe
                 listOf(
                     "local",
                     "opensubsonic",
@@ -38,7 +38,14 @@ class AboutModelsTest :
                     "radio-browser",
                     "geonames",
                     "natural-earth",
+                    "unison",
+                    "lrclib",
                 )
+        }
+
+        test("credits Better Lyrics only on FOSS builds") {
+            activeDataSources(isFoss = true).map(AboutDataSourceItem::id).last() shouldBe
+                "better-lyrics"
         }
     })
 

@@ -52,7 +52,6 @@
     <string name="player_option_view_song_credits">View song credits</string>
     <string name="player_option_audio_details">Audio details</string>
 
-    <string name="player_message_lyrics_coming_soon">Synced lyrics coming soon</string>
     <string name="player_message_added_to_queue">Added to queue</string>
     <string name="player_message_audio_details_copied">Audio details copied</string>
     <string name="player_message_playlists_coming_soon">Playlists coming soon</string>
