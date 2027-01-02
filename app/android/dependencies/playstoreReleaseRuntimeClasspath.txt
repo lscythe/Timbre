@@ -198,8 +198,8 @@ com.mikepenz:aboutlibraries-core-android:15.3.0
 com.mikepenz:aboutlibraries-core:15.3.0
 com.squareup.okhttp3:okhttp-android:5.5.1
 com.squareup.okhttp3:okhttp:5.5.1
-com.squareup.okio:okio-jvm:3.18.2
-com.squareup.okio:okio:3.18.2
+com.squareup.okio:okio-jvm:3.19.0
+com.squareup.okio:okio:3.19.0
 dev.drewhamilton.poko:poko-annotations-jvm:0.23.1
 dev.drewhamilton.poko:poko-annotations:0.23.1
 dev.sargunv.regional-preferences:regional-preferences-android:0.1.0
