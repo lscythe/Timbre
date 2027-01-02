@@ -1,8 +1,8 @@
 [tools]
-java = "temurin-21"
-hk = "2.15.0"
-bun = "1.4.5"
-pkl = "0.33.1"
+java = "temurin-25"
+hk = "2.19.0"
+bun = "1.5.0"
+pkl = "0.33.2"
 
 [env]
 HK_MISE = "1"
