@@ -121,9 +121,6 @@ fun SearchRoute(
                 onPlaylistClick = { playlist -> onOpenPlaylist(playlist.id) },
                 onStationClick = { station -> viewModel.onPlayStation(station.id) },
                 onDidYouMeanClick = submitSearch,
-                onSearchInvidiousClick = {
-                    viewModel.onUpcomingFeatureClick(SearchUpcomingFeature.INVIDIOUS)
-                },
                 onSearchRadioClick = onOpenRadio,
                 onRescanMusicClick = viewModel::onRescanMusicClick,
             )

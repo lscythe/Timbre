@@ -59,7 +59,6 @@ import dev.lscythe.app.timbre.core.i18n.search_recent_clear
 import dev.lscythe.app.timbre.core.i18n.search_recent_empty
 import dev.lscythe.app.timbre.core.i18n.search_recent_title
 import dev.lscythe.app.timbre.core.i18n.search_smarter_hint
-import dev.lscythe.app.timbre.core.i18n.search_smarter_mix_example
 import dev.lscythe.app.timbre.core.i18n.search_smarter_mix_prefix
 import dev.lscythe.app.timbre.core.i18n.search_smarter_title
 import dev.lscythe.app.timbre.core.resources.icons.Close
@@ -80,6 +79,7 @@ private val RemoveIconSize = 14.dp
 internal fun SearchIdleContent(
     recentQueries: ImmutableList<String>,
     smartChips: ImmutableList<SearchSmartChipUi>,
+    smartMix: String?,
     onRecentQueryClick: (String) -> Unit,
     onRemoveRecentQuery: (String) -> Unit,
     onClearRecentQueries: () -> Unit,
@@ -96,11 +96,14 @@ internal fun SearchIdleContent(
             onRemoveRecentQuery = onRemoveRecentQuery,
             onClearRecentQueries = onClearRecentQueries,
         )
-        SearchSmarterCard(
-            smartChips = smartChips,
-            onSmartChipClick = onSmartChipClick,
-            modifier = rememberRiseIn(1),
-        )
+        if (smartChips.isNotEmpty()) {
+            SearchSmarterCard(
+                smartChips = smartChips,
+                smartMix = smartMix,
+                onSmartChipClick = onSmartChipClick,
+                modifier = rememberRiseIn(1),
+            )
+        }
     }
 }
 
@@ -207,6 +210,7 @@ private fun RecentQueryPill(
 @Composable
 private fun SearchSmarterCard(
     smartChips: ImmutableList<SearchSmartChipUi>,
+    smartMix: String?,
     onSmartChipClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -247,14 +251,15 @@ private fun SearchSmarterCard(
                     )
                 }
             }
-            SmartMixExample(onClick = onSmartChipClick)
+            if (smartMix != null) {
+                SmartMixExample(mix = smartMix, onClick = { onSmartChipClick(smartMix) })
+            }
         }
     }
 }
 
 @Composable
-private fun SmartMixExample(onClick: (String) -> Unit) {
-    val mixExample = stringResource(I18nRes.string.search_smarter_mix_example)
+private fun SmartMixExample(mix: String, onClick: () -> Unit) {
     val mixPrefix = stringResource(I18nRes.string.search_smarter_mix_prefix)
     Text(
         text =
@@ -264,14 +269,13 @@ private fun SmartMixExample(onClick: (String) -> Unit) {
                     append(' ')
                 }
                 withStyle(SpanStyle(color = Color.White, fontWeight = FontWeight.Medium)) {
-                    append(mixExample)
+                    append(mix)
                 }
             },
         style = MaterialTheme.typography.labelMedium,
         modifier =
-            Modifier.minimumInteractiveComponentSize().clickable(role = Role.Button) {
-                onClick(mixExample)
-            },
+            Modifier.minimumInteractiveComponentSize()
+                .clickable(role = Role.Button, onClick = onClick),
     )
 }
 
@@ -302,6 +306,7 @@ private fun SmartFilterChip(
                     },
                 style = MaterialTheme.typography.labelMedium,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

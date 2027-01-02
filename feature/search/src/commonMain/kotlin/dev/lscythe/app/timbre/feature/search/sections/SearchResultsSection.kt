@@ -38,7 +38,6 @@ private const val SONGS_ORDER = 1
 private const val ARTISTS_ORDER = 2
 private const val ALBUMS_ORDER = 3
 private const val STATIONS_ORDER = 4
-private const val FALLBACK_ORDER = 5
 
 private val SectionModifier =
     Modifier.padding(
@@ -76,13 +75,6 @@ internal fun LazyListScope.searchResultsItems(
         }
     } else {
         searchPopulatedItems(uiState, actions)
-    }
-    item(key = "search_fallback", contentType = "search_fallback") {
-        SearchExternalFallbackCard(
-            query = uiState.submittedQuery,
-            onClick = actions.onSearchInvidiousClick,
-            modifier = SectionModifier.then(rememberRiseIn(FALLBACK_ORDER)),
-        )
     }
 }
 

@@ -121,15 +121,6 @@ data class SearchCategoryCountsUi(
     val radio: Int = 0,
 )
 
-val DefaultSearchSmartChips: ImmutableList<SearchSmartChipUi> =
-    persistentListOf(
-        SearchSmartChipUi(prefix = "artist:", value = "marlowe", queryToApply = "artist:marlowe"),
-        SearchSmartChipUi(prefix = "year:", value = "2024", queryToApply = "year:2024"),
-        SearchSmartChipUi(prefix = null, value = "flac", queryToApply = "flac"),
-        SearchSmartChipUi(prefix = null, value = "liked", queryToApply = "liked"),
-        SearchSmartChipUi(prefix = "format:", value = "opus", queryToApply = "format:opus"),
-    )
-
 @Immutable
 data class SearchUiState(
     val query: String = "",
@@ -137,7 +128,8 @@ data class SearchUiState(
     val phase: SearchPhase = SearchPhase.IDLE,
     val selectedCategory: SearchCategory = SearchCategory.ALL,
     val recentQueries: ImmutableList<String> = persistentListOf(),
-    val smartChips: ImmutableList<SearchSmartChipUi> = DefaultSearchSmartChips,
+    val smartChips: ImmutableList<SearchSmartChipUi> = persistentListOf(),
+    val smartMix: String? = null,
     val suggestions: ImmutableList<String> = persistentListOf(),
     val instantMatches: ImmutableList<SearchSuggestionMatchUi> = persistentListOf(),
     val sourceStatuses: ImmutableList<SearchSourceStatusUi> = persistentListOf(),

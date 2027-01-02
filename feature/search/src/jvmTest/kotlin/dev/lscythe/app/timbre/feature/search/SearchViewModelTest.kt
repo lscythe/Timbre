@@ -92,6 +92,23 @@ import kotlinx.coroutines.yield
 class SearchViewModelTest :
     BehaviorSpec({
         Given("a populated search library with an offline remote server") {
+            When("the search screen opens") {
+                Then("suggests filters taken from the songs in the library") {
+                    runTest {
+                        val harness = createHarness(this)
+                        awaitSettled(this) {
+                            harness.viewModel.uiState.value.smartChips.isNotEmpty()
+                        }
+
+                        val state = harness.viewModel.uiState.value
+                        state.smartChips.map { chip -> chip.prefix.orEmpty() + chip.value } shouldBe
+                            listOf("artist:Marlowe Fen", "year:2024", "flac", "liked")
+                        state.smartChips.first().queryToApply shouldBe "artist:\"Marlowe Fen\""
+                        state.smartMix shouldBe "artist:\"Marlowe Fen\" year:2024 flac"
+                    }
+                }
+            }
+
             When("the user types a query") {
                 Then("transitions from IDLE to SUGGESTING with completions and instant matches") {
                     runTest {

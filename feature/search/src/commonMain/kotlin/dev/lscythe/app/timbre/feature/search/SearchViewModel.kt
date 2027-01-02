@@ -28,7 +28,6 @@ import dev.lscythe.app.timbre.core.common.AppDispatchers
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.UiText
 import dev.lscythe.app.timbre.core.i18n.search_snackbar_genre_map_upcoming
-import dev.lscythe.app.timbre.core.i18n.search_snackbar_invidious_upcoming
 import dev.lscythe.app.timbre.core.i18n.search_snackbar_no_playable_tracks
 import dev.lscythe.app.timbre.core.i18n.search_snackbar_rescan_started
 import dev.lscythe.app.timbre.core.i18n.search_snackbar_retrying_source
@@ -43,6 +42,7 @@ import dev.lscythe.app.timbre.core.ui.state.EffectChannel
 import dev.lscythe.app.timbre.core.ui.state.launchUiStateTransform
 import dev.lscythe.app.timbre.core.ui.state.rememberBuiltOn
 import dev.lscythe.app.timbre.domain.library.LocalScanTrigger
+import dev.lscythe.app.timbre.domain.library.search.LibrarySearchEngine
 import dev.lscythe.app.timbre.domain.library.search.SearchCategory
 import dev.lscythe.app.timbre.domain.library.search.SearchResults
 import dev.lscythe.app.timbre.domain.library.search.TopSearchResult
@@ -68,7 +68,6 @@ private const val MAX_RECENT_QUERIES = 8
 
 enum class SearchUpcomingFeature {
     VOICE,
-    INVIDIOUS,
     GENRE_MAP,
 }
 
@@ -176,7 +175,18 @@ internal constructor(
                     selectedCategory = selectedCategory,
                     recentQueries = recentQueries,
                 )
-            remember(current, playingTrackId) { current.withPlayingTrack(playingTrackId) }
+            val examples =
+                rememberBuiltOn(dispatcher = dispatchers.default, input = tracks) { library ->
+                    LibrarySearchEngine.examplesFrom(library)
+                }
+            remember(current, playingTrackId, examples) {
+                current
+                    .withPlayingTrack(playingTrackId)
+                    .copy(
+                        smartChips = examples?.filters.orEmpty().map(::smartChip).toImmutableList(),
+                        smartMix = examples?.mix,
+                    )
+            }
         }
 
     @Inject
@@ -298,7 +308,6 @@ internal constructor(
         val res =
             when (feature) {
                 SearchUpcomingFeature.VOICE -> I18nRes.string.search_snackbar_voice_upcoming
-                SearchUpcomingFeature.INVIDIOUS -> I18nRes.string.search_snackbar_invidious_upcoming
                 SearchUpcomingFeature.GENRE_MAP -> I18nRes.string.search_snackbar_genre_map_upcoming
             }
         effectChannel.send(SearchEffect.ShowMessage(UiText.Resource(res)))
@@ -368,6 +377,13 @@ private fun reconcileImmediateState(
             built
         }
     }
+
+private fun smartChip(filter: String): SearchSmartChipUi =
+    SearchSmartChipUi(
+        prefix = filter.substringBefore(':', "").takeIf(String::isNotEmpty)?.plus(':'),
+        value = filter.substringAfter(':').trim('"'),
+        queryToApply = filter,
+    )
 
 private fun SearchUiState.withPlayingTrack(playingTrackId: TrackId?): SearchUiState {
     val trackIndex = tracks.indexOfFirst { item -> item.track.id == playingTrackId }
