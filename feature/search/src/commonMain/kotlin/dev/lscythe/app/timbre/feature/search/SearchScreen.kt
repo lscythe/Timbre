@@ -190,6 +190,7 @@ private fun SearchPhaseContent(
                         SearchIdleContent(
                             recentQueries = uiState.recentQueries,
                             smartChips = uiState.smartChips,
+                            smartMix = uiState.smartMix,
                             onRecentQueryClick = actions.onRecentQueryClick,
                             onRemoveRecentQuery = actions.onRemoveRecentQuery,
                             onClearRecentQueries = actions.onClearRecentQueries,
@@ -232,7 +233,6 @@ private fun SearchPhaseContent(
                         offlineSources = uiState.offlineSources,
                         didYouMean = uiState.didYouMean,
                         onDidYouMeanClick = actions.onDidYouMeanClick,
-                        onSearchInvidiousClick = actions.onSearchInvidiousClick,
                         onSearchRadioClick = actions.onSearchRadioClick,
                         onRescanMusicClick = actions.onRescanMusicClick,
                     )

@@ -76,6 +76,8 @@ object LibrarySearchEngine {
         )
     }
 
+    fun examplesFrom(tracks: List<Track>): SearchExamples = searchExamplesFrom(tracks)
+
     fun suggest(
         rawQuery: String,
         recentQueries: List<String>,

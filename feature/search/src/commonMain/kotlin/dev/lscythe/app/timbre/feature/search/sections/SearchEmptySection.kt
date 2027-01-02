@@ -51,8 +51,6 @@ import dev.lscythe.app.timbre.core.designsystem.theme.timbreAccentFill
 import dev.lscythe.app.timbre.core.i18n.I18nRes
 import dev.lscythe.app.timbre.core.i18n.asString
 import dev.lscythe.app.timbre.core.i18n.search_did_you_mean
-import dev.lscythe.app.timbre.core.i18n.search_invidious_subtitle
-import dev.lscythe.app.timbre.core.i18n.search_invidious_title
 import dev.lscythe.app.timbre.core.i18n.search_look_further
 import dev.lscythe.app.timbre.core.i18n.search_radio_stations_subtitle
 import dev.lscythe.app.timbre.core.i18n.search_radio_stations_title
@@ -64,7 +62,6 @@ import dev.lscythe.app.timbre.core.i18n.search_tip_spelling
 import dev.lscythe.app.timbre.core.i18n.search_tips_title
 import dev.lscythe.app.timbre.core.i18n.search_zero_results_meta
 import dev.lscythe.app.timbre.core.i18n.search_zero_results_title
-import dev.lscythe.app.timbre.core.resources.icons.PlayFilled
 import dev.lscythe.app.timbre.core.resources.icons.Radio
 import dev.lscythe.app.timbre.core.resources.icons.Refresh
 import dev.lscythe.app.timbre.core.resources.icons.TimbreIcons
@@ -78,7 +75,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val DID_YOU_MEAN_DECODE_PX = 160
-private const val LOOK_FURTHER_COUNT = 3
+private const val LOOK_FURTHER_COUNT = 2
 private const val DOT_RADIUS_FRACTION = 0.35f
 private const val BACKGROUND_RADIUS_FRACTION = 0.15f
 private val GlyphSize = 110.dp
@@ -115,7 +112,6 @@ internal fun SearchEmptyContent(
     offlineSources: ImmutableList<SearchSourceStatusUi>,
     didYouMean: SearchDidYouMeanUi?,
     onDidYouMeanClick: (String) -> Unit,
-    onSearchInvidiousClick: () -> Unit,
     onSearchRadioClick: () -> Unit,
     onRescanMusicClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -137,7 +133,6 @@ internal fun SearchEmptyContent(
             )
         }
         LookFurtherSection(
-            onSearchInvidiousClick = onSearchInvidiousClick,
             onSearchRadioClick = onSearchRadioClick,
             onRescanMusicClick = onRescanMusicClick,
             modifier = rememberRiseIn(2),
@@ -250,7 +245,6 @@ private fun DidYouMeanCard(
 
 @Composable
 private fun LookFurtherSection(
-    onSearchInvidiousClick: () -> Unit,
     onSearchRadioClick: () -> Unit,
     onRescanMusicClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -261,19 +255,11 @@ private fun LookFurtherSection(
             modifier = Modifier.padding(bottom = SearchHeaderGap),
         )
         LookFurtherRow(
-            icon = TimbreIcons.PlayFilled,
-            badgeColor = timbreAccentFill(),
-            title = stringResource(I18nRes.string.search_invidious_title),
-            subtitle = stringResource(I18nRes.string.search_invidious_subtitle),
-            index = 0,
-            onClick = onSearchInvidiousClick,
-        )
-        LookFurtherRow(
             icon = TimbreIcons.Radio,
             badgeColor = RadioBadge,
             title = stringResource(I18nRes.string.search_radio_stations_title),
             subtitle = stringResource(I18nRes.string.search_radio_stations_subtitle),
-            index = 1,
+            index = 0,
             onClick = onSearchRadioClick,
         )
         LookFurtherRow(
@@ -281,7 +267,7 @@ private fun LookFurtherSection(
             badgeColor = RescanBadge,
             title = stringResource(I18nRes.string.search_rescan_title),
             subtitle = stringResource(I18nRes.string.search_rescan_subtitle),
-            index = 2,
+            index = 1,
             onClick = onRescanMusicClick,
         )
     }

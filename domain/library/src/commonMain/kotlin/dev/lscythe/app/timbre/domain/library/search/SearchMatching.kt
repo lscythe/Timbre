@@ -90,9 +90,11 @@ private fun matchesAllFreeTerms(track: Track, terms: List<String>): Boolean {
     }
 }
 
-private fun matchesFormat(source: TrackSource, formatFilter: String): Boolean {
+internal fun matchesFormat(source: TrackSource, formatFilter: String): Boolean {
     val needle = formatFilter.lowercase()
-    val isMimeMatch = source.mimeType?.lowercase()?.contains(needle) == true
+    val mimeNeedle = if (needle == "mp3") "mpeg" else needle
+    val mimeType = source.mimeType?.lowercase().orEmpty()
+    val isMimeMatch = needle in mimeType || mimeNeedle in mimeType
     val uriExtension =
         source.uri
             .substringBefore('?')

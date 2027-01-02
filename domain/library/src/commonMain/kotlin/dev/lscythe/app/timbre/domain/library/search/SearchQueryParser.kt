@@ -17,7 +17,7 @@
 
 package dev.lscythe.app.timbre.domain.library.search
 
-private val AudioFormatKeywords: Set<String> =
+internal val AudioFormatKeywords: Set<String> =
     setOf("flac", "opus", "mp3", "wav", "aac", "alac", "ogg", "m4a", "dsd", "aiff")
 
 private val LikedKeywords: Set<String> = setOf("liked", "favorite", "favourite")

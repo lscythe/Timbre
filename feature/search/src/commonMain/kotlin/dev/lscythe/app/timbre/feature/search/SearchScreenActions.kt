@@ -53,7 +53,6 @@ data class SearchScreenActions(
     val onPlaylistClick: (PlaylistUi) -> Unit = {},
     val onStationClick: (SearchStationUi) -> Unit = {},
     val onDidYouMeanClick: (String) -> Unit = {},
-    val onSearchInvidiousClick: () -> Unit = {},
     val onSearchRadioClick: () -> Unit = {},
     val onRescanMusicClick: () -> Unit = {},
 )
